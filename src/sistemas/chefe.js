@@ -36,6 +36,12 @@ export const sistemaChefe = {
     this.tweens.add({ targets: this.zzz, y: e.y - 122, alpha: .4, duration: 1200, yoyo: true, repeat: -1 });
   },
 
+  // Save carregado depois da vitória: o chefe não aparece mais.
+  removerChefeDormindo(){
+    const e = this.chefe; if (!e) return;
+    e.s.setVisible(false); e.sb.setVisible(false); this.zzz.destroy(); this.chefe = null;
+  },
+
   acordarChefe(e){
     if (e.fase !== 'dormindo') return;
     e.fase = 'acordando'; e.tFase = 1.2; e.s.clearTint(); this.zzz.destroy();
@@ -180,7 +186,7 @@ export const sistemaChefe = {
     const s = e.s, f = e.fase;
     const quadroFixo = { enfurecendo: 6, atordoado: 6, preparando: 6, preparandoGarra: 6, mirandoPulo: 6, aterrissando: 6, uivando: 6, investindo: 8, garra: 8, pulando: 7 }[f];
     if (quadroFixo !== undefined) { s.anims.stop(); s.setFrame(quadroFixo); }
-    else s.play((e.furia ? 'chefeF_' : 'chefe_') + (mov && f === 'cacando' ? 'andando' : 'parado'), true);
+    else s.play((e.animPrefixo || (e.furia ? 'chefeF_' : 'chefe_')) + (mov && f === 'cacando' ? 'andando' : 'parado'), true);   // o skinwalker usa outras folhas
     s.y -= e.alt || 0;
     e.sb.setScale((e.r/14)*(1 - Math.min(.5, (e.alt || 0)/240)));
     s.setScale(ESCALA, ESCALA*(f === 'dormindo' ? 1 + Math.sin(this.agora*1.5)*.03 : 1));

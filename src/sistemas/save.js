@@ -1,0 +1,76 @@
+import { $ } from '../util.js';
+import { T, VC, ROXA } from '../mundo/constantes.js';
+import { ITENS } from './missoes.js';
+import { marcarAberturaVista } from './cenas.js';
+
+// Save e checkpoints. Por enquanto o save fica no próprio navegador (localStorage):
+// funciona sem login, mas é de um computador/navegador só. O save na nuvem (com login) vem depois.
+// Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
+
+const CHAVE = 'senkaiHeroes.save.v1';
+export const CHECKPOINTS = {
+  vila: { nome: 'Vila de Robson', area: 'mundo', x: (VC.x + 2)*T + 16, y: (VC.y + 7)*T + 16 },
+  dr:   { nome: 'Entrada da dimensão roxa', area: 'roxa', x: (ROXA.chegada.x + 2)*T + 16, y: ROXA.chegada.y*T + 16 },
+};
+// o que é salvo da partida (fora isso: herói, posição pelo checkpoint, nível, atributos, ouro e itens)
+const FLAGS = ['senkai', 'dash', 'cura', 'tutorial', 'missaoLobo', 'chefeDerrotado', 'recompensaDada', 'temPata', 'encapuzadoSeguido',
+               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou'];
+
+export function lerSave(){ try { return JSON.parse(localStorage.getItem(CHAVE)); } catch { return null; } }
+export function apagarSave(){ try { localStorage.removeItem(CHAVE); } catch {} }
+
+export const sistemaSave = {
+  // Salva o progresso. Com um checkpoint, ele passa a ser o ponto de volta.
+  // Não salva no meio da luta contra o skinwalker nem depois do game over.
+  salvar(checkpoint){
+    if (checkpoint) this.checkpoint = checkpoint;
+    if (!this.checkpoint || this.lutaSW || this.estado === 'fim') return;
+    const h = this.h, dados = {
+      v: 1, quando: Date.now(), partida: this.idPartida, heroi: this.heroiId, checkpoint: this.checkpoint,
+      nivel: this.nivel, xp: this.xp, pontos: this.pontos, biomas: this.biomas,
+      atrib: { F: h.F, I: h.I, V: h.V, C: h.C }, skMax: h.sk, ouro: this.ouro,
+      itens: this.itens.map(it => it && it.id),
+      flags: Object.fromEntries(FLAGS.map(k => [k, this[k]])),
+    };
+    try { localStorage.setItem(CHAVE, JSON.stringify(dados)); } catch { return; }
+    const t = $('salvo'); t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
+  },
+
+  // Aplica um save numa partida recém-criada (o mundo já está montado).
+  carregarSave(d){
+    marcarAberturaVista();
+    const h = this.h, p = this.p;
+    this.idPartida = d.partida; this.checkpoint = d.checkpoint;
+    Object.assign(h, d.atrib); h.sk = d.skMax;
+    this.nivel = d.nivel; this.xp = d.xp; this.pontos = d.pontos; this.biomas = d.biomas;
+    this.ouro = d.ouro;
+    for (const k of FLAGS) if (d.flags[k] !== undefined) this[k] = d.flags[k];
+    this.itens = d.itens.map(id => id ? ITENS[id] : null);
+    if (this.ouro > 0) $('linhaOuro').style.display = '';
+    if (this.itens.some(Boolean)) $('itens').classList.add('on');
+    this.desenharItens();
+    // vida e Senkai cheios ao voltar do checkpoint
+    p.vida = h.vida; p.sk = h.sk; p.invul = 2;   // 2 s de proteção ao reaparecer
+    if (this.desabou) this.desabar(true);
+    if (this.chefeDerrotado) { this.removerChefeDormindo(); this.fecharTunel(); }
+    if (this.chefeDerrotado && !this.encapuzadoSeguido) this.surgirEncapuzado();
+    if (this.bauAberto) { this.bau.setFrame(1); this.interativos = this.interativos.filter(i => i.tipo !== 'bau'); }
+    // texto da missão
+    $('missao').textContent = this.temPata ? 'Leve a pata do lobisomem ao Robson'
+      : this.missaoLobo === 'aceita' && !this.chefeDerrotado ? 'Missão: derrote o Lobo Gigante (clareira a leste)' : '';
+    // posição: no checkpoint
+    const cp = CHECKPOINTS[this.checkpoint];
+    this.area = cp.area; this.ajustarCamera();
+    p.x = cp.x; p.y = cp.y; this.boneco.c.setPosition(p.x, p.y);
+    this.cameras.main.centerOn(p.x, p.y);
+    this.faixa(`Jogo carregado: ${cp.nome}`, 2500);
+  },
+
+  // Entrar perto da vila (depois do túnel) marca o checkpoint da vila.
+  verificarCheckpoints(){
+    if (this.area !== 'mundo' || !this.desabou) return;
+    const p = this.p, dentro = Math.hypot(p.x/T - VC.x, p.y/T - VC.y) < 7;
+    if (dentro && !this.naVila) this.salvar('vila');
+    this.naVila = dentro;
+  },
+};

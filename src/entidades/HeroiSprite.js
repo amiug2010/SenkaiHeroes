@@ -80,15 +80,20 @@ export class HeroiSprite {
       this.brilho.setVisible(!!o.carregando).setTint(this.cor).setAlpha(Math.random()*.6).setScale(1.03);
     }
     // cura: o corpo pulsa em verde
-    if (o.curando) this.corpo.setTint(Math.sin(this.t*14) > 0 ? 0xc8ffc8 : 0xffffff); else this.corpo.clearTint();
+    if (o.curando) this.corpo.setTint(Math.sin(this.t*14) > 0 ? 0xc8ffc8 : 0xffffff);
+    else if (o.envenenado) this.corpo.setTint(Math.sin(this.t*6) > 0 ? 0xa6ff8a : 0xd8ffcc);   // veneno: esverdeado
+    else this.corpo.clearTint();
     // item na mão (machadinho): acompanha a mão da frente e gira no golpe
     if (this.arma) {
       this.arma.setVisible(!!o.arma);
       if (o.arma) {
-        if (this.arma.texture.key !== o.arma) this.arma.setTexture(o.arma).setOrigin(o.arma === 'cookie' ? .5 : .19, o.arma === 'cookie' ? .5 : .88).setScale(o.arma === 'cookie' ? .7 : 1);
+        if (this.arma.texture.key !== o.arma) {   // o machadinho é segurado pelo cabo; os outros itens, pelo meio
+          const cabo = o.arma === 'machadinho';
+          this.arma.setTexture(o.arma).setOrigin(cabo ? .19 : .5, cabo ? .88 : .5).setScale(cabo ? 1 : .7);
+        }
         const costas = dir === 'costas' || dir === 'diag_costas', lado = this.dir;
         this.arma.setFlipX(espelha).setPosition(lado*(dir === 'frente' || dir === 'costas' ? 9 : 6) + mx, -13 + my);
-        this.arma.setAngle(o.arma === 'cookie' ? 0 : lado*(-10 + (o.golpe >= 0 ? Math.sin(o.golpe*Math.PI)*80 : 0)));
+        this.arma.setAngle(o.arma !== 'machadinho' ? 0 : lado*(-10 + (o.golpe >= 0 ? Math.sin(o.golpe*Math.PI)*80 : 0)));
         if (costas) this.c.moveBelow(this.arma, this.corpo); else this.c.bringToTop(this.arma);
       }
     }

@@ -27,6 +27,18 @@ h1 span{color:var(--sk)}
 #pausa .botoes.coluna{display:flex;flex-direction:column;gap:8px;width:min(260px,80%);margin-bottom:14px}
 #pausa .controles{max-width:640px;justify-content:center;margin:0;opacity:.9}
 .link{background:none;border:0;padding:0;color:var(--sk);font:inherit;text-decoration:underline;cursor:pointer}
+#bXp{background:linear-gradient(#e6d0ff,#a66bff)}
+#hPontos{font-size:12px;color:#ffe066;margin-top:4px}#hPontos:empty{display:none}
+.continuar{margin:0 0 12px;border-color:#ffd34d}
+#atributos{z-index:21;gap:8px}
+#listaAtributos{display:flex;flex-direction:column;gap:8px;width:min(460px,92%);margin-bottom:10px}
+.attr{display:grid;grid-template-columns:110px 1fr 36px 44px;align-items:center;gap:10px;background:#0d1b23d9;border:2px solid #2c5568;border-radius:12px;padding:6px 10px}
+.attr span{font-size:12px;color:var(--suave)}.attr i{font:700 20px "Chakra Petch",sans-serif;font-style:normal;text-align:center}
+.attr .mais{min-height:36px;padding:0;font-size:20px}.attr .mais:disabled{opacity:.35;cursor:default}
+#salvo{position:absolute;right:16px;bottom:16px;background:#0d1b23e6;border:2px solid #4dff7c;color:#b8ffcb;padding:5px 12px;border-radius:10px;font-weight:800;font-size:13px;opacity:0;pointer-events:none;z-index:6}
+#salvo.on{animation:salvo 2.2s ease-out}
+@keyframes salvo{0%{opacity:0;transform:translateY(8px)}12%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
+#dEscolhas{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}#dEscolhas:empty{display:none}
 #flashTela{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 55%,var(--cor,#fff) 100%);z-index:4}
 #flashTela.duplo{animation:flashDuplo .5s ease-out}
 #flashTela.unico{animation:flashUnico .4s ease-out}
@@ -118,6 +130,8 @@ h1 span{color:var(--sk)}
       <div class="barra"><span>Vida</span><b id="tVida"></b><div class="trilho"><i id="bVida"></i></div></div>
       <div class="barra" id="linhaSk"><span id="lSk">Senkai</span><b id="tSk"></b><div class="trilho"><i id="bSk"></i></div></div>
       <div class="barra" id="linhaSt"><span>Stamina</span><b id="tSt"></b><div class="trilho"><i id="bSt"></i></div></div>
+      <div class="barra" id="linhaXp"><span id="lNivel">Nível 1</span><b id="tXp"></b><div class="trilho"><i id="bXp"></i></div></div>
+      <div id="hPontos"></div>
       <div class="barra" id="linhaOuro"><span>Ouro</span><div class="ouro"><img src="assets/itens/moeda.png" alt=""><b id="tOuro">0</b></div></div>
     </div>
     <div id="estado"><span id="tEstado"></span><span id="missao"></span></div>
@@ -129,12 +143,20 @@ h1 span{color:var(--sk)}
     <div id="chefe"><b id="nomeChefe">Lobo Gigante</b><div class="trilho"><i id="bChefe"></i></div></div>
     <div id="aviso"></div>
     <div id="faixa"></div>
-    <div id="dialogo"><div id="dQuem"></div><div id="dFala"></div><div id="dDica">E, Espaço ou clique para continuar</div></div>
+    <div id="dialogo"><div id="dQuem"></div><div id="dFala"></div><div id="dEscolhas"></div><div id="dDica">E, Espaço ou clique para continuar</div></div>
     <div class="camada on" id="escolha">
       <h2>Escolha seu herói</h2>
       <p>Clique numa carta ou aperte <span class="tecla">1</span> a <span class="tecla">5</span> · <button class="link bTelaCheia">Tela cheia</button></p>
+      <button class="btn continuar" id="bContinuarSave" style="display:none"></button>
       <div id="cartas"></div>
     </div>
+    <div class="camada" id="atributos">
+      <h2>Pontos de atributo</h2>
+      <p>Você tem <b id="ptsAtributos">0</b> ponto(s) para distribuir</p>
+      <div id="listaAtributos"></div>
+      <button class="btn" id="bPronto">Pronto</button>
+    </div>
+    <div id="salvo">Jogo salvo</div>
     <div class="camada" id="pausa">
       <h2>Pausado</h2>
       <p>Aperte <span class="tecla">Esc</span> para voltar ao jogo</p>

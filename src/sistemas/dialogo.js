@@ -8,11 +8,17 @@ export const sistemaDialogo = {
   falar(npc, falas, aoFim = null){
     if (!falas && npc.id === 'erik') { falas = FALAS_ERIK[this.tutorial]; if (this.tutorial === 0) aoFim = () => this.liberarSenkai(); if (this.tutorial === 2) aoFim = () => this.liberarCura(); }
     if (!falas && npc.id === 'robson') ({ falas, aoFim } = this.falasRobson(npc));
+    if (npc.id === 'encapuzado') { this.conversarEncapuzado(npc); return; }
     this.estado = 'dialogo'; this.conversa = { npc, falas: falas || npc.falas, i: 0, aoFim };
     $('dialogo').classList.add('on'); $('aviso').style.display = 'none'; this.mostrarFala();
   },
 
-  mostrarFala(){ const c = this.conversa; $('dQuem').textContent = c.npc.nome; $('dFala').textContent = c.falas[c.i]; },
+  // Uma fala pode ser um texto (quem fala é o NPC) ou { quem, texto } (outra pessoa, como o herói).
+  mostrarFala(){
+    const c = this.conversa, f = c.falas[c.i];
+    $('dQuem').textContent = typeof f === 'string' ? c.npc.nome : f.quem; $('dFala').textContent = typeof f === 'string' ? f : f.texto;
+    $('dEscolhas').innerHTML = ''; $('dDica').style.display = '';
+  },
 
   avancarDialogo(){
     const c = this.conversa; if (!c) return; c.i++;
@@ -23,15 +29,15 @@ export const sistemaDialogo = {
   atualizarNpcs(dt){
     for (const n of this.npcs) {
       const falando = this.conversa && this.conversa.npc === n, perto = Math.hypot(this.p.x - n.x, this.p.y - n.y) < 70;
-      if (!falando && !perto) {
+      if (!falando && !perto && !n.fixo) {
         n.tAlvo -= dt;
         if (n.tAlvo <= 0) { n.alvo = Math.random() < .5 ? null : { x: n.cx + (Math.random() - .5)*70, y: n.cy + (Math.random() - .5)*50 }; n.tAlvo = 1.5 + Math.random()*2.5; }
       }
       let anda = false;
-      if (!falando && !perto && n.alvo) { const ax = n.alvo.x - n.x, ay = n.alvo.y - n.y, d = Math.hypot(ax, ay); if (d > 3) { this.mover(n, ax/d*28*dt, ay/d*28*dt); n.ang = Math.atan2(ay, ax); anda = true; } }
-      if (perto || falando) n.ang = Math.atan2(this.p.y - n.y, this.p.x - n.x);
+      if (!falando && !perto && !n.fixo && n.alvo) { const ax = n.alvo.x - n.x, ay = n.alvo.y - n.y, d = Math.hypot(ax, ay); if (d > 3) { this.mover(n, ax/d*28*dt, ay/d*28*dt); n.ang = Math.atan2(ay, ax); anda = true; } }
+      if ((perto || falando) && !n._anda) n.ang = Math.atan2(this.p.y - n.y, this.p.x - n.x);
       n.b.c.setPosition(n.x, n.y).setDepth(n.y);
-      n.b.atualizar(dt, { anda, vel: 28, ang: n.ang, golpe: -1, falando });
+      n.b.atualizar(dt, { anda: anda || !!n._anda, vel: 28, ang: n.ang, golpe: -1, falando });
     }
   },
 
@@ -45,8 +51,9 @@ export const sistemaDialogo = {
       if (d < it.raio && d < melhor) { melhor = d; alvo = it; }
     }
     const av = $('aviso');
-    if (alvo) { av.innerHTML = '<span class="tecla">E</span> ' + (alvo.tipo === 'fogo' ? 'descansar na fogueira' : 'conversar com ' + alvo.npc.nome); av.style.display = 'block'; }
+    const acao = { fogo: 'descansar na fogueira', bau: 'abrir o baú' };
+    if (alvo) { av.innerHTML = '<span class="tecla">E</span> ' + (acao[alvo.tipo] || 'conversar com ' + alvo.npc.nome); av.style.display = 'block'; }
     else av.style.display = 'none';
-    if (alvo && J(k.E)) { if (alvo.tipo === 'fogo') this.descansar(); else this.falar(alvo.npc); }
+    if (alvo && J(k.E)) { if (alvo.tipo === 'fogo') this.descansar(alvo); else if (alvo.tipo === 'bau') this.abrirBau(alvo); else this.falar(alvo.npc); }
   }
 };

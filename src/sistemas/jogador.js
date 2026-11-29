@@ -43,7 +43,7 @@ export const sistemaJogador = {
         .setFlipX(this.boneco.corpo.flipX).setAlpha(.4).setTint(p.cortante ? 0xfff1a8 : this.corSenkai).setDepth(p.y - 2);
       this.tweens.add({ targets: fant, alpha: 0, duration: 220, onComplete: () => fant.destroy() });
     } else if (p.descanso === null) {
-      const vel = REGRA.velocidade(this.h.V) * (this.critico() ? .75 : 1) * (p.golpe > 0 ? .5 : 1) * (p.agachado ? REGRA.multAgachado : 1) * (p.carga > 0 ? .4 : 1) * (p.curaT > 0 ? .5 : 1);
+      const vel = REGRA.velocidade(this.h.V) * (this.h.multVel || 1) * (this.critico() ? .75 : 1) * (p.golpe > 0 ? .5 : 1) * (p.agachado ? REGRA.multAgachado : 1) * (p.carga > 0 ? .4 : 1) * (p.curaT > 0 ? .5 : 1);
       const ax0 = p.x, ay0 = p.y;
       this.mover(p, (mx*vel + p.kx)*dt, (my*vel + p.ky)*dt);
       this._anda = anda && Math.hypot(p.x - ax0, p.y - ay0) > .2; this._vel = vel;
@@ -55,6 +55,7 @@ export const sistemaJogador = {
       if (p.descanso >= REGRA.descansoCampo) {
         p.descanso = null; p.sk = this.h.sk; p.reservaAtiva = false; p.reserva = 0;
         p.vida = Math.max(p.vida, this.h.vida*REGRA.vidaDescansoCampo); this.texto(p.x, p.y - 56, 'Descansou', '#ffd34d');
+        this.salvar(); this.abrirAtributos();   // pontos de atributo só se distribuem descansando
       }
     }
     if (!this.heroiPreso()) {
@@ -64,8 +65,30 @@ export const sistemaJogador = {
     }
     this.atualizarCura(dt);
     if (p.carga > 0) { p.carga -= dt; if (p.carga <= 0) this.resolverCarga(); }
+    this.atualizarVeneno(dt);
     if (p.energizado) { p.tEnergia -= dt; if (p.tEnergia <= 0) { p.energizado = false; this.texto(p.x, p.y - 60, 'O Senkai se dissipou (2 sk perdidos)', '#8fa7ad'); } }
 
+  },
+
+  // Veneno (ratos e aranhas): tira 2 de vida por segundo enquanto durar. Novas mordidas renovam o tempo.
+  envenenar(s, dps = 2){
+    const p = this.p;
+    const ativo = p.veneno > 0;
+    if (!ativo) { p.tVeneno = 0; this.texto(p.x, p.y - 74, 'Envenenado!', '#8dff6a'); }
+    p.venenoDps = ativo ? Math.max(p.venenoDps || 2, dps) : dps;   // vale o veneno mais forte
+    p.veneno = Math.max(p.veneno || 0, s);
+  },
+
+  atualizarVeneno(dt){
+    const p = this.p; if (!(p.veneno > 0)) return;
+    p.veneno -= dt; p.tVeneno += dt;
+    if (p.tVeneno >= 1) {
+      const dps = p.venenoDps || 2;
+      p.tVeneno -= 1; p.vida -= dps; p.tCritSk = 0; p.ultimoCombate = this.agora; p.ultimoDano = this.agora;
+      if (this.semMorte) p.vida = Math.max(1, p.vida);   // depois que o skinwalker vira quimera, o herói não morre
+      this.texto(p.x, p.y - 44, '-' + dps, '#8dff6a');
+      if (p.vida <= 0) { p.vida = 0; this.fimDeJogo('Você desmaiou: o veneno foi mais forte.'); }
+    }
   },
 
   // Preso: arremessado ou atordoado. Nesse tempo o herói não anda, não ataca, não dá dash nem usa Senkai.
@@ -161,7 +184,7 @@ export const sistemaJogador = {
     const p = this.p;
     this.boneco.c.setPosition(p.x, p.y).setDepth(p.y).setAlpha(p.invul > 0 && p.dashT <= 0 && Math.floor(p.invul*12) % 2 ? .4 : 1);
     this.boneco.atualizar(dt, { anda: this._anda, vel: this._vel, ang: p.ang, golpe: p.golpe > 0 ? 1 - p.golpe/.18 : -1,
-      agachado: p.agachado || p.descanso !== null, carregando: p.carga > 0, curando: p.curaT > 0, arma: this.itemEquipado() ? this.itemEquipado().id : null,
+      agachado: p.agachado || p.descanso !== null, carregando: p.carga > 0, curando: p.curaT > 0, envenenado: p.veneno > 0, arma: this.itemEquipado() ? this.itemEquipado().id : null,
       energizado: p.energizado && (p.tEnergia > 1 || Math.floor(p.tEnergia*10) % 2 === 0) });
     this.seta.setPosition(p.x + Math.cos(p.ang)*26, p.y - 16 + Math.sin(p.ang)*22).setRotation(p.ang).setDepth(p.y + 1);
     this.arco.clear();
@@ -183,25 +206,70 @@ export const sistemaJogador = {
 
   tomarDano(bruto, de){
     const p = this.p; if (p.invul > 0) return false;
+    p.tCritSk = 0;   // o crítico por falta de Senkai só acaba depois de 10 s SEM levar dano
     // no estado crítico por falta de Senkai, o herói leva o dobro de dano
     const mult = p.reservaAtiva ? REGRA.multDanoCritico : 1;
-    const dano = Math.max(1, Math.round(bruto * mult * (1 - this.h.R*REGRA.reducaoPorR)));
+    let dano = Math.max(1, Math.round(bruto * mult * (1 - this.h.R*REGRA.reducaoPorR)));
+    if (this.semMorte) dano = Math.min(dano, p.vida - 1);   // depois que o skinwalker vira quimera, o herói fica com 1 de vida, no mínimo
     if (p.descanso !== null) { p.descanso = null; this.texto(p.x, p.y - 70, 'Descanso interrompido!', '#ff8fa3'); }
     if (p.carga > 0) { p.carga = 0; this.texto(p.x, p.y - 70, 'Concentração interrompida', '#8fa7ad'); }
     if (p.curaT > 0) { p.curaT = 0; this.texto(p.x, p.y - 84, 'Cura interrompida!', '#ff8fa3'); }
-    p.vida -= dano; p.invul = .8; p.ultimoCombate = this.agora; p.acumulo = 0;
+    p.vida -= dano; p.invul = .8; p.ultimoCombate = this.agora; p.ultimoDano = this.agora; p.acumulo = 0;
     const dx = p.x - de.x, dy = p.y - de.y, d = Math.hypot(dx, dy) || 1; p.kx = dx/d*280; p.ky = dy/d*280;
     this.texto(p.x, p.y - 44, '-' + dano + (mult > 1 ? ' (x2)' : ''), mult > 1 ? '#ff2a3a' : '#ff6b6b'); this.cameras.main.shake(120, .006); this.piscarTela('#ff2a3a');
     if (p.vida <= 0) { p.vida = 0; this.fimDeJogo('Você desmaiou: a vida chegou a zero.'); }
     return true;
   },
 
-  descansar(){
+  // Descanso na fogueira (cerca de 5 s): o herói se senta virado para o fogo, a câmera se aproxima,
+  // brasas sobem, "z z z" saem da cabeça dele, a noite passa (tela escura e quente) e ele acorda recuperado.
+  descansar(fogo){
+    const p = this.p, cam = this.cameras.main;
     this.interromperCura('Cura interrompida pelo descanso');
-    this.estado = 'cena'; this.cameras.main.fadeOut(400, 10, 6, 4);
-    this.cameras.main.once('camerafadeoutcomplete', () => {
-      const p = this.p; p.vida = this.h.vida; p.sk = this.h.sk; p.reservaAtiva = false; p.reserva = 0; p.st = REGRA.staminaMax; p.descanso = null;
-      this.cameras.main.fadeIn(500); this.estado = 'jogando'; this.texto(p.x, p.y - 50, 'Descansou', '#ffd34d');
+    this.estado = 'cena'; this.descansandoFogo = true; p.descanso = null; p.carga = 0; p.energizado = false; p.dashT = 0; p.cortante = null;
+    $('aviso').style.display = 'none';
+    const fx = fogo ? fogo.x : p.x, fy = fogo ? fogo.y : p.y;
+    // senta virado para o fogo
+    p.ang = Math.atan2(fy - p.y, fx - p.x);
+    this.boneco.atualizar(0, { anda: false, ang: p.ang, golpe: -1, agachado: true });
+    this.boneco.c.setPosition(p.x, p.y).setDepth(p.y).setAlpha(1);
+    this.seta.setVisible(false); this.arco.clear();
+    // câmera chega perto
+    cam.stopFollow();
+    cam.pan((p.x + fx)/2, (p.y + fy)/2 - 10, 900, 'Sine.easeInOut');
+    cam.zoomTo(1.7, 900, 'Sine.easeInOut');
+    // o fogo cresce e brasas sobem
+    const brasas = this.add.particles(fx, fy - 8, 'faisca', {
+      speedY: { min: -70, max: -30 }, speedX: { min: -18, max: 18 }, lifespan: 1500, frequency: 60,
+      scale: { start: .55, end: 0 }, alpha: { start: 1, end: 0 }, tint: [0xffb347, 0xff6a1f, 0xffd34d]
+    }).setDepth(fy + 3);
+    if (fogo && fogo.luz) this.tweens.add({ targets: fogo.luz, scale: 1.75, alpha: .9, duration: 900, yoyo: true, hold: 2600 });
+    // "z z z" saindo da cabeça
+    const zs = this.time.addEvent({ delay: 650, repeat: 5, startAt: 200, callback: () => {
+      const z = this.add.text(p.x + 6, p.y - 52, 'z', { fontFamily: 'Chakra Petch, sans-serif', fontSize: '16px', color: '#e8f4ff', stroke: '#0b141a', strokeThickness: 3 }).setDepth(90003);
+      this.tweens.add({ targets: z, x: z.x + 16, y: z.y - 34, alpha: 0, scale: 1.6, duration: 1400, onComplete: () => z.destroy() });
+    } });
+    // a noite passa
+    this.time.delayedCall(2200, () => {
+      cam.fadeOut(900, 26, 12, 4);
+      this.faixa('A noite passa junto à fogueira...', 1800);
+    });
+    this.time.delayedCall(3500, () => {
+      // recuperado (durante a tela escura)
+      p.vida = this.h.vida; p.sk = this.h.sk; p.reservaAtiva = false; p.reserva = 0; p.tCritSk = 0; p.st = REGRA.staminaMax; p.descanso = null; p.veneno = 0;
+      cam.fadeIn(1000, 26, 12, 4);
+      cam.zoomTo(1, 1000, 'Sine.easeInOut');
+      cam.pan(p.x, p.y, 1000, 'Sine.easeInOut');
+    });
+    this.time.delayedCall(4600, () => {
+      brasas.stop(); this.time.delayedCall(1600, () => brasas.destroy());
+      zs.remove();
+      cam.startFollow(this.boneco.c, true, .12, .12);
+      this.seta.setVisible(true);
+      this.particulas.setParticleTint(0x8dff9a); this.particulas.explode(18, p.x, p.y - 20);
+      this.texto(p.x, p.y - 56, 'Descansou! Vida e Senkai cheios', '#ffd34d');
+      this.estado = 'jogando'; this.descansandoFogo = false;
+      this.salvar(); this.abrirAtributos();
     });
   },
 

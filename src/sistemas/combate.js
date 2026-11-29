@@ -12,6 +12,7 @@ export const sistemaCombate = {
     e.vida -= dano; e.flash = .12;
     if (empurra) { e.kx = dx/d*260*e.M.peso; e.ky = dy/d*260*e.M.peso; }
     this.texto(e.x, e.y - e.r*2 - 8, txt, cor);
+    if (e.tipo === 'skinwalker') { this.feridaSW(e); return; }   // o skinwalker não morre (veja skinwalker.js)
     if (e.tipo === 'chefe' && !e.furia && e.vida <= e.max*.1) this.enfurecer(e);   // não morre antes do modo descontrolado
     else if (e.vida <= 0) this.matar(e);
   },

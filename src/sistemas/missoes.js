@@ -3,6 +3,9 @@ import { $ } from '../util.js';
 // Itens que o jogador pode carregar na barra (slots 1, 2 e 3).
 export const ITENS = {
   machadinho: { id: 'machadinho', nome: 'Machadinho de ferro', icone: 'assets/itens/machadinho.png', arma: true, bonusDano: 5 },
+  pata:       { id: 'pata', nome: 'Pata do Lobo Gigante', icone: 'assets/itens/pata.png', prova: true },
+  grimorio:      { id: 'grimorio', nome: 'Livro velho', icone: 'assets/itens/grimorio.png' },
+  grimorioAceso: { id: 'grimorioAceso', nome: 'Grimório (brilhando)', icone: 'assets/itens/grimorioAceso.png' },
   cookie:     { id: 'cookie', nome: 'Cookie', icone: 'assets/itens/cookie.png', consumivel: true, cura: 50 },
 };
 
@@ -20,19 +23,21 @@ export const sistemaMissoes = {
   // Decide o que o Robson fala, conforme o andamento da missão.
   falasRobson(npc){
     if (this.recompensaDada) return { falas: ['Graças a você a floresta está mais tranquila. Volte sempre, herói!'] };
-    if (this.chefeDerrotado) return {
+    const entrega = { quem: this.h.nome, texto: '(Você entrega a pata do Lobo Gigante.)' };
+    const premio = 'Tome essas moedas e meu machadinho de ferro. E leve um cookie, que a Lavradora assou hoje.';
+    if (this.temPata) return {
       falas: this.missaoLobo === 'aceita'
-        ? ['Você conseguiu! Derrotou mesmo aquele lobisomem!', 'Promessa é promessa. Tome essas moedas e meu machadinho de ferro. E leve um cookie, que a Lavradora assou hoje.']
-        : ['Espera... você derrotou o lobisomem da clareira? Sem nem eu pedir?', 'Você merece uma recompensa. Tome essas moedas e meu machadinho de ferro. E leve um cookie, que a Lavradora assou hoje.'],
+        ? ['Você voltou! E então, e o lobisomem?', 'Palavra não basta, viu? Me mostre uma prova.', entrega, 'Por todos os... é a pata dele mesmo! Você conseguiu!', 'Promessa é promessa. ' + premio]
+        : ['Que pata enorme é essa aí?!', entrega, 'É a pata do lobisomem da clareira! Você derrotou ele sem eu nem pedir?', 'Você merece uma recompensa. ' + premio],
       aoFim: () => this.darRecompensa(),
     };
     if (this.missaoLobo === 'nenhuma') return {
       falas: [...npc.falas,
         'Olha, tem um lobisomem enorme vivendo na clareira a leste da vila. Ele já atacou nossos lenhadores.',
-        'Eu iria lá eu mesmo, mas não posso deixar a vila desprotegida. Se você derrotar ele, eu te pago bem. Combinado?'],
+        'Eu iria lá eu mesmo, mas não posso deixar a vila desprotegida. Derrote ele e me traga uma prova, que eu te pago bem. Combinado?'],
       aoFim: () => this.aceitarMissao(),
     };
-    return { falas: ['O lobisomem fica na clareira a leste. Cuidado: quando ele acorda, não tem como fugir da luta.'] };
+    return { falas: ['O lobisomem fica na clareira a leste. Cuidado: quando ele acorda, não tem como fugir da luta.', 'E não volte sem uma prova, hein!'] };
   },
 
   aceitarMissao(){
@@ -43,27 +48,35 @@ export const sistemaMissoes = {
 
   aoDerrotarChefe(){
     this.chefeDerrotado = true;
-    if (this.missaoLobo === 'aceita') $('missao').textContent = 'Missão: volte e fale com o Robson';
+    // (o texto da missão é atualizado no fim da cutscene da pata)
   },
 
   darRecompensa(){
     this.recompensaDada = true; this.missaoLobo = 'concluida'; $('missao').textContent = '';
     this.ouro += 5;
+    const i = this.itens.findIndex(it => it && it.id === 'pata');   // a pata fica com o Robson
+    if (i >= 0) { this.itens[i] = null; if (this.slot === i) this.slot = null; } this.temPata = false;
     this.adicionarItem('machadinho'); this.adicionarItem('cookie');
     $('linhaOuro').style.display = ''; $('itens').classList.add('on');
+    this.salvar();
     this.faixa('Você recebeu 5 moedas de ouro, um Machadinho de ferro e um Cookie! (1 e 2 selecionam; com o cookie na mão, clique para comer)', 5000);
     this.particulas.setParticleTint(0xffd34d); this.particulas.explode(20, this.p.x, this.p.y - 30);
   },
 
   adicionarItem(id){
     const i = this.itens.indexOf(null); if (i < 0) return false;
-    this.itens[i] = ITENS[id]; this.desenharItens(); return true;
+    this.itens[i] = ITENS[id]; $('itens').classList.add('on'); this.desenharItens(); return true;   // a barra aparece com o primeiro item
+  },
+
+  tirarItem(id){
+    const i = this.itens.findIndex(it => it && it.id === id); if (i < 0) return;
+    this.itens[i] = null; if (this.slot === i) this.slot = null; this.desenharItens();
   },
 
   // Aperta 1, 2 ou 3 (ou clica no slot): equipa; apertar de novo guarda o item.
   // Itens consumíveis (como o cookie) também são selecionados; com eles na mão, o botão de ataque usa o item.
   selecionarSlot(i){
-    if (this.estado !== 'jogando' || !this.recompensaDada) return;
+    if (this.estado !== 'jogando' || !this.itens.some(Boolean)) return;
     const it = this.itens[i], p = this.p;
     if (it && it.arma && this.slot !== i && (p.energizado || p.carga > 0)) { this.texto(p.x, p.y - 56, 'Suas mãos estão com Senkai', '#9fb8bf'); return; }
     this.slot = this.slot === i ? null : i;

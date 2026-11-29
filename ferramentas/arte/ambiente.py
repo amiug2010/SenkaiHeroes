@@ -46,7 +46,7 @@ def nova(w, h):
 # ------------------------------------------------------------------ SOLO
 def solo():
     T = 32
-    folha = Image.new('RGBA', (T * 8, T * 3))
+    folha = Image.new('RGBA', (T * 12, T * 3))   # 12 tipos x 3 variações (quadro = variação*12 + tipo)
     pal = {
         0: [(43, 134, 181), (40, 128, 174), (47, 140, 188)],
         1: [(232, 211, 154), (226, 204, 146), (238, 218, 162)],
@@ -56,8 +56,12 @@ def solo():
         5: [(43, 36, 32), (39, 33, 29), (47, 40, 35)],
         6: [(43, 36, 32), (39, 33, 29), (47, 40, 35)],
         7: [(180, 138, 90), (172, 130, 84), (188, 146, 96)],
+        8: [(112, 64, 150), (104, 58, 140), (120, 70, 158)],     # grama roxa
+        9: [(88, 48, 122), (82, 44, 114), (94, 52, 128)],        # grama roxa escura
+        10: [(8, 6, 12), (10, 7, 14), (6, 5, 10)],               # vazio entre os mundos
+        11: [(118, 124, 120), (112, 118, 114), (124, 130, 126)], # piso do laboratório
     }
-    for tipo in range(8):
+    for tipo in range(12):
         for var in range(3):
             rnd = random.Random(tipo * 31 + var * 7)
             img = Image.new('RGBA', (T, T)); px = img.load(); d = ImageDraw.Draw(img)
@@ -101,18 +105,41 @@ def solo():
                 for _ in range(16):
                     x, y = rnd.randrange(T - 1), rnd.randrange(T - 1)
                     px[x, y] = rgba(rnd.choice([(150, 112, 70), (205, 170, 120)]))
+            elif tipo in (8, 9):
+                esc, cla = tom(pal[tipo][0], .7), tom(pal[tipo][0], 1.35)
+                for _ in range(16):
+                    x, y = rnd.randrange(1, T - 2), rnd.randrange(3, T)
+                    px[x, y] = px[x, y - 1] = esc; px[x + 1, y] = esc; px[x + 1, y - 2] = cla
+                if var == 2:
+                    for _ in range(3):
+                        px[rnd.randrange(2, 30), rnd.randrange(2, 30)] = (120, 255, 140, 255)   # brilhinho tóxico
+            elif tipo == 10:
+                for _ in range(4):
+                    px[rnd.randrange(T), rnd.randrange(T)] = (60, 30, 90, 255)
+            elif tipo == 11:  # lajotas com rachaduras e manchas verdes
+                for k in range(0, T, 16):
+                    d.line([(k, 0), (k, T - 1)], fill=(92, 98, 94, 255)); d.line([(0, k), (T - 1, k)], fill=(92, 98, 94, 255))
+                if var:
+                    x, y = rnd.randrange(4, 26), rnd.randrange(4, 26)
+                    d.line([(x, y), (x + 5, y + 3), (x + 7, y + 8)], fill=(70, 74, 72, 255))
+                if var == 2:
+                    x, y = rnd.randrange(4, 22), rnd.randrange(4, 22)
+                    d.ellipse([x, y, x + 8, y + 5], fill=(96, 170, 70, 255))
             folha.paste(img, (tipo * T, var * T))
     return folha
 
 
 # ------------------------------------------------------------------ OBJETOS
-def arvore():
+def arvore(roxa=False):
+    """Árvore comum, ou roxa (mundo roxo: tronco escuro, copa violeta, espinhos)."""
     img, d = nova(64, 88)
     tr, trs, trl = (107, 68, 35), (74, 46, 23), (140, 92, 52)
+    if roxa: tr, trs, trl = (52, 34, 60), (34, 22, 40), (76, 52, 86)
     d.polygon([(27, 86), (37, 86), (36, 56), (28, 56)], fill=tr)
     d.polygon([(24, 86), (28, 82), (28, 86)], fill=trs); d.polygon([(40, 86), (36, 82), (36, 86)], fill=trs)  # raízes
     d.line([(33, 58), (33, 84)], fill=trs); d.line([(30, 62), (30, 80)], fill=trl)
     esc, med, cla, brilho = (23, 72, 44), (46, 125, 79), (79, 163, 106), (134, 204, 140)
+    if roxa: esc, med, cla, brilho = (62, 22, 88), (110, 46, 150), (156, 84, 196), (212, 150, 240)
     for (x, y, r, c) in [(32, 40, 26, esc), (18, 44, 13, esc), (46, 44, 13, esc), (25, 32, 19, med), (41, 34, 18, med), (32, 22, 14, med),
                          (22, 26, 9, cla), (36, 18, 7, cla), (44, 30, 6, cla)]:
         d.ellipse([x - r, y - r, x + r, y + r], fill=c)
@@ -292,12 +319,14 @@ def golem():
     return contornar(img)
 
 
-def lobisomem(pose, furia=False):
+def lobisomem(pose, furia=False, quimera=False):
     """Lobo Gigante humanoide (anda em duas patas), olhando para a direita, quadro 72x88.
     furia=True: modo descontrolado, pelagem avermelhada, olhos acesos, sobrancelha franzida e dentes sempre à mostra."""
     img, d = nova(72, 88)
     pelo, pelo_s, pelo_l, juba = (46, 49, 64), (30, 32, 43), (80, 86, 106), (64, 70, 92)
     if furia: pelo, pelo_s, pelo_l, juba = (104, 38, 42), (66, 20, 26), (152, 70, 66), (132, 46, 44)
+    # quimera do skinwalker: corpo de lobisomem roxo-escuro, cauda de macaco, cabeça de cobra e pernas de golem
+    if quimera: pelo, pelo_s, pelo_l, juba = (70, 46, 84), (46, 28, 58), (110, 80, 126), (92, 60, 108)
     garra = (235, 230, 220)
     bob = {'parado1': 1}.get(pose, 0)
     # (perna trás dx, perna frente dx, braço frente: ângulo, agachado, no ar)
@@ -309,7 +338,11 @@ def lobisomem(pose, furia=False):
     pt, pf, bf, agach, ar = cfg
     y0 = bob + agach  # o corpo desce quando agacha
     # cauda
-    d.polygon([(16, 50 + y0), (2, 42 + y0), (6, 56 + y0), (18, 58 + y0)], fill=pelo_s)
+    if quimera:   # cauda de macaco, comprida e enrolada na ponta
+        d.line([(18, 54 + y0), (8, 50 + y0), (3, 40 + y0), (5, 32 + y0)], fill=(122, 80, 44), width=3)
+        d.arc([1, 24 + y0, 13, 36 + y0], 90, 400, fill=(122, 80, 44), width=3)
+    else:
+        d.polygon([(16, 50 + y0), (2, 42 + y0), (6, 56 + y0), (18, 58 + y0)], fill=pelo_s)
     # pernas digitígradas (joelho para trás)
     def perna(dx, cor, encolhe=0):
         qx, qy = 30 + dx, 58 + y0
@@ -319,7 +352,14 @@ def lobisomem(pose, furia=False):
         d.polygon([(jx - 3, jy), (jx + 3, jy), (px_ + 2, py_ - 2), (px_ - 2, py_)], fill=cor)
         d.polygon([(px_ - 3, py_ - 3), (px_ + 8, py_ - 2), (px_ + 8, py_ + 1), (px_ - 3, py_ + 1)], fill=cor)
         d.point([(px_ + 9, py_), (px_ + 9, py_ - 2)], fill=garra)
-    perna(pt, pelo_s, 8 if ar else 0); perna(pf, pelo, 8 if ar else 0)
+    if quimera:   # pernas de golem: blocos de pedra com musgo
+        for dx, cor, sep in ((pt, (80, 85, 96), -6), (pf, (110, 116, 128), 6)):
+            qx = 30 + dx + sep; topo = 56 + y0; base = 86 - (8 if ar else 0)
+            d.rounded_rectangle([qx - 7, topo, qx + 7, base - 6], radius=3, fill=cor)
+            d.rounded_rectangle([qx - 8, base - 7, qx + 10, base], radius=2, fill=(80, 85, 96))
+            d.line([(qx - 4, topo + 6), (qx + 2, topo + 12)], fill=(60, 64, 74)); d.point([(qx - 3, topo + 2)], fill=(91, 154, 74))
+    else:
+        perna(pt, pelo_s, 8 if ar else 0); perna(pf, pelo, 8 if ar else 0)
     # braço de trás
     d.polygon([(28, 30 + y0), (34, 30 + y0), (30, 52 + y0), (24, 50 + y0)], fill=pelo_s)
     # tronco curvado
@@ -330,29 +370,41 @@ def lobisomem(pose, furia=False):
     for _ in range(10):
         x, y = rnd.randrange(16, 42), rnd.randrange(22 + y0, 42 + y0)
         d.line([(x, y), (x - 2, y + 3)], fill=pelo_s)
-    # cabeça de lobo
     hx, hy = 44, 14 + y0
-    d.ellipse([hx - 10, hy - 2, hx + 10, hy + 18], fill=pelo)
-    d.polygon([(hx + 4, hy + 4), (hx + 22, hy + 9), (hx + 22, hy + 14), (hx + 4, hy + 16)], fill=pelo_l)  # focinho
-    d.point([(hx + 22, hy + 9), (hx + 23, hy + 10)], fill=CONT)
-    d.polygon([(hx - 8, hy + 2), (hx - 6, hy - 12), (hx - 1, hy)], fill=pelo); d.polygon([(hx - 1, hy), (hx + 3, hy - 11), (hx + 6, hy + 3)], fill=pelo_s)
-    d.point([(hx - 5, hy - 6), (hx - 5, hy - 5)], fill=(150, 90, 100))
-    boca = furia or pose in ('preparando', 'garra', 'pulo')
-    if boca:
-        d.polygon([(hx + 8, hy + 14), (hx + 21, hy + 14), (hx + 18, hy + 18), (hx + 8, hy + 17)], fill=(120, 30, 40))
-        for x in (hx + 10, hx + 14, hx + 18):
-            d.polygon([(x, hy + 14), (x + 2, hy + 14), (x + 1, hy + 16)], fill=garra)
-    else:
-        d.line([(hx + 8, hy + 15), (hx + 20, hy + 14)], fill=pelo_s)
-        d.point([(hx + 12, hy + 16)], fill=garra)
-    if furia:
-        d.rectangle([hx + 1, hy + 5, hx + 5, hy + 8], fill=(255, 214, 60)); d.rectangle([hx + 2, hy + 6, hx + 4, hy + 7], fill=(255, 250, 200))
-        d.line([(hx - 1, hy + 2), (hx + 7, hy + 5)], fill=CONT, width=2)                  # sobrancelha franzida
-        d.line([(hx + 6, hy + 10), (hx + 9, hy + 9)], fill=pelo_s)                           # focinho enrugado
-        for x in (18, 24, 30):                                                               # pelos eriçados nas costas
-            d.polygon([(x, 24 + y0), (x - 3, 14 + y0), (x + 3, 22 + y0)], fill=juba)
-    else:
-        d.rectangle([hx + 2, hy + 6, hx + 4, hy + 7], fill=(255, 59, 59)); d.point([(hx + 4, hy + 6)], fill=(255, 200, 200))
+    if quimera:   # cabeça de cobra: comprida, olho amarelo, língua bifurcada, presas
+        cob, cob_s, cob_l = (92, 150, 62), (62, 108, 42), (196, 206, 120)
+        d.ellipse([hx - 10, hy - 2, hx + 10, hy + 16], fill=cob)
+        d.polygon([(hx + 2, hy + 1), (hx + 24, hy + 5), (hx + 25, hy + 12), (hx + 2, hy + 15)], fill=cob)
+        d.line([(hx + 4, hy + 13), (hx + 24, hy + 11)], fill=cob_l)
+        for (x, y) in [(hx - 4, hy + 4), (hx + 8, hy + 3), (hx - 2, hy + 10)]: d.point([(x, y), (x + 1, y)], fill=cob_s)
+        d.rectangle([hx + 9, hy + 5, hx + 12, hy + 7], fill=(255, 220, 60)); d.point([(hx + 11, hy + 5)], fill=(30, 20, 10))
+        d.line([(hx + 25, hy + 9), (hx + 30, hy + 9)], fill=(220, 50, 60)); d.point([(hx + 31, hy + 8), (hx + 31, hy + 10)], fill=(220, 50, 60))
+        if pose in ('preparando', 'garra', 'pulo'):
+            d.polygon([(hx + 10, hy + 12), (hx + 24, hy + 11), (hx + 22, hy + 17), (hx + 10, hy + 16)], fill=(120, 30, 40))
+        d.polygon([(hx + 14, hy + 12), (hx + 16, hy + 12), (hx + 15, hy + 16)], fill=(240, 236, 220)); d.polygon([(hx + 19, hy + 12), (hx + 21, hy + 12), (hx + 20, hy + 16)], fill=(240, 236, 220))
+    # cabeça de lobo (a quimera já desenhou a de cobra)
+    if not quimera:
+        d.ellipse([hx - 10, hy - 2, hx + 10, hy + 18], fill=pelo)
+        d.polygon([(hx + 4, hy + 4), (hx + 22, hy + 9), (hx + 22, hy + 14), (hx + 4, hy + 16)], fill=pelo_l)  # focinho
+        d.point([(hx + 22, hy + 9), (hx + 23, hy + 10)], fill=CONT)
+        d.polygon([(hx - 8, hy + 2), (hx - 6, hy - 12), (hx - 1, hy)], fill=pelo); d.polygon([(hx - 1, hy), (hx + 3, hy - 11), (hx + 6, hy + 3)], fill=pelo_s)
+        d.point([(hx - 5, hy - 6), (hx - 5, hy - 5)], fill=(150, 90, 100))
+        boca = furia or pose in ('preparando', 'garra', 'pulo')
+        if boca:
+            d.polygon([(hx + 8, hy + 14), (hx + 21, hy + 14), (hx + 18, hy + 18), (hx + 8, hy + 17)], fill=(120, 30, 40))
+            for x in (hx + 10, hx + 14, hx + 18):
+                d.polygon([(x, hy + 14), (x + 2, hy + 14), (x + 1, hy + 16)], fill=garra)
+        else:
+            d.line([(hx + 8, hy + 15), (hx + 20, hy + 14)], fill=pelo_s)
+            d.point([(hx + 12, hy + 16)], fill=garra)
+        if furia:
+            d.rectangle([hx + 1, hy + 5, hx + 5, hy + 8], fill=(255, 214, 60)); d.rectangle([hx + 2, hy + 6, hx + 4, hy + 7], fill=(255, 250, 200))
+            d.line([(hx - 1, hy + 2), (hx + 7, hy + 5)], fill=CONT, width=2)                  # sobrancelha franzida
+            d.line([(hx + 6, hy + 10), (hx + 9, hy + 9)], fill=pelo_s)                           # focinho enrugado
+            for x in (18, 24, 30):                                                               # pelos eriçados nas costas
+                d.polygon([(x, 24 + y0), (x - 3, 14 + y0), (x + 3, 22 + y0)], fill=juba)
+        else:
+            d.rectangle([hx + 2, hy + 6, hx + 4, hy + 7], fill=(255, 59, 59)); d.point([(hx + 4, hy + 6)], fill=(255, 200, 200))
     # braço da frente
     ombro = (36, 32 + y0)
     alvo = {'baixo': (40, 58 + y0), 'tras': (26, 56 + y0), 'frente': (50, 54 + y0), 'cima': (50, 6 + y0), 'estocada': (68, 38 + y0)}[bf]
@@ -368,11 +420,11 @@ def lobisomem(pose, furia=False):
     return contornar(img)
 
 
-def lobisomem_folha(furia=False):
+def lobisomem_folha(furia=False, quimera=False):
     poses = ['parado0', 'parado1', 'andando0', 'andando1', 'andando2', 'andando3', 'preparando', 'pulo', 'garra']
     folha = Image.new('RGBA', (72 * len(poses), 88))
     for i, p in enumerate(poses):
-        q = lobisomem(p, furia); folha.paste(q, (i * 72, 0), q)
+        q = lobisomem(p, furia, quimera); folha.paste(q, (i * 72, 0), q)
     return folha
 
 
@@ -444,15 +496,203 @@ def cobra_folha():
     return folha
 
 
+def arvoreRoxa():
+    return arvore(roxa=True)
+
+
+def laboratorio():
+    """Fachada do laboratório abandonado (176x132): concreto rachado, janelas quebradas, porta arrombada, placa de perigo."""
+    img, d = nova(176, 132)
+    con, con_s, con_l = (150, 156, 150), (110, 116, 112), (184, 190, 184)
+    d.rectangle([6, 30, 170, 130], fill=con)                        # paredes
+    d.rectangle([6, 30, 170, 40], fill=con_l)
+    d.polygon([(2, 30), (174, 30), (164, 14), (12, 14)], fill=con_s) # telhado
+    d.rectangle([40, 2, 56, 18], fill=con_s); d.rectangle([42, 0, 54, 4], fill=(80, 84, 82))   # chaminé
+    for x in (18, 54, 112, 146):                                     # janelas quebradas
+        d.rectangle([x, 52, x + 20, 76], fill=(30, 40, 38)); d.rectangle([x, 52, x + 20, 54], fill=con_l)
+        d.polygon([(x + 2, 54), (x + 10, 54), (x + 4, 64)], fill=(150, 200, 190)); d.line([(x + 14, 56), (x + 18, 70)], fill=(150, 200, 190))
+    d.rectangle([76, 74, 100, 130], fill=(26, 22, 24))              # porta arrombada
+    d.polygon([(100, 74), (110, 80), (110, 130), (100, 130)], fill=(92, 70, 52))
+    d.polygon([(76, 32), (100, 32), (88, 46)], fill=(232, 196, 40)); d.ellipse([84, 35, 92, 41], fill=(40, 36, 30))  # placa de perigo
+    for (x0, y0, x1, y1) in [(20, 90, 40, 104), (130, 40, 140, 60), (150, 96, 166, 112), (8, 110, 22, 126)]:
+        d.line([(x0, y0), ((x0 + x1)//2, (y0 + y1)//2 + 4), (x1, y1)], fill=con_s, width=2)   # rachaduras
+    for (x, y, r) in [(30, 126, 8), (124, 124, 10), (66, 128, 6)]:   # gosma verde vazando
+        d.ellipse([x - r, y - r//2, x + r, y + r//2], fill=(96, 190, 70))
+    d.rectangle([118, 100, 134, 128], fill=(70, 150, 60)); d.rectangle([118, 106, 134, 108], fill=(40, 90, 36))   # barril tóxico
+    d.rectangle([118, 118, 134, 120], fill=(40, 90, 36)); d.ellipse([122, 110, 130, 116], fill=(232, 196, 40))
+    return contornar(img)
+
+
+def muroLab():
+    """Pedaço de muro de concreto quebrado (64x40)."""
+    img, d = nova(64, 40)
+    con, con_s, con_l = (140, 146, 140), (100, 106, 102), (176, 182, 176)
+    d.polygon([(2, 38), (2, 12), (14, 6), (26, 14), (38, 4), (52, 10), (62, 8), (62, 38)], fill=con)
+    d.line([(2, 38), (62, 38)], fill=con_s, width=3)
+    for x in range(8, 60, 14): d.line([(x, 16), (x, 36)], fill=con_s)
+    d.line([(10, 22), (20, 28), (18, 34)], fill=con_s); d.point([(30, 10), (48, 12)], fill=con_l)
+    return contornar(img)
+
+
+def portal():
+    """Portal negro (56x76): oval escura com redemoinho roxo."""
+    img, d = nova(56, 76)
+    d.ellipse([2, 2, 54, 74], fill=(70, 20, 110)); d.ellipse([6, 6, 50, 70], fill=(30, 8, 52)); d.ellipse([12, 14, 44, 62], fill=(6, 2, 12))
+    for k in range(4):
+        a0 = k * 90
+        d.arc([10, 12, 46, 64], a0, a0 + 50, fill=(160, 90, 220), width=2)
+    return contornar(img)
+
+
+def rato():
+    """Rato radioativo (28x18): cinza, manchas verdes brilhantes, olhos verdes."""
+    img, d = nova(28, 18)
+    pelo, pelo_s = (120, 124, 118), (86, 90, 84)
+    d.line([(2, 12), (8, 11)], fill=(210, 150, 150), width=1); d.arc([0, 6, 8, 14], 180, 300, fill=(210, 150, 150))   # cauda
+    d.ellipse([6, 6, 22, 16], fill=pelo); d.ellipse([16, 5, 26, 13], fill=pelo)
+    d.ellipse([16, 2, 21, 7], fill=pelo_s); d.point([(26, 9)], fill=(240, 150, 160))
+    d.rectangle([22, 7, 23, 8], fill=(140, 255, 90))
+    for (x, y) in [(10, 9), (14, 12), (12, 7)]: d.point([(x, y), (x + 1, y)], fill=(140, 255, 90))
+    d.line([(9, 16), (9, 17)], fill=pelo_s); d.line([(18, 15), (18, 17)], fill=pelo_s)
+    return contornar(img)
+
+
+def aranha():
+    """Aranha venenosa (34x24): corpo roxo-escuro, marca vermelha, 8 patas."""
+    img, d = nova(34, 24)
+    corpo, corpo_s, marca = (52, 30, 62), (34, 18, 42), (220, 50, 60)
+    for k, (sx, sy) in enumerate([(4, 6), (2, 12), (3, 18), (6, 22)]):
+        d.line([(15, 12), (sx + 4, sy - 2), (sx, sy)], fill=corpo_s, width=2)
+        d.line([(19, 12), (34 - sx - 4, sy - 2), (34 - sx, sy)], fill=corpo_s, width=2)
+    d.ellipse([9, 7, 25, 21], fill=corpo); d.ellipse([12, 2, 22, 11], fill=corpo)
+    d.polygon([(17, 12), (14, 15), (17, 19), (20, 15)], fill=marca)
+    d.point([(15, 5), (19, 5), (16, 7), (18, 7)], fill=(255, 90, 90))
+    return contornar(img)
+
+
+def pata():
+    """Ícone da pata do Lobo Gigante (18x18)."""
+    img, d = nova(18, 18)
+    pelo, pelo_s, garra = (58, 62, 80), (36, 38, 52), (235, 230, 220)
+    d.ellipse([3, 6, 15, 17], fill=pelo); d.ellipse([5, 9, 13, 16], fill=(120, 80, 90))
+    for x in (2, 6, 10, 14):
+        d.ellipse([x - 1, 2, x + 3, 8], fill=pelo); d.line([(x + 1, 1), (x + 1, 0)], fill=garra)
+    d.point([(9, 17)], fill=pelo_s)
+    return contornar(img)
+
+
+def bau(aberto=False):
+    """Baú de madeira com ferragens (32x30). Aberto: tampa levantada e interior escuro."""
+    img, d = nova(32, 30)
+    mad, mad_s, ferro, ouro = (138, 88, 44), (96, 60, 30), (90, 92, 100), (232, 190, 70)
+    d.rectangle([3, 13, 28, 28], fill=mad); d.line([(3, 20), (28, 20)], fill=mad_s)
+    if aberto:
+        d.rectangle([4, 13, 27, 16], fill=(30, 20, 14))
+        d.polygon([(3, 13), (28, 13), (26, 2), (5, 2)], fill=mad); d.line([(5, 4), (26, 4)], fill=mad_s)
+    else:
+        d.rounded_rectangle([3, 6, 28, 15], radius=4, fill=mad); d.line([(3, 12), (28, 12)], fill=mad_s)
+    for x in (6, 25): d.rectangle([x - 1, 6 if not aberto else 13, x + 1, 28], fill=ferro)
+    d.rectangle([14, 12, 17, 17], fill=ouro)
+    return contornar(img)
+
+
+def bau_folha():
+    f = Image.new('RGBA', (64, 30), (0, 0, 0, 0))
+    for i, a in enumerate((False, True)):
+        q = bau(a); f.paste(q, (i * 32, 0), q)
+    return f
+
+
+def grimorio():
+    """Livro velho (ícone 18x18): capa de couro gasta com um símbolo apagado."""
+    img, d = nova(18, 18)
+    d.rectangle([3, 2, 15, 16], fill=(92, 52, 34)); d.rectangle([3, 2, 5, 16], fill=(64, 34, 22))
+    d.rectangle([14, 3, 15, 15], fill=(226, 214, 180))
+    d.ellipse([7, 6, 12, 11], outline=(150, 120, 70)); d.point([(9, 8)], fill=(150, 120, 70))
+    return contornar(img)
+
+
+def grimorioAceso():
+    """O mesmo livro, agora brilhando (ícone 18x18)."""
+    img, d = nova(18, 18)
+    d.rectangle([3, 2, 15, 16], fill=(120, 70, 40)); d.rectangle([3, 2, 5, 16], fill=(80, 44, 26))
+    d.rectangle([14, 3, 15, 15], fill=(255, 240, 150))
+    d.ellipse([7, 6, 12, 11], outline=(255, 214, 60)); d.point([(9, 8)], fill=(255, 250, 200))
+    return contornar(img)
+
+
+def livroAberto():
+    """Livro aberto no chão, páginas amarelas brilhantes (30x20)."""
+    img, d = nova(30, 20)
+    d.polygon([(1, 6), (15, 4), (15, 18), (1, 16)], fill=(255, 232, 110)); d.polygon([(29, 6), (15, 4), (15, 18), (29, 16)], fill=(255, 240, 150))
+    d.line([(15, 4), (15, 18)], fill=(190, 150, 60))
+    for y in (8, 11, 14):
+        d.line([(4, y), (12, y - 1)], fill=(220, 170, 60)); d.line([(18, y - 1), (26, y)], fill=(220, 170, 60))
+    d.line([(1, 16), (15, 19), (29, 16)], fill=(92, 52, 34))
+    return contornar(img)
+
+
+def bocaSW():
+    """Boca gigante do skinwalker (60x46): rasgo enorme, interior vermelho, fileiras de dentes pontudos."""
+    img, d = nova(60, 46)
+    d.ellipse([2, 4, 58, 44], fill=(40, 6, 10)); d.ellipse([8, 10, 52, 40], fill=(120, 14, 24)); d.ellipse([18, 18, 42, 34], fill=(60, 4, 10))
+    for k in range(9):   # dentes de cima e de baixo
+        x = 6 + k * 6
+        d.polygon([(x, 8 + abs(4 - k)), (x + 5, 8 + abs(4 - k)), (x + 2, 20 + (k % 2) * 3)], fill=(240, 236, 220))
+        d.polygon([(x, 40 - abs(4 - k)), (x + 5, 40 - abs(4 - k)), (x + 2, 28 - (k % 2) * 3)], fill=(232, 226, 210))
+    d.ellipse([24, 30, 36, 38], fill=(170, 40, 60))   # língua
+    return contornar(img)
+
+
+def barril():
+    img, d = nova(22, 28)
+    d.rounded_rectangle([2, 3, 20, 27], radius=3, fill=(70, 150, 60)); d.rectangle([2, 9, 20, 11], fill=(40, 90, 36)); d.rectangle([2, 19, 20, 21], fill=(40, 90, 36))
+    d.ellipse([7, 12, 15, 18], fill=(232, 196, 40)); d.ellipse([9, 14, 13, 16], fill=(40, 36, 30))
+    d.ellipse([12, 0, 20, 5], fill=(120, 230, 90))   # gosma escorrendo do topo
+    return contornar(img)
+
+
+def mesaLab():
+    img, d = nova(44, 28)
+    d.rectangle([2, 10, 42, 14], fill=(150, 150, 156)); d.line([(6, 14), (4, 27)], fill=(90, 90, 96), width=2); d.line([(38, 14), (42, 24)], fill=(90, 90, 96), width=2)
+    d.ellipse([8, 3, 14, 10], fill=(120, 230, 90)); d.rectangle([10, 0, 12, 4], fill=(200, 220, 220))   # frasco verde
+    d.polygon([(22, 10), (26, 2), (30, 10)], fill=(200, 120, 230)); d.polygon([(32, 10), (36, 6), (40, 10)], fill=(210, 230, 230))
+    d.line([(16, 9), (20, 6)], fill=(210, 230, 230))
+    return contornar(img)
+
+
+def tanque():
+    img, d = nova(30, 48)
+    d.rectangle([4, 40, 26, 47], fill=(90, 94, 100)); d.rectangle([4, 0, 26, 5], fill=(90, 94, 100))
+    d.rectangle([6, 5, 24, 40], fill=(70, 150, 110)); d.rectangle([6, 5, 24, 16], fill=(170, 220, 210))
+    d.line([(10, 8), (16, 22), (12, 34)], fill=(230, 250, 250)); d.line([(20, 12), (22, 26)], fill=(230, 250, 250))
+    d.ellipse([11, 24, 19, 32], fill=(40, 80, 60))   # algo boiando lá dentro
+    return contornar(img)
+
+
+def marreta():
+    """Marreta gigante do Robson (28x64): cabo de madeira comprido e cabeça de ferro enorme."""
+    img, d = nova(28, 64)
+    d.rectangle([12, 14, 16, 62], fill=(122, 82, 44)); d.line([(13, 16), (13, 60)], fill=(160, 110, 60))
+    d.rectangle([11, 50, 17, 56], fill=(80, 48, 30))   # empunhadura
+    d.rounded_rectangle([1, 1, 27, 17], radius=3, fill=(120, 126, 138)); d.rectangle([1, 1, 27, 4], fill=(170, 176, 188))
+    d.rectangle([3, 13, 25, 16], fill=(88, 92, 104)); d.point([(6, 8), (22, 8)], fill=(60, 62, 72))
+    return contornar(img)
+
+
 def gerar(pasta='.'):
     solo().save(f'{pasta}/chao.png')
     for nome, f in [('arvore', arvore), ('pedra', pedra), ('casa', casa), ('poco', poco), ('lenha', lenha), ('chama', chama),
                     ('espantalho', espantalho), ('pico', pico), ('barreira', barreira),
-                    ('lobo', lobo), ('loboAlfa', loboAlfa), ('golem', golem)]:
+                    ('lobo', lobo), ('loboAlfa', loboAlfa), ('golem', golem),
+                    ('arvoreRoxa', arvoreRoxa), ('laboratorio', laboratorio), ('muroLab', muroLab), ('portal', portal), ('rato', rato), ('aranha', aranha),
+                    ('livroAberto', livroAberto), ('marreta', marreta), ('bocaSW', bocaSW), ('barril', barril), ('mesaLab', mesaLab), ('tanque', tanque)]:
         f().save(f'{pasta}/{nome}.png')
     lobisomem_folha().save(f'{pasta}/loboGigante.png')
     lobisomem_folha(furia=True).save(f'{pasta}/loboGiganteFuria.png')
+    lobisomem_folha(quimera=True).save(f'{pasta}/quimera.png')
     cobra_folha().save(f'{pasta}/cobra.png')
+    bau_folha().save(f'{pasta}/bau.png')
     macaco_folha().save(f'{pasta}/macaco.png')
     banana().save(f'{pasta}/banana.png')
 

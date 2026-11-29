@@ -6,7 +6,7 @@ import { $ } from '../util.js';
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
 export const sistemaPausa = {
   pausar(){
-    if (this.pausado || (this.estado !== 'jogando' && this.estado !== 'dialogo')) return;
+    if (this.pausado || !['jogando', 'dialogo', 'cena'].includes(this.estado)) return;
     this.pausado = true; this.inicioPausa = performance.now();
     this.scene.pause();
     atualizarBotaoTelaCheia();
@@ -19,7 +19,7 @@ export const sistemaPausa = {
     $('pausa').classList.remove('on');
     // o relógio do jogo continuou andando: a pausa não pode contar como tempo longe do combate
     const pausa = (performance.now() - this.inicioPausa) / 1000;
-    if (this.p) this.p.ultimoCombate += pausa;
+    if (this.p) { this.p.ultimoCombate += pausa; this.p.ultimoDano += pausa; }
     this.input.keyboard.resetKeys();   // evita tecla "presa" se ela foi solta durante a pausa
     this.scene.resume();
   },

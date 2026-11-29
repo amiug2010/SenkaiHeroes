@@ -70,8 +70,8 @@ export const sistemaMacacos = {
       const b = this.bananas[i];
       // curva em direção ao jogador, com velocidade constante
       const alvo = Math.atan2((p.y - 16) - b.y, p.x - b.x), atual = Math.atan2(b.vy, b.vx);
-      const giro = Math.max(-MACACO.curva*dt, Math.min(MACACO.curva*dt, Math.atan2(Math.sin(alvo - atual), Math.cos(alvo - atual))));
-      b.vx = Math.cos(atual + giro)*MACACO.velBanana; b.vy = Math.sin(atual + giro)*MACACO.velBanana;
+      const giro = Math.max(-b.curva*dt, Math.min(b.curva*dt, Math.atan2(Math.sin(alvo - atual), Math.cos(alvo - atual))));
+      b.vx = Math.cos(atual + giro)*b.vel; b.vy = Math.sin(atual + giro)*b.vel;
       b.x += b.vx*dt; b.y += b.vy*dt; b.vida -= dt;
       b.spr.setPosition(b.x, b.y).setDepth(b.y + 30).rotation += dt*14;
       const acertou = Math.hypot(b.x - p.x, b.y - (p.y - 16)) < 16;
@@ -84,9 +84,11 @@ export const sistemaMacacos = {
     }
   },
 
-  jogarBanana(m){
+  // forte: bananas do skinwalker (mais rápidas e mais teleguiadas)
+  jogarBanana(m, forte){
     const p = this.p, ax = p.x - m.x, ay = (p.y - 16) - m.y, d = Math.hypot(ax, ay) || 1;
-    const b = { x: m.x, y: m.y - 6, vx: ax/d*MACACO.velBanana, vy: ay/d*MACACO.velBanana, vida: MACACO.vidaBanana,
+    const vel = MACACO.velBanana*(forte ? 1.5 : 1), curva = MACACO.curva*(forte ? 1.8 : 1);
+    const b = { x: m.x, y: m.y - 6, vx: ax/d*vel, vy: ay/d*vel, vel, curva, vida: MACACO.vidaBanana,
       spr: this.add.image(m.x, m.y - 6, 'banana') };
     this.bananas.push(b);
   },
@@ -96,6 +98,7 @@ export const sistemaMacacos = {
     if (!m.vivo) return;
     m.vivo = false;
     this.texto(m.x, m.y - 30, 'Macaco derrotado!', '#ffd34d');
+    this.ganharXp(1);
     this.particulas.setParticleTint(0x7a502c); this.particulas.explode(12, m.x, m.y);
     this.tweens.add({ targets: m.spr, y: m.arvore.y, x: m.x + (lado > 0 ? 30 : -30), angle: lado > 0 ? 200 : -200,
       duration: 600, ease: 'Quad.easeIn', onComplete: () => this.tweens.add({ targets: m.spr, alpha: 0, duration: 500, onComplete: () => m.spr.destroy() }) });

@@ -44,6 +44,12 @@ MORADORES = {
                       roupa=(192, 96, 58), detalhe=(246, 231, 200), calca=(150, 72, 44), sapato=(90, 58, 30)),
     'crianca': dict(pele=(241, 201, 160), cabelo=(74, 46, 23), cab='curto', oy=6, th=7,
                     roupa=(232, 197, 71), detalhe=(255, 255, 255), calca=(63, 111, 176), sapato=(42, 29, 23)),
+    # encapuzado misterioso: manto e capuz pretos, rosto sempre na sombra (sem olhos nem boca)
+    'encapuzado': dict(pele=(22, 18, 26), cabelo=(20, 18, 24), cab='capuz', capuz=(30, 27, 36), vestido=True, sem_rosto=True,
+                       roupa=(34, 31, 40), detalhe=(58, 50, 70), calca=(26, 24, 30), sapato=(16, 14, 18)),
+    # cientista do laboratório (o homem quase morto): jaleco branco rasgado, cabelo grisalho
+    'cientista': dict(pele=(214, 180, 150), cabelo=(150, 150, 156), cab='curto', barba=True,
+                      roupa=(226, 228, 224), detalhe=(150, 40, 40), calca=(60, 64, 76), sapato=(34, 30, 30)),
     'vendedor': dict(pele=(232, 185, 143), cabelo=(42, 29, 23), cab='bone', bone_cor=(138, 79, 156),
                      roupa=(106, 143, 60), detalhe=(232, 224, 200), calca=(58, 63, 79), sapato=(42, 29, 23)),
 }
@@ -156,7 +162,8 @@ def cabelo(d, v, direcao, topo):
         elif direcao == 'lado':
             d.ellipse([16, topo + 6, 25, topo + 20], fill=v['pele'] + (255,))
         d.arc([5, topo - 1, 26, topo + 20], 200, 340, fill=cap_s)
-        d.polygon([(22, topo + 2), (27, topo - 7), (24, topo + 4)], fill=(217, 74, 58, 255))  # pena
+        if not v.get('sem_rosto'):  # pena (só o Erik; o encapuzado não tem enfeite)
+            d.polygon([(22, topo + 2), (27, topo - 7), (24, topo + 4)], fill=(217, 74, 58, 255))
     elif e == 'enrolado':  # cachos: vários círculos pequenos
         for x, y in [(6, 2), (10, -1), (15, -2), (20, -1), (24, 2), (5, 7), (25, 7), (8, 3), (13, 2), (18, 2), (22, 4)]:
             d.ellipse([x - 3, topo + y - 3, x + 3, topo + y + 3], fill=c)
@@ -303,14 +310,14 @@ def quadro(v, direcao, anim, i):
 
     # ---------- cabeça ----------
     d.ellipse([7, topo + 1, 24, topo + 19], fill=pele)
-    if direcao not in ('costas',):
+    if direcao not in ('costas',) and not v.get('sem_rosto'):
         rosto(d, v, direcao, topo)
     cabelo(d, v, direcao, topo)
     if v.get('barba') and direcao in ('frente', 'diag_frente', 'lado'):
         bx = {'frente': 10, 'diag_frente': 13, 'lado': 17}[direcao]
         d.polygon([(bx, topo + 15), (bx + 11 - (direcao == 'lado') * 4, topo + 15), (bx + 7 - (direcao == 'lado') * 2, topo + 20), (bx + 3, topo + 20)], fill=v['cabelo'] + (255,))
         d.line([(bx + 4, topo + 16), (bx + 6, topo + 16)], fill=tom(v['pele'], .6))
-    if direcao in ('frente', 'diag_frente', 'lado'):  # olhos por cima de qualquer franja
+    if direcao in ('frente', 'diag_frente', 'lado') and not v.get('sem_rosto'):  # olhos por cima de qualquer franja
         olhos = {'frente': (11, 18), 'diag_frente': (14, 20), 'lado': (20,)}[direcao]
         for ex in olhos:
             d.rectangle([ex, topo + 11, ex + 1, topo + 13], fill=CONTORNO); d.point([(ex, topo + 11)], fill=(255, 255, 255, 255))

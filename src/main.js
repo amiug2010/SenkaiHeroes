@@ -3,6 +3,7 @@ import { Jogo } from './cenas/Jogo.js';
 import { montarCartas, desenharRetratos } from './ui/cartas.js';
 import { $ } from './util.js';
 import { alternarTelaCheia, atualizarBotaoTelaCheia, telaCheiaAtiva } from './sistemas/pausa.js';
+import { lerSave } from './sistemas/save.js';
 
 montarCartas();
 desenharRetratos();
@@ -14,10 +15,13 @@ export const jogo = new Phaser.Game({
 });
 function escolher(id){ const c = jogo.scene.getScene('Jogo'); if (c) c.scene.restart({ heroi: id }); }
 document.querySelectorAll('.carta').forEach(b => b.addEventListener('click', () => escolher(b.dataset.id)));
-$('bDeNovo').addEventListener('click', () => { const c = jogo.scene.getScene('Jogo'); c.scene.restart({ heroi: c.heroiId }); });
+$('bDeNovo').addEventListener('click', () => jogo.scene.getScene('Jogo').tentarDeNovo());
+
+$('bContinuarSave').addEventListener('click', () => { const s = lerSave(); if (s) jogo.scene.getScene('Jogo').scene.restart({ heroi: s.heroi, carregar: true, partida: s.partida }); });
+$('bPronto').addEventListener('click', () => jogo.scene.getScene('Jogo').fecharAtributos());
 $('bTrocar').addEventListener('click', () => jogo.scene.getScene('Jogo').scene.restart({}));
 document.querySelectorAll('#itens .slot').forEach((el, i) => el.addEventListener('click', ev => { ev.stopPropagation(); jogo.scene.getScene('Jogo').selecionarSlot(i); }));
-$('dialogo').addEventListener('click', () => { const c = jogo.scene.getScene('Jogo'); if (c.estado === 'dialogo') c.avancarDialogo(); });
+$('dialogo').addEventListener('click', () => { const c = jogo.scene.getScene('Jogo'); if (c.estado === 'dialogo') c.avancarDialogo(); else if (c.estado === 'cena') c.avancarCena(); });
 
 // ---------- pausa (Esc) e tela cheia ----------
 const cena = () => jogo.scene.getScene('Jogo');
@@ -25,7 +29,8 @@ $('controlesPausa').innerHTML = document.querySelector('.controles:not(#controle
 window.addEventListener('keydown', ev => {
   if (ev.key !== 'Escape' || ev.repeat) return;
   const c = cena(); if (!c) return;
-  if (c.pausado) c.continuar();
+  if (c.menuAtributos) c.fecharAtributos();
+  else if (c.pausado) c.continuar();
   else if (c.estado === 'fim') c.scene.restart({});
   else c.pausar();
 });

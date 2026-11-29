@@ -28,7 +28,10 @@ export const sistemaSenkai = {
       p.sk = Math.max(0, p.sk - custo);
       if (p.sk <= 1e-6) { p.sk = 0; p.reservaAtiva = true; p.reserva = this.h.sk*REGRA.reservaPct - falta; }
     } else p.reserva -= custo;
-    if (p.reservaAtiva && p.reserva <= 1e-6) { p.reserva = 0; this.fimDeJogo('O Senkai reserva acabou.'); }
+    if (p.reservaAtiva && p.reserva <= 1e-6) {
+      if (this.semMorte) { p.reserva = .1; return; }   // depois que o skinwalker vira quimera, o Senkai fica em 0,1
+      p.reserva = 0; this.fimDeJogo('O Senkai reserva acabou.');
+    }
   },
 
   ganharSenkai(q){
@@ -58,14 +61,22 @@ export const sistemaSenkai = {
     else { this.texto(p.x, p.y - 60, 'O Senkai escapou (-1 sk)', '#8fa7ad'); this.gastarSenkai(REGRA.custoFalha); }
   },
 
+  // Segundos até o Senkai voltar a recuperar: 5 s sem atacar nem levar dano
+  // (o Xeno, por causa da restrição dele, precisa só de 2 s sem levar dano).
+  faltaRecuperar(){
+    const p = this.p, h = this.h;
+    return h.esperaSoDano ? h.esperaSoDano - (this.agora - p.ultimoDano) : REGRA.esperaRecuperacao - (this.agora - p.ultimoCombate);
+  },
+
   // Recuperação de Senkai e aviso de estado crítico.
   atualizarSenkai(dt){
     const p = this.p;
-    if (this.senkai && (p.reservaAtiva || p.sk < this.h.sk) && this.agora - p.ultimoCombate >= REGRA.esperaRecuperacao) {
+    if (this.senkai && (p.reservaAtiva || p.sk < this.h.sk) && this.faltaRecuperar() <= 0) {
       const intervalo = this.critico() ? REGRA.intervaloCritico : REGRA.intervaloRecuperacao;
       this.ganharSenkai(dt / intervalo); // sobe aos poucos, sem degraus
     }
-    // estado crítico por falta de Senkai: depois de 10 s, volta ao normal (a reserva vira o Senkai de novo)
+    // estado crítico por falta de Senkai: depois de 10 s sem levar dano, volta ao normal (a reserva vira o Senkai de novo)
+    // (o contador zera em tomarDano)
     if (p.reservaAtiva) {
       p.tCritSk = (p.tCritSk || 0) + dt;
       if (p.tCritSk >= REGRA.duracaoCriticoSenkai) {

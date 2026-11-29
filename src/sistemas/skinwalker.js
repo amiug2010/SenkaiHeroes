@@ -1,0 +1,389 @@
+import Phaser from 'phaser';
+import { $, fmt } from '../util.js';
+import { T, ROXA } from '../mundo/constantes.js';
+import { MONSTROS } from '../dados/monstros.js';
+import { VISUAL, HEROIS } from '../dados/herois.js';
+import { REGRA } from '../regras.js';
+import { CHECKPOINTS } from './save.js';
+import { HeroiSprite } from '../entidades/HeroiSprite.js';
+
+// Laboratório do mundo roxo: o baú com o grimório, o homem quase morto e o chefe da dimensão, o skinwalker.
+// O skinwalker copia o herói e se transforma em qualquer criatura que já apareceu no jogo,
+// assumindo as características dela (velocidade, dano, bote, veneno, bananas, ataques do lobisomem).
+// Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
+
+const SW = {
+  vida: 420,
+  trocaForma: [7, 10],     // segundos entre uma transformação e outra
+  // criaturas e heróis que ele imita (o herói que está jogando vira a 'copia')
+  formas: ['copia', 'lobo', 'loboAlfa', 'golem', 'cobra', 'macaco', 'rato', 'aranha', 'lobisomem', 'xeno', 'gatovei', 'kaiser', 'lucas', 'yone'],
+  quimeraEm: .2,           // abaixo de 20% da vida: vira a quimera
+  regenAbaixo: .5, regenAte: .7, regenPorSeg: .05,   // só na quimera: abaixo de 50%, recupera 5% por segundo até 70%
+  nomes: { copia: 'você', lobo: 'Lobo', loboAlfa: 'Lobo alfa', golem: 'Golem', cobra: 'Cobra', macaco: 'Macaco', rato: 'Rato radioativo', aranha: 'Aranha', lobisomem: 'Lobo Gigante' },
+};
+
+export const sistemaSkinwalker = {
+  iniciarLaboratorio(){
+    this.temGrimorio = false; this.bauAberto = false; this.moribundoVisto = false;
+    this.swIniciado = false; this.swDerrotado = false; this.livro = null; this.avisoGrimorio = false;
+    this.lutaSW = false; this.resgate = false; this.semMorte = false;
+    // o homem quase morto, caído no salão central
+    const M = ROXA.moribundo, x = M.x*T + 16, y = M.y*T + 16;
+    const sangue = this.add.graphics().setDepth(y - 2);
+    sangue.fillStyle(0x7a0f1c, .85).fillEllipse(x + 4, y + 2, 46, 18).fillEllipse(x + 22, y + 8, 14, 6);
+    this.moribundo = new HeroiSprite(this, 'cientista', x, y, 0xffffff);
+    this.moribundo.atualizar(0, { anda: false, ang: Math.PI/2, golpe: -1 });
+    this.moribundo.c.setAngle(-90).setDepth(y);
+    this.moribundo.corpo.setTint(0xd8c8c8);
+  },
+
+  // ---------- baú ----------
+  abrirBau(it){
+    this.interativos.splice(this.interativos.indexOf(it), 1);
+    this.bau.setFrame(1); this.bauAberto = true;
+    this.rodarCena(async c => {
+      await c.espera(300);
+      await c.fala(this.h.nome, 'Só tem um livro velho aqui dentro... Parece muito antigo. Melhor levar.');
+      this.temGrimorio = true; this.adicionarItem('grimorio');
+      this.texto(this.p.x, this.p.y - 60, 'Você guardou o livro velho', '#ffe9a8');
+      this.salvar();
+    });
+  },
+
+  // ---------- o homem quase morto ----------
+  cenaMoribundo(){
+    this.moribundoVisto = true;
+    const nome = this.h.nome, quem = 'Homem ferido';
+    this.rodarCena(async c => {
+      await c.fala(quem, 'Ei... você... não... não siga em frente...');
+      await c.fala(quem, 'Tem uma coisa... lá no leste. Ela imita... tudo o que vê.');
+      await c.fala(quem, 'Se quiser viver... volte. Volte enquanto pode...');
+      await c.fala(nome, 'Voltar? Eu nem sei como sair daqui. Vou seguir em frente.');
+      await c.fala(quem, '...');
+    });
+  },
+
+  // Gatilhos do laboratório (chamado a cada quadro no mundo roxo).
+  atualizarLaboratorio(){
+    const p = this.p, M = ROXA.moribundo;
+    if (!this.moribundoVisto && Math.hypot(p.x - (M.x*T + 16), p.y - (M.y*T + 16)) < 120) { this.cenaMoribundo(); return; }
+    if (!this.swIniciado && p.x > (ROXA.paredeB + 1.2)*T) {
+      if (!this.temGrimorio) {   // sem o livro, algo segura o herói na porta
+        p.x = (ROXA.paredeB - .8)*T;
+        if (!this.avisoGrimorio) { this.avisoGrimorio = true; this.faixa('Algo te impede de seguir... Parece que você deixou alguma coisa para trás.', 4000); }
+      } else this.cenaSkinwalker();
+    }
+    // herói em estado crítico na luta: o Robson aparece
+    if (this.semMorte && !this.resgate && this.critico() && this.estado === 'jogando') { this.cenaResgate(); return; }
+    // pegar o livro brilhante durante a luta
+    if (this.livro && !this.livro.pego && Math.hypot(p.x - this.livro.x, p.y - this.livro.y) < 26) this.cenaLivro();
+  },
+
+  // ---------- a luta ----------
+  cenaSkinwalker(){
+    this.swIniciado = true;
+    const S = ROXA.sw, p = this.p, nome = this.h.nome;
+    this.arenaC = { x: S.centro.x*T, y: S.centro.y*T + 16 };   // usado pelo pulo da forma de lobisomem
+    this.fecharPortaSW();
+    const e = this.criarSkinwalker((S.centro.x + 3)*T, S.centro.y*T + 16);
+    this.rodarCena(async c => {
+      await c.andarHeroi((ROXA.paredeB + 3)*T, S.centro.y*T + 16, 80);
+      p.ang = Math.atan2(e.y - p.y, e.x - p.x); this.boneco.atualizar(0, { anda: false, ang: p.ang, golpe: -1 });
+      await c.espera(600);
+      await c.fala(nome, 'Quem... quem é você?');
+      await c.fala('???', 'Eu sou você.');
+      // a boca gigante se abre no rosto da cópia
+      const boca = this.add.image(e.x, e.y - 34, 'bocaSW').setScale(0).setDepth(e.y + 5);   // no lugar do rosto
+      this.tweens.add({ targets: boca, scale: .85, duration: 450, ease: 'Back.easeOut' });
+      this.cameras.main.shake(700, .014); this.cameras.main.flash(200, 120, 0, 10);
+      this.texto(e.x, e.y - 80, 'GRAAAAAH!', '#ff4d6d');
+      await c.espera(1000);
+      await c.fala(nome, 'Isso não é uma pessoa... É um skinwalker!');
+      // o herói, por instinto, arremessa o livro velho
+      this.tirarItem('grimorio');
+      const livro = this.add.image(p.x, p.y - 20, 'grimorio').setDepth(90002).setScale(1.3);
+      this.tweens.add({ targets: livro, x: e.x - 10, y: e.y - 30, angle: 720, duration: 450 });
+      await c.espera(500);
+      this.texto(e.x, e.y - 70, '...', '#c9d4d8');
+      const lx = (p.x + e.x)/2 + 10, ly = (p.y + e.y)/2 + 14;
+      this.tweens.add({ targets: livro, x: lx, y: ly, angle: 900, duration: 420, ease: 'Quad.easeIn' });
+      await c.espera(500);
+      livro.destroy();
+      this.livroNoChao(lx, ly);
+      await c.espera(900);
+      await c.fala(nome, 'Nem fez cócegas... Mas o livro... está brilhando?');
+      this.tweens.add({ targets: boca, alpha: 0, scale: .6, duration: 400, onComplete: () => boca.destroy() });
+      e.fase = null; e.tForma = 6; this.lutaSW = true;   // o skinwalker não morre; o herói só fica imortal quando ele vira quimera
+      this.chefe = e; $('nomeChefe').textContent = 'Skinwalker (forma: você)'; $('chefe').classList.add('on');
+      this.faixa('O Skinwalker ataca!', 2500);
+      $('missao').textContent = 'Derrote o Skinwalker';
+    });
+  },
+
+  livroNoChao(x, y){
+    const luz = this.add.image(x, y, 'luz').setBlendMode(Phaser.BlendModes.ADD).setTint(0xffe066).setDepth(y - 1).setScale(.7);
+    const spr = this.add.image(x, y, 'livroAberto').setOrigin(.5, .7).setDepth(y);
+    this.tweens.add({ targets: luz, scale: 1, alpha: .6, duration: 700, yoyo: true, repeat: -1 });
+    const brilho = this.add.particles(x, y - 6, 'faisca', { speedY: { min: -50, max: -20 }, speedX: { min: -10, max: 10 }, lifespan: 1100, frequency: 120,
+      scale: { start: .4, end: 0 }, tint: [0xffe066, 0xfff4b0] }).setDepth(y + 1);
+    this.livro = { x, y, spr, luz, brilho, pego: false };
+  },
+
+  // Pisar no livro: o herói flutua com ele e ganha 50% a mais de Senkai máximo.
+  cenaLivro(){
+    const L = this.livro, p = this.p, b = this.boneco, nome = this.h.nome;
+    L.pego = true;
+    this.rodarCena(async c => {
+      this.tweens.add({ targets: L.spr, x: p.x, y: p.y - 24, scale: .6, duration: 500 });
+      const sobe = this.tweens.add({ targets: b.c, y: p.y - 9, duration: 500, ease: 'Sine.easeOut' });
+      this.particulas.setParticleTint(0xffe066); this.particulas.explode(24, p.x, p.y - 20);
+      L.brilho.setPosition(p.x, p.y - 10);
+      await c.espera(500);
+      const flutua = this.tweens.add({ targets: b.c, y: p.y - 13, duration: 380, yoyo: true, repeat: 1, ease: 'Sine.easeInOut' });
+      await c.espera(1600);
+      this.tweens.add({ targets: b.c, y: p.y, duration: 350, ease: 'Sine.easeIn' });
+      L.spr.destroy(); L.luz.destroy(); L.brilho.stop(); this.time.delayedCall(1200, () => L.brilho.destroy());
+      const ganho = Math.round(this.h.sk*.5*10)/10;   // 50% do Senkai máximo de antes
+      this.h.sk += ganho; p.sk = Math.min(this.h.sk, p.sk + ganho);
+      this.cameras.main.flash(250, 255, 230, 120);
+      this.faixa(`Você ganhou mais ${fmt(ganho)} de Senkai máximo!`, 4000);
+      await c.espera(400);
+      await c.fala(nome, 'Que energia é essa...? Meu Senkai... ficou mais forte.');
+      sobe.stop(); flutua.stop(); b.c.y = p.y;
+    });
+  },
+
+  // ---------- o skinwalker ----------
+  criarSkinwalker(x, y){
+    const e = this.adicionarInimigo('lobo', 'sw', x, y);
+    e.tipo = 'skinwalker'; e.vida = e.max = SW.vida; e.fase = 'dormindo';
+    e.maos = this.add.sprite(x, y, this.heroiId + '_maos').setOrigin(.5, .96);
+    this.mudarForma(e, 'copia', true);
+    return e;
+  },
+
+  // Troca de forma. Toda habilidade copiada vem 1,5x mais forte que a original.
+  mudarForma(e, forma, silencioso){
+    const s = e.s, heroi = forma === 'copia' ? this.heroiId : HEROIS[forma] ? forma : null;
+    if (e.forma === 'lobisomem' || e.forma === 'quimera') { this.marcaPulo.clear(); this.estrelas.clear(); e.alt = 0; }
+    e.forma = forma; e.heroi = heroi; e.fase = null; e.tFase = 0; e.tStun = 0; e.kx = e.ky = 0; e.tBote = 1.2; e.tBanana = 1; e.tRolar = 2;
+    e.furia = false; e.animPrefixo = null;
+    if (heroi) {                        // cópia de um herói: dano 1,5x o dele, mesma velocidade
+      const H = HEROIS[heroi];
+      e.M = { nome: H.nome, dano: Math.round(REGRA.danoBase(H.F)*(H.multDano || 1)*1.5), vel: REGRA.velocidade(H.V)*(H.multVel || 1), raio: 11, alcance: 9999, peso: .6 };
+    } else if (forma === 'macaco') e.M = { nome: 'Macaco', dano: 2, vel: 0, raio: 12, alcance: 9999, peso: .5 };
+    else if (forma === 'lobisomem') e.M = { ...MONSTROS.chefe };
+    else if (forma === 'quimera') e.M = { ...MONSTROS.chefe, nome: 'Quimera', dano: 18, danoInvestida: 28, veneno: 6, venenoDps: 3 };
+    else {
+      const B = MONSTROS[forma];
+      e.M = { ...B, alcance: 9999 };
+      if (forma === 'lobo' || forma === 'loboAlfa') e.M.vel = B.vel*1.5;                                   // +50% de velocidade
+      if (B.alcanceBote) { e.M.alcanceBote = B.alcanceBote*2; e.M.velBote = B.velBote*1.5; }               // bote: 2x distância, +50% velocidade
+      if (forma === 'rato') { e.M.veneno = B.veneno*1.5; e.M.venenoDps = 3; }                             // veneno mais forte
+    }
+    e.r = e.M.raio; e.sb.setScale(e.r/14);
+    s.anims.stop(); s.setAngle(0).setScale(1).clearTint().setFlipX(false);
+    if (heroi) { s.setTexture(heroi, 0).setOrigin(.5, .96); e.maos.setTexture(heroi + '_maos', 0).setTint(VISUAL[heroi].pele); }
+    else if (forma === 'lobisomem' || forma === 'quimera') {
+      // forma de lobisomem já vem descontrolada (ataques mais rápidos); a quimera também
+      const tex = forma === 'quimera' ? 'quimera' : 'loboGiganteFuria';
+      s.setTexture(tex, 0).setOrigin(.5, .88); e.animPrefixo = forma === 'quimera' ? 'quimera_' : 'chefeF_';
+      e.fase = 'cacando'; e.tAtaque = 1.2; e.uivou = true; e.furia = true; e.alt = 0;
+    }
+    else if (forma === 'macaco') s.setTexture('macaco', 0).setOrigin(.5, .8);
+    else s.setTexture(MONSTROS[forma].tex, 0).setOrigin(.5, .88);
+    e.maos.setVisible(!!heroi);
+    if (!silencioso) {
+      this.particulas.setParticleTint(0x2a0f3a); this.particulas.explode(26, e.x, e.y - 20);
+      this.cameras.main.shake(200, .006);
+      this.texto(e.x, e.y - 70, forma === 'copia' ? 'Ele virou VOCÊ de novo!' : `Virou: ${this.nomeForma(forma)}!`, '#d896ff');
+      $('nomeChefe').textContent = `Skinwalker (forma: ${this.nomeForma(forma)})`;
+    }
+  },
+
+  nomeForma(f){ return f === 'copia' ? 'você' : f === 'quimera' ? 'QUIMERA' : HEROIS[f] ? HEROIS[f].nome : SW.nomes[f]; },
+
+  // Dano no skinwalker: ele nunca morre. Abaixo de 20% vira a quimera; abaixo de 50% se regenera.
+  feridaSW(e){
+    e.vida = Math.max(1, e.vida);
+    if (!e.quimera && e.vida < e.max*SW.quimeraEm) this.virarQuimera(e);
+  },
+
+  virarQuimera(e){
+    e.quimera = true; e.tForma = Infinity; this.semMorte = true;   // daqui em diante o herói também não morre
+    this.mudarForma(e, 'quimera', true);
+    this.cameras.main.shake(900, .018); this.cameras.main.flash(300, 90, 0, 120);
+    this.particulas.setParticleTint(0xd896ff); this.particulas.explode(40, e.x, e.y - 40);
+    this.texto(e.x, e.y - 130, 'GRRRAAAAAHHH!', '#ff4d6d');
+    this.faixa('O Skinwalker entrou em fúria e virou uma QUIMERA!', 3500);
+    $('nomeChefe').textContent = 'Skinwalker (QUIMERA)'; $('chefe').classList.add('furia');
+  },
+
+  // Movimento próprio de algumas formas. Devolve true quando controla o movimento (velocidade em e.vSW).
+  movimentoSW(e, dt, dx, dy, d){
+    if (e.fase === 'dormindo') { e.vSW = [0, 0]; return true; }
+    // regeneração (só depois de virar quimera): abaixo de 50% da vida, recupera 5% por segundo até 70%
+    if (e.quimera && e.vida < e.max*SW.regenAbaixo) e.regenerando = true;
+    if (e.regenerando) {
+      e.vida = Math.min(e.max*SW.regenAte, e.vida + e.max*SW.regenPorSeg*dt);
+      if (e.vida >= e.max*SW.regenAte) e.regenerando = false;
+      e.tFagulha = (e.tFagulha || 0) - dt;
+      if (e.tFagulha <= 0) { e.tFagulha = .25; this.particulas.setParticleTint(0x8dff9a); this.particulas.explode(3, e.x + (Math.random() - .5)*30, e.y - 30); }
+    }
+    // troca de forma de tempos em tempos (só fora de um ataque)
+    e.tForma -= dt;
+    const livre = !e.fase || e.fase === 'cacando';
+    if (e.tForma <= 0 && livre && !(e.tStun > 0)) {
+      e.tForma = SW.trocaForma[0] + Math.random()*(SW.trocaForma[1] - SW.trocaForma[0]);
+      const opcoes = SW.formas.filter(f => f !== e.forma && f !== this.heroiId);
+      this.mudarForma(e, opcoes[Math.floor(Math.random()*opcoes.length)]);
+    }
+    if (e.forma === 'lobisomem' || e.forma === 'quimera') {
+      if (e.forma === 'quimera') {   // a quimera também joga bananas (e envenena ao tocar, pelo e.M.veneno)
+        e.tBanana -= dt;
+        if (e.tBanana <= 0 && (e.fase === 'cacando')) { e.tBanana = 2.2; this.jogarBanana({ x: e.x, y: e.y - 70 }, true); }
+      }
+      e.vSW = this.movimentoChefe(e, dt, dx, dy, d); return true;
+    }
+    if (e.forma === 'macaco') {   // fica parado jogando bananas mais rápidas e mais teleguiadas
+      e.tBanana -= dt; e.s.setFlipX(dx < 0);
+      if (e.tBanana <= 0) { e.tBanana = 1 + Math.random()*.5; e.tPose = .3; this.jogarBanana({ x: e.x, y: e.y - 20 }, true); }
+      e.vSW = [0, 0]; return true;
+    }
+    if (e.forma === 'golem') return this.rolagemGolem(e, dt, dx, dy, d);
+    return false;   // as outras formas usam o movimento normal dos monstros (perseguir, bote, veneno)
+  },
+
+  // Golem do skinwalker: em vez de correr, se encolhe e sai rolando (como a investida do lobisomem, com dano em dobro).
+  rolagemGolem(e, dt, dx, dy, d){
+    if (e.fase === 'atordoado') { e.tFase -= dt; e.s.setTint(0xa8b4d0); if (e.tFase <= 0) { e.fase = null; e.s.clearTint(); } e.vSW = [0, 0]; return true; }
+    if (e.fase === 'preparandoRolar') {
+      e.tFase -= dt; e.s.setTint(Math.floor(e.tFase*10) % 2 ? 0xff8a3d : 0xffffff); e.dir = Math.atan2(dy, dx);
+      if (e.tFase <= 0) { e.fase = 'rolando'; e.tFase = .7; e.s.clearTint(); }
+      e.vSW = [0, 0]; return true;
+    }
+    if (e.fase === 'rolando') {
+      e.tFase -= dt; e.s.angle += (Math.cos(e.dir) >= 0 ? 1 : -1)*900*dt;
+      e.vSW = [Math.cos(e.dir)*460, Math.sin(e.dir)*460];
+      if (e.tFase <= 0) { e.fase = null; e.s.setAngle(0); e.tRolar = 2.5 + Math.random(); }
+      return true;
+    }
+    e.tRolar -= dt;
+    if (e.tRolar <= 0 && d < 420) { e.fase = 'preparandoRolar'; e.tFase = .6; e.vSW = [0, 0]; return true; }
+    return false;
+  },
+
+  rolagemAcertou(e){
+    e.fase = null; e.s.setAngle(0); e.tRolar = 2.5;
+    this.arremessarHeroi(e.dir, REGRA.empurraoInvestida, REGRA.duracaoEmpurrao);
+  },
+
+  rolagemBateu(e){
+    e.fase = 'atordoado'; e.tFase = 1.5; e.s.setAngle(0);
+    this.cameras.main.shake(300, .012); this.texto(e.x, e.y - 70, 'BAM!', '#ffd34d');
+  },
+
+  // Animação das cópias de herói (corpo + mãos) e do macaco.
+  animarSW(e, vx, vy){
+    const mov = Math.hypot(vx, vy) > 1;
+    if (e.heroi) {
+      const dir = Math.abs(vx) >= Math.abs(vy) ? 'lado' : vy > 0 ? 'frente' : 'costas';
+      const chave = `${e.heroi}_${mov ? 'andando' : 'parado'}_${mov ? dir : 'frente'}`;
+      if (e.s.anims.currentAnim?.key !== chave) e.s.play(chave, true);
+      if (mov && dir === 'lado') e.s.setFlipX(vx < 0);
+      e.maos.setPosition(e.x, e.y).setDepth(e.y + 1).setFrame(e.s.frame.name).setFlipX(e.s.flipX);
+    }
+    if (e.forma === 'macaco') { e.tPose = (e.tPose || 0) - 1/60; e.s.setFrame(e.tPose > 0 ? 1 : 0); }
+  },
+
+  // ---------- o resgate: o Robson aparece com a marreta ----------
+  cenaResgate(){
+    this.resgate = true;
+    const e = this.chefe, p = this.p, cam = this.cameras.main, nome = this.h.nome;
+    const rb = this.npcs.find(n => n.id === 'robson');
+    this.rodarCena(async c => {
+      e.fase = 'dormindo'; e.s.clearTint(); this.marcaPulo.clear();
+      p.empurrao = null; p.tAtordoado = 0;
+      await c.espera(500);
+      // um portal gigante se abre no chão
+      const px = (p.x + e.x)/2, py = Math.max(p.y, e.y) + 50;
+      const portal = this.add.image(px, py, 'portal').setScale(0, 0).setDepth(py - 30).setTint(0xb080ff);
+      this.tweens.add({ targets: portal, scaleX: 3, scaleY: 1, duration: 700, ease: 'Back.easeOut' });
+      cam.shake(800, .01);
+      await c.espera(900);
+      // o Robson sobe do portal, com uma marreta gigante
+      rb.fixo = true; rb.x = px; rb.y = py; rb.ang = -Math.PI/2;
+      rb.b.c.setPosition(px, py).setScale(0);
+      this.tweens.add({ targets: rb.b.c, scale: 1, duration: 500, ease: 'Back.easeOut' });
+      const marreta = this.add.image(px + 14, py - 18, 'marreta').setOrigin(.5, .92).setDepth(py + 2).setAngle(-20).setScale(0);
+      this.tweens.add({ targets: marreta, scale: 1.2, duration: 500 });
+      const segue = this.time.addEvent({ delay: 16, loop: true, callback: () => marreta.setPosition(rb.x + 14, rb.y - 16).setDepth(rb.y + 2) });
+      await c.espera(700);
+      await c.fala('Robson', 'Ei! Tira as patas do garoto!');
+      await c.andarNpc(rb, e.x - 46, e.y + 4, 240);
+      // a marretada
+      this.tweens.add({ targets: marreta, angle: -150, duration: 260, ease: 'Sine.easeOut' });
+      await c.espera(300);
+      this.tweens.add({ targets: marreta, angle: 95, duration: 140, ease: 'Quad.easeIn' });
+      await c.espera(140);
+      cam.shake(900, .03); cam.flash(250, 255, 255, 255);
+      this.particulas.setParticleTint(0xffffff); this.particulas.explode(40, e.x, e.y - 30);
+      this.texto(e.x, e.y - 100, 'BLAM!!', '#ffffff');
+      e.s.anims.stop(); e.maos.setVisible(false);
+      this.tweens.add({ targets: e.s, angle: 90, duration: 300 }); e.s.setTint(0x8a8a9a);
+      this.derrotarSW(e);
+      await c.espera(1100);
+      await c.fala('Robson', 'E aí, garoto! Cuidado onde se mete. Esse bicho não é pra você... pelo menos não ainda.');
+      await c.fala('Robson', 'Vamos voltar pra vila.');
+      cam.fadeOut(900, 0, 0, 0);
+      await c.espera(1100);
+      // de volta à vila
+      segue.remove(); marreta.destroy(); portal.destroy();
+      this.lutaSW = false; this.semMorte = false; this.drConcluida = true;
+      this.area = 'mundo'; this.ajustarCamera();
+      const v = CHECKPOINTS.vila;
+      p.x = v.x; p.y = v.y; p.vida = this.h.vida; p.sk = this.h.sk; p.reservaAtiva = false; p.reserva = 0; p.veneno = 0;
+      this.boneco.c.setPosition(p.x, p.y).setAngle(0);
+      rb.x = p.x + 46; rb.y = p.y - 6; rb.b.c.setPosition(rb.x, rb.y);
+      cam.centerOn(p.x, p.y); cam.fadeIn(900, 0, 0, 0);
+      p.ang = 0; this.boneco.atualizar(0, { anda: false, ang: 0, golpe: -1 }); rb.ang = Math.PI;
+      await c.espera(1000);
+      await c.fala(nome, 'Robson... quem era aquele homem encapuzado?');
+      await c.fala('Robson', 'Ninguém sabe muita coisa sobre ele. O que se sabe é que ele é o mago mais forte do mundo.');
+      await c.fala('Robson', 'Nunca ouvi falar de alguém que lutou com ele e saiu vivo... tirando eu. Já enfrentei ele várias vezes, e sempre termina empatado.');
+      await c.fala('Robson', 'Ninguém sabe o nome dele. Todo mundo só chama ele de "Aquele Cara Lá".');
+      await c.fala(nome, 'E aliás... como você abriu aquele portal?');
+      await c.fala('Robson', 'Com força bruta o suficiente, tudo é possível.');
+      await c.fala('Robson', 'E com uma boa marreta, ajuda.');
+      rb.fixo = false; rb.cx = rb.x; rb.cy = rb.y;
+      $('missao').textContent = '';
+      this.salvar('vila');
+    });
+  },
+
+  fecharPortaSW(){
+    const P = ROXA.porta, x = ROXA.paredeB*T;
+    this.portaSW = [];
+    for (let y = P[0]*T + 20; y <= (P[1] + 1)*T; y += 36) {
+      const b = this.add.image(x, y + 40, 'barreira').setOrigin(.5, 1).setDepth(y).setAlpha(0).setTint(0xb080ff);
+      this.tweens.add({ targets: b, y, alpha: 1, duration: 380, ease: 'Back.easeOut' });
+      this.portaSW.push(b);
+    }
+    this.obstPortaSW = { ret: true, x1: x - 20, x2: x + 20, y1: P[0]*T, y2: (P[1] + 1)*T };
+    this.obstaculos.push(this.obstPortaSW);
+  },
+
+  derrotarSW(e){
+    this.swDerrotado = true; this.chefe = null; $('chefe').classList.remove('on', 'furia');
+    this.ganharXp(40);
+    this.marcaPulo.clear(); this.estrelas.clear();
+    for (let i = 0; i < 4; i++) this.time.delayedCall(i*160, () => { this.particulas.setParticleTint([0x2a0f3a, 0xd896ff, 0xff4d6d][i % 3]); this.particulas.explode(28, e.x + (Math.random() - .5)*50, e.y - 20); });
+    this.tweens.add({ targets: [e.s, e.maos], alpha: 0, duration: 1600, delay: 600, onComplete: () => { e.s.setVisible(false); e.maos.setVisible(false); } });
+    e.sb.setVisible(false);
+    // abre a porta de volta
+    this.portaSW.forEach(b => this.tweens.add({ targets: b, y: b.y + 40, alpha: 0, duration: 400, onComplete: () => b.destroy() }));
+    this.obstaculos.splice(this.obstaculos.indexOf(this.obstPortaSW), 1);
+    this.cameras.main.shake(600, .01);
+    this.faixa('O Robson acabou com o Skinwalker!', 3000);
+  },
+};

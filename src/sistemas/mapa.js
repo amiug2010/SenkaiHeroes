@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { REGRA } from '../regras.js';
-import { BA, T, MW, MH, TUN, VC, BLOQ, praia, m0, m1, semente } from '../mundo/constantes.js';
+import { BA, T, MW, MH, TUN, VC, BLOQ, praia, m0, m1, semente, MUNDO_W, ROXA_X0, ROXA, PORTAL_SUL } from '../mundo/constantes.js';
 
 // Mapa: geração do terreno, colisão, linha de visão, árvores derrubáveis e o desabamento do túnel.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
@@ -17,6 +17,7 @@ export const sistemaMapa = {
         if (y === 24 && x > VC.x && x < BA.x - 5) t = 7;                       // trilha até a clareira do chefe
         const dA = Math.hypot(x - BA.x, y - BA.y);
         if (dA < 7.5) t = dA < 4.6 + Math.sin(x*2.3 + y)*.6 ? 7 : 3;            // clareira pisoteada
+        if (x >= MUNDO_W) t = this.tileRoxo(x, y);                              // vazio e mundo roxo
         L.push(t); }
       this.mapa.push(L); }
     this.tunFim = Math.max(...TUN.map(y => Math.ceil(m1(y)) - 1));
@@ -29,12 +30,15 @@ export const sistemaMapa = {
     for (let c = 0; c*CH < MW; c++) {
       const ox = c*CH*T, xIni = c*CH, xFim = Math.min(MW, (c + 1)*CH);
       const rt = this.add.renderTexture(ox, 0, (xFim - xIni)*T, MH*T).setOrigin(0).setDepth(-100000);
+      (this.chaoRT = c === 0 ? [] : this.chaoRT).push({ rt, ox, xIni, xFim });   // guardado para redesenhar blocos depois
       const g = this.make.graphics({}, false);
       rt.beginDraw();
       for (let y = 0; y < MH; y++) for (let x = xIni; x < xFim; x++) {
         const t = this.mapa[y][x], px = x*T - ox, py = y*T;
-        const variacao = t === 2 && x > 64 && rnd() < .12 ? 2 : Math.floor(rnd()*(t === 2 ? 2 : 3));  // flores só depois da montanha
-        rt.batchDrawFrame('chao', variacao*8 + t, px, py);
+        // a variação 2 tem detalhes (flores, brilhos, manchas): fica rara para não virar um padrão repetido
+        const raro = t === 2 || t >= 8;
+        const variacao = raro ? (rnd() < (t === 2 && x <= 64 ? 0 : .08) ? 2 : Math.floor(rnd()*2)) : Math.floor(rnd()*3);  // flores só depois da montanha
+        rt.batchDrawFrame('chao', variacao*12 + t, px, py);
         if (t === 4 && M(x, y + 1) !== 4) { g.fillStyle(0x4e4034, 1); g.fillRect(px, py + T - 10, T, 10); g.fillStyle(0x3b3027, 1); g.fillRect(px, py + T - 3, T, 3); }
         if ((t === 5 || t === 6) && M(x, y - 1) === 4) { g.fillStyle(0x15110e, 1); g.fillRect(px, py, T, 9); }
         if (t === 1 && M(x - 1, y) === 0) { g.fillStyle(0xf4f1e6, .9); g.fillRect(px, py, 3, T); g.fillStyle(0x78c4e4, .9); g.fillRect(px + 3, py, 2, T); }
@@ -69,16 +73,18 @@ export const sistemaMapa = {
     this.espObs = { x: this.esp.x, y: this.esp.y, r: 12 }; this.obstaculos.push(this.espObs);
 
     const longe = (x, y, d) => Math.hypot(x - this.inicio.x, y - this.inicio.y) > d;
-    for (let y = 1; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) {
+    for (let y = 1; y < MH - 1; y++) for (let x = 1; x < MUNDO_W - 1; x++) {
       const t = this.mapa[y][x], cx = x*T + 16 + (rnd() - .5)*14, cy = y*T + 16 + (rnd() - .5)*14;
       const pertoVila = Math.hypot(x - VC.x, y - VC.y) < 17 || Math.hypot(x - BA.x, y - BA.y) < 9.5 || (x > VC.x && Math.abs(y - 24) < 2.5),
-            pertoTunel = TUN.includes(y) || (Math.abs(y - 24) < 4 && x > 44 && x < 70);
+            pertoTunel = TUN.includes(y) || (Math.abs(y - 24) < 4 && x > 44 && x < 70),
+            trilhaPortal = Math.abs(x - PORTAL_SUL.x) < 3 && y > VC.y && y <= PORTAL_SUL.y + 3;   // caminho livre até o portal
       const dens = x > 64 ? .12 : .075; // floresta mais fechada do outro lado da montanha
-      if ((t === 2 || t === 3) && !pertoVila && !pertoTunel && rnd() < dens && longe(cx, cy, 200) && !this.bloqueado(cx, cy, 30)) {
+      if ((t === 2 || t === 3) && !pertoVila && !pertoTunel && !trilhaPortal && rnd() < dens && longe(cx, cy, 200) && !this.bloqueado(cx, cy, 30)) {
         this.obstaculos.push({ x: cx, y: cy, r: 13, arvore: true, ativo: true, spr: this.add.image(cx, cy + 4, 'arvore').setOrigin(.5, .95).setDepth(cy) }); }
-      else if ((t === 1 || t === 2) && !pertoVila && !pertoTunel && rnd() < .01 && longe(cx, cy, 120) && !this.bloqueado(cx, cy, 20)) {
+      else if ((t === 1 || t === 2) && !pertoVila && !pertoTunel && !trilhaPortal && rnd() < .01 && longe(cx, cy, 120) && !this.bloqueado(cx, cy, 20)) {
         this.obstaculos.push({ x: cx, y: cy, r: 12 }); this.add.image(cx, cy, 'pedra').setOrigin(.5, .7).setDepth(cy); }
     }
+    this.montarMundoRoxo(rnd);
     for (let i = 0; i < 50; i++) {
       const x = rnd()*16*T, y = rnd()*MH*T;
       if (this.tile(x, y) !== 0) continue;
@@ -87,10 +93,58 @@ export const sistemaMapa = {
     }
   },
 
+  // Tipo de chão nas colunas além do mundo normal: vazio, grama roxa e o piso do laboratório.
+  tileRoxo(x, y){
+    if (x < ROXA_X0) return 10;
+    const L = ROXA.lab;
+    if (x >= L.x0 && x <= L.x1 && y >= L.y0 && y <= L.y1) return 11;   // piso do laboratório inteiro
+    return Math.sin(x*.4) + Math.cos(y*.33 + x*.12) > 1 ? 9 : 8;
+  },
+
+  // Mundo roxo: árvores roxas (machucam ao encostar) e o laboratório abandonado, com várias salas.
+  montarMundoRoxo(rnd){
+    const L = ROXA.lab, C = ROXA.chegada, P = ROXA.porta;
+    this.arvoresRoxas = [];
+    for (let y = 1; y < MH - 1; y++) for (let x = ROXA_X0 + 1; x < MW - 1; x++) {
+      const noLab = x >= L.x0 - 2 && x <= L.x1 + 2 && y >= L.y0 - 2 && y <= L.y1 + 2;
+      const caminho = Math.abs(y - C.y) < 3.5 && x < L.x0;                    // trilha da chegada até o portão
+      const chegada = Math.hypot(x - C.x, y - C.y) < 4.5;
+      if (noLab || caminho || chegada || rnd() > .15) continue;
+      const cx = x*T + 16 + (rnd() - .5)*14, cy = y*T + 16 + (rnd() - .5)*14;
+      if (this.bloqueado(cx, cy, 28)) continue;
+      const o = { x: cx, y: cy, r: 13, roxa: true, spr: this.add.image(cx, cy + 4, 'arvoreRoxa').setOrigin(.5, .95).setDepth(cy) };
+      this.obstaculos.push(o); this.arvoresRoxas.push(o);
+    }
+    // muros: horizontais e verticais, deixando buracos (portas) onde for preciso
+    const muro = (x, y) => { this.add.image(x, y, 'muroLab').setOrigin(.5, 1).setDepth(y); this.obstaculos.push({ ret: true, x1: x - 30, x2: x + 30, y1: y - 18, y2: y }); };
+    const aberto = (v, [a, b]) => v > a*T && v < (b + 1)*T;
+    const horizontal = (xa, xb, ty, porta) => { for (let x = xa*T + 32; x <= (xb + 1)*T; x += 60) if (!porta || !aberto(x, porta)) muro(x, ty*T); };
+    const vertical = (tx, ya, yb, porta) => { for (let y = ya*T + 40; y <= (yb + 1)*T; y += 40) if (!porta || !aberto(y - 20, porta)) muro(tx*T, y); };
+    horizontal(L.x0, L.x1, L.y0 - .2); horizontal(L.x0, L.x1, L.y1 + 1.3);
+    vertical(L.x0 - .3, L.y0, L.y1, P); vertical(L.x1 + 1.3, L.y0, L.y1);
+    vertical(ROXA.paredeA, L.y0, L.y1, P);                                  // pátio | salão central
+    vertical(ROXA.paredeB, L.y0, L.y1, P);                                  // salão central | salão leste
+    horizontal(L.x0, ROXA.paredeA - 1, ROXA.salaBau.y1 + .5, ROXA.salaBau.porta);   // sala do baú
+    // prédio principal, no fundo do salão central
+    const px = (ROXA.paredeA + ROXA.paredeB)/2*T + 16, py = (L.y0 + 6)*T;
+    this.add.image(px, py, 'laboratorio').setOrigin(.5, 1).setDepth(py);
+    this.obstaculos.push({ ret: true, x1: px - 84, x2: px + 84, y1: py - 100, y2: py - 4 });
+    // entulho: barris tóxicos, mesas com frascos e tanques rachados
+    const coisa = (k, tx, ty, r) => { const x = tx*T + 16, y = ty*T + 16; this.add.image(x, y, k).setOrigin(.5, .9).setDepth(y); this.obstaculos.push({ x, y: y - 4, r }); };
+    [[181, 20], [189, 34], [183, 41], [190, 21], [196, 38], [206, 14], [203, 41], [212, 9], [224, 42]].forEach(([x, y]) => coisa('barril', x, y, 10));
+    [[180, 30], [186, 37], [195, 18], [205, 33], [180, 12], [189, 12]].forEach(([x, y]) => coisa('mesaLab', x, y, 16));
+    [[194, 31], [207, 21], [207, 29], [196, 13], [214, 13], [214, 38], [224, 13], [224, 37]].forEach(([x, y]) => coisa('tanque', x, y, 12));
+    // baú com o grimório
+    const B = ROXA.bau, bx = B.x*T + 16, by = B.y*T + 16;
+    this.bau = this.add.sprite(bx, by, 'bau', 0).setOrigin(.5, .85).setDepth(by);
+    this.obstaculos.push({ x: bx, y: by - 4, r: 13 });
+    this.interativos.push({ tipo: 'bau', x: bx, y: by, raio: 52 });
+  },
+
   fogueira(x, y){
     this.obstaculos.push({ x, y, r: 14 });
-    this.interativos.push({ tipo: 'fogo', x, y, raio: 70 });
-    this.add.image(x, y, 'luz').setBlendMode(Phaser.BlendModes.ADD).setDepth(y - 1).setScale(1.3);
+    const luz = this.add.image(x, y, 'luz').setBlendMode(Phaser.BlendModes.ADD).setDepth(y - 1).setScale(1.3);
+    this.interativos.push({ tipo: 'fogo', x, y, raio: 70, luz });
     this.add.image(x, y + 4, 'lenha').setDepth(y);
     const ch = this.add.image(x, y + 2, 'chama').setOrigin(.5, 1).setDepth(y + 1);
     this.tweens.add({ targets: ch, scaleY: 1.18, scaleX: .9, duration: 260, yoyo: true, repeat: -1 });
@@ -144,24 +198,40 @@ export const sistemaMapa = {
     this.time.delayedCall(REGRA.respawnArvore*1000, voltar);
   },
 
-  desabar(){
-    this.desabou = true; this.estado = 'cena';
-    const cam = this.cameras.main; cam.shake(1100, .012);
+  // silencioso: ao carregar um save, as pedras já aparecem no lugar, sem cena.
+  desabar(silencioso){
+    this.desabou = true;
+    if (!silencioso) { this.estado = 'cena'; this.cameras.main.shake(1100, .012); }
     const xs = [this.tunFim - 2, this.tunFim - 1, this.tunFim];
     for (const ty of TUN) for (const tx of xs) {
       if (this.mapa[ty][tx] !== 5) continue;
       this.mapa[ty][tx] = 6;
       for (let k = 0; k < 2; k++) {
         const x = tx*T + 8 + Math.random()*16, y = ty*T + 10 + Math.random()*14;
-        const s = this.add.image(x, y - 320, 'pedra').setOrigin(.5, .7).setScale(1.1 + Math.random()*.7).setAngle(Math.random()*40 - 20).setDepth(y);
-        this.tweens.add({ targets: s, y, duration: 500 + Math.random()*500, delay: Math.random()*500, ease: 'Bounce.easeOut',
+        const s = this.add.image(x, silencioso ? y : y - 320, 'pedra').setOrigin(.5, .7).setScale(1.1 + Math.random()*.7).setAngle(Math.random()*40 - 20).setDepth(y);
+        (this.pedrasTunel = this.pedrasTunel || []).push(s);
+        if (!silencioso) this.tweens.add({ targets: s, y, duration: 500 + Math.random()*500, delay: Math.random()*500, ease: 'Bounce.easeOut',
           onComplete: () => { this.particulas.setParticleTint(0xa89a88); this.particulas.explode(6, x, y); } });
       }
     }
-    this.time.delayedCall(1300, () => { this.estado = 'jogando'; this.faixa('As pedras desabaram! Não dá mais para voltar pelo túnel.', 3500); });
+    if (!silencioso) this.time.delayedCall(1300, () => { this.estado = 'jogando'; this.faixa('As pedras desabaram! Não dá mais para voltar pelo túnel.', 3500); });
   },
 
   // As pedras caem depois que o herói sai do outro lado do túnel.
+  // Depois da vitória contra o lobisomem, o túnel some: vira montanha (com picos por cima).
+  fecharTunel(){
+    if (this.tunelFechado) return;
+    this.tunelFechado = true;
+    (this.pedrasTunel || []).forEach(s => s.destroy()); this.pedrasTunel = [];
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MUNDO_W; x++) {
+      if (this.mapa[y][x] !== 5 && this.mapa[y][x] !== 6) continue;
+      this.mapa[y][x] = 4;
+      const ch = this.chaoRT.find(c => x >= c.xIni && x < c.xFim);
+      ch.rt.drawFrame('chao', 4, x*T - ch.ox, y*T);
+      if ((x + y) % 2 === 0) { const by = y*T + 30; this.add.image(x*T + 16, by, 'pico').setOrigin(.5, 1).setScale(.9 + ((x*7 + y) % 5)*.08).setDepth(by); }
+    }
+  },
+
   verificarTunel(){
     const p = this.p;
     if (!this.desabou && p.x > (this.tunFim + 2)*T && Math.abs(p.y/T - 24.5) < 4) { this.desabar(); return true; }
