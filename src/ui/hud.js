@@ -37,18 +37,22 @@ export const sistemaHud = {
       bSk.style.width = Math.max(0, p.reserva / max * 100) + '%'; $('tSk').textContent = `${fmt(p.reserva)} / ${fmt(max)} sk`;
     } else {
       bSk.classList.remove('reserva'); $('lSk').textContent = 'Senkai';
-      bSk.style.width = (p.sk / h.sk * 100) + '%'; $('tSk').textContent = `${fmt(p.sk)} / ${fmt(h.sk)} sk`;
+      bSk.style.width = Math.max(0, p.sk / h.sk * 100) + '%'; $('tSk').textContent = `${fmt(Math.max(0, p.sk))} / ${fmt(h.sk)} sk`;
     }
     if (this.estado === 'cena') { est.className = ''; est.textContent = this.descansandoFogo ? 'Descansando junto à fogueira...' : ''; }
     else if (this.critico()) {
       est.className = 'alerta';
       const volta = p.reservaAtiva && p.vida >= REGRA.vidaCritica ? ` Volta ao normal em ${Math.ceil(REGRA.duracaoCriticoSenkai - (p.tCritSk || 0))} s sem levar dano.` : '';
-      est.textContent = (p.reservaAtiva ? 'Estado crítico: Senkai zerado. Você leva o dobro de dano e usar Senkai pode ser fatal.' + volta : 'Estado crítico: vida abaixo de 10.') + (this.senkai ? ' Senkai volta 1 sk a cada 4 s.' : '') + (p.descanso !== null ? ` Descansando: ${Math.ceil(REGRA.descansoCampo - p.descanso)} s.` : ' Aperte R para descansar aqui (10 s) ou vá a uma fogueira.');
+      est.textContent = (p.reservaAtiva ? 'Estado crítico: Senkai zerado. Você leva o dobro de dano e usar Senkai pode ser fatal.' + volta : 'Estado crítico: vida abaixo de 10.') + (this.senkai ? ' Senkai volta 1 sk a cada 4 s.' : '') + (p.descanso !== null ? ` Descansando: ${Math.ceil(REGRA.descansoCampo - p.descanso)} s.` : ' Aperte F para descansar aqui (10 s) ou vá a uma fogueira.');
     } else {
       const falta = this.faltaRecuperar();
       est.className = '';
       if (p.veneno > 0) { est.className = 'alerta'; est.textContent = `Envenenado: -2 de vida por segundo (${Math.ceil(p.veneno)} s).`; }
-      else if (p.curaT > 0) est.textContent = `Curando com Senkai: ${Math.ceil(p.curaT)} s. Levar dano interrompe.`;
+      else if (p.curaT > 0) est.textContent = `Curando com Senkai (+${Math.round(p.curado)} de vida). Solte o Q para parar; levar dano interrompe.`;
+      else if (p.berserk > 0) est.textContent = `Berserk: dobro de velocidade e de dano por ${Math.ceil(p.berserk)} s.`;
+      else if (p.corteRapido > 0) est.textContent = `Corte rápido: alcance dobrado e acerto garantido por ${Math.ceil(p.corteRapido)} s.`;
+      else if (p.refletir > 0) est.textContent = 'Reflexão pronta: o próximo ataque volta para quem atacou.';
+      else if (this.barreiraK) est.textContent = `Barreira de pé por ${Math.ceil(this.barreiraK.t)} s.`;
       else if (p.energizado) est.textContent = `Senkai nas mãos por ${Math.ceil(p.tEnergia)} s: o próximo golpe é um soco de Senkai.`;
       else if (p.carga > 0) est.textContent = 'Concentrando o Senkai...';
       else if (p.descanso !== null) est.textContent = `Descansando: ${Math.ceil(REGRA.descansoCampo - p.descanso)} s. Mexer, atacar ou levar dano interrompe.`;

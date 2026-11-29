@@ -21,12 +21,13 @@ export const sistemaSenkai = {
     return sobra >= REGRA.sobraReserva - 1e-9;
   },
 
+  // O Senkai pode ficar em 0 (e até um pouco abaixo) sem estado crítico. Quando passa de -0,1 sk,
+  // o herói entra no estado crítico e o que faltou sai da reserva (10% do Senkai máximo).
   gastarSenkai(custo){
     const p = this.p; p.ultimoCombate = this.agora; p.acumulo = 0;
     if (!p.reservaAtiva) {
-      const falta = Math.max(0, custo - p.sk);
-      p.sk = Math.max(0, p.sk - custo);
-      if (p.sk <= 1e-6) { p.sk = 0; p.reservaAtiva = true; p.reserva = this.h.sk*REGRA.reservaPct - falta; }
+      p.sk -= custo;
+      if (p.sk <= -REGRA.limiteCritico + 1e-9) { const falta = -p.sk; p.sk = 0; p.reservaAtiva = true; p.reserva = this.h.sk*REGRA.reservaPct - falta; }
     } else p.reserva -= custo;
     if (p.reservaAtiva && p.reserva <= 1e-6) {
       if (this.semMorte) { p.reserva = .1; return; }   // depois que o skinwalker vira quimera, o Senkai fica em 0,1
@@ -71,7 +72,7 @@ export const sistemaSenkai = {
   // Recuperação de Senkai e aviso de estado crítico.
   atualizarSenkai(dt){
     const p = this.p;
-    if (this.senkai && (p.reservaAtiva || p.sk < this.h.sk) && this.faltaRecuperar() <= 0) {
+    if (this.senkai && (p.reservaAtiva || p.sk < this.h.sk) && this.faltaRecuperar() <= 0 && !(p.curaT > 0)) {   // curando, o Senkai não recupera
       const intervalo = this.critico() ? REGRA.intervaloCritico : REGRA.intervaloRecuperacao;
       this.ganharSenkai(dt / intervalo); // sobe aos poucos, sem degraus
     }
@@ -90,36 +91,50 @@ export const sistemaSenkai = {
 
   },
 
-  // Q: cura de Senkai — gasta 3 sk aos poucos durante 3 s e devolve 20 de vida no mesmo ritmo.
+  // Q (segurando): cura de Senkai. Cada 1 sk vira 5 de vida, à razão de 1 sk por segundo.
+  // Funciona até com o Senkai zerado (entra no crítico e usa a reserva) e só para quando a reserva chega a 0,2 sk.
+  // O Xeno, que não tem folga de Senkai, só cura enquanto tiver Senkai acima de zero.
+  podeCurar(){
+    const p = this.p;
+    if (this.h.semTolerancia) return !p.reservaAtiva && p.sk > 1e-6;
+    return !p.reservaAtiva || p.reserva > REGRA.sobraReservaCura + 1e-6;
+  },
+
   iniciarCura(){
     const p = this.p;
     if (p.curaT > 0 || p.carga > 0 || p.descanso !== null || this.heroiPreso()) return;
     if (!this.cura) { this.texto(p.x, p.y - 56, 'Você ainda não sabe usar isso', '#9fb8bf'); return; }
-    if (this.critico()) { this.texto(p.x, p.y - 56, 'No estado crítico, só descansando', '#ff8fa3'); return; }
     if (p.vida >= this.h.vida) { this.texto(p.x, p.y - 56, 'Vida cheia', '#9fb8bf'); return; }
-    if (!this.podeUsarComReserva(REGRA.custoCura)) { this.texto(p.x, p.y - 56, 'Senkai insuficiente', '#9fb8bf'); return; }
-    p.curaT = REGRA.duracaoCura; p.curado = 0; p.tFagulha = 0;
+    if (!this.podeCurar()) { this.texto(p.x, p.y - 56, 'Senkai insuficiente', '#9fb8bf'); return; }
+    p.curaT = 1; p.curado = 0; p.tFagulha = 0;
   },
 
-  interromperCura(msg){
+  // Fim da cura (soltou o Q, levou dano, vida cheia ou acabou o Senkai): mostra quanto curou.
+  pararCura(msg, cor = '#ff8fa3'){
     const p = this.p; if (!p || p.curaT <= 0) return;
-    p.curaT = 0; this.texto(p.x, p.y - 84, msg || 'Cura interrompida!', '#ff8fa3');
+    p.curaT = 0;
+    if (msg) this.texto(p.x, p.y - 84, msg, cor);
+    if (p.curado >= 1) this.texto(p.x, p.y - 60, '+' + Math.round(p.curado) + ' de vida', '#8dff9a');
   },
+
+  interromperCura(msg){ this.pararCura(msg || 'Cura interrompida!'); },
 
   atualizarCura(dt){
     const p = this.p;
     if (p.curaT <= 0) return;
-    const q = Math.min(dt, p.curaT), f = q/REGRA.duracaoCura, custo = REGRA.custoCura*f;
-    // a cura pode continuar dentro do estado crítico, mas nunca deixa a reserva abaixo de 0,1 sk
-    if (p.reservaAtiva && p.reserva - custo < REGRA.sobraReserva) { p.curaT = 0; this.texto(p.x, p.y - 70, 'O Senkai acabou', '#ff8fa3'); this.texto(p.x, p.y - 50, '+' + Math.round(p.curado) + ' de vida', '#8dff9a'); return; }
-    p.curaT -= q;
+    if (!this.teclas.Q.isDown) { this.pararCura(); return; }   // soltou o Q
+    const xeno = this.h.semTolerancia;
+    let custo = REGRA.skPorSegCura*dt;
+    if (xeno) custo = Math.min(custo, p.sk);                                          // o Xeno não passa do zero
+    else if (p.reservaAtiva) custo = Math.min(custo, p.reserva - REGRA.sobraReservaCura);
+    if (custo <= 1e-6) { this.pararCura('O Senkai acabou'); return; }
     this.gastarSenkai(custo);
     if (this.estado === 'fim') return;
-    const ganho = Math.min(REGRA.vidaCura*f, this.h.vida - p.vida);
+    const ganho = Math.min(custo*REGRA.vidaPorSk, this.h.vida - p.vida);
     p.vida += ganho; p.curado += ganho;
     p.tFagulha -= dt;
     if (p.tFagulha <= 0) { p.tFagulha = .12; this.particulas.setParticleTint(0x8dff9a); this.particulas.explode(3, p.x + (Math.random() - .5)*20, p.y - 10 - Math.random()*20); }
-    if (p.vida >= this.h.vida && p.curaT > 0) { p.curaT = 0; this.texto(p.x, p.y - 70, 'Vida cheia', '#8dff9a'); }   // para de gastar Senkai
-    if (p.curaT <= 0) this.texto(p.x, p.y - 60, '+' + Math.round(p.curado) + ' de vida', '#8dff9a');
+    if (p.vida >= this.h.vida) this.pararCura('Vida cheia', '#8dff9a');
+    else if (!this.podeCurar()) this.pararCura('O Senkai acabou');
   }
 };

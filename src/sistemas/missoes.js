@@ -2,7 +2,13 @@ import { $ } from '../util.js';
 
 // Itens que o jogador pode carregar na barra (slots 1, 2 e 3).
 export const ITENS = {
-  machadinho: { id: 'machadinho', nome: 'Machadinho de ferro', icone: 'assets/itens/machadinho.png', arma: true, bonusDano: 5 },
+  // arma: vai na mão (barra de itens). machado: derruba árvores. alcance: multiplica a distância do golpe.
+  // veneno: envenena o inimigo atingido. multDanoArma: multiplica o dano do golpe.
+  machadinho: { id: 'machadinho', nome: 'Machadinho de ferro', icone: 'assets/itens/machadinho.png', arma: true, machado: true, bonusDano: 5 },
+  adagaVenenosa:     { id: 'adagaVenenosa', nome: 'Adaga venenosa', icone: 'assets/itens/adagaVenenosa.png', arma: true, bonusDano: 3, veneno: { s: 4, dps: 2 } },
+  espadaEnferrujada: { id: 'espadaEnferrujada', nome: 'Espada enferrujada', icone: 'assets/itens/espadaEnferrujada.png', arma: true, bonusDano: 6 },
+  lancaFerro:        { id: 'lancaFerro', nome: 'Lança de ferro', icone: 'assets/itens/lancaFerro.png', arma: true, bonusDano: 4, alcance: 1.5 },
+  duasEspadas:       { id: 'duasEspadas', nome: 'Duas espadas', icone: 'assets/itens/duasEspadas.png', arma: true, bonusDano: 2, multDanoArma: 2, mao: 'espadaKaiser', duas: true },
   pata:       { id: 'pata', nome: 'Pata do Lobo Gigante', icone: 'assets/itens/pata.png', prova: true },
   grimorio:      { id: 'grimorio', nome: 'Livro velho', icone: 'assets/itens/grimorio.png' },
   grimorioAceso: { id: 'grimorioAceso', nome: 'Grimório (brilhando)', icone: 'assets/itens/grimorioAceso.png' },

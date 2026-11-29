@@ -43,7 +43,7 @@ export const sistemaJogador = {
         .setFlipX(this.boneco.corpo.flipX).setAlpha(.4).setTint(p.cortante ? 0xfff1a8 : this.corSenkai).setDepth(p.y - 2);
       this.tweens.add({ targets: fant, alpha: 0, duration: 220, onComplete: () => fant.destroy() });
     } else if (p.descanso === null) {
-      const vel = REGRA.velocidade(this.h.V) * (this.h.multVel || 1) * (this.critico() ? .75 : 1) * (p.golpe > 0 ? .5 : 1) * (p.agachado ? REGRA.multAgachado : 1) * (p.carga > 0 ? .4 : 1) * (p.curaT > 0 ? .5 : 1);
+      const vel = REGRA.velocidade(this.h.V) * (this.h.multVel || 1) * this.multVelEquip() * (p.berserk > 0 ? 2 : 1) * (this.critico() ? .75 : 1) * (p.golpe > 0 ? .5 : 1) * (p.agachado ? REGRA.multAgachado : 1) * (p.carga > 0 ? .4 : 1) * (p.curaT > 0 ? .5 : 1);
       const ax0 = p.x, ay0 = p.y;
       this.mover(p, (mx*vel + p.kx)*dt, (my*vel + p.ky)*dt);
       this._anda = anda && Math.hypot(p.x - ax0, p.y - ay0) > .2; this._vel = vel;
@@ -113,11 +113,12 @@ export const sistemaJogador = {
     if (this.heroiPreso()) return;
     if (!this.dash) { this.texto(p.x, p.y - 48, 'Você ainda não sabe fazer isso', '#9fb8bf'); return; }
     if (p.dashT > 0 || p.dashCd > 0 || p.descanso !== null || p.carga > 0 || p.curaT > 0) return;
-    if (p.st < REGRA.custoDash) { this.texto(p.x, p.y - 48, 'Sem stamina', '#9fb8bf'); return; }
+    const custo = this.custoDash();
+    if (p.st < custo) { this.texto(p.x, p.y - 48, 'Sem stamina', '#9fb8bf'); return; }
     if (this.mouseAtivo) this.mirar();   // sem mouse, vale a direção em que o herói está virado
     const a = p.ang;
     p.dvx = Math.cos(a)*REGRA.velDash; p.dvy = Math.sin(a)*REGRA.velDash;
-    p.dashT = REGRA.duracaoDash; p.dashCd = .35; p.st -= REGRA.custoDash; p.tSt = 0; p.invul = Math.max(p.invul, REGRA.duracaoDash);
+    p.dashT = REGRA.duracaoDash; p.dashCd = .35; p.st -= custo; p.tSt = 0; p.invul = Math.max(p.invul, REGRA.duracaoDash);
     p.tentouCortante = false; p.cortante = null; p.tInicioDash = this.agora; p.dashIni = { x: p.x, y: p.y }; p.dashDir = a;
     // dash cortante: ataque até 0,3 s antes do dash (o outro jeito, ataque até 0,1 s depois, fica em atacar())
     if (this.agora - (p.tAtaqueInput ?? -9) <= REGRA.janelaDashCortante) this.tentarDashCortante();
@@ -127,10 +128,12 @@ export const sistemaJogador = {
   // Quem é atingido não consegue revidar e fica atordoado por 1 segundo. Custa 1 sk, só quando dá certo.
   tentarDashCortante(){
     const p = this.p;
-    if (p.tentouCortante) return false;
+    if (p.tentouCortante || !this.dashCortante) return false;   // o dash cortante é aprendido num minigame com o Erik
     p.tentouCortante = true;
     if (!this.senkai || !this.podeUsar(REGRA.custoDashSk)) { this.texto(p.x, p.y - 60, 'Senkai insuficiente para o dash cortante', '#8fa7ad'); return false; }
-    const senkai = p.energizado, chance = senkai ? REGRA.chanceDashCortanteSenkai : REGRA.chanceDashCortante;
+    // chance: 75% com Senkai nas mãos ou segurando uma arma (como o machadinho); 50% de mãos vazias
+    const senkai = p.energizado, item = this.itemEquipado(), arma = !!(item && item.arma);
+    const chance = senkai ? REGRA.chanceDashCortanteSenkai : arma ? REGRA.chanceDashCortanteArma : REGRA.chanceDashCortante;
     if (Math.random() >= chance) { this.texto(p.x, p.y - 60, 'O golpe não encaixou no dash', '#8fa7ad'); return false; }
     this.gastarSenkai(REGRA.custoDashSk); if (this.estado !== 'jogando') return false;   // o dash cortante gasta 1 sk
     if (senkai) p.energizado = false;
@@ -145,6 +148,7 @@ export const sistemaJogador = {
   // Área do dash cortante, parte 1: o corredor entre onde o dash começou e onde o herói está agora.
   cortarNoCaminho(){
     const p = this.p, c = p.cortante; if (!c) return;
+    if (!p.dashIni) p.dashIni = { x: p.x, y: p.y };
     const a = p.dashIni, bx = p.x - a.x, by = p.y - a.y, L2 = bx*bx + by*by || 1;
     for (const e of this.inimigos) {
       const t = Math.max(0, Math.min(1, ((e.x - a.x)*bx + (e.y - a.y)*by)/L2));
@@ -170,8 +174,7 @@ export const sistemaJogador = {
     const p = this.p, c = p.cortante;
     if (!e.s.visible || c.atingidos.has(e) || e.fase === 'pulando') return;
     c.atingidos.add(e);
-    const arma = this.itemEquipado(), bonus = arma && arma.bonusDano ? arma.bonusDano : 0;
-    const base = Math.round((REGRA.danoBase(this.h.F) + bonus) * (this.h.multDano || 1) * (c.senkai ? REGRA.multRevestido : 1));
+    const base = this.danoGolpe(c.senkai);
     const critico = Math.random() < REGRA.chanceCritico, dano = critico ? Math.round(base*REGRA.multCritico) : base;
     const cor = critico ? '#ffd34d' : c.senkai ? hex(this.corSenkai) : '#fff1a8';
     this.particulas.setParticleTint(c.senkai ? this.corSenkai : 0xfff1a8); this.particulas.explode(10, e.x, e.y - 16);
@@ -183,9 +186,9 @@ export const sistemaJogador = {
   desenharJogador(dt){
     const p = this.p;
     this.boneco.c.setPosition(p.x, p.y).setDepth(p.y).setAlpha(p.invul > 0 && p.dashT <= 0 && Math.floor(p.invul*12) % 2 ? .4 : 1);
-    this.boneco.atualizar(dt, { anda: this._anda, vel: this._vel, ang: p.ang, golpe: p.golpe > 0 ? 1 - p.golpe/.18 : -1,
-      agachado: p.agachado || p.descanso !== null, carregando: p.carga > 0, curando: p.curaT > 0, envenenado: p.veneno > 0, arma: this.itemEquipado() ? this.itemEquipado().id : null,
-      energizado: p.energizado && (p.tEnergia > 1 || Math.floor(p.tEnergia*10) % 2 === 0) });
+    this.boneco.atualizar(dt, { anda: this._anda, vel: this._vel, ang: p.ang, golpe: p.golpe > 0 ? 1 - p.golpe/.18 : p.refletir > 0 ? .5 : -1,   // na reflexão, o Xeno fica com a mão estendida
+      agachado: p.agachado || p.descanso !== null, carregando: p.carga > 0, curando: p.curaT > 0, envenenado: p.veneno > 0, arma: this.itemEquipado(), armaBrilho: p.corteRapido > 0, aura: p.berserk > 0,
+      energizado: (p.energizado && (p.tEnergia > 1 || Math.floor(p.tEnergia*10) % 2 === 0)) || p.refletir > 0 || p.corteRapido > 0 });
     this.seta.setPosition(p.x + Math.cos(p.ang)*26, p.y - 16 + Math.sin(p.ang)*22).setRotation(p.ang).setDepth(p.y + 1);
     this.arco.clear();
     if (p.descanso !== null) {
@@ -200,20 +203,21 @@ export const sistemaJogador = {
     if (p.golpe > 0) {
       const a = 1 - p.golpe/.18;
       this.arco.fillStyle(p.revestido ? 0x7fe7ff : 0xffffff, .55*(1 - a*.6));
-      this.arco.slice(p.x, p.y - 12, 54, p.ang - 1.15, p.ang - 1.15 + 2.3*Math.min(1, a*1.6 + .2), false); this.arco.fillPath();
+      this.arco.slice(p.x, p.y - 12, this.alcanceGolpe() + 2, p.ang - 1.15, p.ang - 1.15 + 2.3*Math.min(1, a*1.6 + .2), false); this.arco.fillPath();
     }
   },
 
   tomarDano(bruto, de){
     const p = this.p; if (p.invul > 0) return false;
+    if (this.refletirAtaque(de, bruto)) return false;   // reflexão do Xeno: o golpe volta para quem atacou
     p.tCritSk = 0;   // o crítico por falta de Senkai só acaba depois de 10 s SEM levar dano
     // no estado crítico por falta de Senkai, o herói leva o dobro de dano
     const mult = p.reservaAtiva ? REGRA.multDanoCritico : 1;
-    let dano = Math.max(1, Math.round(bruto * mult * (1 - this.h.R*REGRA.reducaoPorR)));
+    let dano = Math.max(1, Math.round(bruto * mult * (1 - this.resistencia()*REGRA.reducaoPorR)));
     if (this.semMorte) dano = Math.min(dano, p.vida - 1);   // depois que o skinwalker vira quimera, o herói fica com 1 de vida, no mínimo
     if (p.descanso !== null) { p.descanso = null; this.texto(p.x, p.y - 70, 'Descanso interrompido!', '#ff8fa3'); }
     if (p.carga > 0) { p.carga = 0; this.texto(p.x, p.y - 70, 'Concentração interrompida', '#8fa7ad'); }
-    if (p.curaT > 0) { p.curaT = 0; this.texto(p.x, p.y - 84, 'Cura interrompida!', '#ff8fa3'); }
+    this.interromperCura();
     p.vida -= dano; p.invul = .8; p.ultimoCombate = this.agora; p.ultimoDano = this.agora; p.acumulo = 0;
     const dx = p.x - de.x, dy = p.y - de.y, d = Math.hypot(dx, dy) || 1; p.kx = dx/d*280; p.ky = dy/d*280;
     this.texto(p.x, p.y - 44, '-' + dano + (mult > 1 ? ' (x2)' : ''), mult > 1 ? '#ff2a3a' : '#ff6b6b'); this.cameras.main.shake(120, .006); this.piscarTela('#ff2a3a');

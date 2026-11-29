@@ -4,6 +4,7 @@ import { montarCartas, desenharRetratos } from './ui/cartas.js';
 import { $ } from './util.js';
 import { alternarTelaCheia, atualizarBotaoTelaCheia, telaCheiaAtiva } from './sistemas/pausa.js';
 import { lerSave } from './sistemas/save.js';
+import { volumeMusica, mudarVolume, tocarMusica } from './audio/musica.js';
 
 montarCartas();
 desenharRetratos();
@@ -19,19 +20,22 @@ $('bDeNovo').addEventListener('click', () => jogo.scene.getScene('Jogo').tentarD
 
 $('bContinuarSave').addEventListener('click', () => { const s = lerSave(); if (s) jogo.scene.getScene('Jogo').scene.restart({ heroi: s.heroi, carregar: true, partida: s.partida }); });
 $('bPronto').addEventListener('click', () => jogo.scene.getScene('Jogo').fecharAtributos());
-$('bTrocar').addEventListener('click', () => jogo.scene.getScene('Jogo').scene.restart({}));
+$('bTrocar').addEventListener('click', () => jogo.scene.getScene('Jogo').scene.restart({ tela: 'escolha' }));
 document.querySelectorAll('#itens .slot').forEach((el, i) => el.addEventListener('click', ev => { ev.stopPropagation(); jogo.scene.getScene('Jogo').selecionarSlot(i); }));
 $('dialogo').addEventListener('click', () => { const c = jogo.scene.getScene('Jogo'); if (c.estado === 'dialogo') c.avancarDialogo(); else if (c.estado === 'cena') c.avancarCena(); });
 
 // ---------- pausa (Esc) e tela cheia ----------
 const cena = () => jogo.scene.getScene('Jogo');
-$('controlesPausa').innerHTML = document.querySelector('.controles:not(#controlesPausa)').innerHTML;   // a lista de controles também aparece na pausa
+$('controlesPausa').innerHTML = document.querySelector('.controles:not(#controlesPausa):not(#controlesLobby)').innerHTML;   // a lista de controles também aparece na pausa
 window.addEventListener('keydown', ev => {
   if (ev.key !== 'Escape' || ev.repeat) return;
   const c = cena(); if (!c) return;
-  if (c.menuAtributos) c.fecharAtributos();
+  if (c.minigameAberto) c.fecharMinigame();
+  else if (c.menuEquip) c.fecharEquipamentos();
+  else if (c.menuAtributos) c.fecharAtributos();
   else if (c.pausado) c.continuar();
-  else if (c.estado === 'fim') c.scene.restart({});
+  else if (c.estado === 'fim') c.scene.restart({ tela: 'escolha' });
+  else if (c.estado === 'escolha') c.mostrarTela('lobby');
   else c.pausar();
 });
 // No modo tela cheia, o navegador usa o Esc para sair dela; quando isso acontece no meio do jogo, abrimos a pausa.
@@ -41,7 +45,22 @@ document.addEventListener('fullscreenchange', () => {
 });
 document.querySelectorAll('.bTelaCheia').forEach(b => b.addEventListener('click', () => alternarTelaCheia()));
 $('bContinuar').addEventListener('click', () => cena().continuar());
-$('bTrocarPausa').addEventListener('click', () => { const c = cena(); c.continuar(); c.scene.restart({}); });
+$('bEquip').addEventListener('click', () => cena().abrirEquipamentos());
+$('bFecharEquip').addEventListener('click', () => cena().fecharEquipamentos());
+$('bTrocarPausa').addEventListener('click', () => { const c = cena(); c.continuar(); c.scene.restart({ tela: 'escolha' }); });
+
+// ---------- lobby (tela inicial) ----------
+$('bNovoJogo').addEventListener('click', () => cena().mostrarTela('escolha'));
+$('bVoltarEscolha').addEventListener('click', () => cena().mostrarTela('lobby'));
+$('bOpcoes').addEventListener('click', () => { $('lobby').className = 'camada on opcoes'; });
+$('bComoJogar').addEventListener('click', () => { $('lobby').className = 'camada on como'; });
+document.querySelectorAll('.bVoltarLobby').forEach(b => b.addEventListener('click', () => { $('lobby').className = 'camada on'; }));
+$('controlesLobby').innerHTML = document.querySelector('.controles:not(#controlesPausa):not(#controlesLobby)').innerHTML;
+// volume da música (no lobby e na pausa)
+const mostrarVolume = () => document.querySelectorAll('.volume').forEach(l => { l.querySelector('input').value = Math.round(volumeMusica()*100); l.querySelector('b').textContent = Math.round(volumeMusica()*100) + '%'; });
+document.querySelectorAll('.volMusica').forEach(i => i.addEventListener('input', () => { mudarVolume(i.value/100); mostrarVolume(); }));
+mostrarVolume();
+tocarMusica('lobby');
 
 // Só durante o desenvolvimento: deixa o jogo acessível no console do navegador (F12) para testes.
 if (import.meta.env.DEV) window.jogo = jogo;

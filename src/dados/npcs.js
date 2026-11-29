@@ -26,7 +26,8 @@ export const FALAS_ERIK = {
   1: ['Espaço para concentrar, depois soque o espantalho. Se o Senkai escapar, tente de novo.'],
   fim: ['Isso, garoto! O soco de Senkai nunca erra, e derruba até árvore.',
         'Mas cuidado: se o Senkai zerar, você fica em estado crítico e apanha em dobro.',
-        'Agora o dash: botão direito. Ataque junto com ele e, às vezes, o golpe corta tudo pelo caminho.'],
-  2: ['Mais uma coisa: aperte Q para fechar feridas com o Senkai. Se levar um golpe no meio, a cura para.'],
-  3: ['Vá treinar na floresta. E os macacos? Não adianta bater neles: derrube a árvore.']
+        'Agora o dash: botão direito. Quando pegar o jeito, venha falar comigo que eu te ensino o dash cortante.'],
+  2: ['Mais uma coisa: segure Q para fechar feridas com o Senkai. Se levar um golpe no meio, a cura para.'],
+  3: ['Vá treinar na floresta. E os macacos? Não adianta bater neles: derrube a árvore.',
+      'Derrote o lobisomem da clareira e volte aqui: aí eu te ensino a sua técnica especial.']
 };

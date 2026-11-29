@@ -40,6 +40,12 @@ export const sistemaInimigos = {
 
   matar(e){
     if (e.tipo === 'skinwalker') { this.derrotarSW(e); return; }
+    if (e.tipo === 'chefe' && e.revanche) {   // revanche no pilar: sem XP, sem moedas e sem pata
+      this.particulas.setParticleTint(0xff3b3b); this.particulas.explode(30, e.x, e.y - 20);
+      e.s.setVisible(false); e.sb.setVisible(false); this.chefe = null; $('chefe').classList.remove('on', 'furia');
+      this.marcaPulo.clear(); this.estrelas.clear(); this.abrirArena(); this.cameras.main.shake(600, .01);
+      this.fimRevanche('lobo'); return;
+    }
     if (e.tipo === 'chefe') {
       for (let i = 0; i < 4; i++) this.time.delayedCall(i*150, () => { this.particulas.setParticleTint([0x9aa0b0, 0xff3b3b, 0xffd34d][i % 3]); this.particulas.explode(30, e.x + (Math.random() - .5)*60, e.y - 20); });
       e.s.setVisible(false); e.sb.setVisible(false); this.chefe = null; $('chefe').classList.remove('on');
@@ -48,7 +54,7 @@ export const sistemaInimigos = {
       this.ganharXp(e.M.xp); this.soltarMoedas(e);
       this.cenaPata(e); return;
     }
-    this.ganharXp(e.M.xp); this.soltarMoedas(e);
+    if (!e.semXp) { this.ganharXp(e.M.xp); this.soltarMoedas(e); }   // os lobos chamados na revanche não dão XP
     if (e.zona === 'arena') { e.s.setVisible(false); e.sb.setVisible(false); this.particulas.setParticleTint(0x9aa0b0); this.particulas.explode(16, e.x, e.y - 8); return; }
     this.particulas.setParticleTint({ lobo: 0xd0d4da, loboAlfa: 0x6a7080, golem: 0xa8b0bc, cobra: 0x5c963e, rato: 0x8aff6a, aranha: 0x5a2a6a }[e.tipo]); this.particulas.explode(16, e.x, e.y - 8);
     e.s.setVisible(false); e.sb.setVisible(false);
@@ -76,6 +82,7 @@ export const sistemaInimigos = {
     else { e.tAlvo -= dt; if (e.tAlvo <= 0 || !e.alvo) { e.alvo = { x: e.x + (Math.random() - .5)*160, y: e.y + (Math.random() - .5)*160 }; e.tAlvo = 2 + Math.random()*2; }
       const ax = e.alvo.x - e.x, ay = e.alvo.y - e.y, ad = Math.hypot(ax, ay); if (ad > 4) { vx = ax/ad*30; vy = ay/ad*30; } }
     if (e.tStun > 0) { e.tStun -= dt; vx = vy = 0; }   // atordoado: não anda nem ataca
+    this.atualizarVenenoInimigo(e, dt); if (!e.s.visible || this.estado !== 'jogando') return;
     const ax0 = e.x, ay0 = e.y;
     this.mover(e, (vx + e.kx)*dt, (vy + e.ky)*dt); e.kx *= .85; e.ky *= .85;
     if (!this.naZona(e.x, e.y, e.zona)) { e.x = ax0; e.y = ay0; e.alvo = null; } // monstros não saem da sua região
@@ -86,19 +93,25 @@ export const sistemaInimigos = {
     if (e.fase === 'rolando' && tentou > 1 && Math.hypot(e.x - ax0, e.y - ay0) < tentou*.3) this.rolagemBateu(e);   // golem do skinwalker
     const forma = e.forma || e.tipo;   // o skinwalker se comporta como a forma atual
     if (vx && forma !== 'copia') e.s.setFlipX(['lobo', 'loboAlfa', 'cobra', 'rato', 'aranha', 'chefe', 'lobisomem'].includes(forma) ? vx < 0 : false);
-    if (d < p.r + e.r + 4 && e.fase !== 'dormindo' && e.fase !== 'pulando' && e.fase !== 'atordoado' && !(e.tStun > 0)) {
+    if (d < p.r + e.r + 4 && e.fase !== 'dormindo' && e.fase !== 'pulando' && e.fase !== 'atordoado' && e.fase !== 'transformando' && !(e.tStun > 0)) {
       const acertou = this.tomarDano(e.fase === 'investindo' ? e.M.danoInvestida : e.fase === 'bote' ? e.M.danoBote : e.fase === 'rolando' ? e.M.dano*2 : e.M.dano, e);
       if (acertou && e.fase === 'rolando') this.rolagemAcertou(e);
       if (acertou && (e.tipo === 'chefe' || e.forma === 'lobisomem') && e.fase === 'investindo') this.investidaAcertou(e);
       if (acertou && e.M.veneno) this.envenenar(e.M.veneno, e.M.venenoDps);
     }
-    e.flash -= dt; if (e.flash > 0) e.s.setTintFill(0xffffff); else if (e.tipo !== 'chefe' && forma !== 'lobisomem') { if (e.fase !== 'preparandoBote') e.s.clearTint(); } else if (!['preparando', 'preparandoGarra', 'dormindo', 'atordoado'].includes(e.fase)) e.s.clearTint();
+    // cor: branco piscando quando apanha; o skinwalker controla a própria cor (brilhos de transformação, avisos de ataque)
+    e.flash -= dt;
+    if (e.flash > 0) { e.s.setTintFill(0xffffff); e.piscando = true; }
+    else if (e.tipo === 'skinwalker') { if (e.piscando) { e.piscando = false; e.s.clearTint(); } }
+    else if (e.tipo !== 'chefe' && forma !== 'lobisomem') { if (e.fase !== 'preparandoBote') e.s.clearTint(); } else if (!['preparando', 'preparandoGarra', 'dormindo', 'atordoado'].includes(e.fase)) e.s.clearTint();
+    if (e.veneno > 0 && e.flash <= 0) e.s.setTint(0xa6ff8a);   // envenenado (adaga do Xeno): esverdeado
     if (e.tStun > 0 && e.flash <= 0) {
       e.s.setTint(0xa8b4d0);
       for (let i = 0; i < 2; i++) { const a = this.agora*6 + i*Math.PI; this.barras.fillStyle(0xffd34d, 1).fillCircle(e.x + Math.cos(a)*12, e.y - e.r*2 - 14 + Math.sin(a)*4, 2.5); }
     }
     e.s.setPosition(e.x, e.y).setDepth(e.y); e.sb.setPosition(e.x, e.y).setDepth(e.y - 1);
     this.animarInimigo(e, vx, vy);
+    if (e.flutuar) { e.s.y -= e.flutuar; if (e.maos) e.maos.y -= e.flutuar; e.sb.setScale((e.r/14)*(1 - e.flutuar/60)); }
     if (e.vida < e.max && e.tipo !== 'chefe' && e.tipo !== 'skinwalker') { const by = e.y - e.r*2 - 10; this.barras.fillStyle(0x0b141a, .85).fillRect(e.x - 15, by, 30, 5); this.barras.fillStyle(0xff6b6b, 1).fillRect(e.x - 14, by + 1, 28*e.vida/e.max, 3); }
   },
 
@@ -125,8 +138,8 @@ export const sistemaInimigos = {
   animarInimigo(e, vx, vy){
     const t = e.forma || e.tipo;   // o skinwalker anima como a forma atual
     const mov = Math.hypot(vx, vy) > 1, ph = this.agora*(t === 'golem' ? 5 : 13) + e.sb.x*.01;
-    if (t === 'chefe' || t === 'lobisomem') { this.animarChefe(e, mov); return; }
-    if (t === 'copia' || t === 'macaco') { this.animarSW(e, vx, vy); return; }
+    if (t === 'chefe' || t === 'lobisomem' || t === 'quimera') { this.animarChefe(e, mov); return; }   // a quimera usa o corpo do lobisomem
+    if (e.heroi || t === 'macaco') { this.animarSW(e, vx, vy); return; }                                 // cópias de heróis (e do próprio jogador)
     if (t === 'rato') { e.s.y -= mov ? Math.abs(Math.sin(ph*1.4))*2 : 0; }
     if (t === 'aranha') e.s.setAngle(mov ? Math.sin(ph*1.6)*6 : 0);
     if (t === 'lobo' || t === 'loboAlfa') { e.s.y -= mov ? Math.abs(Math.sin(ph))*3 : 0; e.s.setAngle(mov ? Math.sin(ph)*4 : Math.sin(this.agora*2)*1); }

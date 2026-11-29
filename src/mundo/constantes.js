@@ -5,6 +5,7 @@ export const T = 32, MW = 240, MH = 50, TUN = [23, 24, 25], VC = { x: 84, y: 24 
 // o mundo normal (colunas 0 a 149) e o mundo roxo (colunas 153 a 239).
 export const MUNDO_W = 150, VAZIO = [150, 152], ROXA_X0 = 153;
 export const PORTAL_SUL = { x: 85, y: 45 };                     // portal negro na floresta ao sul da vila
+export const PORTAL_NORTE = { x: 84, y: 10 };                   // portal permanente para o mundo roxo (aberto pelo Robson depois do skinwalker)
 // Mundo roxo, de oeste para leste: floresta roxa -> portão do laboratório -> pátio -> salão central -> salão leste.
 // Todas as medidas em blocos (tiles). As portas internas ficam nas linhas 23 a 27.
 export const ROXA = {

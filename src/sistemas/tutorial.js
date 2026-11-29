@@ -17,11 +17,11 @@ export const sistemaTutorial = {
 
   liberarDash(){
     this.dash = true;
-    this.faixa('Dash desbloqueado! Botão direito: dash na direção do cursor (gasta stamina). Dash cortante (1 sk): ataque até 0,3 s antes do dash, ou até 0,1 s depois.', 5000);
+    this.faixa('Dash desbloqueado! Botão direito: dash na direção do cursor (gasta stamina). O dash cortante se aprende num treino com o Erik.', 5000);
   },
 
   liberarCura(){
     this.cura = true; this.tutorial = 3;
-    this.faixa('Cura de Senkai desbloqueada! Q: gasta 3 sk em 3 segundos e recupera 20 de vida.', 5000);
+    this.faixa('Cura de Senkai desbloqueada! Segure Q: cada 1 sk vira 5 de vida (1 sk por segundo). Funciona até com o Senkai zerado.', 5000);
   }
 };

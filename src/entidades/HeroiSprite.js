@@ -43,11 +43,15 @@ export class HeroiSprite {
     this.brilho = cena.add.sprite(0, 2, id + '_maos').setOrigin(.5, 1).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
     this.maos = cena.add.sprite(0, 2, id + '_maos').setOrigin(.5, 1);
     this.arma = cena.textures.exists('machadinho') ? cena.add.image(0, 0, 'machadinho').setOrigin(.19, .88).setVisible(false) : null;
-    this.c = cena.add.container(x, y, [this.sombra, this.corpo, this.brilho, this.maos, ...(this.arma ? [this.arma] : [])]);
+    this.arma2 = this.arma ? cena.add.image(0, 0, 'machadinho').setOrigin(.19, .88).setVisible(false) : null;   // segunda espada do Kaiser
+    this.aura = cena.add.sprite(0, 2, id).setOrigin(.5, 1).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);  // berserk do Yone
+    this.armaBrilho = this.arma ? cena.add.image(0, 0, 'machadinho').setOrigin(.19, .88).setBlendMode(Phaser.BlendModes.ADD).setVisible(false) : null;   // corte rápido do Lucas
+    this.c = cena.add.container(x, y, [this.sombra, this.corpo, this.aura, this.brilho, this.maos, ...(this.arma ? [this.arma2, this.arma, this.armaBrilho] : [])]);
     this.anim = '';
   }
 
-  // o = { anda, vel, ang, golpe (0..1 ou -1), agachado, carregando, energizado }
+  // o = { anda, vel, ang, golpe (0..1 ou -1), agachado, carregando, energizado (mãos brilhando), arma (item na mão),
+  //       armaBrilho (arma na cor do Senkai), aura (corpo inteiro brilhando) }
   atualizar(dt, o){
     this.t += dt;
     const setor = ((Math.round(o.ang/(Math.PI/4)) % 8) + 8) % 8;
@@ -62,7 +66,9 @@ export class HeroiSprite {
     }
     this.maos.anims.setProgress(this.corpo.anims.getProgress()); // mãos sempre no mesmo quadro do corpo
     this.brilho.anims.setProgress(this.corpo.anims.getProgress());
-    for (const s of [this.corpo, this.maos, this.brilho]) s.setFlipX(espelha);
+    for (const s of [this.corpo, this.maos, this.brilho, this.aura]) s.setFlipX(espelha);
+    this.aura.setVisible(!!o.aura);
+    if (o.aura) { this.aura.setFrame(this.corpo.frame.name).setTint(this.cor).setAlpha(.75 + Math.sin(this.t*10)*.25).setScale(1.12, 1.06); }
 
     // golpe: as mãos avançam na direção da mira e o corpo inclina de leve
     let mx = 0, my = 0;
@@ -82,19 +88,33 @@ export class HeroiSprite {
     // cura: o corpo pulsa em verde
     if (o.curando) this.corpo.setTint(Math.sin(this.t*14) > 0 ? 0xc8ffc8 : 0xffffff);
     else if (o.envenenado) this.corpo.setTint(Math.sin(this.t*6) > 0 ? 0xa6ff8a : 0xd8ffcc);   // veneno: esverdeado
+    else if (o.aura) this.corpo.setTint(Math.sin(this.t*10) > 0 ? this.cor : 0xffc8c8);   // berserk: o corpo pisca na cor do Senkai
     else this.corpo.clearTint();
-    // item na mão (machadinho): acompanha a mão da frente e gira no golpe
+    // item na mão: as armas são seguradas pelo cabo (e giram no golpe); os outros itens, pelo meio
     if (this.arma) {
-      this.arma.setVisible(!!o.arma);
-      if (o.arma) {
-        if (this.arma.texture.key !== o.arma) {   // o machadinho é segurado pelo cabo; os outros itens, pelo meio
-          const cabo = o.arma === 'machadinho';
-          this.arma.setTexture(o.arma).setOrigin(cabo ? .19 : .5, cabo ? .88 : .5).setScale(cabo ? 1 : .7);
-        }
+      const it = o.arma, duas = !!(it && it.duas);
+      this.arma.setVisible(!!it); this.arma2.setVisible(duas); if (!it) this.armaBrilho.setVisible(false);
+      if (it) {
+        const tex = it.mao || it.id, cabo = !!it.arma;
+        for (const a of duas ? [this.arma, this.arma2] : [this.arma])
+          if (a.texture.key !== tex) a.setTexture(tex).setOrigin(cabo ? .19 : .5, cabo ? .88 : .5).setScale(cabo ? 1 : .7);
         const costas = dir === 'costas' || dir === 'diag_costas', lado = this.dir;
-        this.arma.setFlipX(espelha).setPosition(lado*(dir === 'frente' || dir === 'costas' ? 9 : 6) + mx, -13 + my);
-        this.arma.setAngle(o.arma !== 'machadinho' ? 0 : lado*(-10 + (o.golpe >= 0 ? Math.sin(o.golpe*Math.PI)*80 : 0)));
-        if (costas) this.c.moveBelow(this.arma, this.corpo); else this.c.bringToTop(this.arma);
+        const giro = cabo ? lado*(-10 + (o.golpe >= 0 ? Math.sin(o.golpe*Math.PI)*80 : 0)) : 0;
+        this.arma.setFlipX(espelha).setPosition(lado*(dir === 'frente' || dir === 'costas' ? 9 : 6) + mx, -13 + my).setAngle(giro);
+        // segunda espada (Kaiser): de frente fica na outra mão; de lado, um pouco atrás da primeira, abrindo em leque
+        const frontal = dir === 'frente' || dir === 'costas';
+        if (duas) this.arma2.setFlipX(frontal ? !espelha : espelha).setPosition(frontal ? -lado*9 - mx*.5 : lado*3 + mx, -11 + my).setAngle(frontal ? -giro : giro + lado*35);
+        if (costas) { this.c.moveBelow(this.arma, this.corpo); this.c.moveBelow(this.arma2, this.corpo); }
+        else { this.c.bringToTop(this.arma2); this.c.bringToTop(this.arma); }
+        // corte rápido: a arma brilha na cor do Senkai
+        this.armaBrilho.setVisible(!!o.armaBrilho);
+        if (o.armaBrilho) {
+          this.armaBrilho.setTexture(this.arma.texture.key).setOrigin(this.arma.originX, this.arma.originY).setFlipX(this.arma.flipX)
+            .setPosition(this.arma.x, this.arma.y).setAngle(this.arma.angle).setScale(this.arma.scaleX*1.15).setTint(this.cor).setAlpha(.6 + Math.sin(this.t*14)*.35);
+          this.c.bringToTop(this.armaBrilho);
+          this.arma.setTint(Math.sin(this.t*12) > 0 ? this.cor : 0xffffff);
+        } else this.arma.clearTint();
+        this.arma2.clearTint();
       }
     }
     this.c.setScale(1, o.agachado ? .85 : 1);

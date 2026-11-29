@@ -92,7 +92,7 @@ export const sistemaChefe = {
     }
     if (!e.uivou && e.vida < e.max/2 && e.fase === 'cacando') {
       e.uivou = true; e.fase = 'uivando'; e.tFase = 1.3; this.texto(e.x, e.y - 120, 'AUUUUU!', '#ffd34d'); this.cameras.main.shake(500, .008);
-      for (let i = 0; i < 3; i++) { const a = i*2.1; this.adicionarInimigo('lobo', 'arena', e.x + Math.cos(a)*90, e.y + Math.sin(a)*90); }
+      for (let i = 0; i < 3; i++) { const a = i*2.1, l = this.adicionarInimigo('lobo', 'arena', e.x + Math.cos(a)*90, e.y + Math.sin(a)*90); l.semXp = !!e.revanche; }
       return [0, 0];
     }
     // Cada ataque tem um aviso só dele: vermelho piscando = investida (sempre); amarelo = garra; marca no chão = pulo.

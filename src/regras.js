@@ -8,10 +8,11 @@ export const REGRA = {
   chanceCritico: .05, multCritico: 2,               // golpe crítico: 5% dos golpes que acertam, dano em dobro
   chanceConcentrar: .5, tempoConcentrar: .45, duracaoSenkaiMaos: 3, // o Senkai nas mãos some depois de 3 s       // Espaço concentra o Senkai nas mãos: 50% de chance; falhar gasta 1 sk
   respawnArvore: 40,
-  custoCura: 3, duracaoCura: 3, vidaCura: 20,       // cura de Senkai: 3 sk em 3 s para recuperar 20 de vida
+  vidaPorSk: 5, skPorSegCura: 1, sobraReservaCura: .2,   // cura de Senkai (segurando Q): 5 de vida por sk, 1 sk por segundo; para quando a reserva chega a 0,2 sk
+  limiteCritico: .1,                                // o Senkai pode chegar a 0 sem crítico; o estado crítico começa em -0,1 sk
   vidaCritica: 10,                                  // abaixo disso: estado crítico
   danoBase: f => 4 + f*2, multRevestido: 1.8, reducaoPorR: .02,
   velocidade: v => (90 + v*15)*.8, multAgachado: .5, alcanceAgachado: .55,
-  staminaMax: 100, custoDash: 25, custoDashSk: 1, janelaDashCortante: .3, janelaDashPrimeiro: .1, larguraCorte: 26, alcanceSocoFinal: 46, sobraReserva: .1, multDanoCritico: 2, empurraoInvestida: 760, duracaoEmpurrao: .35, atordoaHeroi: 1, duracaoCriticoSenkai: 10, chanceDashCortante: .5, chanceDashCortanteSenkai: .75, atordoaDashCortante: 1, recStamina: 22, esperaStamina: .8, velDash: 640, duracaoDash: .16,
+  staminaMax: 100, custoDash: 25, custoDashSk: 1, janelaDashCortante: .3, janelaDashPrimeiro: .1, larguraCorte: 26, alcanceSocoFinal: 46, sobraReserva: .1, multDanoCritico: 2, empurraoInvestida: 760, duracaoEmpurrao: .35, atordoaHeroi: 1, duracaoCriticoSenkai: 10, chanceDashCortante: .5, chanceDashCortanteSenkai: .75, chanceDashCortanteArma: .75, atordoaDashCortante: 1, recStamina: 22, esperaStamina: .8, velDash: 640, duracaoDash: .16,
   descansoCampo: 10, vidaDescansoCampo: .5   // descanso fora da fogueira: 10 s, devolve o Senkai e até 50% da vida
 };

@@ -6,6 +6,7 @@ import { $ } from '../util.js';
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
 export const sistemaDialogo = {
   falar(npc, falas, aoFim = null){
+    if (npc.id === 'erik' && !falas && this.tutorial >= 3) { this.conversarErik(npc); return; }   // menu de treinos (src/sistemas/portais.js)
     if (!falas && npc.id === 'erik') { falas = FALAS_ERIK[this.tutorial]; if (this.tutorial === 0) aoFim = () => this.liberarSenkai(); if (this.tutorial === 2) aoFim = () => this.liberarCura(); }
     if (!falas && npc.id === 'robson') ({ falas, aoFim } = this.falasRobson(npc));
     if (npc.id === 'encapuzado') { this.conversarEncapuzado(npc); return; }
@@ -51,9 +52,13 @@ export const sistemaDialogo = {
       if (d < it.raio && d < melhor) { melhor = d; alvo = it; }
     }
     const av = $('aviso');
-    const acao = { fogo: 'descansar na fogueira', bau: 'abrir o baú' };
+    const acao = { fogo: 'descansar na fogueira', bau: 'abrir o baú', portal: 'entrar no portal', pilar: 'tocar no pilar' };
     if (alvo) { av.innerHTML = '<span class="tecla">E</span> ' + (acao[alvo.tipo] || 'conversar com ' + alvo.npc.nome); av.style.display = 'block'; }
     else av.style.display = 'none';
-    if (alvo && J(k.E)) { if (alvo.tipo === 'fogo') this.descansar(alvo); else if (alvo.tipo === 'bau') this.abrirBau(alvo); else this.falar(alvo.npc); }
+    if (alvo && J(k.E)) {
+      if (alvo.tipo === 'fogo') this.descansar(alvo); else if (alvo.tipo === 'bau') this.abrirBau(alvo);
+      else if (alvo.tipo === 'portal') this.viajarPortal(alvo); else if (alvo.tipo === 'pilar') this.usarPilar(alvo);
+      else this.falar(alvo.npc);
+    }
   }
 };

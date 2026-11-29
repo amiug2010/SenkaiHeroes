@@ -116,10 +116,12 @@ export const sistemaMapa = {
       this.obstaculos.push(o); this.arvoresRoxas.push(o);
     }
     // muros: horizontais e verticais, deixando buracos (portas) onde for preciso
-    const muro = (x, y) => { this.add.image(x, y, 'muroLab').setOrigin(.5, 1).setDepth(y); this.obstaculos.push({ ret: true, x1: x - 30, x2: x + 30, y1: y - 18, y2: y }); };
+    // altura: quanto do chão o pedaço de muro bloqueia (nos verticais, o espaço todo até o próximo pedaço, sem frestas)
+    const muro = (x, y, altura = 18) => { this.add.image(x, y, 'muroLab').setOrigin(.5, 1).setDepth(y); this.obstaculos.push({ ret: true, x1: x - 30, x2: x + 30, y1: y - altura, y2: y }); };
     const aberto = (v, [a, b]) => v > a*T && v < (b + 1)*T;
     const horizontal = (xa, xb, ty, porta) => { for (let x = xa*T + 32; x <= (xb + 1)*T; x += 60) if (!porta || !aberto(x, porta)) muro(x, ty*T); };
-    const vertical = (tx, ya, yb, porta) => { for (let y = ya*T + 40; y <= (yb + 1)*T; y += 40) if (!porta || !aberto(y - 20, porta)) muro(tx*T, y); };
+    // a ponta de cima de cada muro vertical ganha um pedaço extra, por cima do muro horizontal: assim os cantos não ficam com frestas
+    const vertical = (tx, ya, yb, porta) => { muro(tx*T, ya*T + 2, 30); for (let y = ya*T + 40; y <= (yb + 1)*T; y += 40) if (!porta || !aberto(y - 20, porta)) muro(tx*T, y, 41); };
     horizontal(L.x0, L.x1, L.y0 - .2); horizontal(L.x0, L.x1, L.y1 + 1.3);
     vertical(L.x0 - .3, L.y0, L.y1, P); vertical(L.x1 + 1.3, L.y0, L.y1);
     vertical(ROXA.paredeA, L.y0, L.y1, P);                                  // pátio | salão central
@@ -130,7 +132,8 @@ export const sistemaMapa = {
     this.add.image(px, py, 'laboratorio').setOrigin(.5, 1).setDepth(py);
     this.obstaculos.push({ ret: true, x1: px - 84, x2: px + 84, y1: py - 100, y2: py - 4 });
     // entulho: barris tóxicos, mesas com frascos e tanques rachados
-    const coisa = (k, tx, ty, r) => { const x = tx*T + 16, y = ty*T + 16; this.add.image(x, y, k).setOrigin(.5, .9).setDepth(y); this.obstaculos.push({ x, y: y - 4, r }); };
+    // barris, mesas e tanques podem ser quebrados (e soltam gás venenoso)
+    const coisa = (k, tx, ty, r) => { const x = tx*T + 16, y = ty*T + 16; const spr = this.add.image(x, y, k).setOrigin(.5, .9).setDepth(y); this.obstaculos.push({ x, y: y - 4, r, quebravel: true, ativo: true, spr }); };
     [[181, 20], [189, 34], [183, 41], [190, 21], [196, 38], [206, 14], [203, 41], [212, 9], [224, 42]].forEach(([x, y]) => coisa('barril', x, y, 10));
     [[180, 30], [186, 37], [195, 18], [205, 33], [180, 12], [189, 12]].forEach(([x, y]) => coisa('mesaLab', x, y, 16));
     [[194, 31], [207, 21], [207, 29], [196, 13], [214, 13], [214, 38], [224, 13], [224, 37]].forEach(([x, y]) => coisa('tanque', x, y, 12));
@@ -139,6 +142,12 @@ export const sistemaMapa = {
     this.bau = this.add.sprite(bx, by, 'bau', 0).setOrigin(.5, .85).setDepth(by);
     this.obstaculos.push({ x: bx, y: by - 4, r: 13 });
     this.interativos.push({ tipo: 'bau', x: bx, y: by, raio: 52 });
+  },
+
+  // salão leste do laboratório (arena do skinwalker)
+  dentroSalaoSW(x, y, r){
+    const S = ROXA.sw;
+    return x > (ROXA.paredeB + .6)*T + r && x < (S.x1 + 1)*T - r && y > S.y0*T + r && y < (S.y1 + 1)*T - r;
   },
 
   fogueira(x, y){
@@ -166,7 +175,8 @@ export const sistemaMapa = {
   // Move sem atravessar obstáculos. Com a arena do chefe fechada, o jogador não sai do círculo.
   mover(e, dx, dy){
     const livre = (x, y) => !this.bloqueado(x, y, e.r) &&
-      !(e === this.p && this.arenaFechada && Math.hypot(x - this.arenaC.x, y - this.arenaC.y) > this.arenaR - e.r);
+      !(e === this.p && this.arenaFechada && Math.hypot(x - this.arenaC.x, y - this.arenaC.y) > this.arenaR - e.r) &&
+      !(e === this.p && this.lutaSW && !this.dentroSalaoSW(x, y, e.r));
     if (livre(e.x + dx, e.y)) e.x += dx;
     if (livre(e.x, e.y + dy)) e.y += dy;
   },
@@ -183,6 +193,17 @@ export const sistemaMapa = {
       }
     }
     return true;
+  },
+
+  quebrarObjeto(o){
+    o.ativo = false;
+    this.tweens.add({ targets: o.spr, scaleY: .2, scaleX: 1.3, alpha: 0, duration: 350, onComplete: () => o.spr.destroy() });
+    this.particulas.setParticleTint(0x8a8a90); this.particulas.explode(12, o.x, o.y - 10);
+    const gas = this.add.particles(o.x, o.y - 10, 'faisca', { speed: { min: 10, max: 40 }, lifespan: 1400, quantity: 2, frequency: 50,
+      scale: { start: 1.4, end: 0 }, alpha: { start: .7, end: 0 }, tint: [0x7dff5a, 0xb6ff8a] }).setDepth(o.y + 2);
+    this.time.delayedCall(900, () => gas.stop()); this.time.delayedCall(2400, () => gas.destroy());
+    this.texto(o.x, o.y - 50, 'Gás tóxico!', '#8dff6a');
+    if (Math.hypot(this.p.x - o.x, this.p.y - o.y) < 110) this.envenenar(4, 2);
   },
 
   derrubarArvore(o, lado){

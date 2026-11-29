@@ -14,7 +14,7 @@ export const CHECKPOINTS = {
 };
 // o que é salvo da partida (fora isso: herói, posição pelo checkpoint, nível, atributos, ouro e itens)
 const FLAGS = ['senkai', 'dash', 'cura', 'tutorial', 'missaoLobo', 'chefeDerrotado', 'recompensaDada', 'temPata', 'encapuzadoSeguido',
-               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou'];
+               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas'];
 
 export function lerSave(){ try { return JSON.parse(localStorage.getItem(CHAVE)); } catch { return null; } }
 export function apagarSave(){ try { localStorage.removeItem(CHAVE); } catch {} }
@@ -29,7 +29,7 @@ export const sistemaSave = {
       v: 1, quando: Date.now(), partida: this.idPartida, heroi: this.heroiId, checkpoint: this.checkpoint,
       nivel: this.nivel, xp: this.xp, pontos: this.pontos, biomas: this.biomas,
       atrib: { F: h.F, I: h.I, V: h.V, C: h.C }, skMax: h.sk, ouro: this.ouro,
-      itens: this.itens.map(it => it && it.id),
+      itens: this.itens.map(it => it && it.id), mochila: this.mochila, armaduras: this.armaduras, vestido: this.vestido,
       flags: Object.fromEntries(FLAGS.map(k => [k, this[k]])),
     };
     try { localStorage.setItem(CHAVE, JSON.stringify(dados)); } catch { return; }
@@ -46,6 +46,7 @@ export const sistemaSave = {
     this.ouro = d.ouro;
     for (const k of FLAGS) if (d.flags[k] !== undefined) this[k] = d.flags[k];
     this.itens = d.itens.map(id => id ? ITENS[id] : null);
+    this.mochila = d.mochila || []; this.armaduras = d.armaduras || []; this.vestido = d.vestido || {};
     if (this.ouro > 0) $('linhaOuro').style.display = '';
     if (this.itens.some(Boolean)) $('itens').classList.add('on');
     this.desenharItens();
@@ -54,6 +55,8 @@ export const sistemaSave = {
     if (this.desabou) this.desabar(true);
     if (this.chefeDerrotado) { this.removerChefeDormindo(); this.fecharTunel(); }
     if (this.chefeDerrotado && !this.encapuzadoSeguido) this.surgirEncapuzado();
+    if (this.chefeDerrotado) this.erguerPilar('lobo');
+    if (this.drConcluida) { this.abrirPortaisFixos(false); this.erguerPilar('sw'); }
     if (this.bauAberto) { this.bau.setFrame(1); this.interativos = this.interativos.filter(i => i.tipo !== 'bau'); }
     // texto da missão
     $('missao').textContent = this.temPata ? 'Leve a pata do lobisomem ao Robson'
@@ -64,6 +67,7 @@ export const sistemaSave = {
     p.x = cp.x; p.y = cp.y; this.boneco.c.setPosition(p.x, p.y);
     this.cameras.main.centerOn(p.x, p.y);
     this.faixa(`Jogo carregado: ${cp.nome}`, 2500);
+    if (this.drConcluida && !this.armasDadas && this.area === 'mundo') this.cenaArmasErik();   // saves de antes dos presentes do Erik
   },
 
   // Entrar perto da vila (depois do túnel) marca o checkpoint da vila.

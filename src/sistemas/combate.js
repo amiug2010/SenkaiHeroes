@@ -36,29 +36,34 @@ export const sistemaCombate = {
     p.tAtaqueInput = this.agora;   // se o dash vier até 0,3 s depois deste ataque, vira uma tentativa de dash cortante
     if (p.recarga > 0) return;
     p.recarga = Math.max(.25, .5 - this.h.V*.03); p.golpe = .18;
-    const noArco = (x, y, r) => { const dx = x - p.x, dy = y - p.y; return Math.hypot(dx, dy) < 52 + r && Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(dy, dx) - p.ang)) < 1.15; };
+    const alcance = this.alcanceGolpe();   // 52 px; mais longe com a lança e com o corte rápido do Lucas
+    const noArco = (x, y, r) => { const dx = x - p.x, dy = y - p.y; return Math.hypot(dx, dy) < alcance + r && Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(dy, dx) - p.ang)) < 1.15; };
     const inimigos = this.inimigos.filter(e => e.s.visible && noArco(e.x, e.y, e.r) && this.visao(p.x, p.y, e.x, e.y, null));
     const esp = noArco(this.esp.x, this.esp.y, 12) && this.visao(p.x, p.y, this.esp.x, this.esp.y, this.espObs);
-    const arvores = this.obstaculos.filter(o => o.arvore && o.ativo && noArco(o.x, o.y, o.r) && this.visao(p.x, p.y, o.x, o.y, o));
-    const temAlvo = inimigos.length || esp || arvores.length;
+    const arma = this.itemEquipado(), machado = !!(arma && arma.machado), armado = !!(arma && arma.arma);
+    // árvores comuns (e as roxas, só com o machado) e objetos quebráveis do laboratório
+    const arvores = this.obstaculos.filter(o => (o.arvore || (o.roxa && machado)) && o.ativo !== false && noArco(o.x, o.y, o.r) && this.visao(p.x, p.y, o.x, o.y, o));
+    const objetos = this.obstaculos.filter(o => o.quebravel && o.ativo !== false && noArco(o.x, o.y, o.r) && this.visao(p.x, p.y, o.x, o.y, o));
+    const temAlvo = inimigos.length || esp || arvores.length || objetos.length;
     p.ultimoCombate = this.agora;
     let res;
     if (p.energizado) {                       // soco de Senkai: só gasta quando acerta alguma coisa
       if (!temAlvo) return;
       p.energizado = false; res = 'senkai';   // o Senkai já foi gasto ao concentrar
-    } else res = Math.random() < REGRA.chanceAcerto ? 'normal' : 'erro';
+    } else res = (armado && p.corteRapido > 0) || Math.random() < REGRA.chanceAcerto ? 'normal' : 'erro';   // corte rápido: armas nunca erram
     p.revestido = res === 'senkai';
     if (!temAlvo) return;
-    const arma = this.itemEquipado(), bonus = arma && arma.bonusDano ? arma.bonusDano : 0;
+    // objetos do laboratório não desviam: qualquer golpe quebra
+    for (const o of objetos) this.quebrarObjeto(o);
     // o machadinho derruba qualquer árvore que ele acertar, mesmo quando o golpe "erra"
-    if (arma && arma.arma && arvores.length) { for (const o of arvores) this.derrubarArvore(o, o.x - p.x); arvores.length = 0; }
+    if (machado && arvores.length) { for (const o of arvores) this.derrubarArvore(o, o.x - p.x); arvores.length = 0; }
     if (res === 'erro') { if (inimigos.length || esp) this.texto(p.x, p.y - 56, 'Errou!', '#c9d4d8'); return; }
-    const base = Math.round((REGRA.danoBase(this.h.F) + bonus) * (this.h.multDano || 1) * (res === 'senkai' ? REGRA.multRevestido : 1));
+    const base = this.danoGolpe(res === 'senkai');
     const critico = Math.random() < REGRA.chanceCritico, dano = critico ? Math.round(base*REGRA.multCritico) : base;
     const cor = critico ? '#ffd34d' : res === 'senkai' ? hex(this.corSenkai) : '#ffffff', txt = (critico ? 'CRÍTICO! ' : '') + dano;
     if (critico) this.cameras.main.shake(150, .008);
     if (res === 'senkai') { this.particulas.setParticleTint(this.corSenkai); this.particulas.explode(14, p.x + Math.cos(p.ang)*40, p.y - 18 + Math.sin(p.ang)*30); }
-    for (const e of inimigos) this.ferirInimigo(e, dano, txt, cor, true);
+    for (const e of inimigos) { this.ferirInimigo(e, dano, txt, cor, true); if (armado && arma.veneno && e.vida > 0 && e.s.visible) this.envenenarInimigo(e, arma.veneno.s, arma.veneno.dps); }
     if (esp) {
       const ex = this.esp.x - p.x;
       this.tweens.add({ targets: this.espSpr, angle: { from: ex > 0 ? 14 : -14, to: 0 }, duration: 420, ease: 'Back.easeOut' });

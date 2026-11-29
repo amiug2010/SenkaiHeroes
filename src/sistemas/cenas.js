@@ -45,6 +45,7 @@ export const sistemaCenas = {
       andarNpc: (npc, x, y, vel = 70) => this.andarAte(npc.b, npc, x, y, vel),
     };
     this.estado = 'cena'; $('aviso').style.display = 'none';
+    if (this.boneco) this.boneco.c.setAlpha(1);   // o herói podia estar no meio do pisca-pisca de invulnerável
     return roteiro(c).catch(() => {}).finally(() => {
       if (!vivo()) return;
       this.cenaAvancar = null; this.cenaEscolher = null; $('dialogo').classList.remove('on');
@@ -115,6 +116,7 @@ export const sistemaCenas = {
       this.tweens.add({ targets: corpo, alpha: 0, duration: 1200, onComplete: () => corpo.destroy() });
       this.faixa('Leve a pata ao Robson, na vila.', 3500);
       this.fecharTunel();   // o caminho de volta pela montanha some de vez
+      this.erguerPilar('lobo');   // pilar no meio da clareira: chama o Lobo Gigante para uma revanche
       this.salvar();
       $('missao').textContent = this.missaoLobo === 'aceita' ? 'Missão: leve a pata ao Robson' : 'Leve a pata do lobisomem à vila';
       this.surgirEncapuzado();
@@ -241,6 +243,6 @@ export const sistemaCenas = {
     const p = this.p;
     this.atualizarLaboratorio(); if (this.estado !== 'jogando') return;
     for (const o of this.arvoresRoxas)
-      if (Math.hypot(o.x - p.x, o.y - p.y) < o.r + p.r + 4) { if (this.tomarDano(4, o)) this.texto(p.x, p.y - 70, 'A árvore espinhou você!', '#d896ff'); break; }
+      if (o.ativo !== false && Math.hypot(o.x - p.x, o.y - p.y) < o.r + p.r + 4) { if (this.tomarDano(4, o)) this.texto(p.x, p.y - 70, 'A árvore espinhou você!', '#d896ff'); break; }
   },
 };
