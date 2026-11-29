@@ -5,7 +5,7 @@ import { FALAS_ERIK } from '../dados/npcs.js';
 export const sistemaTutorial = {
   liberarSenkai(){
     this.senkai = true; this.tutorial = 1; this.p.sk = this.h.sk;
-    this.faixa('Senkai desbloqueado! Espaço: concentrar o Senkai nas mãos (50%). Concentrar gasta 2 sk; com as mãos brilhando, ataque para dar um soco de Senkai.', 6000);
+    this.faixa('Senkai desbloqueado! Espaço: concentrar o Senkai nas mãos (50%, gasta 2 sk). Com as mãos brilhando, ataque para dar um soco de Senkai.', 6000);
   },
 
   concluirTutorial(){
@@ -17,7 +17,7 @@ export const sistemaTutorial = {
 
   liberarDash(){
     this.dash = true;
-    this.faixa('Dash desbloqueado! Botão direito do mouse: dash na direção da caminhada (gasta stamina). Ataque junto para tentar um dash cortante.', 5000);
+    this.faixa('Dash desbloqueado! Botão direito: dash na direção do cursor (gasta stamina). Dash cortante (1 sk): ataque até 0,3 s antes do dash, ou até 0,1 s depois.', 5000);
   },
 
   liberarCura(){

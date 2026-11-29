@@ -70,8 +70,6 @@ export const sistemaTexturas = {
         if (v.cab === 'capuz') { g.fillStyle(0xd94a3a, 1); g.fillTriangle(cx + 9, cy - 9, cx + 16, cy - 18, cx + 12, cy - 7); }
       });
     }
-    tex('arco', 16, 40, g => { g.lineStyle(3, 0x7a4a22, 1); g.beginPath(); g.arc(-4, 20, 18, -1.1, 1.1); g.strokePath(); g.lineStyle(1, 0xe8e0c8, .9); g.lineBetween(4.5, 4, 4.5, 36); });
-    tex('brilhoMao', 32, 32, g => { for (let r = 16; r > 0; r -= 3) { g.fillStyle(0xffffff, .12); g.fillCircle(16, 16, r); } });
     tex('espantalho', 52, 70, g => {
       g.fillStyle(0x5a3a1e, 1); g.fillRect(23, 20, 6, 50); g.fillRect(4, 30, 44, 5);
       g.fillStyle(0xa6453a, 1); g.fillPoints([{x:12,y:28},{x:40,y:28},{x:36,y:54},{x:16,y:54}], true);
@@ -109,13 +107,6 @@ export const sistemaTexturas = {
       g.fillStyle(0x5b9a4a, 1); g.fillEllipse(30, 19, 22, 7); g.fillCircle(44, 24, 4);
       g.fillStyle(0x50555f, 1); g.fillRect(14, 48, 10, 9); g.fillRect(32, 48, 10, 9);
       g.fillStyle(0x7fe7ff, 1); g.fillRect(19, 30, 6, 3); g.fillRect(31, 30, 6, 3);
-    });
-    tex('slime', 36, 30, g => {
-      g.fillStyle(0x2a1640, 1); g.fillEllipse(18, 17, 34, 26);
-      g.fillStyle(0x8a5cf0, 1); g.fillEllipse(18, 17, 30, 22);
-      g.fillStyle(0xc9b3ff, .9); g.fillEllipse(11, 11, 9, 5);
-      g.fillStyle(0xffffff, 1); g.fillCircle(13, 17, 3.4); g.fillCircle(23, 17, 3.4);
-      g.fillStyle(0x1a1420, 1); g.fillCircle(13.6, 18, 1.7); g.fillCircle(23.6, 18, 1.7);
     });
     tex('arvore', 64, 88, g => {
       g.fillStyle(0x4a2e17, 1); g.fillRect(27, 56, 10, 30);

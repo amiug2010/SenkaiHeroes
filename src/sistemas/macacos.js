@@ -58,7 +58,7 @@ export const sistemaMacacos = {
       m.tPose -= dt; m.spr.setFrame(m.tPose > 0 ? 1 : 0);
       m.spr.y = m.y + Math.sin(this.agora*3 + m.x)*1.2;    // balança no galho
       const d = Math.hypot(p.x - m.x, p.y - m.y);
-      if (d > MACACO.alcance || !m.arvore.ativo) continue;
+      if (d > MACACO.alcance || !m.arvore.ativo || this.arenaFechada) continue;   // na luta com o chefe, ficam quietos
       m.t -= dt;
       if (m.t <= 0) {
         m.t = MACACO.intervalo[0] + Math.random()*(MACACO.intervalo[1] - MACACO.intervalo[0]);

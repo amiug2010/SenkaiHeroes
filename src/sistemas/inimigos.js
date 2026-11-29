@@ -70,7 +70,10 @@ export const sistemaInimigos = {
     const tentou = Math.hypot(vx, vy)*dt;
     if (e.fase === 'investindo' && tentou > 1 && Math.hypot(e.x - ax0, e.y - ay0) < tentou*.3) this.baterNaParede(e);
     if (vx) e.s.setFlipX((e.tipo === 'lobo' || e.tipo === 'loboAlfa' || e.tipo === 'cobra' || e.tipo === 'chefe') ? vx < 0 : false);
-    if (d < p.r + e.r + 4 && e.fase !== 'dormindo' && e.fase !== 'pulando' && e.fase !== 'atordoado' && !(e.tStun > 0)) this.tomarDano(e.fase === 'investindo' ? e.M.danoInvestida : e.fase === 'bote' ? e.M.danoBote : e.M.dano, e);
+    if (d < p.r + e.r + 4 && e.fase !== 'dormindo' && e.fase !== 'pulando' && e.fase !== 'atordoado' && !(e.tStun > 0)) {
+      const acertou = this.tomarDano(e.fase === 'investindo' ? e.M.danoInvestida : e.fase === 'bote' ? e.M.danoBote : e.M.dano, e);
+      if (acertou && e.tipo === 'chefe' && e.fase === 'investindo') this.investidaAcertou(e);
+    }
     e.flash -= dt; if (e.flash > 0) e.s.setTintFill(0xffffff); else if (e.tipo !== 'chefe') { if (e.fase !== 'preparandoBote') e.s.clearTint(); } else if (!['preparando', 'preparandoGarra', 'dormindo', 'atordoado'].includes(e.fase)) e.s.clearTint();
     if (e.tStun > 0 && e.flash <= 0) {
       e.s.setTint(0xa8b4d0);

@@ -57,7 +57,7 @@ export class Jogo extends Phaser.Scene {
     this.gerarMapa();
     const cam = this.cameras.main;
     cam.setBounds(0, 0, MW*T, MH*T);
-    this.teclas = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,J,K,Q,E,F,SPACE,ESC,R,SHIFT,ONE,TWO,THREE,FOUR,FIVE');
+    this.teclas = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,J,Q,E,SPACE,R,SHIFT,ONE,TWO,THREE,FOUR,FIVE');
     this.input.mouse.disableContextMenu();
     this.arco = this.add.graphics().setDepth(90000);
     this.barras = this.add.graphics().setDepth(90001);
@@ -70,7 +70,8 @@ export class Jogo extends Phaser.Scene {
     const h = this.h = HEROIS[this.heroiId], p0 = this.inicio;
     this.p = { x: this.inicio.x, y: this.inicio.y, r: 11, ang: 0, vida: h.vida, sk: h.sk, reserva: 0, reservaAtiva: false,
                st: REGRA.staminaMax, tSt: 0, dashT: 0, dashCd: 0, dvx: 0, dvy: 0, descanso: null, ultimoCombate: -99, acumulo: 0, recarga: 0, golpe: 0,
-               revestido: false, carga: 0, energizado: false, curaT: 0, invul: 0, kx: 0, ky: 0, eraCritico: false };
+               revestido: false, carga: 0, energizado: false, curaT: 0, invul: 0, kx: 0, ky: 0, eraCritico: false,
+               empurrao: null, tAtordoado: 0, tCritSk: 0, cortante: null, tentouCortante: false };
     this.corSenkai = COR_SENKAI[SENKAI_DE[this.heroiId]];
     this.boneco = new HeroiSprite(this, this.heroiId, p0.x, p0.y, this.corSenkai);
     this.seta = this.add.image(0, 0, 'seta').setOrigin(.5).setAlpha(.7);
@@ -132,7 +133,7 @@ export class Jogo extends Phaser.Scene {
     if (this.estado === 'fim') { if (J(k.R)) this.scene.restart({ heroi: this.heroiId }); return true; }
     if (this.estado === 'dialogo') { if (J(k.E) || J(k.SPACE) || J(k.J)) this.avancarDialogo(); return true; }
     if (this.estado === 'jogando') ['ONE','TWO','THREE'].forEach((n, i) => { if (J(k[n])) this.selecionarSlot(i); });
-    if (this.estado === 'jogando' && J(k.R) && this.p.descanso === null) {
+    if (this.estado === 'jogando' && J(k.R) && this.p.descanso === null && !this.heroiPreso()) {
       this.interromperCura('Cura interrompida pelo descanso'); this.p.descanso = 0; this.texto(this.p.x, this.p.y - 56, 'Descansando...', '#ffd34d');
     }
     return false;

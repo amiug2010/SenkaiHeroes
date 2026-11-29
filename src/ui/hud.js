@@ -35,7 +35,8 @@ export const sistemaHud = {
     }
     if (this.critico()) {
       est.className = 'alerta';
-      est.textContent = (p.reservaAtiva ? 'Estado crítico: Senkai zerado. Usar Senkai pode ser fatal.' : 'Estado crítico: vida abaixo de 10.') + (this.senkai ? ' Senkai volta 1 sk a cada 4 s.' : '') + (p.descanso !== null ? ` Descansando: ${Math.ceil(REGRA.descansoCampo - p.descanso)} s.` : ' Aperte R para descansar aqui (10 s) ou vá a uma fogueira.');
+      const volta = p.reservaAtiva && p.vida >= REGRA.vidaCritica ? ` Volta ao normal em ${Math.ceil(REGRA.duracaoCriticoSenkai - (p.tCritSk || 0))} s.` : '';
+      est.textContent = (p.reservaAtiva ? 'Estado crítico: Senkai zerado. Você leva o dobro de dano e usar Senkai pode ser fatal.' + volta : 'Estado crítico: vida abaixo de 10.') + (this.senkai ? ' Senkai volta 1 sk a cada 4 s.' : '') + (p.descanso !== null ? ` Descansando: ${Math.ceil(REGRA.descansoCampo - p.descanso)} s.` : ' Aperte R para descansar aqui (10 s) ou vá a uma fogueira.');
     } else {
       const falta = REGRA.esperaRecuperacao - (this.agora - p.ultimoCombate);
       est.className = '';

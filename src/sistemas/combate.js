@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { REGRA } from '../regras.js';
+import { hex } from '../util.js';
 
 // Ataque do herói: chance de acerto, crítico, soco de Senkai, espantalho e árvores.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
@@ -26,10 +27,13 @@ export const sistemaCombate = {
 
   atacar(){
     const p = this.p;
-    if (p.dashT > 0 || this.agora - (p.fimDash ?? -9) < .1) { if (this.tentarDashCortante()) return; }   // ataque durante o dash
-    if (p.recarga > 0 || p.carga > 0 || p.curaT > 0) return;
+    if (p.carga > 0 || p.curaT > 0 || this.heroiPreso()) return;
     const item = this.itemEquipado();
-    if (item && item.consumivel) { if (this.usarItem(this.slot)) p.recarga = .4; return; }   // cookie na mão: atacar = comer
+    if (item && item.consumivel) { if (p.recarga <= 0 && this.usarItem(this.slot)) p.recarga = .4; return; }   // cookie na mão: atacar = comer
+    // dash cortante pelo outro lado: dash primeiro e ataque até 0,1 s depois
+    if (this.agora - (p.tInicioDash ?? -9) <= REGRA.janelaDashPrimeiro && this.tentarDashCortante()) return;
+    p.tAtaqueInput = this.agora;   // se o dash vier até 0,3 s depois deste ataque, vira uma tentativa de dash cortante
+    if (p.recarga > 0) return;
     p.recarga = Math.max(.25, .5 - this.h.V*.03); p.golpe = .18;
     const noArco = (x, y, r) => { const dx = x - p.x, dy = y - p.y; return Math.hypot(dx, dy) < 52 + r && Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(dy, dx) - p.ang)) < 1.15; };
     const inimigos = this.inimigos.filter(e => e.s.visible && noArco(e.x, e.y, e.r) && this.visao(p.x, p.y, e.x, e.y, null));
@@ -50,7 +54,7 @@ export const sistemaCombate = {
     if (res === 'erro') { if (inimigos.length || esp) this.texto(p.x, p.y - 56, 'Errou!', '#c9d4d8'); return; }
     const base = Math.round((REGRA.danoBase(this.h.F) + bonus) * (this.h.multDano || 1) * (res === 'senkai' ? REGRA.multRevestido : 1));
     const critico = Math.random() < REGRA.chanceCritico, dano = critico ? Math.round(base*REGRA.multCritico) : base;
-    const cor = critico ? '#ffd34d' : res === 'senkai' ? '#' + this.corSenkai.toString(16).padStart(6, '0') : '#ffffff', txt = (critico ? 'CRÍTICO! ' : '') + dano;
+    const cor = critico ? '#ffd34d' : res === 'senkai' ? hex(this.corSenkai) : '#ffffff', txt = (critico ? 'CRÍTICO! ' : '') + dano;
     if (critico) this.cameras.main.shake(150, .008);
     if (res === 'senkai') { this.particulas.setParticleTint(this.corSenkai); this.particulas.explode(14, p.x + Math.cos(p.ang)*40, p.y - 18 + Math.sin(p.ang)*30); }
     for (const e of inimigos) this.ferirInimigo(e, dano, txt, cor, true);

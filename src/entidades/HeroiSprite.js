@@ -32,7 +32,7 @@ export function criarAnimacoesHerois(cena, ids){
   }
 }
 
-// Herói desenhado com os sprites oficiais. Tem a mesma "cara" do Boneco antigo
+// Herói desenhado com os sprites oficiais (corpo + mãos pintadas por código).
 // (propriedades c, esc, dir e o método atualizar), então o resto do jogo não precisa mudar.
 export class HeroiSprite {
   constructor(cena, id, x, y, corSenkai){

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { BA, T } from '../mundo/constantes.js';
 import { $ } from '../util.js';
+import { REGRA } from '../regras.js';
 
 // Chefe Lobo Gigante (humanoide, anda em duas patas).
 // Ataques: garra (de perto, avisada por brilho amarelo), investida (sempre avisada por brilho vermelho)
@@ -14,11 +15,13 @@ const ATAQUE = {
   garra:     { alcance: 82, dano: 16, preparo: .35, duracao: .3 },
   investida: { preparo: .7, duracao: .5 },
   pulo:      { preparo: .55, voo: .75, raio: 72, dano: 26, altura: 120 },
-  atordoado: { duracao: 3 }               // depois de bater na parede durante a investida
+  atordoado: { duracao: 3, duracaoFuria: 1.5 }   // depois de bater na parede durante a investida
 };
 
-// No modo descontrolado, os ataques acontecem na metade do tempo (a recarga entre eles continua igual).
+// No modo descontrolado, cada ataque acontece na metade do tempo...
 const tempo = (e, t) => e.furia ? t/2 : t;
+// ...e o intervalo entre um ataque e outro cai pela metade.
+const intervalo = (e, t) => e.furia ? t/2 : t;
 const FURIA = { gatilho: .1, voltaPara: .5, multVel: 1.2 };
 
 export const sistemaChefe = {
@@ -78,7 +81,7 @@ export const sistemaChefe = {
     if (e.fase === 'dormindo') { if (Math.hypot(p.x/T - BA.x, p.y/T - BA.y) < 8) this.acordarChefe(e); return [0, 0]; }
     e.tFase -= dt;
     if (e.fase === 'acordando' || e.fase === 'uivando' || e.fase === 'aterrissando' || e.fase === 'enfurecendo') {
-      if (e.tFase <= 0) { e.fase = 'cacando'; e.tAtaque = 1.6 + Math.random(); }
+      if (e.tFase <= 0) { e.fase = 'cacando'; e.tAtaque = intervalo(e, 1.6 + Math.random()); }
       return [0, 0];
     }
     if (!e.uivou && e.vida < e.max/2 && e.fase === 'cacando') {
@@ -98,7 +101,7 @@ export const sistemaChefe = {
         if (e.tFase <= 0) { e.fase = 'garra'; e.tFase = tempo(e, ATAQUE.garra.duracao); e.s.clearTint(); this.golpeGarra(e); }
         break;
       case 'garra':
-        if (e.tFase <= 0) { e.fase = 'cacando'; e.tAtaque = 1.4 + Math.random(); }
+        if (e.tFase <= 0) { e.fase = 'cacando'; e.tAtaque = intervalo(e, 1.4 + Math.random()); }
         break;
       case 'preparando':
         piscar(0xff4040);
@@ -106,11 +109,11 @@ export const sistemaChefe = {
         break;
       case 'investindo':
         { const v = e.M.velInvestida*(e.furia ? 2 : 1); vx = Math.cos(e.dir)*v; vy = Math.sin(e.dir)*v; }   // na fúria: metade do tempo, mesma distância
-        if (e.tFase <= 0) { e.fase = 'cacando'; e.tAtaque = 2 + Math.random()*1.5; }
+        if (e.tFase <= 0) { e.fase = 'cacando'; e.tAtaque = intervalo(e, 2 + Math.random()*1.5); }
         break;
       case 'atordoado':
         e.s.setTint(0xa8b4d0);
-        if (e.tFase <= 0) { e.fase = 'cacando'; e.tAtaque = 1 + Math.random(); e.s.clearTint(); }
+        if (e.tFase <= 0) { e.fase = 'cacando'; e.tAtaque = intervalo(e, 1 + Math.random()); e.s.clearTint(); }
         break;
       case 'mirandoPulo':
         if (e.tFase <= 0) { e.fase = 'pulando'; e.tFase = tempo(e, ATAQUE.pulo.voo); e.s.clearTint(); e.kx = e.ky = 0; }
@@ -138,9 +141,16 @@ export const sistemaChefe = {
     $('chefe').classList.add('furia'); $('nomeChefe').textContent = 'Lobo Gigante (descontrolado)';
   },
 
+  // A investida acertou o herói: o chefe para ali mesmo (sem bater na parede)
+  // e o herói é arremessado longe, ficando atordoado quando bate na parede.
+  investidaAcertou(e){
+    e.fase = 'cacando'; e.tAtaque = intervalo(e, 1.4 + Math.random()); e.kx = e.ky = 0;
+    this.arremessarHeroi(e.dir, REGRA.empurraoInvestida, REGRA.duracaoEmpurrao);
+  },
+
   // A investida bateu na parede: tremor, poeira e 3 segundos atordoado (hora de bater nele!).
   baterNaParede(e){
-    e.fase = 'atordoado'; e.tFase = ATAQUE.atordoado.duracao; e.kx = e.ky = 0;
+    e.fase = 'atordoado'; e.tFase = e.furia ? ATAQUE.atordoado.duracaoFuria : ATAQUE.atordoado.duracao; e.kx = e.ky = 0;
     const bx = e.x + Math.cos(e.dir)*e.r, by = e.y + Math.sin(e.dir)*e.r;
     this.cameras.main.shake(400, .014);
     this.particulas.setParticleTint(0xb8a890); this.particulas.explode(24, bx, by - 10);
