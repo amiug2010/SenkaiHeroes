@@ -12,6 +12,6 @@ export const REGRA = {
   vidaCritica: 10,                                  // abaixo disso: estado crítico
   danoBase: f => 4 + f*2, multRevestido: 1.8, reducaoPorR: .02,
   velocidade: v => (90 + v*15)*.8, multAgachado: .5, alcanceAgachado: .55,
-  staminaMax: 100, custoDash: 25, recStamina: 22, esperaStamina: .8, velDash: 640, duracaoDash: .16,
+  staminaMax: 100, custoDash: 25, chanceDashCortante: .5, chanceDashCortanteSenkai: .75, atordoaDashCortante: 1, recStamina: 22, esperaStamina: .8, velDash: 640, duracaoDash: .16,
   descansoCampo: 10, vidaDescansoCampo: .5   // descanso fora da fogueira: 10 s, devolve o Senkai e até 50% da vida
 };

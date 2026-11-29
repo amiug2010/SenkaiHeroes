@@ -17,11 +17,11 @@ export const sistemaTutorial = {
 
   liberarDash(){
     this.dash = true;
-    this.faixa('Dash desbloqueado! Q: dash (gasta stamina, não gasta Senkai). Fale de novo com o Erik para aprender mais.', 5000);
+    this.faixa('Dash desbloqueado! Botão direito do mouse: dash na direção da caminhada (gasta stamina). Ataque junto para tentar um dash cortante.', 5000);
   },
 
   liberarCura(){
     this.cura = true; this.tutorial = 3;
-    this.faixa('Cura de Senkai desbloqueada! F: gasta 3 sk em 3 segundos e recupera 20 de vida.', 5000);
+    this.faixa('Cura de Senkai desbloqueada! Q: gasta 3 sk em 3 segundos e recupera 20 de vida.', 5000);
   }
 };

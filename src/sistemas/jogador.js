@@ -22,22 +22,18 @@ export const sistemaJogador = {
     p.agachado = k.SHIFT.isDown && p.dashT <= 0;
     p.tSt += dt; if (p.tSt >= REGRA.esperaStamina) p.st = Math.min(REGRA.staminaMax, p.st + REGRA.recStamina*dt);
     p.dashCd -= dt;
-    if (this.dash && J(k.Q) && p.dashT <= 0 && p.dashCd <= 0 && p.descanso === null) {
-      if (p.st >= REGRA.custoDash) {
-        const a = anda ? Math.atan2(my, mx) : p.ang;
-        p.dvx = Math.cos(a)*REGRA.velDash; p.dvy = Math.sin(a)*REGRA.velDash;
-        p.dashT = REGRA.duracaoDash; p.dashCd = .35; p.st -= REGRA.custoDash; p.tSt = 0; p.invul = Math.max(p.invul, REGRA.duracaoDash);
-      } else this.texto(p.x, p.y - 48, 'Sem stamina', '#9fb8bf');
-    }
+    if (anda) p.dirAndar = Math.atan2(my, mx);   // o dash vai na direção em que o herói está andando
     if (this.mouseAtivo) this.mirar(); else if (anda) p.ang = Math.atan2(my, mx);
     this._anda = false;
     if (p.dashT > 0) {
       p.dashT -= dt;
       const nx = p.x + p.dvx*dt, ny = p.y + p.dvy*dt;
-      if (this.inimigos.some(e => e.s.visible && Math.hypot(nx - e.x, ny - e.y) < p.r + e.r)) p.dashT = 0; // inimigo no caminho para o dash
+      if (p.cortante) { this.mover(p, p.dvx*dt, p.dvy*dt); this.cortarNoCaminho(); }   // dash cortante atravessa os inimigos
+      else if (this.inimigos.some(e => e.s.visible && Math.hypot(nx - e.x, ny - e.y) < p.r + e.r)) p.dashT = 0; // inimigo no caminho para o dash
       else this.mover(p, p.dvx*dt, p.dvy*dt);
+      if (p.dashT <= 0) { p.cortante = null; p.tentouCortante = false; p.fimDash = this.agora; }
       const fant = this.add.image(p.x, p.y + 2, this.heroiId, this.boneco.corpo.frame.name).setOrigin(.5, 1)
-        .setFlipX(this.boneco.corpo.flipX).setAlpha(.4).setTint(this.corSenkai).setDepth(p.y - 2);
+        .setFlipX(this.boneco.corpo.flipX).setAlpha(.4).setTint(p.cortante ? 0xfff1a8 : this.corSenkai).setDepth(p.y - 2);
       this.tweens.add({ targets: fant, alpha: 0, duration: 220, onComplete: () => fant.destroy() });
     } else if (p.descanso === null) {
       const vel = REGRA.velocidade(this.h.V) * (this.critico() ? .75 : 1) * (p.golpe > 0 ? .5 : 1) * (p.agachado ? REGRA.multAgachado : 1) * (p.carga > 0 ? .4 : 1) * (p.curaT > 0 ? .5 : 1);
@@ -56,11 +52,59 @@ export const sistemaJogador = {
     }
     if (J(k.J)) this.atacar();
     if (J(k.SPACE)) this.concentrar();
-    if (J(k.F)) this.iniciarCura();
+    if (J(k.Q)) this.iniciarCura();
     this.atualizarCura(dt);
     if (p.carga > 0) { p.carga -= dt; if (p.carga <= 0) this.resolverCarga(); }
     if (p.energizado) { p.tEnergia -= dt; if (p.tEnergia <= 0) { p.energizado = false; this.texto(p.x, p.y - 60, 'O Senkai se dissipou (2 sk perdidos)', '#8fa7ad'); } }
 
+  },
+
+  // Botão direito do mouse: dash na direção da caminhada (parado, vai para onde andou por último).
+  iniciarDash(){
+    const p = this.p;
+    if (!this.dash) { this.texto(p.x, p.y - 48, 'Você ainda não sabe fazer isso', '#9fb8bf'); return; }
+    if (p.dashT > 0 || p.dashCd > 0 || p.descanso !== null || p.carga > 0 || p.curaT > 0) return;
+    if (p.st < REGRA.custoDash) { this.texto(p.x, p.y - 48, 'Sem stamina', '#9fb8bf'); return; }
+    const a = p.dirAndar ?? p.ang;
+    p.dvx = Math.cos(a)*REGRA.velDash; p.dvy = Math.sin(a)*REGRA.velDash;
+    p.dashT = REGRA.duracaoDash; p.dashCd = .35; p.st -= REGRA.custoDash; p.tSt = 0; p.invul = Math.max(p.invul, REGRA.duracaoDash);
+    p.tentouCortante = false; p.cortante = null;
+    // atacar e dar dash "ao mesmo tempo": o botão de ataque já estava apertado quando o dash começou
+    if (this.input.activePointer.leftButtonDown() || this.teclas.J.isDown) this.tentarDashCortante();
+  },
+
+  // Dash + ataque juntos: 50% de chance (75% com o Senkai nas mãos) de cortar tudo pelo caminho.
+  // Quem é atingido não consegue revidar e fica atordoado por 1 segundo.
+  tentarDashCortante(){
+    const p = this.p;
+    if (p.tentouCortante) return false;
+    p.tentouCortante = true;
+    if (p.dashT <= 0) { p.dashT = REGRA.duracaoDash*.7; }   // atacou logo depois do dash: ele continua mais um pouco
+    const senkai = p.energizado, chance = senkai ? REGRA.chanceDashCortanteSenkai : REGRA.chanceDashCortante;
+    if (Math.random() >= chance) { this.texto(p.x, p.y - 60, 'O golpe não encaixou no dash', '#8fa7ad'); return false; }
+    if (senkai) p.energizado = false;
+    p.cortante = { senkai, atingidos: new Set() };
+    p.invul = Math.max(p.invul, p.dashT + .3); p.golpe = .18; p.recarga = Math.max(p.recarga, .3); p.ultimoCombate = this.agora;
+    this.texto(p.x, p.y - 60, senkai ? 'Dash cortante de Senkai!' : 'Dash cortante!', senkai ? '#' + this.corSenkai.toString(16).padStart(6, '0') : '#fff1a8');
+    this.cortarNoCaminho();
+    return true;
+  },
+
+  // Acerta cada inimigo que o herói atravessa durante o dash cortante (cada um só uma vez).
+  cortarNoCaminho(){
+    const p = this.p, c = p.cortante; if (!c) return;
+    for (const e of this.inimigos) {
+      if (!e.s.visible || c.atingidos.has(e) || e.fase === 'pulando') continue;
+      if (Math.hypot(e.x - p.x, e.y - p.y) > p.r + e.r + 16) continue;
+      c.atingidos.add(e);
+      const arma = this.itemEquipado(), bonus = arma && arma.bonusDano ? arma.bonusDano : 0;
+      const base = Math.round((REGRA.danoBase(this.h.F) + bonus) * (this.h.multDano || 1) * (c.senkai ? REGRA.multRevestido : 1));
+      const critico = Math.random() < REGRA.chanceCritico, dano = critico ? Math.round(base*REGRA.multCritico) : base;
+      const cor = critico ? '#ffd34d' : c.senkai ? '#' + this.corSenkai.toString(16).padStart(6, '0') : '#fff1a8';
+      this.particulas.setParticleTint(c.senkai ? this.corSenkai : 0xfff1a8); this.particulas.explode(10, e.x, e.y - 16);
+      this.ferirInimigo(e, dano, (critico ? 'CRÍTICO! ' : '') + dano, cor, false);
+      if (e.vida > 0) this.atordoar(e, REGRA.atordoaDashCortante);
+    }
   },
 
   // Posição e animação do herói, seta de mira, arco do golpe e anel de descanso.

@@ -94,6 +94,7 @@ export class Jogo extends Phaser.Scene {
       if (this.estado === 'dialogo') { this.avancarDialogo(); return; }
       if (this.estado !== 'jogando') return;
       this.mouseAtivo = true; this.mirar();
+      if (ptr.button === 2) { this.iniciarDash(); return; }   // botão direito: dash
       if (this.p.descanso !== null) { this.p.descanso = null; this.texto(this.p.x, this.p.y - 56, 'Descanso interrompido', '#9fb8bf'); }
       this.atacar();
     });

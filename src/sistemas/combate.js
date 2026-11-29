@@ -4,8 +4,29 @@ import { REGRA } from '../regras.js';
 // Ataque do herói: chance de acerto, crítico, soco de Senkai, espantalho e árvores.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
 export const sistemaCombate = {
+  // Aplica dano a um inimigo: número flutuante, empurrão, e morte (o chefe entra no modo descontrolado antes de morrer).
+  ferirInimigo(e, dano, txt, cor, empurra){
+    const p = this.p, dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+    if (e.tipo === 'chefe') this.acordarChefe(e);
+    e.vida -= dano; e.flash = .12;
+    if (empurra) { e.kx = dx/d*260*e.M.peso; e.ky = dy/d*260*e.M.peso; }
+    this.texto(e.x, e.y - e.r*2 - 8, txt, cor);
+    if (e.tipo === 'chefe' && !e.furia && e.vida <= e.max*.1) this.enfurecer(e);   // não morre antes do modo descontrolado
+    else if (e.vida <= 0) this.matar(e);
+  },
+
+  // Deixa um inimigo atordoado (parado e sem atacar) por alguns segundos.
+  atordoar(e, s){
+    if (e.tipo === 'chefe') {
+      if (['dormindo', 'acordando', 'enfurecendo', 'pulando'].includes(e.fase)) return;
+      e.tFase = Math.max(e.fase === 'atordoado' ? e.tFase : 0, s); e.fase = 'atordoado'; e.kx = e.ky = 0; return;
+    }
+    e.tStun = s; e.fase = null;
+  },
+
   atacar(){
     const p = this.p;
+    if (p.dashT > 0 || this.agora - (p.fimDash ?? -9) < .1) { if (this.tentarDashCortante()) return; }   // ataque durante o dash
     if (p.recarga > 0 || p.carga > 0 || p.curaT > 0) return;
     const item = this.itemEquipado();
     if (item && item.consumivel) { if (this.usarItem(this.slot)) p.recarga = .4; return; }   // cookie na mão: atacar = comer
@@ -32,14 +53,7 @@ export const sistemaCombate = {
     const cor = critico ? '#ffd34d' : res === 'senkai' ? '#' + this.corSenkai.toString(16).padStart(6, '0') : '#ffffff', txt = (critico ? 'CRÍTICO! ' : '') + dano;
     if (critico) this.cameras.main.shake(150, .008);
     if (res === 'senkai') { this.particulas.setParticleTint(this.corSenkai); this.particulas.explode(14, p.x + Math.cos(p.ang)*40, p.y - 18 + Math.sin(p.ang)*30); }
-    for (const e of inimigos) {
-      const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
-      if (e.tipo === 'chefe') this.acordarChefe(e);
-      e.vida -= dano; e.flash = .12; e.kx = dx/d*260*e.M.peso; e.ky = dy/d*260*e.M.peso;
-      this.texto(e.x, e.y - e.r*2 - 8, txt, cor);
-      if (e.tipo === 'chefe' && !e.furia && e.vida <= e.max*.1) this.enfurecer(e);   // não morre antes do modo descontrolado
-      else if (e.vida <= 0) this.matar(e);
-    }
+    for (const e of inimigos) this.ferirInimigo(e, dano, txt, cor, true);
     if (esp) {
       const ex = this.esp.x - p.x;
       this.tweens.add({ targets: this.espSpr, angle: { from: ex > 0 ? 14 : -14, to: 0 }, duration: 420, ease: 'Back.easeOut' });

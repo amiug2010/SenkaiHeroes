@@ -61,6 +61,7 @@ export const sistemaInimigos = {
     else if (d < e.M.alcance * (p.agachado ? REGRA.alcanceAgachado : 1)) { vx = dx/d*e.M.vel; vy = dy/d*e.M.vel; }
     else { e.tAlvo -= dt; if (e.tAlvo <= 0 || !e.alvo) { e.alvo = { x: e.x + (Math.random() - .5)*160, y: e.y + (Math.random() - .5)*160 }; e.tAlvo = 2 + Math.random()*2; }
       const ax = e.alvo.x - e.x, ay = e.alvo.y - e.y, ad = Math.hypot(ax, ay); if (ad > 4) { vx = ax/ad*30; vy = ay/ad*30; } }
+    if (e.tStun > 0) { e.tStun -= dt; vx = vy = 0; }   // atordoado: não anda nem ataca
     const ax0 = e.x, ay0 = e.y;
     this.mover(e, (vx + e.kx)*dt, (vy + e.ky)*dt); e.kx *= .85; e.ky *= .85;
     if (!this.naZona(e.x, e.y, e.zona)) { e.x = ax0; e.y = ay0; e.alvo = null; } // monstros não saem da sua região
@@ -69,8 +70,12 @@ export const sistemaInimigos = {
     const tentou = Math.hypot(vx, vy)*dt;
     if (e.fase === 'investindo' && tentou > 1 && Math.hypot(e.x - ax0, e.y - ay0) < tentou*.3) this.baterNaParede(e);
     if (vx) e.s.setFlipX((e.tipo === 'lobo' || e.tipo === 'loboAlfa' || e.tipo === 'cobra' || e.tipo === 'chefe') ? vx < 0 : false);
-    if (d < p.r + e.r + 4 && e.fase !== 'dormindo' && e.fase !== 'pulando' && e.fase !== 'atordoado') this.tomarDano(e.fase === 'investindo' ? e.M.danoInvestida : e.fase === 'bote' ? e.M.danoBote : e.M.dano, e);
+    if (d < p.r + e.r + 4 && e.fase !== 'dormindo' && e.fase !== 'pulando' && e.fase !== 'atordoado' && !(e.tStun > 0)) this.tomarDano(e.fase === 'investindo' ? e.M.danoInvestida : e.fase === 'bote' ? e.M.danoBote : e.M.dano, e);
     e.flash -= dt; if (e.flash > 0) e.s.setTintFill(0xffffff); else if (e.tipo !== 'chefe') { if (e.fase !== 'preparandoBote') e.s.clearTint(); } else if (!['preparando', 'preparandoGarra', 'dormindo', 'atordoado'].includes(e.fase)) e.s.clearTint();
+    if (e.tStun > 0 && e.flash <= 0) {
+      e.s.setTint(0xa8b4d0);
+      for (let i = 0; i < 2; i++) { const a = this.agora*6 + i*Math.PI; this.barras.fillStyle(0xffd34d, 1).fillCircle(e.x + Math.cos(a)*12, e.y - e.r*2 - 14 + Math.sin(a)*4, 2.5); }
+    }
     e.s.setPosition(e.x, e.y).setDepth(e.y); e.sb.setPosition(e.x, e.y).setDepth(e.y - 1);
     this.animarInimigo(e, vx, vy);
     if (e.vida < e.max && e.tipo !== 'chefe') { const by = e.y - e.r*2 - 10; this.barras.fillStyle(0x0b141a, .85).fillRect(e.x - 15, by, 30, 5); this.barras.fillStyle(0xff6b6b, 1).fillRect(e.x - 14, by + 1, 28*e.vida/e.max, 3); }
