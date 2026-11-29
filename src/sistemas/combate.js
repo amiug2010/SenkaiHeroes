@@ -6,7 +6,9 @@ import { REGRA } from '../regras.js';
 export const sistemaCombate = {
   atacar(){
     const p = this.p;
-    if (p.recarga > 0 || p.carga > 0) return;
+    if (p.recarga > 0 || p.carga > 0 || p.curaT > 0) return;
+    const item = this.itemEquipado();
+    if (item && item.consumivel) { if (this.usarItem(this.slot)) p.recarga = .4; return; }   // cookie na mão: atacar = comer
     p.recarga = Math.max(.25, .5 - this.h.V*.03); p.golpe = .18;
     const noArco = (x, y, r) => { const dx = x - p.x, dy = y - p.y; return Math.hypot(dx, dy) < 52 + r && Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(dy, dx) - p.ang)) < 1.15; };
     const inimigos = this.inimigos.filter(e => e.s.visible && noArco(e.x, e.y, e.r) && this.visao(p.x, p.y, e.x, e.y, null));
@@ -22,7 +24,8 @@ export const sistemaCombate = {
     p.revestido = res === 'senkai';
     if (!temAlvo) return;
     if (res === 'erro') { this.texto(p.x, p.y - 56, 'Errou!', '#c9d4d8'); return; }
-    const base = Math.round(REGRA.danoBase(this.h.F) * (res === 'senkai' ? REGRA.multRevestido : 1));
+    const arma = this.itemEquipado(), bonus = arma && arma.bonusDano ? arma.bonusDano : 0;
+    const base = Math.round((REGRA.danoBase(this.h.F) + bonus) * (this.h.multDano || 1) * (res === 'senkai' ? REGRA.multRevestido : 1));
     const critico = Math.random() < REGRA.chanceCritico, dano = critico ? Math.round(base*REGRA.multCritico) : base;
     const cor = critico ? '#ffd34d' : res === 'senkai' ? '#' + this.corSenkai.toString(16).padStart(6, '0') : '#ffffff', txt = (critico ? 'CRÍTICO! ' : '') + dano;
     if (critico) this.cameras.main.shake(150, .008);

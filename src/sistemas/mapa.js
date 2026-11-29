@@ -24,25 +24,25 @@ export const sistemaMapa = {
 
     const M = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH) ? 4 : this.mapa[y][x];
     const CH = 50;
+    // O chão é montado carimbando os blocos de public/assets/mapas/chao.png (8 tipos x 3 variações).
+    // Por cima, um pincel desenha as bordas: espuma do mar, beira da grama, paredão da montanha e teto do túnel.
     for (let c = 0; c*CH < MW; c++) {
-    const g = this.add.graphics(), ox = c*CH*T, xIni = c*CH, xFim = Math.min(MW, (c + 1)*CH);
-    const base = [0x2b86b5, 0xe8d39a, 0x5aa64a, 0x4b9440, 0x7d6b57, 0x2b2420, 0x2b2420, 0xb48a5a];
-    for (let y = 0; y < MH; y++) for (let x = xIni; x < xFim; x++) {
-      const t = this.mapa[y][x], px = x*T - ox, py = y*T;
-      g.fillStyle(t === 0 ? (((x+y) % 3) ? 0x2b86b5 : 0x2982b0) : t === 4 ? ((x*7 + y*3) % 4 ? 0x7d6b57 : 0x75644f) : base[t], 1);
-      g.fillRect(px, py, T, T);
-      if (t === 1 && rnd() < .45) { g.fillStyle(0xcdb373, 1); g.fillRect(px + rnd()*28, py + rnd()*28, 2, 2); }
-      if ((t === 2 || t === 3) && rnd() < .35) { g.fillStyle(0x3e8434, 1); const ox = px + 4 + rnd()*20, oy = py + 6 + rnd()*18; g.fillRect(ox, oy, 2, 6); g.fillRect(ox + 4, oy + 2, 2, 5); }
-      if ((t === 2 || t === 3) && x > 64 && rnd() < .07) { g.fillStyle([0xffe066, 0xff8fab, 0xffffff][Math.floor(rnd()*3)], 1); g.fillCircle(px + 6 + rnd()*20, py + 6 + rnd()*20, 2.5); }
-      if (t === 4 && rnd() < .5) { g.fillStyle(rnd() < .5 ? 0x5f5141 : 0x9c8a73, 1); g.fillRect(px + rnd()*26, py + rnd()*26, 4, 3); }
-      if (t === 4 && M(x, y + 1) !== 4) { g.fillStyle(0x4e4034, 1); g.fillRect(px, py + T - 10, T, 10); }
-      if (t === 5) { g.fillStyle(0x3a312a, 1); g.fillRect(px + rnd()*26, py + rnd()*26, 4, 3); if (M(x, y - 1) === 4) { g.fillStyle(0x15110e, 1); g.fillRect(px, py, T, 9); } }
-      if (t === 7 && rnd() < .5) { g.fillStyle(0x9c7448, 1); g.fillRect(px + rnd()*26, py + rnd()*26, 3, 3); }
-      if (t === 1 && M(x - 1, y) === 0) { g.fillStyle(0xf4f1e6, .85); g.fillRect(px, py, 5, T); }
-      if ((t === 2 || t === 3) && M(x - 1, y) === 1) { g.fillStyle(0x9fb860, 1); g.fillRect(px, py, 4, T); }
-    }
-    g.generateTexture('chao' + c, (xFim - xIni)*T, MH*T); g.destroy();
-    this.add.image(ox, 0, 'chao' + c).setOrigin(0).setDepth(-100000);
+      const ox = c*CH*T, xIni = c*CH, xFim = Math.min(MW, (c + 1)*CH);
+      const rt = this.add.renderTexture(ox, 0, (xFim - xIni)*T, MH*T).setOrigin(0).setDepth(-100000);
+      const g = this.make.graphics({}, false);
+      rt.beginDraw();
+      for (let y = 0; y < MH; y++) for (let x = xIni; x < xFim; x++) {
+        const t = this.mapa[y][x], px = x*T - ox, py = y*T;
+        const variacao = t === 2 && x > 64 && rnd() < .12 ? 2 : Math.floor(rnd()*(t === 2 ? 2 : 3));  // flores só depois da montanha
+        rt.batchDrawFrame('chao', variacao*8 + t, px, py);
+        if (t === 4 && M(x, y + 1) !== 4) { g.fillStyle(0x4e4034, 1); g.fillRect(px, py + T - 10, T, 10); g.fillStyle(0x3b3027, 1); g.fillRect(px, py + T - 3, T, 3); }
+        if ((t === 5 || t === 6) && M(x, y - 1) === 4) { g.fillStyle(0x15110e, 1); g.fillRect(px, py, T, 9); }
+        if (t === 1 && M(x - 1, y) === 0) { g.fillStyle(0xf4f1e6, .9); g.fillRect(px, py, 3, T); g.fillStyle(0x78c4e4, .9); g.fillRect(px + 3, py, 2, T); }
+        if ((t === 2 || t === 3) && M(x - 1, y) === 1) { g.fillStyle(0x9fb860, 1); g.fillRect(px, py, 3, T); }
+        if (t === 7 && (M(x, y - 1) === 2 || M(x, y - 1) === 3)) { g.fillStyle(0x7a9a4a, 1); g.fillRect(px, py, T, 2); }
+      }
+      rt.endDraw();
+      rt.draw(g, 0, 0); g.destroy();
     }
 
     // picos da montanha (dão a profundidade 2,5D)
@@ -109,7 +109,13 @@ export const sistemaMapa = {
     return false;
   },
 
-  mover(e, dx, dy){ if (!this.bloqueado(e.x + dx, e.y, e.r)) e.x += dx; if (!this.bloqueado(e.x, e.y + dy, e.r)) e.y += dy; },
+  // Move sem atravessar obstáculos. Com a arena do chefe fechada, o jogador não sai do círculo.
+  mover(e, dx, dy){
+    const livre = (x, y) => !this.bloqueado(x, y, e.r) &&
+      !(e === this.p && this.arenaFechada && Math.hypot(x - this.arenaC.x, y - this.arenaC.y) > this.arenaR - e.r);
+    if (livre(e.x + dx, e.y)) e.x += dx;
+    if (livre(e.x, e.y + dy)) e.y += dy;
+  },
 
   // linha de visão: o golpe não atravessa árvores, casas, pedras nem a montanha
   visao(x1, y1, x2, y2, ignorar){

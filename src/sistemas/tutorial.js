@@ -1,6 +1,6 @@
 import { FALAS_ERIK } from '../dados/npcs.js';
 
-// Tutorial com o Erik: libera o Senkai e o dash.
+// Tutorial com o Erik: libera o Senkai, o dash e a cura de Senkai.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
 export const sistemaTutorial = {
   liberarSenkai(){
@@ -17,6 +17,11 @@ export const sistemaTutorial = {
 
   liberarDash(){
     this.dash = true;
-    this.faixa('Dash desbloqueado! Q: dash (gasta stamina, não gasta Senkai)', 4500);
+    this.faixa('Dash desbloqueado! Q: dash (gasta stamina, não gasta Senkai). Fale de novo com o Erik para aprender mais.', 5000);
+  },
+
+  liberarCura(){
+    this.cura = true; this.tutorial = 3;
+    this.faixa('Cura de Senkai desbloqueada! F: gasta 3 sk em 3 segundos e recupera 20 de vida.', 5000);
   }
 };

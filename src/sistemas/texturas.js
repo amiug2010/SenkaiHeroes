@@ -8,7 +8,8 @@ export const sistemaTexturas = {
   criarTexturas(){
     if (this.textures.exists('sombra')) return;
     const g = this.add.graphics();
-    const tex = (k, w, h, f) => { g.clear(); f(g); g.generateTexture(k, w, h); };
+    // Só desenha por código o que não veio como arquivo de arte (public/assets).
+    const tex = (k, w, h, f) => { if (this.textures.exists(k)) return; g.clear(); f(g); g.generateTexture(k, w, h); };
     tex('sombra', 34, 12, g => { g.fillStyle(0x000000, .28); g.fillEllipse(17, 6, 32, 10); });
     tex('seta', 12, 12, g => { g.fillStyle(0xffffff, .9); g.fillTriangle(0, 0, 12, 6, 0, 12); });
     tex('faisca', 8, 8, g => { g.fillStyle(0xffffff, 1); g.fillCircle(4, 4, 3); });

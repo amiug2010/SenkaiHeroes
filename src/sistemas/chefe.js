@@ -1,43 +1,158 @@
+import Phaser from 'phaser';
 import { BA, T } from '../mundo/constantes.js';
 import { $ } from '../util.js';
 
-// Chefe Lobo Gigante: dormir, acordar, investida avisada e uivo que chama lobos.
+// Chefe Lobo Gigante (humanoide, anda em duas patas).
+// Ataques: garra (de perto, avisada por brilho amarelo), investida (sempre avisada por brilho vermelho)
+// e pulo (avisado só pela marca vermelha no chão, onde ele vai cair).
+// Quando acorda, a arena se fecha com pedras e só abre quando ele é derrotado.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
+
+const ESCALA = 1.35;                       // tamanho do sprite do chefe
+const RAIO_ARENA = 9*T;                    // raio da parede de pedras
+const ATAQUE = {
+  garra:     { alcance: 82, dano: 16, preparo: .35, duracao: .3 },
+  investida: { preparo: .7, duracao: .5 },
+  pulo:      { preparo: .55, voo: .75, raio: 72, dano: 26, altura: 120 }
+};
+
 export const sistemaChefe = {
   criarChefe(){
     const e = this.chefe = this.adicionarInimigo('chefe', 'arena', BA.x*T + 16, BA.y*T + 16);
-    e.fase = 'dormindo'; e.tFase = 0; e.tAtaque = 0; e.uivou = false; e.s.setTint(0x8890a8);
-    this.zzz = this.add.text(e.x + 30, e.y - 80, 'Z z z', { fontFamily: 'Chakra Petch, sans-serif', fontSize: '18px', color: '#cfe3ea', stroke: '#0b141a', strokeThickness: 4 }).setDepth(90003);
-    this.tweens.add({ targets: this.zzz, y: e.y - 92, alpha: .4, duration: 1200, yoyo: true, repeat: -1 });
+    e.fase = 'dormindo'; e.tFase = 0; e.tAtaque = 0; e.uivou = false; e.alt = 0; e.s.setTint(0x8890a8).setScale(ESCALA);
+    this.arenaC = { x: BA.x*T + 16, y: BA.y*T + 16 }; this.arenaR = RAIO_ARENA; this.arenaFechada = false; this.barreiras = [];
+    this.marcaPulo = this.add.graphics().setDepth(-90000);
+    this.zzz = this.add.text(e.x + 30, e.y - 110, 'Z z z', { fontFamily: 'Chakra Petch, sans-serif', fontSize: '18px', color: '#cfe3ea', stroke: '#0b141a', strokeThickness: 4 }).setDepth(90003);
+    this.tweens.add({ targets: this.zzz, y: e.y - 122, alpha: .4, duration: 1200, yoyo: true, repeat: -1 });
   },
 
   acordarChefe(e){
     if (e.fase !== 'dormindo') return;
     e.fase = 'acordando'; e.tFase = 1.2; e.s.clearTint(); this.zzz.destroy();
-    this.cameras.main.shake(700, .01); this.texto(e.x, e.y - 90, 'GRRRAAAU!', '#ff8fa3');
-    this.faixa('O Lobo Gigante despertou!', 2500); $('chefe').classList.add('on');
+    this.cameras.main.shake(700, .01); this.texto(e.x, e.y - 120, 'GRRRAAAU!', '#ff8fa3');
+    this.faixa('O Lobo Gigante despertou! Não há como fugir.', 3000); $('chefe').classList.add('on');
+    this.fecharArena();
+  },
+
+  // ---------- arena ----------
+  fecharArena(){
+    this.arenaFechada = true;
+    const { x: cx, y: cy } = this.arenaC, n = Math.ceil(2*Math.PI*RAIO_ARENA/24);
+    for (let i = 0; i < n; i++) {
+      const a = i/n*Math.PI*2, x = cx + Math.cos(a)*(RAIO_ARENA + 14), y = cy + Math.sin(a)*(RAIO_ARENA + 14);
+      const b = this.add.image(x, y + 40, 'barreira').setOrigin(.5, 1).setDepth(y).setAlpha(0).setFlipX(i % 2 === 0);
+      this.tweens.add({ targets: b, y, alpha: 1, duration: 380, delay: i*12, ease: 'Back.easeOut' });
+      this.barreiras.push(b);
+    }
+    // se o jogador estiver fora do círculo, é puxado para dentro
+    const p = this.p, d = Math.hypot(p.x - cx, p.y - cy);
+    if (d > RAIO_ARENA - p.r) { p.x = cx + (p.x - cx)/d*(RAIO_ARENA - 30); p.y = cy + (p.y - cy)/d*(RAIO_ARENA - 30); }
+  },
+
+  abrirArena(){
+    this.arenaFechada = false;
+    this.barreiras.forEach((b, i) => this.tweens.add({ targets: b, y: b.y + 40, alpha: 0, duration: 400, delay: i*8, onComplete: () => b.destroy() }));
+    this.barreiras = [];
+  },
+
+  // ---------- comportamento ----------
+  escolherAtaque(e, d){
+    if (d < ATAQUE.garra.alcance + 10) { e.fase = 'preparandoGarra'; e.tFase = ATAQUE.garra.preparo; return; }
+    if (d < 380 && Math.random() < .5) { e.fase = 'preparando'; e.tFase = ATAQUE.investida.preparo; e.dir = Math.atan2(this.p.y - e.y, this.p.x - e.x); return; }
+    // pulo: mira onde o jogador está agora (sem sair da arena)
+    const { x: cx, y: cy } = this.arenaC, lim = RAIO_ARENA - 40;
+    let ax = this.p.x, ay = this.p.y; const da = Math.hypot(ax - cx, ay - cy);
+    if (da > lim) { ax = cx + (ax - cx)/da*lim; ay = cy + (ay - cy)/da*lim; }
+    e.fase = 'mirandoPulo'; e.tFase = ATAQUE.pulo.preparo; e.pulo = { sx: e.x, sy: e.y, ax, ay };
   },
 
   movimentoChefe(e, dt, dx, dy, d){
     const p = this.p; let vx = 0, vy = 0;
     if (e.fase === 'dormindo') { if (Math.hypot(p.x/T - BA.x, p.y/T - BA.y) < 8) this.acordarChefe(e); return [0, 0]; }
     e.tFase -= dt;
-    if (e.fase === 'acordando' || e.fase === 'uivando') { if (e.tFase <= 0) { e.fase = 'cacando'; e.tAtaque = 2; } return [0, 0]; }
-    if (!e.uivou && e.vida < e.max/2) {
-      e.uivou = true; e.fase = 'uivando'; e.tFase = 1.3; this.texto(e.x, e.y - 90, 'AUUUUU!', '#ffd34d'); this.cameras.main.shake(500, .008);
+    if (e.fase === 'acordando' || e.fase === 'uivando' || e.fase === 'aterrissando') {
+      if (e.tFase <= 0) { e.fase = 'cacando'; e.tAtaque = 1.6 + Math.random(); }
+      return [0, 0];
+    }
+    if (!e.uivou && e.vida < e.max/2 && e.fase === 'cacando') {
+      e.uivou = true; e.fase = 'uivando'; e.tFase = 1.3; this.texto(e.x, e.y - 120, 'AUUUUU!', '#ffd34d'); this.cameras.main.shake(500, .008);
       for (let i = 0; i < 3; i++) { const a = i*2.1; this.adicionarInimigo('lobo', 'arena', e.x + Math.cos(a)*90, e.y + Math.sin(a)*90); }
       return [0, 0];
     }
-    if (e.fase === 'cacando') {
-      vx = dx/d*e.M.vel; vy = dy/d*e.M.vel; e.tAtaque -= dt;
-      if (e.tAtaque <= 0 && d < 380) { e.fase = 'preparando'; e.tFase = .7; e.dir = Math.atan2(dy, dx); }
-    } else if (e.fase === 'preparando') {
-      e.s.setTint(Math.floor(e.tFase*10) % 2 ? 0xff6b6b : 0xffffff);
-      if (e.tFase <= 0) { e.fase = 'investindo'; e.tFase = .5; e.s.clearTint(); }
-    } else if (e.fase === 'investindo') {
-      vx = Math.cos(e.dir)*e.M.velInvestida; vy = Math.sin(e.dir)*e.M.velInvestida;
-      if (e.tFase <= 0) { e.fase = 'cacando'; e.tAtaque = 2.2 + Math.random()*1.5; }
+    // Cada ataque tem um aviso só dele: vermelho piscando = investida (sempre); amarelo = garra; marca no chão = pulo.
+    const piscar = (cor) => e.s.setTint(Math.floor(e.tFase*10) % 2 ? cor : 0xffffff);
+    switch (e.fase) {
+      case 'cacando':
+        vx = dx/d*e.M.vel; vy = dy/d*e.M.vel; e.tAtaque -= dt;
+        if (e.tAtaque <= 0) this.escolherAtaque(e, d);
+        break;
+      case 'preparandoGarra':
+        piscar(0xffd34d); e.dir = Math.atan2(dy, dx);
+        if (e.tFase <= 0) { e.fase = 'garra'; e.tFase = ATAQUE.garra.duracao; e.s.clearTint(); this.golpeGarra(e); }
+        break;
+      case 'garra':
+        if (e.tFase <= 0) { e.fase = 'cacando'; e.tAtaque = 1.4 + Math.random(); }
+        break;
+      case 'preparando':
+        piscar(0xff4040);
+        if (e.tFase <= 0) { e.fase = 'investindo'; e.tFase = ATAQUE.investida.duracao; e.s.clearTint(); }
+        break;
+      case 'investindo':
+        vx = Math.cos(e.dir)*e.M.velInvestida; vy = Math.sin(e.dir)*e.M.velInvestida;
+        if (e.tFase <= 0) { e.fase = 'cacando'; e.tAtaque = 2 + Math.random()*1.5; }
+        break;
+      case 'mirandoPulo':
+        if (e.tFase <= 0) { e.fase = 'pulando'; e.tFase = ATAQUE.pulo.voo; e.s.clearTint(); e.kx = e.ky = 0; }
+        break;
+      case 'pulando': {
+        const f = 1 - Math.max(0, e.tFase)/ATAQUE.pulo.voo, j = e.pulo;
+        e.x = j.sx + (j.ax - j.sx)*f; e.y = j.sy + (j.ay - j.sy)*f; e.alt = Math.sin(f*Math.PI)*ATAQUE.pulo.altura;
+        if (e.tFase <= 0) this.aterrissar(e);
+        break;
+      }
     }
     return [vx, vy];
+  },
+
+  golpeGarra(e){
+    const p = this.p, dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
+    const frente = Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(dy, dx) - e.dir)) < 1.2;
+    const g = this.add.graphics().setDepth(90000);
+    g.lineStyle(5, 0xff6b6b, .9).beginPath().arc(e.x, e.y - 40, ATAQUE.garra.alcance, e.dir - 1, e.dir + 1).strokePath();
+    g.lineStyle(2, 0xffffff, .9).beginPath().arc(e.x, e.y - 40, ATAQUE.garra.alcance - 8, e.dir - .9, e.dir + .9).strokePath();
+    this.tweens.add({ targets: g, alpha: 0, duration: 300, onComplete: () => g.destroy() });
+    if (d < ATAQUE.garra.alcance + p.r && frente) this.tomarDano(ATAQUE.garra.dano, e);
+  },
+
+  aterrissar(e){
+    const j = e.pulo; e.x = j.ax; e.y = j.ay; e.alt = 0;
+    e.fase = 'aterrissando'; e.tFase = .45;
+    this.marcaPulo.clear(); this.cameras.main.shake(350, .015);
+    this.particulas.setParticleTint(0xb8a890); this.particulas.explode(28, e.x, e.y);
+    if (Math.hypot(this.p.x - e.x, this.p.y - e.y) < ATAQUE.pulo.raio + this.p.r) this.tomarDano(ATAQUE.pulo.dano, e);
+  },
+
+  // Pose e animação do chefe a cada quadro (chamado pelo sistema de inimigos).
+  animarChefe(e, mov){
+    const s = e.s, f = e.fase;
+    const quadroFixo = { preparando: 6, preparandoGarra: 6, mirandoPulo: 6, aterrissando: 6, uivando: 6, investindo: 8, garra: 8, pulando: 7 }[f];
+    if (quadroFixo !== undefined) { s.anims.stop(); s.setFrame(quadroFixo); }
+    else s.play(mov && f === 'cacando' ? 'chefe_andando' : 'chefe_parado', true);
+    s.y -= e.alt || 0;
+    e.sb.setScale((e.r/14)*(1 - Math.min(.5, (e.alt || 0)/240)));
+    s.setScale(ESCALA, ESCALA*(f === 'dormindo' ? 1 + Math.sin(this.agora*1.5)*.03 : 1));
+    if (f === 'investindo' || f === 'garra') s.setFlipX(Math.cos(e.dir) < 0);
+    else if (f !== 'dormindo' && f !== 'pulando') s.setFlipX(this.p.x < e.x);
+    // marca no chão onde o pulo vai cair, e a linha da investida
+    this.marcaPulo.clear();
+    if (f === 'preparando') {
+      const L = 320, a = .25 + .2*Math.abs(Math.sin(this.agora*12));
+      this.marcaPulo.lineStyle(e.r*1.4, 0xff3b3b, a).lineBetween(e.x, e.y, e.x + Math.cos(e.dir)*L, e.y + Math.sin(e.dir)*L);
+    }
+    if ((f === 'mirandoPulo' || f === 'pulando') && e.pulo) {
+      const k = f === 'pulando' ? 1 - Math.max(0, e.tFase)/ATAQUE.pulo.voo : 0;
+      this.marcaPulo.fillStyle(0xff3b3b, .18 + .25*k).fillCircle(e.pulo.ax, e.pulo.ay, ATAQUE.pulo.raio);
+      this.marcaPulo.lineStyle(3, 0xff3b3b, .9).strokeCircle(e.pulo.ax, e.pulo.ay, ATAQUE.pulo.raio*(.4 + .6*k));
+    }
   }
 };

@@ -8,6 +8,7 @@ export const REGRA = {
   chanceCritico: .05, multCritico: 2,               // golpe crítico: 5% dos golpes que acertam, dano em dobro
   chanceConcentrar: .5, tempoConcentrar: .45, duracaoSenkaiMaos: 3, // o Senkai nas mãos some depois de 3 s       // Espaço concentra o Senkai nas mãos: 50% de chance; falhar gasta 1 sk
   respawnArvore: 40,
+  custoCura: 3, duracaoCura: 3, vidaCura: 20,       // cura de Senkai: 3 sk em 3 s para recuperar 20 de vida
   vidaCritica: 10,                                  // abaixo disso: estado crítico
   danoBase: f => 4 + f*2, multRevestido: 1.8, reducaoPorR: .02,
   velocidade: v => (90 + v*15)*.8, multAgachado: .5, alcanceAgachado: .55,

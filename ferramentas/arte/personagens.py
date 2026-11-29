@@ -1,0 +1,333 @@
+"""Gera as folhas de sprites dos 5 heróis em pixel art (quadros de 32x48).
+
+Linhas (direções): 0 frente, 1 diagonal de frente, 2 lado, 3 diagonal de costas, 4 costas.
+Todas olham para a DIREITA; o jogo espelha para a esquerda.
+Colunas: 0-1 parado (respirando), 2-5 andando.
+Para cada herói saem dois arquivos: <id>.png (corpo, sem mãos) e <id>_maos.png (mãos em cinza, o jogo pinta).
+"""
+from PIL import Image, ImageDraw
+
+W, H = 32, 48
+DIRECOES = ['frente', 'diag_frente', 'lado', 'diag_costas', 'costas']
+QUADROS = [('parado', 0), ('parado', 1)] + [('andando', i) for i in range(4)]
+CONTORNO = (26, 20, 32, 255)
+MAO, MAO_S = (245, 245, 245, 255), (200, 200, 200, 255)
+
+
+def tom(c, f):
+    """Clareia (f > 1) ou escurece (f < 1) uma cor."""
+    return tuple(max(0, min(255, round(v * f))) for v in c[:3]) + (255,)
+
+
+HEROIS = {
+    'xeno': dict(pele=(241, 201, 160), cabelo=(110, 68, 40), cab='franja',
+                 roupa=(47, 82, 160), detalhe=(220, 232, 255), calca=(58, 58, 70), sapato=(30, 30, 40)),
+    'gatovei': dict(pele=(236, 190, 150), cabelo=(120, 78, 44), cab='volumoso',
+                    roupa=(52, 150, 96), detalhe=(250, 236, 150), calca=(60, 52, 80), sapato=(40, 32, 30)),
+    'kaiser': dict(pele=(243, 210, 176), cabelo=(196, 152, 100), cab='espetado',
+                   roupa=(124, 80, 180), detalhe=(232, 197, 71), calca=(46, 42, 68), sapato=(90, 58, 30)),
+    'lucas': dict(pele=(150, 98, 64), cabelo=(24, 20, 22), cab='espetado',
+                  roupa=(201, 64, 64), detalhe=(240, 224, 208), calca=(52, 64, 90), sapato=(42, 29, 23)),
+    'yone': dict(pele=(201, 150, 110), cabelo=(30, 22, 20), cab='enrolado', largo=True,
+                 roupa=(70, 74, 86), detalhe=(196, 60, 60), calca=(40, 42, 50), sapato=(24, 22, 26)),
+}
+
+
+MORADORES = {
+    'robson': dict(pele=(201, 140, 96), cabelo=(58, 42, 30), cab='faixa', largo=2, armadura=True, oy=-2, th=13,
+                   roupa=(150, 158, 172), detalhe=(170, 40, 40), calca=(92, 98, 112), sapato=(60, 62, 72)),
+    'erik': dict(pele=(241, 201, 160), cabelo=(107, 68, 35), cab='capuz', capuz=(63, 107, 42), barba=True, arco=True,
+                 roupa=(82, 128, 52), detalhe=(138, 90, 43), calca=(74, 58, 40), sapato=(58, 42, 30)),
+    'pescador': dict(pele=(224, 176, 136), cabelo=(154, 154, 154), cab='chapeu', barba=True,
+                     roupa=(63, 127, 160), detalhe=(232, 224, 200), calca=(107, 90, 64), sapato=(58, 42, 30)),
+    'lavradora': dict(pele=(241, 201, 160), cabelo=(107, 59, 31), cab='coque', vestido=True,
+                      roupa=(192, 96, 58), detalhe=(246, 231, 200), calca=(150, 72, 44), sapato=(90, 58, 30)),
+    'crianca': dict(pele=(241, 201, 160), cabelo=(74, 46, 23), cab='curto', oy=6, th=7,
+                    roupa=(232, 197, 71), detalhe=(255, 255, 255), calca=(63, 111, 176), sapato=(42, 29, 23)),
+    'vendedor': dict(pele=(232, 185, 143), cabelo=(42, 29, 23), cab='bone', bone_cor=(138, 79, 156),
+                     roupa=(106, 143, 60), detalhe=(232, 224, 200), calca=(58, 63, 79), sapato=(42, 29, 23)),
+}
+TODOS = {**HEROIS, **MORADORES}
+
+
+def contornar(img):
+    px = img.load(); alvo = []
+    for y in range(H):
+        for x in range(W):
+            if px[x, y][3] == 0:
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < W and 0 <= ny < H and px[nx, ny][3] > 0 and px[nx, ny] != CONTORNO:
+                        alvo.append((x, y)); break
+    for p in alvo:
+        px[p] = CONTORNO
+    return img
+
+
+def cabelo(d, v, direcao, topo):
+    """Desenha o cabelo por cima da cabeça. Cada estilo tem um contorno próprio no topo."""
+    c, cl, ce = v['cabelo'] + (255,), tom(v['cabelo'], 1.45), tom(v['cabelo'], .7)
+    costas = direcao in ('costas', 'diag_costas')
+    gira = {'frente': 0, 'diag_frente': 1, 'lado': 2, 'diag_costas': 1, 'costas': 0}[direcao]
+    # touca de cabelo (base comum)
+    if v['cab'] == 'capuz':
+        c = cl = ce = v.get('capuz', v['roupa']) + (255,)
+    d.ellipse([6, topo, 25, topo + 12], fill=c)
+    if v['cab'] == 'capuz':
+        pass
+    elif direcao == 'costas':
+        d.ellipse([7, topo + 2, 24, topo + 18], fill=c)
+    elif direcao == 'diag_costas':
+        d.ellipse([7, topo + 2, 22, topo + 18], fill=c)
+    elif direcao == 'lado':
+        d.rectangle([7, topo + 6, 14, topo + 16], fill=c)
+    elif direcao == 'diag_frente':
+        d.rectangle([7, topo + 6, 9, topo + 14], fill=c)
+    e = v['cab']
+    if e == 'espetado':
+        pts = [(5, topo + 9), (6, topo - 1), (10, topo + 3), (12, topo - 4), (16, topo + 1), (19, topo - 3), (22, topo + 3), (26, topo), (26, topo + 9)]
+        d.polygon([(x + (gira if x > 15 else 0), y) for x, y in pts], fill=c)
+        d.line([(10, topo + 2), (14, topo)], fill=cl)
+        if not costas and direcao != 'lado':
+            d.polygon([(8 + gira, topo + 7), (10 + gira, topo + 12), (13 + gira, topo + 7)], fill=c)
+            d.polygon([(17 + gira, topo + 7), (20 + gira, topo + 11), (22 + gira, topo + 7)], fill=c)
+    elif e == 'volumoso':  # cabelo grande e rebelde, pontas para cima e para os lados
+        pts = [(3, topo + 12), (1, topo + 4), (6, topo + 3), (4, topo - 5), (10, topo - 1), (11, topo - 8), (16, topo - 3),
+               (20, topo - 9), (22, topo - 2), (28, topo - 5), (26, topo + 3), (30, topo + 5), (27, topo + 11)]
+        d.polygon(pts, fill=c)
+        d.line([(9, topo - 1), (13, topo - 4)], fill=cl); d.line([(19, topo - 4), (21, topo - 1)], fill=cl)
+        if not costas and direcao != 'lado':
+            d.polygon([(9 + gira, topo + 7), (12 + gira, topo + 12), (15 + gira, topo + 7)], fill=c)
+            d.polygon([(16 + gira, topo + 7), (18 + gira, topo + 10), (21 + gira, topo + 7)], fill=c)
+    elif e == 'franja':  # franja de anime cobrindo a testa, mechas descendo nas laterais
+        d.ellipse([5, topo - 1, 26, topo + 11], fill=c)
+        d.line([(9, topo + 1), (15, topo - 1)], fill=cl)
+        if not costas:
+            base = 7 + gira
+            mechas = [(base, 4), (base + 4, 6), (base + 8, 5), (base + 12, 6)] if direcao != 'lado' else [(15, 5), (19, 6)]
+            for x, comp in mechas:
+                d.polygon([(x, topo + 8), (x + 5, topo + 8), (x + 2, topo + 8 + comp)], fill=c)
+            if direcao != 'lado':
+                d.rectangle([6, topo + 6, 8, topo + 17], fill=c)       # mecha lateral esquerda
+            d.rectangle([23 if direcao == 'frente' else 24, topo + 6, 25, topo + 15], fill=ce if direcao != 'frente' else c)
+        else:
+            d.rectangle([7, topo + 14, 24, topo + 19], fill=c)  # nuca
+    elif e == 'curto':
+        if not costas and direcao != 'lado':
+            d.polygon([(8 + gira, topo + 6), (11 + gira, topo + 10), (14 + gira, topo + 6)], fill=c)
+            d.polygon([(15 + gira, topo + 6), (18 + gira, topo + 9), (22 + gira, topo + 6)], fill=c)
+        d.line([(10, topo + 2), (14, topo + 1)], fill=cl)
+    elif e == 'coque':
+        d.ellipse([11, topo - 7, 20, topo + 2], fill=c); d.point([(14, topo - 5)], fill=cl)
+        if not costas and direcao != 'lado':
+            d.rectangle([6, topo + 6, 8, topo + 15], fill=c)
+            d.polygon([(9 + gira, topo + 6), (16 + gira, topo + 6), (11 + gira, topo + 9)], fill=c)
+        if costas:
+            d.rectangle([8, topo + 14, 23, topo + 17], fill=c)
+    elif e == 'faixa':
+        if not costas and direcao != 'lado':
+            d.polygon([(9 + gira, topo + 6), (12 + gira, topo + 9), (15 + gira, topo + 6)], fill=c)
+        faixa = v.get('faixa_cor', (217, 74, 58)) + (255,)
+        d.rectangle([6, topo + 5, 25, topo + 7], fill=faixa)
+        if costas or direcao == 'lado':
+            d.polygon([(8, topo + 6), (4, topo + 12), (7, topo + 12)], fill=faixa)
+    elif e == 'bone':
+        bone = v.get('bone_cor', (138, 79, 156)) + (255,)
+        d.ellipse([6, topo - 1, 25, topo + 9], fill=bone)
+        d.line([(11, topo + 1), (16, topo)], fill=tom(bone, 1.3))
+        aba = {'frente': [8, topo + 6, 23, topo + 9], 'diag_frente': [13, topo + 6, 27, topo + 9], 'lado': [19, topo + 6, 30, topo + 8]}.get(direcao)
+        if aba: d.ellipse(aba, fill=tom(bone, .75))
+    elif e == 'chapeu':
+        palha, palha_s = (217, 180, 90, 255), (176, 140, 64, 255)
+        d.ellipse([1, topo + 2, 30, topo + 10], fill=palha)
+        d.ellipse([1, topo + 6, 30, topo + 10], fill=palha_s) if costas else None
+        d.rectangle([8, topo - 4, 23, topo + 5], fill=palha)
+        d.ellipse([8, topo - 6, 23, topo - 1], fill=palha)
+        d.rectangle([8, topo + 2, 23, topo + 4], fill=(168, 66, 58, 255))
+        d.line([(10, topo - 3), (14, topo - 4)], fill=(240, 214, 140, 255))
+    elif e == 'capuz':
+        capuz = v.get('capuz', v['roupa']); cap, cap_s = capuz + (255,), tom(capuz, .72)
+        d.ellipse([5, topo - 1, 26, topo + 20], fill=cap)
+        d.polygon([(8, topo + 2), (2, topo - 6), (12, topo)], fill=cap)          # ponta do capuz
+        if direcao == 'frente':
+            d.ellipse([9, topo + 6, 22, topo + 20], fill=v['pele'] + (255,))
+        elif direcao == 'diag_frente':
+            d.ellipse([12, topo + 6, 24, topo + 20], fill=v['pele'] + (255,))
+        elif direcao == 'lado':
+            d.ellipse([16, topo + 6, 25, topo + 20], fill=v['pele'] + (255,))
+        d.arc([5, topo - 1, 26, topo + 20], 200, 340, fill=cap_s)
+        d.polygon([(22, topo + 2), (27, topo - 7), (24, topo + 4)], fill=(217, 74, 58, 255))  # pena
+    elif e == 'enrolado':  # cachos: vários círculos pequenos
+        for x, y in [(6, 2), (10, -1), (15, -2), (20, -1), (24, 2), (5, 7), (25, 7), (8, 3), (13, 2), (18, 2), (22, 4)]:
+            d.ellipse([x - 3, topo + y - 3, x + 3, topo + y + 3], fill=c)
+        for x, y in [(9, -1), (15, -3), (21, 0)]:
+            d.point([(x, topo + y)], fill=cl); d.point([(x + 1, topo + y)], fill=cl)
+        if costas:
+            for x, y in [(7, 12), (12, 15), (18, 15), (23, 12), (10, 9), (20, 9)]:
+                d.ellipse([x - 3, topo + y - 3, x + 3, topo + y + 3], fill=c)
+        elif direcao == 'lado':
+            for x, y in [(8, 11), (11, 14), (13, 9)]:
+                d.ellipse([x - 3, topo + y - 3, x + 3, topo + y + 3], fill=c)
+        else:
+            for x, y in [(7 + gira, 8), (11 + gira, 7), (16 + gira, 7), (21 + gira, 8)]:
+                d.ellipse([x - 2, topo + y - 2, x + 2, topo + y + 2], fill=c)
+
+
+def rosto(d, v, direcao, topo):
+    pele, ps = v['pele'] + (255,), tom(v['pele'], .82)
+    olho, br = CONTORNO, (255, 255, 255, 255)
+    if direcao == 'frente':
+        d.point([(22, topo + 15), (23, topo + 15)], fill=ps)
+        for ex in (11, 18):
+            d.rectangle([ex, topo + 11, ex + 1, topo + 13], fill=olho); d.point([(ex, topo + 11)], fill=br)
+        d.line([(15, topo + 16), (16, topo + 16)], fill=tom(v['pele'], .7))
+    elif direcao == 'diag_frente':
+        d.line([(8, topo + 13), (8, topo + 16)], fill=ps)
+        for ex in (14, 20):
+            d.rectangle([ex, topo + 11, ex + 1, topo + 13], fill=olho); d.point([(ex, topo + 11)], fill=br)
+        d.line([(18, topo + 16), (19, topo + 16)], fill=tom(v['pele'], .7))
+        d.point([(24, topo + 13)], fill=pele)
+    elif direcao == 'lado':
+        d.rectangle([20, topo + 11, 21, topo + 13], fill=olho); d.point([(20, topo + 11)], fill=br)
+        d.point([(25, topo + 13)], fill=pele)
+        d.rectangle([14, topo + 12, 15, topo + 14], fill=ps)  # orelha
+        d.line([(22, topo + 16), (23, topo + 16)], fill=tom(v['pele'], .7))
+    elif direcao == 'diag_costas':
+        d.rectangle([22, topo + 11, 23, topo + 14], fill=ps)  # orelha aparecendo
+
+
+def quadro(v, direcao, anim, i):
+    corpo = Image.new('RGBA', (W, H), (0, 0, 0, 0)); maos = corpo.copy()
+    d, m = ImageDraw.Draw(corpo), ImageDraw.Draw(maos)
+    if anim == 'parado':
+        bob, pe_e, pe_d, braco = (0, 0, 0, 0) if i == 0 else (1, 0, 0, 0)
+    else:
+        bob, pe_e, pe_d, braco = [(0, 2, 0, 1), (1, 0, 0, 0), (0, 0, 2, -1), (1, 0, 0, 0)][i]
+    largo = int(v.get('largo', 0))
+    oy, th = v.get('oy', 0), v.get('th', 11)          # oy: desce o corpo (criança); th: altura do tronco
+    pe_topo = 25 + oy + th + 1
+    roupa, rs, rl = v['roupa'] + (255,), tom(v['roupa'], .7), tom(v['roupa'], 1.25)
+    det, calca, cs, sap = v['detalhe'] + (255,), v['calca'] + (255,), tom(v['calca'], .7), v['sapato'] + (255,)
+    pele, ps = v['pele'] + (255,), tom(v['pele'], .82)
+    topo, t = 6 + bob + oy, 25 + bob + oy
+    braco_cor = pele if v.get('regata') else None
+
+    # ---------- pernas ----------
+    if direcao == 'lado':
+        passo = [(3, -3), (0, 0), (-3, 3), (0, 0)][i] if anim == 'andando' else (0, 0)
+        for dx, cor in ((passo[1], cs), (passo[0], calca)):
+            d.rectangle([14 + dx, pe_topo, 17 + dx + largo, 42], fill=cor)
+            d.rectangle([14 + dx, 43, 19 + dx, 44], fill=sap)
+    else:
+        diag = direcao in ('diag_frente', 'diag_costas')
+        for x0, lev, lado in ((11 + diag, pe_e, -1), (17 + diag, pe_d, 1)):
+            d.rectangle([x0 - largo * (lado < 0), pe_topo, x0 + 3 + largo * (lado > 0), 42 - lev], fill=calca)
+            d.rectangle([x0 + 2, pe_topo, x0 + 3, 42 - lev], fill=cs)
+            bico = 1 if (diag and direcao == 'diag_frente') else 0
+            d.rectangle([x0 - (lado < 0), 43 - lev, x0 + 3 + (lado > 0) + bico, 44 - lev], fill=sap)
+
+    # ---------- tronco e braços ----------
+    x0, x1 = 10 - largo, 21 + largo
+    def mao(x, y):
+        k = min(largo, 2)
+        m.rectangle([x, y, x + 2 + k, y + 2 + k], fill=MAO); m.point([(x + 2 + k, y + 2 + k)], fill=MAO_S)
+    if direcao == 'lado':
+        d.rectangle([12 - largo, t, 20 + largo, t + th], fill=roupa)
+        d.rectangle([12 - largo, t, 13 - largo, t + th], fill=rs)
+        d.rectangle([18 + largo, t + 1, 20 + largo, t + 6], fill=det)
+        d.rectangle([12 - largo, t + th - 2, 20 + largo, t + th - 1], fill=rs)
+        d.rectangle([13 - braco, t + 2, 15 - braco + largo, t + 8], fill=braco_cor and ps or rs)   # braço de trás
+        d.rectangle([13 - braco, t + 9, 15 - braco, t + 10], fill=ps)
+        d.rectangle([15 + braco, t + 2, 17 + braco + largo, t + 8], fill=braco_cor or rl)  # braço da frente
+        mao(15 + braco, t + 9)
+    else:
+        d.rectangle([x0, t, x1, t + th], fill=roupa)
+        if v.get('vestido'):  # saia abrindo embaixo
+            d.polygon([(x0, t + th - 3), (x1, t + th - 3), (x1 + 2, 41), (x0 - 2, 41)], fill=roupa)
+            d.line([(x0 - 2, 41), (x1 + 2, 41)], fill=rs)
+        if v.get('regata'):  # ombros de fora
+            d.rectangle([x0, t, x0 + 1, t + 3], fill=pele); d.rectangle([x1 - 1, t, x1, t + 3], fill=pele)
+        if direcao == 'frente':
+            d.rectangle([x1 - 2, t, x1, t + 11], fill=rs)
+            d.polygon([(13, t), (18, t), (15.5, t + 5)], fill=det)
+            d.rectangle([15, t + 5, 16, t + 10], fill=rs)
+        elif direcao == 'diag_frente':
+            d.rectangle([x0, t, x0 + 2, t + 11], fill=rs)
+            d.polygon([(16, t), (21, t), (19, t + 5)], fill=det)
+            d.rectangle([18, t + 5, 19, t + 10], fill=rs)
+        elif direcao == 'diag_costas':
+            d.rectangle([x1 - 3, t, x1, t + 11], fill=rs)
+        else:
+            d.rectangle([x1 - 2, t, x1, t + 11], fill=rs)
+            d.line([(15, t + 2), (16, t + 2)], fill=rs)
+        if not v.get('vestido'):
+            d.rectangle([x0, t + th - 2, x1, t + th - 1], fill=rs)
+            d.rectangle([x0, t + th - 2, x1, t + th - 2], fill=det if direcao in ('frente', 'diag_frente') else rs)  # cinto
+        gb = 1 + (largo > 1)                     # grossura extra do braço (Robson)
+        esq, dir_ = x0 - 3 - (gb - 1), x1 + 1
+        if direcao in ('diag_frente', 'diag_costas'):
+            esq += 1
+        if v.get('regata') and largo > 1:   # braços musculosos (Robson)
+            for bx, off, cor in ((esq - 1, braco, pele), (dir_, -braco, ps)):
+                d.ellipse([bx, t - 1 + off, bx + 5, t + 6 + off], fill=cor)        # ombro e bíceps
+                d.rectangle([bx + 1, t + 5 + off, bx + 4, t + 9 + off], fill=cor)  # antebraço
+            if direcao in ('frente', 'diag_frente'):
+                d.line([(15, t + 3), (15, t + 7)], fill=(210, 210, 210, 255))        # peitoral marcado na regata
+                d.line([(12, t + 3), (14, t + 4)], fill=(210, 210, 210, 255)); d.line([(17, t + 4), (19, t + 3)], fill=(210, 210, 210, 255))
+        else:
+            d.rectangle([esq, t + 1 + braco, esq + 1 + gb, t + 8 + braco], fill=braco_cor or roupa)
+            d.rectangle([dir_, t + 1 - braco, dir_ + 1 + gb, t + 8 - braco], fill=(braco_cor and ps) or rs)
+        if v.get('arco') and direcao in ('costas', 'diag_costas'):   # arco e aljava nas costas
+            d.arc([x0 - 2, t - 6, x1 - 4, t + 14], 300, 60, fill=(122, 74, 34, 255), width=2)
+            d.rectangle([x1 - 5, t - 3, x1 - 3, t + 8], fill=(107, 68, 35, 255))
+            d.line([(x1 - 5, t - 4), (x1 - 3, t - 6)], fill=(217, 74, 58, 255))
+        elif v.get('arco'):
+            d.line([(x0 + 1, t), (x1 - 1, t + th - 3)], fill=(122, 74, 34, 255), width=2)  # alça
+        if v.get('armadura'):
+            aco_l, aco_s = tom(v['roupa'], 1.25), tom(v['roupa'], .7)
+            if direcao in ('frente', 'diag_frente'):
+                cx_ = 15 if direcao == 'frente' else 18
+                d.rectangle([x0 + 1, t + 1, x1 - 1, t + 2], fill=aco_l)                 # borda do peitoral
+                d.rectangle([cx_ - 2, t + 3, cx_ + 2, t + th], fill=det)                 # tabardo
+                d.line([(cx_ - 2, t + th), (cx_, t + th + 2), (cx_ + 2, t + th)], fill=det)
+                for ry in (t + 4, t + 8):
+                    d.point([(x0 + 2, ry), (x1 - 2, ry)], fill=aco_l)                   # rebites
+            else:
+                d.line([(15, t + 2), (15, t + th - 2)], fill=aco_s)
+            d.rectangle([x0, t + th - 3, x1, t + th - 2], fill=(107, 68, 35, 255))      # cinto de couro
+            d.point([(15, t + th - 3)], fill=(232, 197, 71, 255))
+            for bx, cor in ((esq - 2, aco_l), (dir_ - 1, roupa)):                         # ombreiras
+                d.ellipse([bx, t - 2, bx + 7, t + 5], fill=cor)
+                d.line([(bx + 1, t + 2), (bx + 6, t + 2)], fill=aco_s)
+        mao(esq, t + 9 + braco); mao(dir_, t + 9 - braco)
+
+    # ---------- cabeça ----------
+    d.ellipse([7, topo + 1, 24, topo + 19], fill=pele)
+    if direcao not in ('costas',):
+        rosto(d, v, direcao, topo)
+    cabelo(d, v, direcao, topo)
+    if v.get('barba') and direcao in ('frente', 'diag_frente', 'lado'):
+        bx = {'frente': 10, 'diag_frente': 13, 'lado': 17}[direcao]
+        d.polygon([(bx, topo + 15), (bx + 11 - (direcao == 'lado') * 4, topo + 15), (bx + 7 - (direcao == 'lado') * 2, topo + 20), (bx + 3, topo + 20)], fill=v['cabelo'] + (255,))
+        d.line([(bx + 4, topo + 16), (bx + 6, topo + 16)], fill=tom(v['pele'], .6))
+    if direcao in ('frente', 'diag_frente', 'lado'):  # olhos por cima de qualquer franja
+        olhos = {'frente': (11, 18), 'diag_frente': (14, 20), 'lado': (20,)}[direcao]
+        for ex in olhos:
+            d.rectangle([ex, topo + 11, ex + 1, topo + 13], fill=CONTORNO); d.point([(ex, topo + 11)], fill=(255, 255, 255, 255))
+    return contornar(corpo), contornar(maos)
+
+
+def gerar(hid, pasta='.'):
+    v = TODOS[hid]
+    folha = Image.new('RGBA', (W * len(QUADROS), H * len(DIRECOES)), (0, 0, 0, 0)); folha_m = folha.copy()
+    for r, dr in enumerate(DIRECOES):
+        for c, (anim, i) in enumerate(QUADROS):
+            corpo, maos = quadro(v, dr, anim, i)
+            folha.paste(corpo, (c * W, r * H), corpo); folha_m.paste(maos, (c * W, r * H), maos)
+    folha.save(f'{pasta}/{hid}.png'); folha_m.save(f'{pasta}/{hid}_maos.png')
+    return folha, folha_m
+
+
+if __name__ == '__main__':
+    for h in TODOS:
+        gerar(h)

@@ -1,4 +1,4 @@
-import { HEROIS, ORDEM, COR_SENKAI, SENKAI_DE } from '../dados/herois.js';
+import { HEROIS, ORDEM, COR_SENKAI, SENKAI_DE, VISUAL } from '../dados/herois.js';
 import { $, fmt, hex } from '../util.js';
 
 // Monta as cartas da tela de escolha de herói.
@@ -6,9 +6,26 @@ export function montarCartas(){
 const linha = (rot, v, max) => `<div class="st"><span>${rot}</span><div class="t"><i style="width:${Math.min(100, v/max*100)}%"></i></div><b>${fmt(v)}</b></div>`;
 $('cartas').innerHTML = ORDEM.map((id, i) => { const h = HEROIS[id]; return `
   <button class="carta" data-id="${id}" style="--c:${hex(h.cor)}">
-    <div class="bola"></div><h3>${i+1}. ${h.nome}</h3><div class="papel">${h.papel}</div>
+    <canvas class="retrato" data-id="${id}" width="32" height="48"></canvas><h3>${i+1}. ${h.nome}</h3>
     ${linha('F', h.F, 8)}${linha('I', h.I, 8)}${linha('V', h.V, 8)}${linha('C', h.C, 8)}${linha('R', h.R, 20)}
     <div class="extra"><span>Vida <b>${h.vida}</b></span><span>Senkai <b>${fmt(h.sk)} sk</b></span></div>
     <div class="extra"><span>Cor do Senkai</span><span><i class="pinta" style="background:${hex(COR_SENKAI[SENKAI_DE[id]])}"></i> <b>${SENKAI_DE[id]}</b></span></div>
   </button>`; }).join('');
 }
+
+// Retrato de cada carta: primeiro quadro da folha de sprites, com as mãos pintadas na cor da pele.
+function carregar(src){ return new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = src; }); }
+export async function desenharRetratos(){
+  for (const cv of document.querySelectorAll('canvas.retrato')) {
+    const id = cv.dataset.id, ctx = cv.getContext('2d');
+    const [corpo, maos] = await Promise.all([carregar(`assets/personagens/${id}.png`), carregar(`assets/personagens/${id}_maos.png`)]);
+    ctx.drawImage(corpo, 0, 0, 32, 48, 0, 0, 32, 48);
+    const tmp = document.createElement('canvas'); tmp.width = 32; tmp.height = 48;
+    const t = tmp.getContext('2d');
+    t.drawImage(maos, 0, 0, 32, 48, 0, 0, 32, 48);
+    t.globalCompositeOperation = 'multiply'; t.fillStyle = hex(VISUAL[id].pele); t.fillRect(0, 0, 32, 48);
+    t.globalCompositeOperation = 'destination-in'; t.drawImage(maos, 0, 0, 32, 48, 0, 0, 32, 48);
+    ctx.drawImage(tmp, 0, 0);
+  }
+}
+

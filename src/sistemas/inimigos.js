@@ -8,7 +8,7 @@ import { $ } from '../util.js';
 export const sistemaInimigos = {
   naZona(x, y, zona){
     if (zona === 'praia') return x < (m0(y/T) - 3)*T && x > (praia(y/T) + 1)*T;
-    if (zona === 'arena') return Math.hypot(x/T - BA.x, y/T - BA.y) < 10;
+    if (zona === 'arena') return Math.hypot(x/T - BA.x, y/T - BA.y) < 8.3; // dentro da parede da arena
     return x > (m1(y/T) + 3)*T && Math.hypot(x/T - VC.x, y/T - VC.y) > 20 && Math.hypot(x/T - BA.x, y/T - BA.y) > 12;
   },
 
@@ -22,9 +22,9 @@ export const sistemaInimigos = {
 
   adicionarInimigo(tipo, zona, x, y){
     const M = MONSTROS[tipo];
-    const s = this.add.image(x, y, M.tex).setOrigin(.5, .88);
+    const s = this.add.sprite(x, y, M.tex).setOrigin(.5, .88);
     const sb = this.add.image(x, y, 'sombra').setScale(M.raio/14);
-    if (tipo !== 'chefe') this.tweens.add({ targets: s, scaleY: tipo === 'geleia' ? .86 : .95, scaleX: tipo === 'geleia' ? 1.1 : 1.02, duration: 380 + Math.random()*120, yoyo: true, repeat: -1 });
+    if (tipo !== 'chefe') this.tweens.add({ targets: s, scaleY: tipo === 'golem' ? .97 : .95, scaleX: 1.02, duration: 380 + Math.random()*120, yoyo: true, repeat: -1 });
     const e = { tipo, zona, M, x, y, r: M.raio, vida: M.vida, max: M.vida, s, sb, kx: 0, ky: 0, alvo: null, tAlvo: 0, flash: 0 };
     this.inimigos.push(e); return e;
   },
@@ -33,10 +33,11 @@ export const sistemaInimigos = {
     if (e.tipo === 'chefe') {
       for (let i = 0; i < 4; i++) this.time.delayedCall(i*150, () => { this.particulas.setParticleTint([0x9aa0b0, 0xff3b3b, 0xffd34d][i % 3]); this.particulas.explode(30, e.x + (Math.random() - .5)*60, e.y - 20); });
       e.s.setVisible(false); e.sb.setVisible(false); this.chefe = null; $('chefe').classList.remove('on');
+      this.marcaPulo.clear(); this.abrirArena(); this.aoDerrotarChefe();
       this.cameras.main.shake(600, .01); this.faixa('Você derrotou o Lobo Gigante!', 5000); return;
     }
     if (e.zona === 'arena') { e.s.setVisible(false); e.sb.setVisible(false); this.particulas.setParticleTint(0x9aa0b0); this.particulas.explode(16, e.x, e.y - 8); return; }
-    this.particulas.setParticleTint({ geleia: 0xb594ff, lobo: 0x9aa0b0, golem: 0xa8b0bc }[e.tipo]); this.particulas.explode(16, e.x, e.y - 8);
+    this.particulas.setParticleTint({ lobo: 0xd0d4da, loboAlfa: 0x6a7080, golem: 0xa8b0bc }[e.tipo]); this.particulas.explode(16, e.x, e.y - 8);
     e.s.setVisible(false); e.sb.setVisible(false);
     this.time.delayedCall(8000, () => { const i = this.inimigos.indexOf(e); if (i >= 0) { e.s.destroy(); e.sb.destroy(); this.inimigos.splice(i, 1); this.criarInimigo(e.tipo, e.zona); } });
   },
@@ -63,9 +64,9 @@ export const sistemaInimigos = {
     this.mover(e, (vx + e.kx)*dt, (vy + e.ky)*dt); e.kx *= .85; e.ky *= .85;
     if (!this.naZona(e.x, e.y, e.zona)) { e.x = ax0; e.y = ay0; e.alvo = null; } // monstros não saem da sua região
     if (e.fase === 'investindo' && e.x === ax0 && e.y === ay0) { e.fase = 'cacando'; e.tAtaque = 2.5; }
-    if (vx) e.s.setFlipX((e.tipo === 'lobo' || e.tipo === 'chefe') ? vx < 0 : false);
-    if (d < p.r + e.r + 4 && e.fase !== 'dormindo') this.tomarDano(e.fase === 'investindo' ? e.M.danoInvestida : e.M.dano, e);
-    e.flash -= dt; if (e.flash > 0) e.s.setTintFill(0xffffff); else if (e.tipo !== 'chefe') e.s.clearTint(); else if (e.fase !== 'preparando' && e.fase !== 'dormindo') e.s.clearTint();
+    if (vx) e.s.setFlipX((e.tipo === 'lobo' || e.tipo === 'loboAlfa' || e.tipo === 'chefe') ? vx < 0 : false);
+    if (d < p.r + e.r + 4 && e.fase !== 'dormindo' && e.fase !== 'pulando') this.tomarDano(e.fase === 'investindo' ? e.M.danoInvestida : e.M.dano, e);
+    e.flash -= dt; if (e.flash > 0) e.s.setTintFill(0xffffff); else if (e.tipo !== 'chefe') e.s.clearTint(); else if (!['preparando', 'preparandoGarra', 'dormindo'].includes(e.fase)) e.s.clearTint();
     e.s.setPosition(e.x, e.y).setDepth(e.y); e.sb.setPosition(e.x, e.y).setDepth(e.y - 1);
     this.animarInimigo(e, vx, vy);
     if (e.vida < e.max && e.tipo !== 'chefe') { const by = e.y - e.r*2 - 10; this.barras.fillStyle(0x0b141a, .85).fillRect(e.x - 15, by, 30, 5); this.barras.fillStyle(0xff6b6b, 1).fillRect(e.x - 14, by + 1, 28*e.vida/e.max, 3); }
@@ -74,8 +75,8 @@ export const sistemaInimigos = {
   // Trote dos lobos, balanço do golem e respiração do chefe.
   animarInimigo(e, vx, vy){
     const mov = Math.hypot(vx, vy) > 1, ph = this.agora*(e.tipo === 'golem' ? 5 : 13) + e.sb.x*.01;
-    if (e.tipo === 'lobo' || e.tipo === 'chefe') { e.s.y -= mov ? Math.abs(Math.sin(ph))*(e.tipo === 'chefe' ? 5 : 3) : 0; e.s.setAngle(mov ? Math.sin(ph)*4 : Math.sin(this.agora*2)*1); }
+    if (e.tipo === 'chefe') { this.animarChefe(e, mov); return; }
+    if (e.tipo === 'lobo' || e.tipo === 'loboAlfa') { e.s.y -= mov ? Math.abs(Math.sin(ph))*3 : 0; e.s.setAngle(mov ? Math.sin(ph)*4 : Math.sin(this.agora*2)*1); }
     if (e.tipo === 'golem') e.s.setAngle(mov ? Math.sin(ph)*5 : 0);
-    if (e.tipo === 'chefe') e.s.setScale(1, e.fase === 'preparando' ? .88 : e.fase === 'dormindo' ? 1 + Math.sin(this.agora*1.5)*.03 : 1);
   }
 };

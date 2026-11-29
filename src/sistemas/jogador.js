@@ -36,12 +36,11 @@ export const sistemaJogador = {
       const nx = p.x + p.dvx*dt, ny = p.y + p.dvy*dt;
       if (this.inimigos.some(e => e.s.visible && Math.hypot(nx - e.x, ny - e.y) < p.r + e.r)) p.dashT = 0; // inimigo no caminho para o dash
       else this.mover(p, p.dvx*dt, p.dvy*dt);
-      const e0 = this.boneco.esc, fant = this.add.container(p.x, p.y, [this.add.image(0, -21, this.heroiId + '_corpo'), this.add.image(0, -38, this.heroiId + '_cabeca')])
-        .setScale(e0*this.boneco.dir, e0).setAlpha(.4).setDepth(p.y - 2);
-      fant.each(i => i.setTint(this.corSenkai));
+      const fant = this.add.image(p.x, p.y + 2, this.heroiId, this.boneco.corpo.frame.name).setOrigin(.5, 1)
+        .setFlipX(this.boneco.corpo.flipX).setAlpha(.4).setTint(this.corSenkai).setDepth(p.y - 2);
       this.tweens.add({ targets: fant, alpha: 0, duration: 220, onComplete: () => fant.destroy() });
     } else if (p.descanso === null) {
-      const vel = REGRA.velocidade(this.h.V) * (this.critico() ? .75 : 1) * (p.golpe > 0 ? .5 : 1) * (p.agachado ? REGRA.multAgachado : 1) * (p.carga > 0 ? .4 : 1);
+      const vel = REGRA.velocidade(this.h.V) * (this.critico() ? .75 : 1) * (p.golpe > 0 ? .5 : 1) * (p.agachado ? REGRA.multAgachado : 1) * (p.carga > 0 ? .4 : 1) * (p.curaT > 0 ? .5 : 1);
       const ax0 = p.x, ay0 = p.y;
       this.mover(p, (mx*vel + p.kx)*dt, (my*vel + p.ky)*dt);
       this._anda = anda && Math.hypot(p.x - ax0, p.y - ay0) > .2; this._vel = vel;
@@ -57,6 +56,8 @@ export const sistemaJogador = {
     }
     if (J(k.J)) this.atacar();
     if (J(k.SPACE)) this.concentrar();
+    if (J(k.F)) this.iniciarCura();
+    this.atualizarCura(dt);
     if (p.carga > 0) { p.carga -= dt; if (p.carga <= 0) this.resolverCarga(); }
     if (p.energizado) { p.tEnergia -= dt; if (p.tEnergia <= 0) { p.energizado = false; this.texto(p.x, p.y - 60, 'O Senkai se dissipou (2 sk perdidos)', '#8fa7ad'); } }
 
@@ -67,7 +68,7 @@ export const sistemaJogador = {
     const p = this.p;
     this.boneco.c.setPosition(p.x, p.y).setDepth(p.y).setAlpha(p.invul > 0 && p.dashT <= 0 && Math.floor(p.invul*12) % 2 ? .4 : 1);
     this.boneco.atualizar(dt, { anda: this._anda, vel: this._vel, ang: p.ang, golpe: p.golpe > 0 ? 1 - p.golpe/.18 : -1,
-      agachado: p.agachado || p.descanso !== null, carregando: p.carga > 0,
+      agachado: p.agachado || p.descanso !== null, carregando: p.carga > 0, curando: p.curaT > 0, arma: this.itemEquipado() ? this.itemEquipado().id : null,
       energizado: p.energizado && (p.tEnergia > 1 || Math.floor(p.tEnergia*10) % 2 === 0) });
     this.seta.setPosition(p.x + Math.cos(p.ang)*26, p.y - 16 + Math.sin(p.ang)*22).setRotation(p.ang).setDepth(p.y + 1);
     this.arco.clear();
@@ -88,6 +89,7 @@ export const sistemaJogador = {
     const dano = Math.max(1, Math.round(bruto * (1 - this.h.R*REGRA.reducaoPorR)));
     if (p.descanso !== null) { p.descanso = null; this.texto(p.x, p.y - 70, 'Descanso interrompido!', '#ff8fa3'); }
     if (p.carga > 0) { p.carga = 0; this.texto(p.x, p.y - 70, 'Concentração interrompida', '#8fa7ad'); }
+    if (p.curaT > 0) { p.curaT = 0; this.texto(p.x, p.y - 84, 'Cura interrompida!', '#ff8fa3'); }
     p.vida -= dano; p.invul = .8; p.ultimoCombate = this.agora; p.acumulo = 0;
     const dx = p.x - de.x, dy = p.y - de.y, d = Math.hypot(dx, dy) || 1; p.kx = dx/d*280; p.ky = dy/d*280;
     this.texto(p.x, p.y - 44, '-' + dano, '#ff6b6b'); this.cameras.main.shake(120, .006);
@@ -95,6 +97,7 @@ export const sistemaJogador = {
   },
 
   descansar(){
+    this.interromperCura('Cura interrompida pelo descanso');
     this.estado = 'cena'; this.cameras.main.fadeOut(400, 10, 6, 4);
     this.cameras.main.once('camerafadeoutcomplete', () => {
       const p = this.p; p.vida = this.h.vida; p.sk = this.h.sk; p.reservaAtiva = false; p.reserva = 0; p.st = REGRA.staminaMax; p.descanso = null;

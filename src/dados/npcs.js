@@ -24,5 +24,8 @@ export const FALAS_ERIK = {
   fim: ['Isso, garoto! Sentiu o Senkai correndo pelo punho?', 'Concentrar o Senkai nem sempre dá certo. Quando ele escapa, você perde um pouco de energia.',
         'Concentrar gasta 2 sk na hora. Se não usar logo, o Senkai some e você perde essa energia. Se o Senkai zerar, você entra em estado crítico.',
         'Agora aprenda a esquivar. Aperte Q para dar um dash. Não gasta Senkai, só fôlego.'],
-  2: ['Vá treinar com os monstros da floresta. E não gaste todo o seu Senkai de uma vez.']
+  2: ['Antes de ir, mais uma coisa. O Senkai também serve para fechar feridas.',
+      'Aperte F e se concentre: durante 3 segundos você gasta 3 sk e recupera 20 de vida.',
+      'Mas preste atenção: se levar um golpe no meio, a cura para. E no estado crítico ela não funciona, aí só descansando.'],
+  3: ['Vá treinar com os monstros da floresta. E não gaste todo o seu Senkai de uma vez.']
 };

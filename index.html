@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Senkai Heroes</title>
+<link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -27,23 +28,36 @@ h1 span{color:var(--sk)}
 #vinheta{background:radial-gradient(ellipse at center,transparent 45%,#c0182cbb 100%)}
 #vinheta.on{opacity:1;animation:pulso 1.2s ease-in-out infinite}
 @keyframes pulso{50%{opacity:.55}}
-#hud{position:absolute;left:14px;top:14px;width:min(340px,62%);background:#0d1b23d9;border:2px solid #2c5568;border-radius:14px;padding:10px 12px;display:none;pointer-events:none}
+#hud{position:absolute;right:14px;top:14px;width:190px;background:#0d1b23d9;border:2px solid #2c5568;border-radius:14px;padding:9px 11px 10px;display:none;pointer-events:none}
 #hud.on{display:block}
-.nome{font:700 20px "Chakra Petch",sans-serif;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.nome small{font:600 13px Nunito,sans-serif;color:var(--suave)}
-.barra{display:grid;grid-template-columns:66px 1fr auto;gap:8px;align-items:center;margin-top:6px;font-size:14px}
+.ouro{display:flex;align-items:center;gap:6px;font:700 15px "Chakra Petch",sans-serif;color:#ffd34d}
+.ouro img{width:18px;height:18px;image-rendering:pixelated}
+#missao{font-size:13px;color:#ffe9a8;font-weight:700}#missao:empty{display:none}
+#itens{position:absolute;left:14px;top:50%;transform:translateY(-50%);display:none;flex-direction:column;gap:8px;z-index:5}
+#itens.on{display:flex}
+#itens .slot{position:relative;width:58px;height:58px;border-radius:10px;background:#0006;border:2px solid #ffffff2e;display:grid;place-items:center;cursor:pointer;transition:border-color .1s,background .1s}
+#itens .slot:hover{background:#0008}
+#itens .slot.sel{border-color:#ffffffd9;background:#ffffff26;box-shadow:0 0 0 2px #0006}
+#itens .slot small{position:absolute;left:5px;top:2px;font:700 12px "Chakra Petch",sans-serif;color:#ffffffb3}
+#itens .slot img{width:38px;height:38px;image-rendering:pixelated}
+.nome{font:700 20px "Chakra Petch",sans-serif;text-align:center}
+.barra{display:grid;grid-template-columns:1fr auto;column-gap:6px;row-gap:2px;align-items:center;margin-top:7px;font-size:13px}
+.barra .trilho{grid-column:1/-1}
+#linhaOuro{grid-template-columns:1fr auto}
 .trilho{height:13px;background:#06111699;border-radius:7px;overflow:hidden;border:1px solid #2c5568}
 .trilho i{display:block;height:100%;width:100%;transition:width .12s}
 #bVida{background:linear-gradient(#ff8f8f,var(--vida))}
 #bSk{background:linear-gradient(#c4f6ff,var(--sk))}
 #bSk.reserva{background:repeating-linear-gradient(45deg,#ff4d6d 0 6px,#b3123a 6px 12px)}
 #bSt{background:linear-gradient(#e6f7b0,var(--st))}
-.barra b{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
-#estado{margin-top:6px;font-size:13px;color:var(--suave);min-height:20px}
-#estado.alerta{color:#ffb3c0;font-weight:800}
-#aviso{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:#0d1b23e6;border:2px solid var(--areia);color:var(--areia);padding:6px 14px;border-radius:10px;font-weight:800;display:none;white-space:nowrap;pointer-events:none}
+.barra b{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
+#estado{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:min(640px,80%);background:#0d1b23c4;border-radius:10px;padding:5px 14px;font-size:14px;color:var(--suave);text-align:center;display:none;pointer-events:none}
+#estado.on{display:flex;flex-direction:column;gap:2px}
+#estado:not(:has(span:not(:empty))){visibility:hidden}
+#estado .alerta{color:#ffb3c0;font-weight:800}
+#aviso{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);background:#0d1b23e6;border:2px solid var(--areia);color:var(--areia);padding:6px 14px;border-radius:10px;font-weight:800;display:none;white-space:nowrap;pointer-events:none}
 #faixa{position:absolute;left:50%;top:18%;transform:translateX(-50%);background:#0d1b23ee;border:2px solid #ff9f6b;color:#ffd9c4;padding:10px 18px;border-radius:12px;font:700 18px "Chakra Petch",sans-serif;text-align:center;display:none;pointer-events:none;max-width:90%}
-#chefe{position:absolute;right:14px;top:14px;width:min(380px,36%);background:#1a0d12e6;border:2px solid #b3123a;border-radius:12px;padding:6px 12px 8px;display:none;pointer-events:none}
+#chefe{position:absolute;left:50%;transform:translateX(-50%);top:14px;width:min(380px,44%);background:#1a0d12e6;border:2px solid #b3123a;border-radius:12px;padding:6px 12px 8px;display:none;pointer-events:none}
 #chefe.on{display:block}
 #chefe b{font:700 16px "Chakra Petch",sans-serif;color:#ffb3c0}
 #chefe .trilho{height:12px;margin-top:4px;border-color:#5a1a2a}
@@ -60,9 +74,8 @@ h1 span{color:var(--sk)}
 #cartas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;width:min(1040px,100%)}
 .carta{background:var(--painel);border:2px solid #2c5568;border-radius:14px;padding:12px;color:var(--ink);text-align:left;font:inherit;cursor:pointer;transition:transform .12s,border-color .12s}
 .carta:hover,.carta:focus-visible{transform:translateY(-3px);border-color:var(--c);outline:none}
-.carta .bola{width:34px;height:34px;border-radius:50%;background:var(--c);box-shadow:inset -4px -4px 0 #0003;margin-bottom:6px}
-.carta h3{margin:0;font:700 19px "Chakra Petch",sans-serif}
-.carta .papel{font-size:13px;color:var(--suave);margin-bottom:8px;min-height:38px}
+.carta .retrato{display:block;width:64px;height:96px;image-rendering:pixelated;margin:-4px 0 4px;filter:drop-shadow(0 3px 0 #0004)}
+.carta h3{margin:0 0 8px;font:700 19px "Chakra Petch",sans-serif}
 .st{display:grid;grid-template-columns:18px 1fr 26px;gap:6px;align-items:center;font-size:13px;margin:3px 0}
 .st .t{height:7px;background:#0a1a21;border-radius:4px;overflow:hidden}
 .st .t i{display:block;height:100%;background:var(--c)}
@@ -76,7 +89,7 @@ h1 span{color:var(--sk)}
 .controles{max-width:1180px;margin:0 auto;padding:12px max(3vw,14px) 26px;display:flex;flex-wrap:wrap;gap:8px 20px;color:var(--suave);font-size:15px}
 .nota{max-width:1180px;margin:0 auto;padding:0 max(3vw,14px) 24px;color:#7f9aa2;font-size:13px}
 @media(max-width:900px){#cartas{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:600px){#chefe{top:auto;bottom:64px;right:14px;width:calc(100% - 28px)}#cartas{grid-template-columns:repeat(2,minmax(0,1fr))}#palco{aspect-ratio:3/4}#hud{width:calc(100% - 28px)}}
+@media(max-width:600px){#chefe{top:auto;bottom:100px;width:calc(100% - 28px)}#cartas{grid-template-columns:repeat(2,minmax(0,1fr))}#palco{aspect-ratio:3/4}#hud{width:160px}}
 @media(prefers-reduced-motion:reduce){#vinheta.on{animation:none}.carta{transition:none}}
 </style>
 </head>
@@ -88,11 +101,17 @@ h1 span{color:var(--sk)}
     <div id="escuro"></div>
     <div id="vinheta"></div>
     <div id="hud">
-      <div class="nome"><span id="hNome">—</span><small id="hPapel"></small></div>
-      <div class="barra"><span>Vida</span><div class="trilho"><i id="bVida"></i></div><b id="tVida"></b></div>
-      <div class="barra" id="linhaSk"><span id="lSk">Senkai</span><div class="trilho"><i id="bSk"></i></div><b id="tSk"></b></div>
-      <div class="barra" id="linhaSt"><span>Stamina</span><div class="trilho"><i id="bSt"></i></div><b id="tSt"></b></div>
-      <div id="estado"></div>
+      <div class="nome" id="hNome">—</div>
+      <div class="barra"><span>Vida</span><b id="tVida"></b><div class="trilho"><i id="bVida"></i></div></div>
+      <div class="barra" id="linhaSk"><span id="lSk">Senkai</span><b id="tSk"></b><div class="trilho"><i id="bSk"></i></div></div>
+      <div class="barra" id="linhaSt"><span>Stamina</span><b id="tSt"></b><div class="trilho"><i id="bSt"></i></div></div>
+      <div class="barra" id="linhaOuro"><span>Ouro</span><div class="ouro"><img src="assets/itens/moeda.png" alt=""><b id="tOuro">0</b></div></div>
+    </div>
+    <div id="estado"><span id="tEstado"></span><span id="missao"></span></div>
+    <div id="itens">
+      <div class="slot"><small>1</small><img alt=""></div>
+      <div class="slot"><small>2</small><img alt=""></div>
+      <div class="slot"><small>3</small><img alt=""></div>
     </div>
     <div id="chefe"><b>Lobo Gigante</b><div class="trilho"><i id="bChefe"></i></div></div>
     <div id="aviso"></div>
@@ -115,9 +134,11 @@ h1 span{color:var(--sk)}
   <span><span class="tecla">Shift</span>: agachar</span>
   <span><span class="tecla">Q</span>: dash (depois do treino com Erik)</span>
   <span><span class="tecla">R</span>: descansar onde estiver (10 s)</span>
+  <span><span class="tecla">F</span>: cura de Senkai (depois do treino com Erik)</span>
   <span>Mouse ou <span class="tecla">J</span>: atacar</span>
   <span><span class="tecla">Espaço</span>: concentrar o Senkai nas mãos (depois do treino com Erik)</span>
   <span><span class="tecla">E</span>: conversar ou descansar</span>
+  <span><span class="tecla">1 2 3</span>: escolher item</span>
   <span><span class="tecla">Esc</span>: trocar herói</span>
 </div>
 <p class="nota">Ataque normal acerta 50% das vezes; 5% dos golpes que acertam são críticos (dano em dobro). Concentrar o Senkai dá certo 50% das vezes; se escapar, gasta 1 sk. Com as mãos brilhando (por 3 s), o próximo golpe é um soco de Senkai, que sempre acerta e derruba árvores. Os 2 sk saem na hora em que o Senkai é concentrado e se perdem se ele se dissipar. Inimigos de teste, falas e números provisórios. As regras de Senkai, vida e atributos seguem o documento de design. O ataque mira na direção do mouse.</p>

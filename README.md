@@ -45,7 +45,10 @@ RPG de ação 2D para navegador, baseado no RPG de mesa do grupo.
 | `src/sistemas/tutorial.js` | Treino com o Erik |
 | `src/sistemas/dialogo.js` | Conversas e NPCs |
 | `src/sistemas/texturas.js` | Desenhos dos personagens e do cenário (feitos por código) |
-| `src/entidades/Boneco.js` | Animação dos personagens |
+| `src/entidades/HeroiSprite.js` | Heróis com os sprites oficiais: 8 direções, parado/andando, mãos com Senkai |
+| `src/entidades/Boneco.js` | Bonecos desenhados por código (ainda usados nos NPCs) |
+| `public/assets/` | Arte do jogo (sprites dos heróis e blocos do mapa) |
+| `ferramentas/arte/` | Programas em Python que geram a arte em pixel art |
 | `src/ui/hud.js`, `src/ui/cartas.js` | Painel de vida/Senkai/stamina, avisos e tela de escolha |
 | `index.html` | Página e estilos |
 

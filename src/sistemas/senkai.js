@@ -31,9 +31,11 @@ export const sistemaSenkai = {
   // Espaço: concentrar o Senkai nas mãos (50% de chance)
   concentrar(){
     const p = this.p;
-    if (p.carga > 0 || p.descanso !== null) return;
+    if (p.carga > 0 || p.descanso !== null || p.curaT > 0) return;
     if (!this.senkai) { this.texto(p.x, p.y - 56, 'Você ainda não sabe usar isso', '#9fb8bf'); return; }
     if (p.energizado) { this.texto(p.x, p.y - 56, 'O Senkai já está nas suas mãos', '#9fb8bf'); return; }
+    const item = this.itemEquipado();
+    if (item && item.arma) { this.texto(p.x, p.y - 56, 'Não dá para revestir com Senkai segurando uma arma', '#9fb8bf'); return; }
     if (!this.podeUsar(REGRA.custoSoco)) { this.texto(p.x, p.y - 56, 'Senkai insuficiente', '#9fb8bf'); return; }
     p.carga = REGRA.tempoConcentrar;
   },
@@ -56,5 +58,37 @@ export const sistemaSenkai = {
     if (crit && !p.eraCritico) this.texto(p.x, p.y - 56, 'Estado crítico!', '#ff8fa3');
     p.eraCritico = crit;
 
+  },
+
+  // F: cura de Senkai — gasta 3 sk aos poucos durante 3 s e devolve 20 de vida no mesmo ritmo.
+  iniciarCura(){
+    const p = this.p;
+    if (p.curaT > 0 || p.carga > 0 || p.descanso !== null) return;
+    if (!this.cura) { this.texto(p.x, p.y - 56, 'Você ainda não sabe usar isso', '#9fb8bf'); return; }
+    if (this.critico()) { this.texto(p.x, p.y - 56, 'No estado crítico, só descansando', '#ff8fa3'); return; }
+    if (p.vida >= this.h.vida) { this.texto(p.x, p.y - 56, 'Vida cheia', '#9fb8bf'); return; }
+    if (!this.podeUsar(REGRA.custoCura)) { this.texto(p.x, p.y - 56, 'Senkai insuficiente', '#9fb8bf'); return; }
+    p.curaT = REGRA.duracaoCura; p.curado = 0; p.tFagulha = 0;
+  },
+
+  interromperCura(msg){
+    const p = this.p; if (!p || p.curaT <= 0) return;
+    p.curaT = 0; this.texto(p.x, p.y - 84, msg || 'Cura interrompida!', '#ff8fa3');
+  },
+
+  atualizarCura(dt){
+    const p = this.p;
+    if (p.curaT <= 0) return;
+    const q = Math.min(dt, p.curaT), f = q/REGRA.duracaoCura;
+    p.curaT -= q;
+    this.gastarSenkai(REGRA.custoCura*f);
+    if (this.estado === 'fim') return;
+    const ganho = Math.min(REGRA.vidaCura*f, this.h.vida - p.vida);
+    p.vida += ganho; p.curado += ganho;
+    p.tFagulha -= dt;
+    if (p.tFagulha <= 0) { p.tFagulha = .12; this.particulas.setParticleTint(0x8dff9a); this.particulas.explode(3, p.x + (Math.random() - .5)*20, p.y - 10 - Math.random()*20); }
+    if (p.reservaAtiva) { p.curaT = 0; this.texto(p.x, p.y - 70, 'O Senkai acabou', '#ff8fa3'); }
+    else if (p.vida >= this.h.vida && p.curaT > 0) { p.curaT = 0; this.texto(p.x, p.y - 70, 'Vida cheia', '#8dff9a'); }   // para de gastar Senkai
+    if (p.curaT <= 0) this.texto(p.x, p.y - 60, '+' + Math.round(p.curado) + ' de vida', '#8dff9a');
   }
 };

@@ -15,7 +15,7 @@ export const sistemaHud = {
     const p = this.p, h = this.h;
     $('bVida').style.width = (p.vida / h.vida * 100) + '%'; $('tVida').textContent = `${Math.ceil(p.vida)} / ${h.vida}`;
     $('bSt').style.width = (p.st / REGRA.staminaMax * 100) + '%'; $('tSt').textContent = `${Math.round(p.st)}`;
-    const bSk = $('bSk'), est = $('estado');
+    const bSk = $('bSk'), est = $('tEstado');
     $('linhaSk').style.display = this.senkai ? '' : 'none';
     $('linhaSt').style.display = this.dash ? '' : 'none';
     if (this.chefe) $('bChefe').style.width = Math.max(0, this.chefe.vida/this.chefe.max*100) + '%';
@@ -33,7 +33,8 @@ export const sistemaHud = {
     } else {
       const falta = REGRA.esperaRecuperacao - (this.agora - p.ultimoCombate);
       est.className = '';
-      if (p.energizado) est.textContent = `Senkai nas mãos por ${Math.ceil(p.tEnergia)} s: o próximo golpe é um soco de Senkai.`;
+      if (p.curaT > 0) est.textContent = `Curando com Senkai: ${Math.ceil(p.curaT)} s. Levar dano interrompe.`;
+      else if (p.energizado) est.textContent = `Senkai nas mãos por ${Math.ceil(p.tEnergia)} s: o próximo golpe é um soco de Senkai.`;
       else if (p.carga > 0) est.textContent = 'Concentrando o Senkai...';
       else if (p.descanso !== null) est.textContent = `Descansando: ${Math.ceil(REGRA.descansoCampo - p.descanso)} s. Mexer, atacar ou levar dano interrompe.`;
       else est.textContent = !this.senkai ? (this.tutorial === 0 ? 'Explore o mapa.' : '') : p.sk >= h.sk ? 'Senkai cheio' : falta > 0 ? `Senkai volta a recuperar em ${Math.ceil(falta)} s` : 'Recuperando Senkai: +1 sk por segundo';

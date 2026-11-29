@@ -6,7 +6,8 @@ import { $ } from '../util.js';
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
 export const sistemaDialogo = {
   falar(npc, falas, aoFim = null){
-    if (!falas && npc.id === 'erik') { falas = FALAS_ERIK[this.tutorial]; if (this.tutorial === 0) aoFim = () => this.liberarSenkai(); }
+    if (!falas && npc.id === 'erik') { falas = FALAS_ERIK[this.tutorial]; if (this.tutorial === 0) aoFim = () => this.liberarSenkai(); if (this.tutorial === 2) aoFim = () => this.liberarCura(); }
+    if (!falas && npc.id === 'robson') ({ falas, aoFim } = this.falasRobson(npc));
     this.estado = 'dialogo'; this.conversa = { npc, falas: falas || npc.falas, i: 0, aoFim };
     $('dialogo').classList.add('on'); $('aviso').style.display = 'none'; this.mostrarFala();
   },
