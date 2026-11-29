@@ -22,6 +22,14 @@ h1 span{color:var(--sk)}
 .sub{color:var(--suave);font-size:15px}
 .moldura{max-width:1180px;margin:0 auto;padding:0 max(3vw,14px)}
 #palco{position:relative;width:100%;aspect-ratio:16/10;border-radius:18px;overflow:hidden;background:#0a141a;box-shadow:0 0 0 3px #24485a,0 18px 50px #0008;user-select:none}
+#palco:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0;box-shadow:none}
+#pausa{z-index:20;gap:6px}
+#pausa .botoes.coluna{display:flex;flex-direction:column;gap:8px;width:min(260px,80%);margin-bottom:14px}
+#pausa .controles{max-width:640px;justify-content:center;margin:0;opacity:.9}
+.link{background:none;border:0;padding:0;color:var(--sk);font:inherit;text-decoration:underline;cursor:pointer}
+#flashSenkai{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 55%,var(--cor,#7fe7ff) 100%);mix-blend-mode:screen;z-index:4}
+#flashSenkai.on{animation:flashSk .5s ease-out}
+@keyframes flashSk{0%{opacity:0}12%{opacity:1}30%{opacity:.15}48%{opacity:.9}100%{opacity:0}}
 #jogo,#jogo canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
 #escuro,#vinheta{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s}
 #escuro.on{opacity:1}
@@ -119,9 +127,20 @@ h1 span{color:var(--sk)}
     <div id="dialogo"><div id="dQuem"></div><div id="dFala"></div><div id="dDica">E, Espaço ou clique para continuar</div></div>
     <div class="camada on" id="escolha">
       <h2>Escolha seu herói</h2>
-      <p>Clique numa carta ou aperte <span class="tecla">1</span> a <span class="tecla">5</span></p>
+      <p>Clique numa carta ou aperte <span class="tecla">1</span> a <span class="tecla">5</span> · <button class="link bTelaCheia">Tela cheia</button></p>
       <div id="cartas"></div>
     </div>
+    <div class="camada" id="pausa">
+      <h2>Pausado</h2>
+      <p>Aperte <span class="tecla">Esc</span> para voltar ao jogo</p>
+      <div class="botoes coluna">
+        <button class="btn" id="bContinuar">Continuar (Esc)</button>
+        <button class="btn bTelaCheia">Tela cheia</button>
+        <button class="btn" id="bTrocarPausa">Trocar herói</button>
+      </div>
+      <div class="controles" id="controlesPausa"></div>
+    </div>
+    <div id="flashSenkai"></div>
     <div class="camada" id="fim">
       <h2>Game over</h2>
       <p id="fimMotivo"></p>
@@ -139,7 +158,7 @@ h1 span{color:var(--sk)}
   <span><span class="tecla">Espaço</span>: concentrar o Senkai nas mãos (depois do treino com Erik)</span>
   <span><span class="tecla">E</span>: conversar ou descansar</span>
   <span><span class="tecla">1 2 3</span>: escolher item</span>
-  <span><span class="tecla">Esc</span>: trocar herói</span>
+  <span><span class="tecla">Esc</span>: pausar (tela cheia e troca de herói ficam no menu)</span>
 </div>
 <p class="nota">Ataque normal acerta 50% das vezes; 5% dos golpes que acertam são críticos (dano em dobro). Concentrar o Senkai dá certo 50% das vezes; se escapar, gasta 1 sk. Com as mãos brilhando (por 3 s), o próximo golpe é um soco de Senkai, que sempre acerta e derruba árvores. Os 2 sk saem na hora em que o Senkai é concentrado e se perdem se ele se dissipar. Inimigos de teste, falas e números provisórios. As regras de Senkai, vida e atributos seguem o documento de design. O ataque mira na direção do mouse.</p>
 

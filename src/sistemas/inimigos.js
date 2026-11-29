@@ -33,7 +33,7 @@ export const sistemaInimigos = {
     if (e.tipo === 'chefe') {
       for (let i = 0; i < 4; i++) this.time.delayedCall(i*150, () => { this.particulas.setParticleTint([0x9aa0b0, 0xff3b3b, 0xffd34d][i % 3]); this.particulas.explode(30, e.x + (Math.random() - .5)*60, e.y - 20); });
       e.s.setVisible(false); e.sb.setVisible(false); this.chefe = null; $('chefe').classList.remove('on');
-      this.marcaPulo.clear(); this.abrirArena(); this.aoDerrotarChefe();
+      this.marcaPulo.clear(); this.estrelas.clear(); this.abrirArena(); this.aoDerrotarChefe();
       this.cameras.main.shake(600, .01); this.faixa('Você derrotou o Lobo Gigante!', 5000); return;
     }
     if (e.zona === 'arena') { e.s.setVisible(false); e.sb.setVisible(false); this.particulas.setParticleTint(0x9aa0b0); this.particulas.explode(16, e.x, e.y - 8); return; }
@@ -63,10 +63,11 @@ export const sistemaInimigos = {
     const ax0 = e.x, ay0 = e.y;
     this.mover(e, (vx + e.kx)*dt, (vy + e.ky)*dt); e.kx *= .85; e.ky *= .85;
     if (!this.naZona(e.x, e.y, e.zona)) { e.x = ax0; e.y = ay0; e.alvo = null; } // monstros não saem da sua região
-    if (e.fase === 'investindo' && e.x === ax0 && e.y === ay0) { e.fase = 'cacando'; e.tAtaque = 2.5; }
+    // investida que não avança = bateu na parede da arena (ou num obstáculo): fica atordoado
+    if (e.fase === 'investindo' && Math.hypot(e.x - ax0, e.y - ay0) < e.M.velInvestida*dt*.3) this.baterNaParede(e);
     if (vx) e.s.setFlipX((e.tipo === 'lobo' || e.tipo === 'loboAlfa' || e.tipo === 'chefe') ? vx < 0 : false);
-    if (d < p.r + e.r + 4 && e.fase !== 'dormindo' && e.fase !== 'pulando') this.tomarDano(e.fase === 'investindo' ? e.M.danoInvestida : e.M.dano, e);
-    e.flash -= dt; if (e.flash > 0) e.s.setTintFill(0xffffff); else if (e.tipo !== 'chefe') e.s.clearTint(); else if (!['preparando', 'preparandoGarra', 'dormindo'].includes(e.fase)) e.s.clearTint();
+    if (d < p.r + e.r + 4 && e.fase !== 'dormindo' && e.fase !== 'pulando' && e.fase !== 'atordoado') this.tomarDano(e.fase === 'investindo' ? e.M.danoInvestida : e.M.dano, e);
+    e.flash -= dt; if (e.flash > 0) e.s.setTintFill(0xffffff); else if (e.tipo !== 'chefe') e.s.clearTint(); else if (!['preparando', 'preparandoGarra', 'dormindo', 'atordoado'].includes(e.fase)) e.s.clearTint();
     e.s.setPosition(e.x, e.y).setDepth(e.y); e.sb.setPosition(e.x, e.y).setDepth(e.y - 1);
     this.animarInimigo(e, vx, vy);
     if (e.vida < e.max && e.tipo !== 'chefe') { const by = e.y - e.r*2 - 10; this.barras.fillStyle(0x0b141a, .85).fillRect(e.x - 15, by, 30, 5); this.barras.fillStyle(0xff6b6b, 1).fillRect(e.x - 14, by + 1, 28*e.vida/e.max, 3); }

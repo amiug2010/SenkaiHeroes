@@ -16,6 +16,7 @@ import { sistemaChefe } from '../sistemas/chefe.js';
 import { sistemaTutorial } from '../sistemas/tutorial.js';
 import { sistemaDialogo } from '../sistemas/dialogo.js';
 import { sistemaMissoes } from '../sistemas/missoes.js';
+import { sistemaPausa } from '../sistemas/pausa.js';
 import { sistemaHud } from '../ui/hud.js';
 
 // Cena principal do jogo. Aqui fica só a ordem das coisas (criar e atualizar).
@@ -23,7 +24,7 @@ import { sistemaHud } from '../ui/hud.js';
 export class Jogo extends Phaser.Scene {
   constructor(){ super('Jogo'); }
 
-  init(d){ this.heroiId = d && d.heroi; this.estado = this.heroiId ? 'jogando' : 'escolha'; }
+  init(d){ this.heroiId = d && d.heroi; this.estado = this.heroiId ? 'jogando' : 'escolha'; this.pausado = false; }
 
   // Carrega os arquivos de arte (public/assets) antes da cena começar.
   preload(){
@@ -53,7 +54,7 @@ export class Jogo extends Phaser.Scene {
     this.arco = this.add.graphics().setDepth(90000);
     this.barras = this.add.graphics().setDepth(90001);
     this.particulas = this.add.particles(0, 0, 'faisca', { speed: { min: 60, max: 180 }, lifespan: 450, scale: { start: 1, end: 0 }, emitting: false }).setDepth(90002);
-    ['escolha', 'fim', 'dialogo', 'hud', 'escuro', 'vinheta', 'chefe', 'itens', 'estado'].forEach(id => $(id).classList.remove('on'));
+    ['escolha', 'fim', 'dialogo', 'hud', 'escuro', 'vinheta', 'chefe', 'itens', 'estado', 'pausa'].forEach(id => $(id).classList.remove('on'));
     $('faixa').style.display = 'none'; $('aviso').style.display = 'none';
     if (this.estado === 'escolha') { $('escolha').classList.add('on'); cam.centerOn(this.inicio.x + 300, this.inicio.y); return; }
     $('hud').classList.add('on'); $('estado').classList.add('on');
@@ -117,7 +118,6 @@ export class Jogo extends Phaser.Scene {
       ['ONE','TWO','THREE','FOUR','FIVE'].forEach((n, i) => { if (J(k[n])) this.scene.restart({ heroi: ORDEM[i] }); });
       this.cameras.main.scrollX += Math.sin(this.time.now/4000)*.3; return true;
     }
-    if (J(k.ESC)) { this.scene.restart({}); return true; }
     if (this.estado === 'fim') { if (J(k.R)) this.scene.restart({ heroi: this.heroiId }); return true; }
     if (this.estado === 'dialogo') { if (J(k.E) || J(k.SPACE) || J(k.J)) this.avancarDialogo(); return true; }
     if (this.estado === 'jogando') ['ONE','TWO','THREE'].forEach((n, i) => { if (J(k[n])) this.selecionarSlot(i); });
@@ -129,4 +129,4 @@ export class Jogo extends Phaser.Scene {
 }
 
 Object.assign(Jogo.prototype,
-  sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes);
+  sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa);

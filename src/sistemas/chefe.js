@@ -13,7 +13,8 @@ const RAIO_ARENA = 9*T;                    // raio da parede de pedras
 const ATAQUE = {
   garra:     { alcance: 82, dano: 16, preparo: .35, duracao: .3 },
   investida: { preparo: .7, duracao: .5 },
-  pulo:      { preparo: .55, voo: .75, raio: 72, dano: 26, altura: 120 }
+  pulo:      { preparo: .55, voo: .75, raio: 72, dano: 26, altura: 120 },
+  atordoado: { duracao: 3 }               // depois de bater na parede durante a investida
 };
 
 export const sistemaChefe = {
@@ -22,6 +23,7 @@ export const sistemaChefe = {
     e.fase = 'dormindo'; e.tFase = 0; e.tAtaque = 0; e.uivou = false; e.alt = 0; e.s.setTint(0x8890a8).setScale(ESCALA);
     this.arenaC = { x: BA.x*T + 16, y: BA.y*T + 16 }; this.arenaR = RAIO_ARENA; this.arenaFechada = false; this.barreiras = [];
     this.marcaPulo = this.add.graphics().setDepth(-90000);
+    this.estrelas = this.add.graphics().setDepth(90002);
     this.zzz = this.add.text(e.x + 30, e.y - 110, 'Z z z', { fontFamily: 'Chakra Petch, sans-serif', fontSize: '18px', color: '#cfe3ea', stroke: '#0b141a', strokeThickness: 4 }).setDepth(90003);
     this.tweens.add({ targets: this.zzz, y: e.y - 122, alpha: .4, duration: 1200, yoyo: true, repeat: -1 });
   },
@@ -101,6 +103,10 @@ export const sistemaChefe = {
         vx = Math.cos(e.dir)*e.M.velInvestida; vy = Math.sin(e.dir)*e.M.velInvestida;
         if (e.tFase <= 0) { e.fase = 'cacando'; e.tAtaque = 2 + Math.random()*1.5; }
         break;
+      case 'atordoado':
+        e.s.setTint(0xa8b4d0);
+        if (e.tFase <= 0) { e.fase = 'cacando'; e.tAtaque = 1 + Math.random(); e.s.clearTint(); }
+        break;
       case 'mirandoPulo':
         if (e.tFase <= 0) { e.fase = 'pulando'; e.tFase = ATAQUE.pulo.voo; e.s.clearTint(); e.kx = e.ky = 0; }
         break;
@@ -112,6 +118,15 @@ export const sistemaChefe = {
       }
     }
     return [vx, vy];
+  },
+
+  // A investida bateu na parede: tremor, poeira e 3 segundos atordoado (hora de bater nele!).
+  baterNaParede(e){
+    e.fase = 'atordoado'; e.tFase = ATAQUE.atordoado.duracao; e.kx = e.ky = 0;
+    const bx = e.x + Math.cos(e.dir)*e.r, by = e.y + Math.sin(e.dir)*e.r;
+    this.cameras.main.shake(400, .014);
+    this.particulas.setParticleTint(0xb8a890); this.particulas.explode(24, bx, by - 10);
+    this.texto(e.x, e.y - 120, 'BAM! Atordoado!', '#ffd34d');
   },
 
   golpeGarra(e){
@@ -135,12 +150,21 @@ export const sistemaChefe = {
   // Pose e animação do chefe a cada quadro (chamado pelo sistema de inimigos).
   animarChefe(e, mov){
     const s = e.s, f = e.fase;
-    const quadroFixo = { preparando: 6, preparandoGarra: 6, mirandoPulo: 6, aterrissando: 6, uivando: 6, investindo: 8, garra: 8, pulando: 7 }[f];
+    const quadroFixo = { atordoado: 6, preparando: 6, preparandoGarra: 6, mirandoPulo: 6, aterrissando: 6, uivando: 6, investindo: 8, garra: 8, pulando: 7 }[f];
     if (quadroFixo !== undefined) { s.anims.stop(); s.setFrame(quadroFixo); }
     else s.play(mov && f === 'cacando' ? 'chefe_andando' : 'chefe_parado', true);
     s.y -= e.alt || 0;
     e.sb.setScale((e.r/14)*(1 - Math.min(.5, (e.alt || 0)/240)));
     s.setScale(ESCALA, ESCALA*(f === 'dormindo' ? 1 + Math.sin(this.agora*1.5)*.03 : 1));
+    s.setAngle(f === 'atordoado' ? Math.sin(this.agora*6)*5 : 0);
+    // estrelinhas girando sobre a cabeça enquanto está atordoado
+    this.estrelas.clear();
+    if (f === 'atordoado') for (let i = 0; i < 3; i++) {
+      const a = this.agora*4 + i*2.09, sx = e.x + Math.cos(a)*26, sy = e.y - 118 + Math.sin(a)*7;
+      this.estrelas.fillStyle(0xffd34d, 1).fillPoints([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => {
+        const r = k % 2 ? 2.5 : 6, t = k*Math.PI/5 - Math.PI/2; return { x: sx + Math.cos(t)*r, y: sy + Math.sin(t)*r };
+      }), true);
+    }
     if (f === 'investindo' || f === 'garra') s.setFlipX(Math.cos(e.dir) < 0);
     else if (f !== 'dormindo' && f !== 'pulando') s.setFlipX(this.p.x < e.x);
     // marca no chão onde o pulo vai cair, e a linha da investida
