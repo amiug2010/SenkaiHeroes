@@ -1,0 +1,16 @@
+// Regras do sistema de Senkai e de combate.
+export const REGRA = {
+  esperaRecuperacao: 5,                             // segundos sem atacar nem tomar dano até o Senkai voltar
+  intervaloRecuperacao: 1, intervaloCritico: 4,     // 1 sk por segundo; no estado crítico, 1 sk a cada 4 s
+  custoSoco: 2,   // gasto ao concentrar o Senkai nas mãos (perdido se dissipar)
+  custoFalha: 1, reservaPct: .10, tolerancia: .5,
+  chanceAcerto: .5,                                 // ataque normal
+  chanceCritico: .05, multCritico: 2,               // golpe crítico: 5% dos golpes que acertam, dano em dobro
+  chanceConcentrar: .5, tempoConcentrar: .45, duracaoSenkaiMaos: 3, // o Senkai nas mãos some depois de 3 s       // Espaço concentra o Senkai nas mãos: 50% de chance; falhar gasta 1 sk
+  respawnArvore: 40,
+  vidaCritica: 10,                                  // abaixo disso: estado crítico
+  danoBase: f => 4 + f*2, multRevestido: 1.8, reducaoPorR: .02,
+  velocidade: v => (90 + v*15)*.8, multAgachado: .5, alcanceAgachado: .55,
+  staminaMax: 100, custoDash: 25, recStamina: 22, esperaStamina: .8, velDash: 640, duracaoDash: .16,
+  descansoCampo: 10, vidaDescansoCampo: .5   // descanso fora da fogueira: 10 s, devolve o Senkai e até 50% da vida
+};

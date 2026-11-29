@@ -1,0 +1,47 @@
+import { REGRA } from '../regras.js';
+import { $, fmt } from '../util.js';
+
+// Interface: textos flutuantes, faixas de aviso e o painel de vida, Senkai e stamina.
+// Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
+export const sistemaHud = {
+  texto(x, y, msg, cor){
+    const t = this.add.text(x, y, msg, { fontFamily: 'Chakra Petch, sans-serif', fontSize: '20px', color: cor, stroke: '#0b141a', strokeThickness: 4 }).setOrigin(.5).setDepth(90003);
+    this.tweens.add({ targets: t, y: y - 36, alpha: 0, duration: 900, onComplete: () => t.destroy() });
+  },
+
+  faixa(msg, ms){ const f = $('faixa'); f.textContent = msg; f.style.display = 'block'; clearTimeout(this._fx); this._fx = setTimeout(() => { f.style.display = 'none'; }, ms); },
+
+  atualizarHud(){
+    const p = this.p, h = this.h;
+    $('bVida').style.width = (p.vida / h.vida * 100) + '%'; $('tVida').textContent = `${Math.ceil(p.vida)} / ${h.vida}`;
+    $('bSt').style.width = (p.st / REGRA.staminaMax * 100) + '%'; $('tSt').textContent = `${Math.round(p.st)}`;
+    const bSk = $('bSk'), est = $('estado');
+    $('linhaSk').style.display = this.senkai ? '' : 'none';
+    $('linhaSt').style.display = this.dash ? '' : 'none';
+    if (this.chefe) $('bChefe').style.width = Math.max(0, this.chefe.vida/this.chefe.max*100) + '%';
+    if (p.reservaAtiva) {
+      const max = h.sk*REGRA.reservaPct;
+      bSk.classList.add('reserva'); $('lSk').textContent = 'Reserva';
+      bSk.style.width = Math.max(0, p.reserva / max * 100) + '%'; $('tSk').textContent = `${fmt(p.reserva)} / ${fmt(max)} sk`;
+    } else {
+      bSk.classList.remove('reserva'); $('lSk').textContent = 'Senkai';
+      bSk.style.width = (p.sk / h.sk * 100) + '%'; $('tSk').textContent = `${fmt(p.sk)} / ${fmt(h.sk)} sk`;
+    }
+    if (this.critico()) {
+      est.className = 'alerta';
+      est.textContent = (p.reservaAtiva ? 'Estado crítico: Senkai zerado. Usar Senkai pode ser fatal.' : 'Estado crítico: vida abaixo de 10.') + (this.senkai ? ' Senkai volta 1 sk a cada 4 s.' : '') + (p.descanso !== null ? ` Descansando: ${Math.ceil(REGRA.descansoCampo - p.descanso)} s.` : ' Aperte R para descansar aqui (10 s) ou vá a uma fogueira.');
+    } else {
+      const falta = REGRA.esperaRecuperacao - (this.agora - p.ultimoCombate);
+      est.className = '';
+      if (p.energizado) est.textContent = `Senkai nas mãos por ${Math.ceil(p.tEnergia)} s: o próximo golpe é um soco de Senkai.`;
+      else if (p.carga > 0) est.textContent = 'Concentrando o Senkai...';
+      else if (p.descanso !== null) est.textContent = `Descansando: ${Math.ceil(REGRA.descansoCampo - p.descanso)} s. Mexer, atacar ou levar dano interrompe.`;
+      else est.textContent = !this.senkai ? (this.tutorial === 0 ? 'Explore o mapa.' : '') : p.sk >= h.sk ? 'Senkai cheio' : falta > 0 ? `Senkai volta a recuperar em ${Math.ceil(falta)} s` : 'Recuperando Senkai: +1 sk por segundo';
+    }
+    $('vinheta').classList.toggle('on', this.critico());
+    // escuridão dentro do túnel
+    const dentro = this.tile(p.x, p.y) === 5 || this.tile(p.x, p.y) === 6;
+    const esc = $('escuro'); esc.classList.toggle('on', dentro);
+    if (dentro) { const v = this.cameras.main.worldView; esc.style.background = `radial-gradient(circle at ${p.x - v.x}px ${p.y - 14 - v.y}px, transparent 50px, rgba(4,3,2,.9) 190px)`; }
+  }
+};

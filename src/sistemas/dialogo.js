@@ -1,0 +1,51 @@
+import Phaser from 'phaser';
+import { FALAS_ERIK } from '../dados/npcs.js';
+import { $ } from '../util.js';
+
+// Diálogos e NPCs: conversas, falas em sequência e o aviso de interação.
+// Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
+export const sistemaDialogo = {
+  falar(npc, falas, aoFim = null){
+    if (!falas && npc.id === 'erik') { falas = FALAS_ERIK[this.tutorial]; if (this.tutorial === 0) aoFim = () => this.liberarSenkai(); }
+    this.estado = 'dialogo'; this.conversa = { npc, falas: falas || npc.falas, i: 0, aoFim };
+    $('dialogo').classList.add('on'); $('aviso').style.display = 'none'; this.mostrarFala();
+  },
+
+  mostrarFala(){ const c = this.conversa; $('dQuem').textContent = c.npc.nome; $('dFala').textContent = c.falas[c.i]; },
+
+  avancarDialogo(){
+    const c = this.conversa; if (!c) return; c.i++;
+    if (c.i >= c.falas.length) { $('dialogo').classList.remove('on'); this.conversa = null; this.estado = 'jogando'; if (c.aoFim) c.aoFim(); }
+    else this.mostrarFala();
+  },
+
+  atualizarNpcs(dt){
+    for (const n of this.npcs) {
+      const falando = this.conversa && this.conversa.npc === n, perto = Math.hypot(this.p.x - n.x, this.p.y - n.y) < 70;
+      if (!falando && !perto) {
+        n.tAlvo -= dt;
+        if (n.tAlvo <= 0) { n.alvo = Math.random() < .5 ? null : { x: n.cx + (Math.random() - .5)*70, y: n.cy + (Math.random() - .5)*50 }; n.tAlvo = 1.5 + Math.random()*2.5; }
+      }
+      let anda = false;
+      if (!falando && !perto && n.alvo) { const ax = n.alvo.x - n.x, ay = n.alvo.y - n.y, d = Math.hypot(ax, ay); if (d > 3) { this.mover(n, ax/d*28*dt, ay/d*28*dt); n.ang = Math.atan2(ay, ax); anda = true; } }
+      if (perto || falando) n.ang = Math.atan2(this.p.y - n.y, this.p.x - n.x);
+      n.b.c.setPosition(n.x, n.y).setDepth(n.y);
+      n.b.atualizar(dt, { anda, vel: 28, ang: n.ang, golpe: -1, falando });
+    }
+  },
+
+  // Mostra o aviso "E: conversar/descansar" e age quando o jogador aperta E.
+  atualizarInteracao(){
+    const k = this.teclas, J = Phaser.Input.Keyboard.JustDown;
+    const p = this.p;
+    let alvo = null, melhor = Infinity;
+    for (const it of this.interativos) {
+      const ix = it.npc ? it.npc.x : it.x, iy = it.npc ? it.npc.y : it.y, d = Math.hypot(p.x - ix, p.y - iy);
+      if (d < it.raio && d < melhor) { melhor = d; alvo = it; }
+    }
+    const av = $('aviso');
+    if (alvo) { av.innerHTML = '<span class="tecla">E</span> ' + (alvo.tipo === 'fogo' ? 'descansar na fogueira' : 'conversar com ' + alvo.npc.nome); av.style.display = 'block'; }
+    else av.style.display = 'none';
+    if (alvo && J(k.E)) { if (alvo.tipo === 'fogo') this.descansar(); else this.falar(alvo.npc); }
+  }
+};

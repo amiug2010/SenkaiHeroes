@@ -1,0 +1,26 @@
+// Heróis: atributos da ficha, cor do Senkai e aparência.
+// Para balancear o jogo, mude os números aqui.
+export const HEROIS = {
+  xeno:    { nome:'Xeno',    papel:'Estrategista resistente',    cor:0x5b8def, F:7, I:8, V:4, C:3,  R:18, sk:3.5, vida:100, semTolerancia:true },
+  gatovei: { nome:'Gatovei', papel:'Atirador ágil',              cor:0xf2a541, F:3, I:8, V:7, C:5,  R:12, sk:14,  vida:100 },
+  kaiser:  { nome:'Kaiser',  papel:'Suporte autossuficiente',    cor:0xb57edc, F:4, I:7, V:7, C:10, R:8,  sk:12,  vida:100 },
+  lucas:   { nome:'Lucas',   papel:'Lutador de curta distância', cor:0xe85d5d, F:7, I:3, V:8, C:4,  R:10, sk:20,  vida:100 },
+  yone:    { nome:'Yone',    papel:'Tanque',                     cor:0x4fbf8f, F:8, I:5, V:4, C:3,  R:20, sk:30,  vida:160 }
+};
+export const ORDEM = ['xeno','gatovei','kaiser','lucas','yone'];
+export const COR_SENKAI = { azul: 0x4da3ff, vermelho: 0xff4d4d, amarelo: 0xffd34d };
+export const SENKAI_DE = { xeno: 'azul', gatovei: 'azul', yone: 'vermelho', kaiser: 'amarelo', lucas: 'amarelo' };
+// aparência dos bonecos (designs originais, simples, estilo chibi)
+export const VISUAL = {
+  xeno:      { pele:0xf1c9a0, cabelo:0xd9dde6, roupa:0x2f4b8f, roupa2:0x8fb0ff, calca:0x3a3f4f, sapato:0x1f2230, cab:'curto', oculos:true },
+  gatovei:   { pele:0xf1c9a0, cabelo:0x6b4423, roupa:0xf2a541, roupa2:0xffe0a8, calca:0x3b3550, sapato:0x22202a, cab:'capuzGato' },
+  kaiser:    { pele:0xf3d2b0, cabelo:0xf1d27a, roupa:0x7b4fb5, roupa2:0xe8c547, calca:0x2e2a44, sapato:0x5a3a1e, cab:'nobre' },
+  lucas:     { pele:0xe8b98f, cabelo:0x1f1a1a, roupa:0xc94040, roupa2:0xf0e0d0, calca:0x34405a, sapato:0x2a1d17, cab:'espetado' },
+  yone:      { pele:0xd9a27a, cabelo:0x2a1d17, roupa:0x3f8f6a, roupa2:0xa8d8c0, calca:0x2f3a33, sapato:0x1f2420, cab:'rabo', largo:true, esc:1.12 },
+  robson:    { pele:0xd99a6c, cabelo:0x3a2a1e, roupa:0xf2f2f2, roupa2:0xd94a3a, calca:0x2f3c5e, sapato:0x3a2a1e, cab:'faixa', largo:true, regata:true, esc:1.35, maoGrande:true },
+  erik:      { pele:0xf1c9a0, cabelo:0x6b4423, roupa:0x3f6b2a, roupa2:0x8a5a2b, calca:0x4a3a28, sapato:0x3a2a1e, cab:'capuz', barba:true, arco:true },
+  pescador:  { pele:0xe0b088, cabelo:0x9a9a9a, roupa:0x3f7fa0, roupa2:0xe8e0c8, calca:0x6b5a40, sapato:0x3a2a1e, cab:'chapeuPalha', barba:true },
+  lavradora: { pele:0xf1c9a0, cabelo:0x6b3b1f, roupa:0xc0603a, roupa2:0xf6e7c8, calca:0xa94f30, sapato:0x5a3a1e, cab:'coque' },
+  crianca:   { pele:0xf1c9a0, cabelo:0x4a2e17, roupa:0xe8c547, roupa2:0xffffff, calca:0x3f6fb0, sapato:0x2a1d17, cab:'curto', esc:.75 },
+  vendedor:  { pele:0xe8b98f, cabelo:0x2a1d17, roupa:0x6a8f3c, roupa2:0xe8e0c8, calca:0x3a3f4f, sapato:0x2a1d17, cab:'bone' }
+};

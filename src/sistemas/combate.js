@@ -1,0 +1,49 @@
+import Phaser from 'phaser';
+import { REGRA } from '../regras.js';
+
+// Ataque do herói: chance de acerto, crítico, soco de Senkai, espantalho e árvores.
+// Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
+export const sistemaCombate = {
+  atacar(){
+    const p = this.p;
+    if (p.recarga > 0 || p.carga > 0) return;
+    p.recarga = Math.max(.25, .5 - this.h.V*.03); p.golpe = .18;
+    const noArco = (x, y, r) => { const dx = x - p.x, dy = y - p.y; return Math.hypot(dx, dy) < 52 + r && Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(dy, dx) - p.ang)) < 1.15; };
+    const inimigos = this.inimigos.filter(e => e.s.visible && noArco(e.x, e.y, e.r) && this.visao(p.x, p.y, e.x, e.y, null));
+    const esp = noArco(this.esp.x, this.esp.y, 12) && this.visao(p.x, p.y, this.esp.x, this.esp.y, this.espObs);
+    const arvores = this.obstaculos.filter(o => o.arvore && o.ativo && noArco(o.x, o.y, o.r) && this.visao(p.x, p.y, o.x, o.y, o));
+    const temAlvo = inimigos.length || esp || arvores.length;
+    p.ultimoCombate = this.agora;
+    let res;
+    if (p.energizado) {                       // soco de Senkai: só gasta quando acerta alguma coisa
+      if (!temAlvo) return;
+      p.energizado = false; res = 'senkai';   // o Senkai já foi gasto ao concentrar
+    } else res = Math.random() < REGRA.chanceAcerto ? 'normal' : 'erro';
+    p.revestido = res === 'senkai';
+    if (!temAlvo) return;
+    if (res === 'erro') { this.texto(p.x, p.y - 56, 'Errou!', '#c9d4d8'); return; }
+    const base = Math.round(REGRA.danoBase(this.h.F) * (res === 'senkai' ? REGRA.multRevestido : 1));
+    const critico = Math.random() < REGRA.chanceCritico, dano = critico ? Math.round(base*REGRA.multCritico) : base;
+    const cor = critico ? '#ffd34d' : res === 'senkai' ? '#' + this.corSenkai.toString(16).padStart(6, '0') : '#ffffff', txt = (critico ? 'CRÍTICO! ' : '') + dano;
+    if (critico) this.cameras.main.shake(150, .008);
+    if (res === 'senkai') { this.particulas.setParticleTint(this.corSenkai); this.particulas.explode(14, p.x + Math.cos(p.ang)*40, p.y - 18 + Math.sin(p.ang)*30); }
+    for (const e of inimigos) {
+      const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+      if (e.tipo === 'chefe') this.acordarChefe(e);
+      e.vida -= dano; e.flash = .12; e.kx = dx/d*260*e.M.peso; e.ky = dy/d*260*e.M.peso;
+      this.texto(e.x, e.y - e.r*2 - 8, txt, cor);
+      if (e.vida <= 0) this.matar(e);
+    }
+    if (esp) {
+      const ex = this.esp.x - p.x;
+      this.tweens.add({ targets: this.espSpr, angle: { from: ex > 0 ? 14 : -14, to: 0 }, duration: 420, ease: 'Back.easeOut' });
+      this.texto(this.esp.x, this.esp.y - 60, txt, cor);
+      if (this.tutorial === 1 && res === 'senkai') this.concluirTutorial();
+      else if (this.tutorial === 1) this.texto(this.esp.x, this.esp.y - 84, 'Concentre o Senkai primeiro! (Espaço)', '#ffd34d');
+    }
+    for (const o of arvores) {
+      if (res === 'senkai') this.derrubarArvore(o, o.x - p.x);
+      else this.tweens.add({ targets: o.spr, angle: { from: o.x > p.x ? 3 : -3, to: 0 }, duration: 300 });
+    }
+  }
+};

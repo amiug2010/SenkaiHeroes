@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Senkai Heroes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: aventura colorida de fim de tarde, dita com clareza de manual de jogo.
+   IDEA: a moldura de um console portátil em volta da praia onde o herói acorda.
+   PICTURE: o próprio jogo, grande, no topo; HUD, diálogos e cartas de herói por cima dele.
+   COLOUR and TYPE: noite azul-petróleo #0f1d26, areia #e8d39a, acento Senkai ciano #7fe7ff; Chakra Petch + Nunito.
+   LAYOUT: título modesto, jogo em 16:10 ocupando a largura, controles logo abaixo. */
+:root{color-scheme:dark;--bg:#0f1d26;--painel:#16303d;--ink:#eef4f2;--suave:#9fb8bf;--sk:#7fe7ff;--vida:#ff6b6b;--st:#c6e86b;--areia:#e8d39a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1d3a4a,var(--bg));color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+.topo{max-width:1180px;margin:0 auto;padding:18px max(3vw,14px) 10px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{font:700 clamp(26px,3.4vw,38px)/1.05 "Chakra Petch",sans-serif;margin:0;letter-spacing:.5px}
+h1 span{color:var(--sk)}
+.sub{color:var(--suave);font-size:15px}
+.moldura{max-width:1180px;margin:0 auto;padding:0 max(3vw,14px)}
+#palco{position:relative;width:100%;aspect-ratio:16/10;border-radius:18px;overflow:hidden;background:#0a141a;box-shadow:0 0 0 3px #24485a,0 18px 50px #0008;user-select:none}
+#jogo,#jogo canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+#escuro,#vinheta{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s}
+#escuro.on{opacity:1}
+#vinheta{background:radial-gradient(ellipse at center,transparent 45%,#c0182cbb 100%)}
+#vinheta.on{opacity:1;animation:pulso 1.2s ease-in-out infinite}
+@keyframes pulso{50%{opacity:.55}}
+#hud{position:absolute;left:14px;top:14px;width:min(340px,62%);background:#0d1b23d9;border:2px solid #2c5568;border-radius:14px;padding:10px 12px;display:none;pointer-events:none}
+#hud.on{display:block}
+.nome{font:700 20px "Chakra Petch",sans-serif;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.nome small{font:600 13px Nunito,sans-serif;color:var(--suave)}
+.barra{display:grid;grid-template-columns:66px 1fr auto;gap:8px;align-items:center;margin-top:6px;font-size:14px}
+.trilho{height:13px;background:#06111699;border-radius:7px;overflow:hidden;border:1px solid #2c5568}
+.trilho i{display:block;height:100%;width:100%;transition:width .12s}
+#bVida{background:linear-gradient(#ff8f8f,var(--vida))}
+#bSk{background:linear-gradient(#c4f6ff,var(--sk))}
+#bSk.reserva{background:repeating-linear-gradient(45deg,#ff4d6d 0 6px,#b3123a 6px 12px)}
+#bSt{background:linear-gradient(#e6f7b0,var(--st))}
+.barra b{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+#estado{margin-top:6px;font-size:13px;color:var(--suave);min-height:20px}
+#estado.alerta{color:#ffb3c0;font-weight:800}
+#aviso{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:#0d1b23e6;border:2px solid var(--areia);color:var(--areia);padding:6px 14px;border-radius:10px;font-weight:800;display:none;white-space:nowrap;pointer-events:none}
+#faixa{position:absolute;left:50%;top:18%;transform:translateX(-50%);background:#0d1b23ee;border:2px solid #ff9f6b;color:#ffd9c4;padding:10px 18px;border-radius:12px;font:700 18px "Chakra Petch",sans-serif;text-align:center;display:none;pointer-events:none;max-width:90%}
+#chefe{position:absolute;right:14px;top:14px;width:min(380px,36%);background:#1a0d12e6;border:2px solid #b3123a;border-radius:12px;padding:6px 12px 8px;display:none;pointer-events:none}
+#chefe.on{display:block}
+#chefe b{font:700 16px "Chakra Petch",sans-serif;color:#ffb3c0}
+#chefe .trilho{height:12px;margin-top:4px;border-color:#5a1a2a}
+#bChefe{background:linear-gradient(#ff8f8f,#c0182c)}
+#dialogo{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(720px,94%);background:#0d1b23f2;border:3px solid var(--areia);border-radius:16px;padding:14px 18px 12px;display:none;cursor:pointer}
+#dialogo.on{display:block}
+#dQuem{font:700 19px "Chakra Petch",sans-serif;color:var(--areia)}
+#dFala{font-size:17px;margin:4px 0 6px;min-height:52px}
+#dDica{font-size:13px;color:var(--suave);text-align:right}
+.camada{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;padding:16px;background:#071017c4;overflow:auto}
+.camada.on{display:flex}
+.camada h2{font:700 clamp(24px,3vw,34px)/1.1 "Chakra Petch",sans-serif;margin:0 0 4px;text-align:center}
+.camada p{margin:0 0 14px;color:var(--suave);text-align:center}
+#cartas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;width:min(1040px,100%)}
+.carta{background:var(--painel);border:2px solid #2c5568;border-radius:14px;padding:12px;color:var(--ink);text-align:left;font:inherit;cursor:pointer;transition:transform .12s,border-color .12s}
+.carta:hover,.carta:focus-visible{transform:translateY(-3px);border-color:var(--c);outline:none}
+.carta .bola{width:34px;height:34px;border-radius:50%;background:var(--c);box-shadow:inset -4px -4px 0 #0003;margin-bottom:6px}
+.carta h3{margin:0;font:700 19px "Chakra Petch",sans-serif}
+.carta .papel{font-size:13px;color:var(--suave);margin-bottom:8px;min-height:38px}
+.st{display:grid;grid-template-columns:18px 1fr 26px;gap:6px;align-items:center;font-size:13px;margin:3px 0}
+.st .t{height:7px;background:#0a1a21;border-radius:4px;overflow:hidden}
+.st .t i{display:block;height:100%;background:var(--c)}
+.st b{text-align:right;font-variant-numeric:tabular-nums}
+.extra{margin-top:8px;font-size:13px;display:flex;justify-content:space-between}
+.pinta{display:inline-block;width:10px;height:10px;border-radius:50%;box-shadow:0 0 6px currentColor;vertical-align:middle}
+.tecla{display:inline-block;min-width:24px;padding:1px 6px;border-radius:6px;background:#24485a;border-bottom:3px solid #12303d;font:700 13px "Chakra Petch",sans-serif;text-align:center;color:var(--ink)}
+.botoes{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:2px solid var(--sk);background:#123341;color:var(--ink);font:700 16px Nunito,sans-serif;cursor:pointer}
+.btn:hover,.btn:focus-visible{background:#1b4a5c;outline:none}
+.controles{max-width:1180px;margin:0 auto;padding:12px max(3vw,14px) 26px;display:flex;flex-wrap:wrap;gap:8px 20px;color:var(--suave);font-size:15px}
+.nota{max-width:1180px;margin:0 auto;padding:0 max(3vw,14px) 24px;color:#7f9aa2;font-size:13px}
+@media(max-width:900px){#cartas{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){#chefe{top:auto;bottom:64px;right:14px;width:calc(100% - 28px)}#cartas{grid-template-columns:repeat(2,minmax(0,1fr))}#palco{aspect-ratio:3/4}#hud{width:calc(100% - 28px)}}
+@media(prefers-reduced-motion:reduce){#vinheta.on{animation:none}.carta{transition:none}}
+</style>
+</head>
+<body>
+<header class="topo"><h1>Senkai <span>Heroes</span></h1><div class="sub">versão de desenvolvimento</div></header>
+<div class="moldura">
+  <div id="palco">
+    <div id="jogo"></div>
+    <div id="escuro"></div>
+    <div id="vinheta"></div>
+    <div id="hud">
+      <div class="nome"><span id="hNome">—</span><small id="hPapel"></small></div>
+      <div class="barra"><span>Vida</span><div class="trilho"><i id="bVida"></i></div><b id="tVida"></b></div>
+      <div class="barra" id="linhaSk"><span id="lSk">Senkai</span><div class="trilho"><i id="bSk"></i></div><b id="tSk"></b></div>
+      <div class="barra" id="linhaSt"><span>Stamina</span><div class="trilho"><i id="bSt"></i></div><b id="tSt"></b></div>
+      <div id="estado"></div>
+    </div>
+    <div id="chefe"><b>Lobo Gigante</b><div class="trilho"><i id="bChefe"></i></div></div>
+    <div id="aviso"></div>
+    <div id="faixa"></div>
+    <div id="dialogo"><div id="dQuem"></div><div id="dFala"></div><div id="dDica">E, Espaço ou clique para continuar</div></div>
+    <div class="camada on" id="escolha">
+      <h2>Escolha seu herói</h2>
+      <p>Clique numa carta ou aperte <span class="tecla">1</span> a <span class="tecla">5</span></p>
+      <div id="cartas"></div>
+    </div>
+    <div class="camada" id="fim">
+      <h2>Game over</h2>
+      <p id="fimMotivo"></p>
+      <div class="botoes"><button class="btn" id="bDeNovo">Tentar de novo (R)</button><button class="btn" id="bTrocar">Trocar herói (Esc)</button></div>
+    </div>
+  </div>
+</div>
+<div class="controles">
+  <span><span class="tecla">W A S D</span> ou setas: andar</span>
+  <span><span class="tecla">Shift</span>: agachar</span>
+  <span><span class="tecla">Q</span>: dash (depois do treino com Erik)</span>
+  <span><span class="tecla">R</span>: descansar onde estiver (10 s)</span>
+  <span>Mouse ou <span class="tecla">J</span>: atacar</span>
+  <span><span class="tecla">Espaço</span>: concentrar o Senkai nas mãos (depois do treino com Erik)</span>
+  <span><span class="tecla">E</span>: conversar ou descansar</span>
+  <span><span class="tecla">Esc</span>: trocar herói</span>
+</div>
+<p class="nota">Ataque normal acerta 50% das vezes; 5% dos golpes que acertam são críticos (dano em dobro). Concentrar o Senkai dá certo 50% das vezes; se escapar, gasta 1 sk. Com as mãos brilhando (por 3 s), o próximo golpe é um soco de Senkai, que sempre acerta e derruba árvores. Os 2 sk saem na hora em que o Senkai é concentrado e se perdem se ele se dissipar. Inimigos de teste, falas e números provisórios. As regras de Senkai, vida e atributos seguem o documento de design. O ataque mira na direção do mouse.</p>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
