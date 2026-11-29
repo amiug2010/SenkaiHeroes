@@ -30,7 +30,7 @@ export const sistemaSenkai = {
       if (p.sk <= -REGRA.limiteCritico + 1e-9) { const falta = -p.sk; p.sk = 0; p.reservaAtiva = true; p.reserva = this.h.sk*REGRA.reservaPct - falta; }
     } else p.reserva -= custo;
     if (p.reservaAtiva && p.reserva <= 1e-6) {
-      if (this.semMorte) { p.reserva = .1; return; }   // depois que o skinwalker vira quimera, o Senkai fica em 0,1
+      if (this.semMorte || this.devInvencivel) { p.reserva = .1; return; }   // depois que o skinwalker vira quimera, o Senkai fica em 0,1
       p.reserva = 0; this.fimDeJogo('O Senkai reserva acabou.');
     }
   },

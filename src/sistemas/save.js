@@ -24,7 +24,7 @@ export const sistemaSave = {
   // Não salva no meio da luta contra o skinwalker nem depois do game over.
   salvar(checkpoint){
     if (checkpoint) this.checkpoint = checkpoint;
-    if (!this.checkpoint || this.lutaSW || this.estado === 'fim') return;
+    if (!this.checkpoint || this.lutaSW || this.estado === 'fim' || this.modoDev) return;   // no modo desenvolvedor não salva
     const h = this.h, dados = {
       v: 1, quando: Date.now(), partida: this.idPartida, heroi: this.heroiId, checkpoint: this.checkpoint,
       nivel: this.nivel, xp: this.xp, pontos: this.pontos, biomas: this.biomas,

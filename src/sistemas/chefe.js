@@ -22,7 +22,9 @@ const ATAQUE = {
 const tempo = (e, t) => e.furia ? t/2 : t;
 // ...e o intervalo entre um ataque e outro cai pela metade.
 const intervalo = (e, t) => e.furia ? t/2 : t;
-const FURIA = { gatilho: .1, voltaPara: .5, multVel: 1.2 };
+const FURIA = { gatilho: .1, voltaPara: .5, multVel: 1.2, multDano: .5 };   // descontrolado: mais rápido, mas o dano cai pela metade
+// dano de um ataque do Lobo Gigante (no modo descontrolado, a metade)
+export const danoChefe = (e, d) => e.tipo === 'chefe' && e.furia ? Math.max(1, Math.round(d*FURIA.multDano)) : d;
 
 export const sistemaChefe = {
   criarChefe(){
@@ -86,6 +88,7 @@ export const sistemaChefe = {
     const p = this.p; let vx = 0, vy = 0;
     if (e.fase === 'dormindo') { if (Math.hypot(p.x/T - BA.x, p.y/T - BA.y) < 8) this.acordarChefe(e); return [0, 0]; }
     e.tFase -= dt;
+    if (!e.fase) { e.fase = 'cacando'; e.tAtaque = intervalo(e, 1); }   // segurança: sem fase, volta a caçar
     if (e.fase === 'acordando' || e.fase === 'uivando' || e.fase === 'aterrissando' || e.fase === 'enfurecendo') {
       if (e.tFase <= 0) { e.fase = 'cacando'; e.tAtaque = intervalo(e, 1.6 + Math.random()); }
       return [0, 0];
@@ -170,7 +173,7 @@ export const sistemaChefe = {
     g.lineStyle(5, 0xff6b6b, .9).beginPath().arc(e.x, e.y - 40, ATAQUE.garra.alcance, e.dir - 1, e.dir + 1).strokePath();
     g.lineStyle(2, 0xffffff, .9).beginPath().arc(e.x, e.y - 40, ATAQUE.garra.alcance - 8, e.dir - .9, e.dir + .9).strokePath();
     this.tweens.add({ targets: g, alpha: 0, duration: 300, onComplete: () => g.destroy() });
-    if (d < ATAQUE.garra.alcance + p.r && frente) this.tomarDano(ATAQUE.garra.dano, e);
+    if (d < ATAQUE.garra.alcance + p.r && frente) this.tomarDano(danoChefe(e, ATAQUE.garra.dano), e);
   },
 
   aterrissar(e){
@@ -178,7 +181,7 @@ export const sistemaChefe = {
     e.fase = 'aterrissando'; e.tFase = tempo(e, .45);
     this.marcaPulo.clear(); this.cameras.main.shake(350, .015);
     this.particulas.setParticleTint(0xb8a890); this.particulas.explode(28, e.x, e.y);
-    if (Math.hypot(this.p.x - e.x, this.p.y - e.y) < ATAQUE.pulo.raio + this.p.r) this.tomarDano(ATAQUE.pulo.dano, e);
+    if (Math.hypot(this.p.x - e.x, this.p.y - e.y) < ATAQUE.pulo.raio + this.p.r) this.tomarDano(danoChefe(e, ATAQUE.pulo.dano), e);
   },
 
   // Pose e animação do chefe a cada quadro (chamado pelo sistema de inimigos).

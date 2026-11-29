@@ -1,0 +1,42 @@
+import { T, BA, ROXA } from '../mundo/constantes.js';
+import { marcarAberturaVista } from './cenas.js';
+import { PRESENTE_DO_ERIK } from './portais.js';
+import { ARMADURAS } from './equipamentos.js';
+
+// Opções de desenvolvedor (painel "Desenvolvedor" no lobby): começar direto numa luta de chefe ou num minigame,
+// com tudo liberado e, se quiser, invencível. Nesse modo o jogo NÃO salva, para não estragar o save de verdade.
+// Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
+// dev = { acao: 'lobo' | 'sw' | 'revancheLobo' | 'revancheSW' | 'minigame' | 'livre', mg: tipo do minigame, liberar, invencivel }
+
+export const sistemaDev = {
+  iniciarDev(dev){
+    marcarAberturaVista();
+    this.modoDev = true; this.devInvencivel = !!dev.invencivel;
+    const p = this.p, h = this.h;
+    this.desabar(true);
+    if (dev.liberar) {
+      this.senkai = this.dash = this.cura = this.dashCortante = this.tecnica = true; this.tutorial = 3;
+      h.sk += 5; p.sk = h.sk;
+      const id = PRESENTE_DO_ERIK[this.heroiId];
+      if (ARMADURAS[id]) { this.ganharArmadura(id); this.vestido[ARMADURAS[id].parte] = id; } else this.receberItem(id);
+      this.receberItem('machadinho'); this.receberItem('cookie');
+    }
+    const ir = (tx, ty) => { p.x = tx*T + 16; p.y = ty*T + 16; this.boneco.c.setPosition(p.x, p.y); this.cameras.main.centerOn(p.x, p.y); };
+    const roxa = () => { this.area = 'roxa'; this.ajustarCamera(); this.biomas = 2; };
+    const acao = dev.acao;
+    if (acao === 'lobo') ir(BA.x, BA.y + 6);   // perto o bastante para o Lobo Gigante acordar
+    else if (acao === 'sw') {
+      roxa(); this.temGrimorio = true; this.moribundoVisto = true; this.bauAberto = true; this.receberItem('grimorio');
+      ir(ROXA.paredeB + 2, ROXA.sw.centro.y);   // já dentro do salão: a cena do skinwalker começa
+    } else if (acao === 'revancheLobo' || acao === 'revancheSW') {
+      this.chefeDerrotado = true; this.drConcluida = true; this.armasDadas = true; this.removerChefeDormindo();
+      this.erguerPilar('lobo'); this.erguerPilar('sw'); this.abrirPortaisFixos(false);
+      if (acao === 'revancheLobo') ir(BA.x, BA.y + 2); else { roxa(); ir(ROXA.sw.centro.x, ROXA.sw.centro.y + 1); }
+      this.faixa('Modo desenvolvedor: aperte E no pilar para começar a revanche.', 4000);
+    } else if (acao === 'minigame') {
+      this.abrirMinigame(dev.mg).then(() => this.scene.restart({ tela: 'lobby' }));
+      return;
+    }
+    if (acao !== 'revancheLobo' && acao !== 'revancheSW') this.faixa('Modo desenvolvedor: o jogo não salva.', 3000);
+  },
+};

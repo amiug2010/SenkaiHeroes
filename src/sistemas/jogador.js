@@ -84,7 +84,7 @@ export const sistemaJogador = {
     p.veneno -= dt; p.tVeneno += dt;
     if (p.tVeneno >= 1) {
       const dps = p.venenoDps || 2;
-      p.tVeneno -= 1; p.vida -= dps; p.tCritSk = 0; p.ultimoCombate = this.agora; p.ultimoDano = this.agora;
+      p.tVeneno -= 1; if (!this.devInvencivel) p.vida -= dps; p.tCritSk = 0; p.ultimoCombate = this.agora; p.ultimoDano = this.agora;
       if (this.semMorte) p.vida = Math.max(1, p.vida);   // depois que o skinwalker vira quimera, o herói não morre
       this.texto(p.x, p.y - 44, '-' + dps, '#8dff6a');
       if (p.vida <= 0) { p.vida = 0; this.fimDeJogo('Você desmaiou: o veneno foi mais forte.'); }
@@ -137,7 +137,8 @@ export const sistemaJogador = {
     if (Math.random() >= chance) { this.texto(p.x, p.y - 60, 'O golpe não encaixou no dash', '#8fa7ad'); return false; }
     this.gastarSenkai(REGRA.custoDashSk); if (this.estado !== 'jogando') return false;   // o dash cortante gasta 1 sk
     if (senkai) p.energizado = false;
-    p.dashT = Math.max(p.dashT, REGRA.duracaoDash*.7);   // atacou no fim do dash: o corte ainda percorre um trecho
+    // o dash cortante vai 50% mais longe que o dash normal (contando desde o começo do dash)
+    p.dashT = Math.max(REGRA.duracaoDash*.7, REGRA.duracaoDash*REGRA.multDistCortante - (this.agora - (p.tInicioDash ?? this.agora)));
     p.cortante = { senkai, atingidos: new Set() };
     p.invul = Math.max(p.invul, p.dashT + .3); p.golpe = .18; p.recarga = Math.max(p.recarga, .3); p.ultimoCombate = this.agora;
     this.texto(p.x, p.y - 60, senkai ? 'Dash cortante de Senkai!' : 'Dash cortante!', senkai ? hex(this.corSenkai) : '#fff1a8');
@@ -217,7 +218,7 @@ export const sistemaJogador = {
   },
 
   tomarDano(bruto, de){
-    const p = this.p; if (p.invul > 0) return false;
+    const p = this.p; if (p.invul > 0 || this.devInvencivel) return false;
     if (this.refletirAtaque(de, bruto)) return false;   // reflexão do Xeno: o golpe volta para quem atacou
     p.tCritSk = 0;   // o crítico por falta de Senkai só acaba depois de 10 s SEM levar dano
     // no estado crítico por falta de Senkai, o herói leva o dobro de dano

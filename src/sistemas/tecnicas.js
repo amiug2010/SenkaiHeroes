@@ -13,7 +13,7 @@ export const TECNICAS = {
   xeno:    { id: 'refletir',    nome: 'Reflexão de ataques', custo: 1,  dur: 2, desc: 'O próximo ataque que você receber em até 2 s volta para quem atacou, até bananas. Gasta 1 sk a cada uso, mesmo sem refletir nada.' },
   kaiser:  { id: 'barreira',    nome: 'Barreira',            custo: 5,  dur: 5, desc: 'Uma parede de tijolos de Senkai em volta de você por 5 s. Quem encosta fica imóvel até ela sumir, e você ataca por dentro. Gasta 5 sk.' },
   gatovei: { id: 'superball',   nome: 'Superball',           custo: 5,          desc: 'Uma bola de Senkai na direção do cursor. Ela explode no impacto e acerta todos em volta, sem errar. Gasta 5 sk.' },
-  lucas:   { id: 'corteRapido', nome: 'Corte rápido',        custo: 4,  dur: 5, desc: 'Com uma arma na mão: por 5 s, o alcance dela dobra e todo golpe acerta. Gasta 4 sk.' },
+  lucas:   { id: 'corteRapido', nome: 'Corte rápido',        custo: 10, dur: 5, desc: 'Com uma arma na mão: por 5 s, o alcance dela dobra e todo golpe acerta. Gasta 10 sk.' },
   yone:    { id: 'berserk',     nome: 'Berserk',             custo: 12, dur: 5, desc: 'Fúria por 5 s: o dobro de velocidade e o dobro de dano. Gasta 12 sk.' },
 };
 const BARREIRA_R = 78, BOLA = { vel: 460, alcance: 460, raio: 80, mult: 2.5 };
@@ -165,9 +165,24 @@ export const sistemaTecnicas = {
       b.x += b.vx*dt; b.y += b.vy*dt; b.t -= dt;
       b.spr.setPosition(b.x, b.y).setScale(1.1 + Math.sin(this.agora*30)*.15);
       const chao = b.y + 14;   // a bola voa na altura do peito; o "pé" dela é que bate nos obstáculos
+      if (b.inimiga) {   // superball da cópia do Gatovei (skinwalker): explode no herói
+        b.spr.setPosition(b.x, b.y);
+        const p = this.p;
+        if (Math.hypot(p.x - b.x, (p.y - 14) - b.y) < p.r + 12 || b.t <= 0 || this.bloqueado(b.x, chao, 4)) { this.explodirBolaInimiga(b); this.bolas.splice(i, 1); }
+        continue;
+      }
       const alvo = this.inimigos.find(e => e.s.visible && e.fase !== 'pulando' && Math.hypot(e.x - b.x, (e.y - 14) - b.y) < e.r + 12);
       if (alvo || b.t <= 0 || this.bloqueado(b.x, chao, 4)) { this.explodirBola(b); this.bolas.splice(i, 1); }
     }
+  },
+
+  explodirBolaInimiga(b){
+    const cx = b.x, cy = b.y + 14, p = this.p;
+    b.spr.destroy(); b.rastro.stop(); this.time.delayedCall(400, () => b.rastro.destroy());
+    const onda = this.add.circle(cx, cy - 8, 12, b.cor, .35).setStrokeStyle(4, b.cor).setBlendMode(Phaser.BlendModes.ADD).setDepth(90001);
+    this.tweens.add({ targets: onda, radius: BOLA.raio, alpha: 0, duration: 320, onComplete: () => onda.destroy() });
+    this.particulas.setParticleTint(b.cor); this.particulas.explode(30, cx, cy - 8); this.cameras.main.shake(220, .012);
+    if (Math.hypot(p.x - cx, p.y - cy) < BOLA.raio + p.r) this.tomarDano(b.dano, b.dono);
   },
 
   explodirBola(b){

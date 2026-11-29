@@ -54,6 +54,11 @@ $('bNovoJogo').addEventListener('click', () => cena().mostrarTela('escolha'));
 $('bVoltarEscolha').addEventListener('click', () => cena().mostrarTela('lobby'));
 $('bOpcoes').addEventListener('click', () => { $('lobby').className = 'camada on opcoes'; });
 $('bComoJogar').addEventListener('click', () => { $('lobby').className = 'camada on como'; });
+$('bDev').addEventListener('click', () => { $('lobby').className = 'camada on dev'; });
+// opções de desenvolvedor: começa direto numa luta ou num minigame (src/sistemas/dev.js)
+const testar = extra => cena().scene.restart({ heroi: $('devHeroi').value, dev: { liberar: $('devLiberar').checked, invencivel: $('devInvencivel').checked, ...extra } });
+document.querySelectorAll('[data-dev]').forEach(b => b.addEventListener('click', () => testar({ acao: b.dataset.dev })));
+document.querySelectorAll('[data-mg]').forEach(b => b.addEventListener('click', () => testar({ acao: 'minigame', mg: b.dataset.mg })));
 document.querySelectorAll('.bVoltarLobby').forEach(b => b.addEventListener('click', () => { $('lobby').className = 'camada on'; }));
 $('controlesLobby').innerHTML = document.querySelector('.controles:not(#controlesPausa):not(#controlesLobby)').innerHTML;
 // volume da música (no lobby e na pausa)

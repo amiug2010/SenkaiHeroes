@@ -27,6 +27,7 @@ import { sistemaEquipamentos } from '../sistemas/equipamentos.js';
 import { sistemaTecnicas } from '../sistemas/tecnicas.js';
 import { sistemaMinigames } from '../sistemas/minigames.js';
 import { sistemaPortais } from '../sistemas/portais.js';
+import { sistemaDev } from '../sistemas/dev.js';
 import { tocarMusica } from '../audio/musica.js';
 
 // Cena principal do jogo. Aqui fica só a ordem das coisas (criar e atualizar).
@@ -48,7 +49,8 @@ export class Jogo extends Phaser.Scene {
     this.heroiId = d && d.heroi; this.estado = this.heroiId ? 'jogando' : 'escolha'; this.pausado = false;
     this.dadosSave = d && d.carregar ? lerSave() : null;
     this.idPartida = (d && d.partida) || Date.now().toString(36);
-    this.telaInicial = (d && d.tela) || 'lobby';   // sem herói: lobby (tela inicial) ou direto a escolha de herói
+    this.telaInicial = (d && d.tela) || 'lobby';
+    this.dev = d && d.dev;   // opções de desenvolvedor (src/sistemas/dev.js)   // sem herói: lobby (tela inicial) ou direto a escolha de herói
   }
 
   // Carrega os arquivos de arte (public/assets) antes da cena começar.
@@ -139,7 +141,8 @@ export class Jogo extends Phaser.Scene {
     $('hNome').textContent = h.nome;
     this.agora = this.time.now / 1000;
     this.atualizarHud();
-    if (this.dadosSave && this.dadosSave.heroi === this.heroiId) this.carregarSave(this.dadosSave);
+    if (this.dev) this.iniciarDev(this.dev);
+    else if (this.dadosSave && this.dadosSave.heroi === this.heroiId) this.carregarSave(this.dadosSave);
     else this.cenaAbertura();   // só na primeira partida da sessão
   }
 
@@ -182,6 +185,7 @@ export class Jogo extends Phaser.Scene {
 
   // Game over: volta ao último checkpoint desta partida (ou começa de novo, se ainda não houver um).
   tentarDeNovo(){
+    if (this.dev) { this.scene.restart({ heroi: this.heroiId, dev: this.dev }); return; }   // teste de desenvolvedor: recomeça o mesmo teste
     const s = lerSave(), temCp = s && s.partida === this.idPartida;
     this.scene.restart({ heroi: this.heroiId, carregar: temCp, partida: this.idPartida });
   }
@@ -211,4 +215,4 @@ export class Jogo extends Phaser.Scene {
 
 Object.assign(Jogo.prototype,
   sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave,
-  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais);
+  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev);

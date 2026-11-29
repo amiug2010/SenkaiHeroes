@@ -9,6 +9,11 @@ export const sistemaCombate = {
   ferirInimigo(e, dano, txt, cor, empurra){
     const p = this.p, dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
     if (e.tipo === 'chefe') this.acordarChefe(e);
+    if (e.refletir > 0) {   // cópia do Xeno com a reflexão pronta: o golpe volta para o herói
+      e.refletir = 0; this.texto(e.x, e.y - e.r*2 - 8, 'Refletido!', '#8fd0ff');
+      this.particulas.setParticleTint(0x4da3ff); this.particulas.explode(14, e.x, e.y - 20);
+      this.tomarDano(dano, e); return;
+    }
     e.vida -= dano; e.flash = .12;
     if (empurra) { e.kx = dx/d*260*e.M.peso; e.ky = dy/d*260*e.M.peso; }
     this.texto(e.x, e.y - e.r*2 - 8, txt, cor);
@@ -19,7 +24,8 @@ export const sistemaCombate = {
 
   // Deixa um inimigo atordoado (parado e sem atacar) por alguns segundos.
   atordoar(e, s){
-    if (e.tipo === 'chefe') {
+    if (e.fase === 'transformando' || e.fase === 'dormindo') return;   // o skinwalker não é interrompido no meio da transformação
+    if (e.tipo === 'chefe' || e.forma === 'lobisomem' || e.forma === 'quimera') {   // corpo de lobisomem: fica atordoado do jeito do chefe
       if (['dormindo', 'acordando', 'enfurecendo', 'pulando'].includes(e.fase)) return;
       e.tFase = Math.max(e.fase === 'atordoado' ? e.tFase : 0, s); e.fase = 'atordoado'; e.kx = e.ky = 0; return;
     }

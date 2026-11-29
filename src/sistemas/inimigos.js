@@ -2,6 +2,7 @@ import { MONSTROS } from '../dados/monstros.js';
 import { REGRA } from '../regras.js';
 import { BA, T, MH, VC, praia, m0, m1, MUNDO_W, ROXA, ROXA_X0 } from '../mundo/constantes.js';
 import { $ } from '../util.js';
+import { danoChefe } from './chefe.js';
 
 // Monstros comuns: onde nascem, como andam, dano por contato, animação e morte.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
@@ -78,7 +79,7 @@ export const sistemaInimigos = {
     if (e.tipo === 'chefe') [vx, vy] = this.movimentoChefe(e, dt, dx, dy, d);
     else if (e.tipo === 'skinwalker' && this.movimentoSW(e, dt, dx, dy, d)) [vx, vy] = e.vSW;
     else if (e.M.alcanceBote && this.boteCobra(e, dt, dx, dy, d)) [vx, vy] = e.vBote;   // cobra e aranha dão bote
-    else if (d < e.M.alcance * (p.agachado ? REGRA.alcanceAgachado : 1)) { vx = dx/d*e.M.vel; vy = dy/d*e.M.vel; }
+    else if (d < e.M.alcance * (p.agachado ? REGRA.alcanceAgachado : 1)) { const v = e.M.vel*(e.berserk > 0 ? 2 : 1); vx = dx/d*v; vy = dy/d*v; }   // berserk (cópia do Yone): dobro de velocidade
     else { e.tAlvo -= dt; if (e.tAlvo <= 0 || !e.alvo) { e.alvo = { x: e.x + (Math.random() - .5)*160, y: e.y + (Math.random() - .5)*160 }; e.tAlvo = 2 + Math.random()*2; }
       const ax = e.alvo.x - e.x, ay = e.alvo.y - e.y, ad = Math.hypot(ax, ay); if (ad > 4) { vx = ax/ad*30; vy = ay/ad*30; } }
     if (e.tStun > 0) { e.tStun -= dt; vx = vy = 0; }   // atordoado: não anda nem ataca
@@ -93,8 +94,10 @@ export const sistemaInimigos = {
     if (e.fase === 'rolando' && tentou > 1 && Math.hypot(e.x - ax0, e.y - ay0) < tentou*.3) this.rolagemBateu(e);   // golem do skinwalker
     const forma = e.forma || e.tipo;   // o skinwalker se comporta como a forma atual
     if (vx && forma !== 'copia') e.s.setFlipX(['lobo', 'loboAlfa', 'cobra', 'rato', 'aranha', 'chefe', 'lobisomem'].includes(forma) ? vx < 0 : false);
-    if (d < p.r + e.r + 4 && e.fase !== 'dormindo' && e.fase !== 'pulando' && e.fase !== 'atordoado' && e.fase !== 'transformando' && !(e.tStun > 0)) {
-      const acertou = this.tomarDano(e.fase === 'investindo' ? e.M.danoInvestida : e.fase === 'bote' ? e.M.danoBote : e.fase === 'rolando' ? e.M.dano*2 : e.M.dano, e);
+    if (d < p.r + e.r + 4 + (e.corteRapido > 0 ? 34 : 0) && e.fase !== 'dormindo' && e.fase !== 'pulando' && e.fase !== 'atordoado' && e.fase !== 'transformando' && !(e.tStun > 0)) {
+      const bruto = e.fase === 'investindo' ? e.M.danoInvestida : e.fase === 'bote' ? e.M.danoBote : e.fase === 'rolando' ? e.M.dano*2 : e.M.dano;
+      const acertou = this.tomarDano(danoChefe(e, bruto)*(e.berserk > 0 ? 2 : 1), e);
+      if (acertou && e.fase === 'dashSW') this.atordoarHeroi(REGRA.atordoaDashCortante);   // dash cortante da cópia: atordoa o herói
       if (acertou && e.fase === 'rolando') this.rolagemAcertou(e);
       if (acertou && (e.tipo === 'chefe' || e.forma === 'lobisomem') && e.fase === 'investindo') this.investidaAcertou(e);
       if (acertou && e.M.veneno) this.envenenar(e.M.veneno, e.M.venenoDps);
