@@ -9,6 +9,12 @@ export const sistemaHud = {
     this.tweens.add({ targets: t, y: y - 36, alpha: 0, duration: 900, onComplete: () => t.destroy() });
   },
 
+  // Os cantos da tela piscam: vermelho = dano, branco rápido = concentração falhou, verde = Senkai concentrado.
+  piscarTela(cor, tipo = 'unico'){
+    const fl = $('flashTela'); fl.style.setProperty('--cor', cor);
+    fl.className = ''; void fl.offsetWidth; fl.className = tipo;   // reinicia a animação
+  },
+
   faixa(msg, ms){ const f = $('faixa'); f.textContent = msg; f.style.display = 'block'; clearTimeout(this._fx); this._fx = setTimeout(() => { f.style.display = 'none'; }, ms); },
 
   atualizarHud(){

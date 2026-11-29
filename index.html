@@ -27,9 +27,12 @@ h1 span{color:var(--sk)}
 #pausa .botoes.coluna{display:flex;flex-direction:column;gap:8px;width:min(260px,80%);margin-bottom:14px}
 #pausa .controles{max-width:640px;justify-content:center;margin:0;opacity:.9}
 .link{background:none;border:0;padding:0;color:var(--sk);font:inherit;text-decoration:underline;cursor:pointer}
-#flashSenkai{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 55%,var(--cor,#7fe7ff) 100%);mix-blend-mode:screen;z-index:4}
-#flashSenkai.on{animation:flashSk .5s ease-out}
-@keyframes flashSk{0%{opacity:0}12%{opacity:1}30%{opacity:.15}48%{opacity:.9}100%{opacity:0}}
+#flashTela{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 55%,var(--cor,#fff) 100%);z-index:4}
+#flashTela.duplo{animation:flashDuplo .5s ease-out}
+#flashTela.unico{animation:flashUnico .4s ease-out}
+#flashTela.rapido{animation:flashUnico .2s ease-out}
+@keyframes flashDuplo{0%{opacity:0}12%{opacity:.95}30%{opacity:.15}48%{opacity:.85}100%{opacity:0}}
+@keyframes flashUnico{0%{opacity:0}20%{opacity:.85}100%{opacity:0}}
 #jogo,#jogo canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
 #escuro,#vinheta{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s}
 #escuro.on{opacity:1}
@@ -70,6 +73,8 @@ h1 span{color:var(--sk)}
 #chefe b{font:700 16px "Chakra Petch",sans-serif;color:#ffb3c0}
 #chefe .trilho{height:12px;margin-top:4px;border-color:#5a1a2a}
 #bChefe{background:linear-gradient(#ff8f8f,#c0182c)}
+#chefe.furia{border-color:#ff5a1f;box-shadow:0 0 18px #ff3b1f88}
+#chefe.furia #bChefe{background:linear-gradient(#ffd34d,#ff5a1f)}
 #dialogo{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(720px,94%);background:#0d1b23f2;border:3px solid var(--areia);border-radius:16px;padding:14px 18px 12px;display:none;cursor:pointer}
 #dialogo.on{display:block}
 #dQuem{font:700 19px "Chakra Petch",sans-serif;color:var(--areia)}
@@ -121,7 +126,7 @@ h1 span{color:var(--sk)}
       <div class="slot"><small>2</small><img alt=""></div>
       <div class="slot"><small>3</small><img alt=""></div>
     </div>
-    <div id="chefe"><b>Lobo Gigante</b><div class="trilho"><i id="bChefe"></i></div></div>
+    <div id="chefe"><b id="nomeChefe">Lobo Gigante</b><div class="trilho"><i id="bChefe"></i></div></div>
     <div id="aviso"></div>
     <div id="faixa"></div>
     <div id="dialogo"><div id="dQuem"></div><div id="dFala"></div><div id="dDica">E, Espaço ou clique para continuar</div></div>
@@ -140,7 +145,7 @@ h1 span{color:var(--sk)}
       </div>
       <div class="controles" id="controlesPausa"></div>
     </div>
-    <div id="flashSenkai"></div>
+    <div id="flashTela"></div>
     <div class="camada" id="fim">
       <h2>Game over</h2>
       <p id="fimMotivo"></p>

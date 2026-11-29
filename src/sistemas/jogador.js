@@ -92,7 +92,7 @@ export const sistemaJogador = {
     if (p.curaT > 0) { p.curaT = 0; this.texto(p.x, p.y - 84, 'Cura interrompida!', '#ff8fa3'); }
     p.vida -= dano; p.invul = .8; p.ultimoCombate = this.agora; p.acumulo = 0;
     const dx = p.x - de.x, dy = p.y - de.y, d = Math.hypot(dx, dy) || 1; p.kx = dx/d*280; p.ky = dy/d*280;
-    this.texto(p.x, p.y - 44, '-' + dano, '#ff6b6b'); this.cameras.main.shake(120, .006);
+    this.texto(p.x, p.y - 44, '-' + dano, '#ff6b6b'); this.cameras.main.shake(120, .006); this.piscarTela('#ff2a3a');
     if (p.vida <= 0) { p.vida = 0; this.fimDeJogo('Você desmaiou: a vida chegou a zero.'); }
   },
 

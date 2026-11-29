@@ -23,8 +23,10 @@ export const sistemaCombate = {
     } else res = Math.random() < REGRA.chanceAcerto ? 'normal' : 'erro';
     p.revestido = res === 'senkai';
     if (!temAlvo) return;
-    if (res === 'erro') { this.texto(p.x, p.y - 56, 'Errou!', '#c9d4d8'); return; }
     const arma = this.itemEquipado(), bonus = arma && arma.bonusDano ? arma.bonusDano : 0;
+    // o machadinho derruba qualquer árvore que ele acertar, mesmo quando o golpe "erra"
+    if (arma && arma.arma && arvores.length) { for (const o of arvores) this.derrubarArvore(o, o.x - p.x); arvores.length = 0; }
+    if (res === 'erro') { if (inimigos.length || esp) this.texto(p.x, p.y - 56, 'Errou!', '#c9d4d8'); return; }
     const base = Math.round((REGRA.danoBase(this.h.F) + bonus) * (this.h.multDano || 1) * (res === 'senkai' ? REGRA.multRevestido : 1));
     const critico = Math.random() < REGRA.chanceCritico, dano = critico ? Math.round(base*REGRA.multCritico) : base;
     const cor = critico ? '#ffd34d' : res === 'senkai' ? '#' + this.corSenkai.toString(16).padStart(6, '0') : '#ffffff', txt = (critico ? 'CRÍTICO! ' : '') + dano;
@@ -35,7 +37,8 @@ export const sistemaCombate = {
       if (e.tipo === 'chefe') this.acordarChefe(e);
       e.vida -= dano; e.flash = .12; e.kx = dx/d*260*e.M.peso; e.ky = dy/d*260*e.M.peso;
       this.texto(e.x, e.y - e.r*2 - 8, txt, cor);
-      if (e.vida <= 0) this.matar(e);
+      if (e.tipo === 'chefe' && !e.furia && e.vida <= e.max*.1) this.enfurecer(e);   // não morre antes do modo descontrolado
+      else if (e.vida <= 0) this.matar(e);
     }
     if (esp) {
       const ex = this.esp.x - p.x;
@@ -46,7 +49,10 @@ export const sistemaCombate = {
     }
     for (const o of arvores) {
       if (res === 'senkai') this.derrubarArvore(o, o.x - p.x);
-      else this.tweens.add({ targets: o.spr, angle: { from: o.x > p.x ? 3 : -3, to: 0 }, duration: 300 });
+      else {
+        this.tweens.add({ targets: o.spr, angle: { from: o.x > p.x ? 3 : -3, to: 0 }, duration: 300 });
+        if (o.macaco && o.macaco.vivo) this.texto(o.x, o.y - 80, 'Alto demais! Derrube a árvore.', '#ffd34d');
+      }
     }
   }
 };

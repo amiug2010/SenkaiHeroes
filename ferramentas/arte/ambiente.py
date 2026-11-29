@@ -292,10 +292,12 @@ def golem():
     return contornar(img)
 
 
-def lobisomem(pose):
-    """Lobo Gigante humanoide (anda em duas patas), olhando para a direita, quadro 72x88."""
+def lobisomem(pose, furia=False):
+    """Lobo Gigante humanoide (anda em duas patas), olhando para a direita, quadro 72x88.
+    furia=True: modo descontrolado, pelagem avermelhada, olhos acesos, sobrancelha franzida e dentes sempre à mostra."""
     img, d = nova(72, 88)
     pelo, pelo_s, pelo_l, juba = (46, 49, 64), (30, 32, 43), (80, 86, 106), (64, 70, 92)
+    if furia: pelo, pelo_s, pelo_l, juba = (104, 38, 42), (66, 20, 26), (152, 70, 66), (132, 46, 44)
     garra = (235, 230, 220)
     bob = {'parado1': 1}.get(pose, 0)
     # (perna trás dx, perna frente dx, braço frente: ângulo, agachado, no ar)
@@ -335,7 +337,7 @@ def lobisomem(pose):
     d.point([(hx + 22, hy + 9), (hx + 23, hy + 10)], fill=CONT)
     d.polygon([(hx - 8, hy + 2), (hx - 6, hy - 12), (hx - 1, hy)], fill=pelo); d.polygon([(hx - 1, hy), (hx + 3, hy - 11), (hx + 6, hy + 3)], fill=pelo_s)
     d.point([(hx - 5, hy - 6), (hx - 5, hy - 5)], fill=(150, 90, 100))
-    boca = pose in ('preparando', 'garra', 'pulo')
+    boca = furia or pose in ('preparando', 'garra', 'pulo')
     if boca:
         d.polygon([(hx + 8, hy + 14), (hx + 21, hy + 14), (hx + 18, hy + 18), (hx + 8, hy + 17)], fill=(120, 30, 40))
         for x in (hx + 10, hx + 14, hx + 18):
@@ -343,7 +345,14 @@ def lobisomem(pose):
     else:
         d.line([(hx + 8, hy + 15), (hx + 20, hy + 14)], fill=pelo_s)
         d.point([(hx + 12, hy + 16)], fill=garra)
-    d.rectangle([hx + 2, hy + 6, hx + 4, hy + 7], fill=(255, 59, 59)); d.point([(hx + 4, hy + 6)], fill=(255, 200, 200))
+    if furia:
+        d.rectangle([hx + 1, hy + 5, hx + 5, hy + 8], fill=(255, 214, 60)); d.rectangle([hx + 2, hy + 6, hx + 4, hy + 7], fill=(255, 250, 200))
+        d.line([(hx - 1, hy + 2), (hx + 7, hy + 5)], fill=CONT, width=2)                  # sobrancelha franzida
+        d.line([(hx + 6, hy + 10), (hx + 9, hy + 9)], fill=pelo_s)                           # focinho enrugado
+        for x in (18, 24, 30):                                                               # pelos eriçados nas costas
+            d.polygon([(x, 24 + y0), (x - 3, 14 + y0), (x + 3, 22 + y0)], fill=juba)
+    else:
+        d.rectangle([hx + 2, hy + 6, hx + 4, hy + 7], fill=(255, 59, 59)); d.point([(hx + 4, hy + 6)], fill=(255, 200, 200))
     # braço da frente
     ombro = (36, 32 + y0)
     alvo = {'baixo': (40, 58 + y0), 'tras': (26, 56 + y0), 'frente': (50, 54 + y0), 'cima': (50, 6 + y0), 'estocada': (68, 38 + y0)}[bf]
@@ -359,11 +368,79 @@ def lobisomem(pose):
     return contornar(img)
 
 
-def lobisomem_folha():
+def lobisomem_folha(furia=False):
     poses = ['parado0', 'parado1', 'andando0', 'andando1', 'andando2', 'andando3', 'preparando', 'pulo', 'garra']
     folha = Image.new('RGBA', (72 * len(poses), 88))
     for i, p in enumerate(poses):
-        q = lobisomem(p); folha.paste(q, (i * 72, 0), q)
+        q = lobisomem(p, furia); folha.paste(q, (i * 72, 0), q)
+    return folha
+
+
+def macaco_quadro(arremessando=False):
+    """Macaco sentado no alto da árvore (28x28). No quadro de arremesso, o braço sobe com a banana."""
+    img, d = nova(28, 28)
+    pelo, pelo_s, cara = (122, 80, 44), (88, 56, 30), (226, 186, 138)
+    d.arc([16, 12, 27, 26], 200, 80, fill=pelo_s, width=2)                 # cauda enrolada
+    d.ellipse([7, 13, 21, 26], fill=pelo); d.ellipse([10, 17, 18, 25], fill=cara)   # corpo e barriga
+    d.ellipse([7, 2, 21, 15], fill=pelo)                                     # cabeça
+    d.ellipse([4, 6, 9, 11], fill=pelo); d.ellipse([19, 6, 24, 11], fill=pelo)       # orelhas
+    d.ellipse([5, 7, 8, 10], fill=cara); d.ellipse([20, 7, 23, 10], fill=cara)
+    d.ellipse([9, 6, 19, 14], fill=cara)                                     # rosto
+    d.rectangle([11, 8, 12, 9], fill=(30, 20, 14)); d.rectangle([16, 8, 17, 9], fill=(30, 20, 14))  # olhos
+    d.line([(12, 12), (16, 12)], fill=(150, 90, 60))                         # sorriso travesso
+    d.ellipse([8, 23, 12, 27], fill=pelo_s); d.ellipse([16, 23, 20, 27], fill=pelo_s)  # pés
+    if arremessando:
+        d.line([(19, 17), (24, 9)], fill=pelo, width=3)                      # braço para cima
+        d.arc([20, 1, 27, 9], 150, 330, fill=(250, 214, 60), width=2)        # banana na mão
+    else:
+        d.line([(9, 17), (7, 22)], fill=pelo, width=3); d.line([(19, 17), (21, 22)], fill=pelo, width=3)
+    return contornar(img)
+
+
+def macaco_folha():
+    folha = Image.new('RGBA', (56, 28), (0, 0, 0, 0))
+    for i, a in enumerate((False, True)):
+        q = macaco_quadro(a); folha.paste(q, (i * 28, 0), q)
+    return folha
+
+
+def banana():
+    img, d = nova(14, 10)
+    d.arc([1, -6, 13, 8], 20, 160, fill=(250, 214, 60), width=3)
+    d.point([(2, 2), (12, 2)], fill=(90, 60, 20))
+    d.arc([2, -5, 12, 7], 60, 120, fill=(255, 240, 150), width=1)
+    return contornar(img)
+
+
+def cobra_quadro(fase=0):
+    """Cobra rastejando para a direita (44x22). fase 0/1 alterna a ondulação; fase 2 = bote (esticada, boca aberta)."""
+    img, d = nova(44, 22)
+    corpo, sombra, barriga, mancha = (92, 150, 62), (62, 108, 42), (196, 206, 120), (52, 84, 34)
+    if fase == 2:
+        pts = [(2 + i * 2.4, 15 - i * .5) for i in range(12)]
+    else:
+        pts = [(2 + i * 2.6, 14 + math.sin(i * .9 + fase * math.pi) * 3) for i in range(12)]
+    for i, (x, y) in enumerate(pts):                     # corpo em gomos, afinando na cauda
+        r = 1.5 + min(i, 8) * .3
+        d.ellipse([x - r, y - r, x + r, y + r], fill=corpo)
+    for i, (x, y) in enumerate(pts[2:10:2]):
+        d.point([(round(x), round(y) - 1)], fill=mancha)
+    hx, hy = pts[-1][0] + 4, pts[-1][1] - 1
+    d.ellipse([hx - 5, hy - 4, hx + 5, hy + 4], fill=corpo)                       # cabeça
+    d.line([(hx - 4, hy + 3), (hx + 4, hy + 3)], fill=barriga)
+    d.rectangle([hx + 1, hy - 2, hx + 2, hy - 1], fill=(255, 220, 60)); d.point([(hx + 2, hy - 2)], fill=(30, 20, 10))
+    if fase == 2:
+        d.polygon([(hx + 4, hy), (hx + 10, hy - 3), (hx + 10, hy + 4)], fill=(150, 40, 50))   # boca aberta
+        d.point([(hx + 6, hy - 1), (hx + 6, hy + 2)], fill=(250, 250, 250))
+    else:
+        d.line([(hx + 5, hy + 1), (hx + 8, hy + 1)], fill=(220, 50, 60)); d.point([(hx + 9, hy), (hx + 9, hy + 2)], fill=(220, 50, 60))  # língua
+    return contornar(img)
+
+
+def cobra_folha():
+    folha = Image.new('RGBA', (44 * 3, 22), (0, 0, 0, 0))
+    for i in range(3):
+        q = cobra_quadro(i); folha.paste(q, (i * 44, 0), q)
     return folha
 
 
@@ -374,6 +451,10 @@ def gerar(pasta='.'):
                     ('lobo', lobo), ('loboAlfa', loboAlfa), ('golem', golem)]:
         f().save(f'{pasta}/{nome}.png')
     lobisomem_folha().save(f'{pasta}/loboGigante.png')
+    lobisomem_folha(furia=True).save(f'{pasta}/loboGiganteFuria.png')
+    cobra_folha().save(f'{pasta}/cobra.png')
+    macaco_folha().save(f'{pasta}/macaco.png')
+    banana().save(f'{pasta}/banana.png')
 
 
 if __name__ == '__main__':

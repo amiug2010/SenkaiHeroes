@@ -1,4 +1,3 @@
-import { $ } from '../util.js';
 import { REGRA } from '../regras.js';
 
 // Regras do Senkai: estado crítico, tolerância, gasto, recuperação e concentração nas mãos.
@@ -45,9 +44,8 @@ export const sistemaSenkai = {
     const p = this.p, cor = '#' + this.corSenkai.toString(16).padStart(6, '0');
     if (Math.random() < REGRA.chanceConcentrar) { this.gastarSenkai(REGRA.custoSoco); if (this.estado === 'fim') return; p.energizado = true; p.tEnergia = REGRA.duracaoSenkaiMaos; this.texto(p.x, p.y - 60, 'Senkai concentrado!', cor);
       this.particulas.setParticleTint(this.corSenkai); this.particulas.explode(10, p.x, p.y - 20);
-      // os cantos da tela piscam na cor do Senkai, para ficar claro que deu certo
-      const fl = $('flashSenkai'); fl.style.setProperty('--cor', cor); fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); }
-    else { this.texto(p.x, p.y - 60, 'O Senkai escapou (-1 sk)', '#8fa7ad'); this.gastarSenkai(REGRA.custoFalha); }
+      this.piscarTela('#4dff7c', 'duplo'); }
+    else { this.texto(p.x, p.y - 60, 'O Senkai escapou (-1 sk)', '#8fa7ad'); this.piscarTela('#ffffff', 'rapido'); this.gastarSenkai(REGRA.custoFalha); }
   },
 
   // Recuperação de Senkai e aviso de estado crítico.

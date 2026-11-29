@@ -17,9 +17,14 @@ const ATAQUE = {
   atordoado: { duracao: 3 }               // depois de bater na parede durante a investida
 };
 
+// No modo descontrolado, os ataques acontecem na metade do tempo (a recarga entre eles continua igual).
+const tempo = (e, t) => e.furia ? t/2 : t;
+const FURIA = { gatilho: .1, voltaPara: .5, multVel: 1.2 };
+
 export const sistemaChefe = {
   criarChefe(){
     const e = this.chefe = this.adicionarInimigo('chefe', 'arena', BA.x*T + 16, BA.y*T + 16);
+    $('chefe').classList.remove('furia'); $('nomeChefe').textContent = 'Lobo Gigante';
     e.fase = 'dormindo'; e.tFase = 0; e.tAtaque = 0; e.uivou = false; e.alt = 0; e.s.setTint(0x8890a8).setScale(ESCALA);
     this.arenaC = { x: BA.x*T + 16, y: BA.y*T + 16 }; this.arenaR = RAIO_ARENA; this.arenaFechada = false; this.barreiras = [];
     this.marcaPulo = this.add.graphics().setDepth(-90000);
@@ -59,20 +64,20 @@ export const sistemaChefe = {
 
   // ---------- comportamento ----------
   escolherAtaque(e, d){
-    if (d < ATAQUE.garra.alcance + 10) { e.fase = 'preparandoGarra'; e.tFase = ATAQUE.garra.preparo; return; }
-    if (d < 380 && Math.random() < .5) { e.fase = 'preparando'; e.tFase = ATAQUE.investida.preparo; e.dir = Math.atan2(this.p.y - e.y, this.p.x - e.x); return; }
+    if (d < ATAQUE.garra.alcance + 10) { e.fase = 'preparandoGarra'; e.tFase = tempo(e, ATAQUE.garra.preparo); return; }
+    if (d < 380 && Math.random() < .5) { e.fase = 'preparando'; e.tFase = tempo(e, ATAQUE.investida.preparo); e.dir = Math.atan2(this.p.y - e.y, this.p.x - e.x); return; }
     // pulo: mira onde o jogador está agora (sem sair da arena)
     const { x: cx, y: cy } = this.arenaC, lim = RAIO_ARENA - 40;
     let ax = this.p.x, ay = this.p.y; const da = Math.hypot(ax - cx, ay - cy);
     if (da > lim) { ax = cx + (ax - cx)/da*lim; ay = cy + (ay - cy)/da*lim; }
-    e.fase = 'mirandoPulo'; e.tFase = ATAQUE.pulo.preparo; e.pulo = { sx: e.x, sy: e.y, ax, ay };
+    e.fase = 'mirandoPulo'; e.tFase = tempo(e, ATAQUE.pulo.preparo); e.pulo = { sx: e.x, sy: e.y, ax, ay };
   },
 
   movimentoChefe(e, dt, dx, dy, d){
     const p = this.p; let vx = 0, vy = 0;
     if (e.fase === 'dormindo') { if (Math.hypot(p.x/T - BA.x, p.y/T - BA.y) < 8) this.acordarChefe(e); return [0, 0]; }
     e.tFase -= dt;
-    if (e.fase === 'acordando' || e.fase === 'uivando' || e.fase === 'aterrissando') {
+    if (e.fase === 'acordando' || e.fase === 'uivando' || e.fase === 'aterrissando' || e.fase === 'enfurecendo') {
       if (e.tFase <= 0) { e.fase = 'cacando'; e.tAtaque = 1.6 + Math.random(); }
       return [0, 0];
     }
@@ -85,22 +90,22 @@ export const sistemaChefe = {
     const piscar = (cor) => e.s.setTint(Math.floor(e.tFase*10) % 2 ? cor : 0xffffff);
     switch (e.fase) {
       case 'cacando':
-        vx = dx/d*e.M.vel; vy = dy/d*e.M.vel; e.tAtaque -= dt;
+        { const v = e.M.vel*(e.furia ? FURIA.multVel : 1); vx = dx/d*v; vy = dy/d*v; } e.tAtaque -= dt;
         if (e.tAtaque <= 0) this.escolherAtaque(e, d);
         break;
       case 'preparandoGarra':
         piscar(0xffd34d); e.dir = Math.atan2(dy, dx);
-        if (e.tFase <= 0) { e.fase = 'garra'; e.tFase = ATAQUE.garra.duracao; e.s.clearTint(); this.golpeGarra(e); }
+        if (e.tFase <= 0) { e.fase = 'garra'; e.tFase = tempo(e, ATAQUE.garra.duracao); e.s.clearTint(); this.golpeGarra(e); }
         break;
       case 'garra':
         if (e.tFase <= 0) { e.fase = 'cacando'; e.tAtaque = 1.4 + Math.random(); }
         break;
       case 'preparando':
         piscar(0xff4040);
-        if (e.tFase <= 0) { e.fase = 'investindo'; e.tFase = ATAQUE.investida.duracao; e.s.clearTint(); }
+        if (e.tFase <= 0) { e.fase = 'investindo'; e.tFase = tempo(e, ATAQUE.investida.duracao); e.s.clearTint(); }
         break;
       case 'investindo':
-        vx = Math.cos(e.dir)*e.M.velInvestida; vy = Math.sin(e.dir)*e.M.velInvestida;
+        { const v = e.M.velInvestida*(e.furia ? 2 : 1); vx = Math.cos(e.dir)*v; vy = Math.sin(e.dir)*v; }   // na fúria: metade do tempo, mesma distância
         if (e.tFase <= 0) { e.fase = 'cacando'; e.tAtaque = 2 + Math.random()*1.5; }
         break;
       case 'atordoado':
@@ -108,16 +113,29 @@ export const sistemaChefe = {
         if (e.tFase <= 0) { e.fase = 'cacando'; e.tAtaque = 1 + Math.random(); e.s.clearTint(); }
         break;
       case 'mirandoPulo':
-        if (e.tFase <= 0) { e.fase = 'pulando'; e.tFase = ATAQUE.pulo.voo; e.s.clearTint(); e.kx = e.ky = 0; }
+        if (e.tFase <= 0) { e.fase = 'pulando'; e.tFase = tempo(e, ATAQUE.pulo.voo); e.s.clearTint(); e.kx = e.ky = 0; }
         break;
       case 'pulando': {
-        const f = 1 - Math.max(0, e.tFase)/ATAQUE.pulo.voo, j = e.pulo;
+        const f = 1 - Math.max(0, e.tFase)/tempo(e, ATAQUE.pulo.voo), j = e.pulo;
         e.x = j.sx + (j.ax - j.sx)*f; e.y = j.sy + (j.ay - j.sy)*f; e.alt = Math.sin(f*Math.PI)*ATAQUE.pulo.altura;
         if (e.tFase <= 0) this.aterrissar(e);
         break;
       }
     }
     return [vx, vy];
+  },
+
+  // Abaixo de 10% da vida: volta para a metade e entra no modo descontrolado (só uma vez).
+  enfurecer(e){
+    e.furia = true; e.vida = Math.ceil(e.max*FURIA.voltaPara);
+    e.fase = 'enfurecendo'; e.tFase = 1.4; e.kx = e.ky = 0; e.alt = 0;
+    e.s.anims.stop(); e.s.setTexture('loboGiganteFuria', 6).clearTint();
+    this.marcaPulo.clear(); this.estrelas.clear();
+    this.cameras.main.shake(900, .016); this.cameras.main.flash(250, 160, 20, 20);
+    this.texto(e.x, e.y - 130, 'GRRRRAAAAAAU!', '#ff5a5a');
+    this.particulas.setParticleTint(0xff3b3b); this.particulas.explode(36, e.x, e.y - 50);
+    this.faixa('O Lobo Gigante ficou DESCONTROLADO!', 3500);
+    $('chefe').classList.add('furia'); $('nomeChefe').textContent = 'Lobo Gigante (descontrolado)';
   },
 
   // A investida bateu na parede: tremor, poeira e 3 segundos atordoado (hora de bater nele!).
@@ -141,7 +159,7 @@ export const sistemaChefe = {
 
   aterrissar(e){
     const j = e.pulo; e.x = j.ax; e.y = j.ay; e.alt = 0;
-    e.fase = 'aterrissando'; e.tFase = .45;
+    e.fase = 'aterrissando'; e.tFase = tempo(e, .45);
     this.marcaPulo.clear(); this.cameras.main.shake(350, .015);
     this.particulas.setParticleTint(0xb8a890); this.particulas.explode(28, e.x, e.y);
     if (Math.hypot(this.p.x - e.x, this.p.y - e.y) < ATAQUE.pulo.raio + this.p.r) this.tomarDano(ATAQUE.pulo.dano, e);
@@ -150,9 +168,9 @@ export const sistemaChefe = {
   // Pose e animação do chefe a cada quadro (chamado pelo sistema de inimigos).
   animarChefe(e, mov){
     const s = e.s, f = e.fase;
-    const quadroFixo = { atordoado: 6, preparando: 6, preparandoGarra: 6, mirandoPulo: 6, aterrissando: 6, uivando: 6, investindo: 8, garra: 8, pulando: 7 }[f];
+    const quadroFixo = { enfurecendo: 6, atordoado: 6, preparando: 6, preparandoGarra: 6, mirandoPulo: 6, aterrissando: 6, uivando: 6, investindo: 8, garra: 8, pulando: 7 }[f];
     if (quadroFixo !== undefined) { s.anims.stop(); s.setFrame(quadroFixo); }
-    else s.play(mov && f === 'cacando' ? 'chefe_andando' : 'chefe_parado', true);
+    else s.play((e.furia ? 'chefeF_' : 'chefe_') + (mov && f === 'cacando' ? 'andando' : 'parado'), true);
     s.y -= e.alt || 0;
     e.sb.setScale((e.r/14)*(1 - Math.min(.5, (e.alt || 0)/240)));
     s.setScale(ESCALA, ESCALA*(f === 'dormindo' ? 1 + Math.sin(this.agora*1.5)*.03 : 1));
@@ -174,7 +192,7 @@ export const sistemaChefe = {
       this.marcaPulo.lineStyle(e.r*1.4, 0xff3b3b, a).lineBetween(e.x, e.y, e.x + Math.cos(e.dir)*L, e.y + Math.sin(e.dir)*L);
     }
     if ((f === 'mirandoPulo' || f === 'pulando') && e.pulo) {
-      const k = f === 'pulando' ? 1 - Math.max(0, e.tFase)/ATAQUE.pulo.voo : 0;
+      const k = f === 'pulando' ? 1 - Math.max(0, e.tFase)/tempo(e, ATAQUE.pulo.voo) : 0;
       this.marcaPulo.fillStyle(0xff3b3b, .18 + .25*k).fillCircle(e.pulo.ax, e.pulo.ay, ATAQUE.pulo.raio);
       this.marcaPulo.lineStyle(3, 0xff3b3b, .9).strokeCircle(e.pulo.ax, e.pulo.ay, ATAQUE.pulo.raio*(.4 + .6*k));
     }

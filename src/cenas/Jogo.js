@@ -17,6 +17,7 @@ import { sistemaTutorial } from '../sistemas/tutorial.js';
 import { sistemaDialogo } from '../sistemas/dialogo.js';
 import { sistemaMissoes } from '../sistemas/missoes.js';
 import { sistemaPausa } from '../sistemas/pausa.js';
+import { sistemaMacacos } from '../sistemas/macacos.js';
 import { sistemaHud } from '../ui/hud.js';
 
 // Cena principal do jogo. Aqui fica só a ordem das coisas (criar e atualizar).
@@ -34,16 +35,23 @@ export class Jogo extends Phaser.Scene {
       this.load.image(k, `assets/objetos/${k}.png`);
     for (const k of ['lobo', 'loboAlfa', 'golem']) this.load.image(k, `assets/monstros/${k}.png`);
     for (const k of ['machadinho', 'moeda', 'cookie']) this.load.image(k, `assets/itens/${k}.png`);
+    this.load.spritesheet('macaco', 'assets/monstros/macaco.png', { frameWidth: 28, frameHeight: 28 });
+    this.load.image('banana', 'assets/monstros/banana.png');
     this.load.spritesheet('loboGigante', 'assets/monstros/loboGigante.png', { frameWidth: 72, frameHeight: 88 });
+    this.load.spritesheet('loboGiganteFuria', 'assets/monstros/loboGiganteFuria.png', { frameWidth: 72, frameHeight: 88 });
+    this.load.spritesheet('cobra', 'assets/monstros/cobra.png', { frameWidth: 44, frameHeight: 22 });
   }
 
   create(){
     criarAnimacoesHerois(this, [...ORDEM, ...NPCS.map(n => n.id)]);
-    for (const k of ['chao', 'arvore', 'pedra', 'casa', 'poco', 'lenha', 'chama', 'espantalho', 'pico', 'barreira', 'lobo', 'loboAlfa', 'golem', 'loboGigante', 'machadinho', 'cookie'])
+    for (const k of ['chao', 'arvore', 'pedra', 'casa', 'poco', 'lenha', 'chama', 'espantalho', 'pico', 'barreira', 'lobo', 'loboAlfa', 'golem', 'loboGigante', 'loboGiganteFuria', 'cobra', 'machadinho', 'cookie', 'macaco', 'banana'])
       if (this.textures.exists(k)) this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);  // pixel art nítida
     if (!this.anims.exists('chefe_parado')) {
       this.anims.create({ key: 'chefe_parado', frames: this.anims.generateFrameNumbers('loboGigante', { start: 0, end: 1 }), frameRate: 2, repeat: -1 });
       this.anims.create({ key: 'chefe_andando', frames: this.anims.generateFrameNumbers('loboGigante', { start: 2, end: 5 }), frameRate: 8, repeat: -1 });
+      this.anims.create({ key: 'chefeF_parado', frames: this.anims.generateFrameNumbers('loboGiganteFuria', { start: 0, end: 1 }), frameRate: 3, repeat: -1 });
+      this.anims.create({ key: 'chefeF_andando', frames: this.anims.generateFrameNumbers('loboGiganteFuria', { start: 2, end: 5 }), frameRate: 10, repeat: -1 });
+      this.anims.create({ key: 'cobra_rasteja', frames: this.anims.generateFrameNumbers('cobra', { start: 0, end: 1 }), frameRate: 5, repeat: -1 });
     }
     this.criarTexturas();
     this.gerarMapa();
@@ -72,6 +80,7 @@ export class Jogo extends Phaser.Scene {
     this.senkai = false; this.tutorial = 0; this.dash = false; this.cura = false;
     this.iniciarMissoes();
     this.criarChefe();
+    this.criarMacacos();
     this.npcs = NPCS.map(n => {
       const x = n.tx*T + 16, y = n.ty*T + 16;
       const o = { ...n, x, y, cx: x, cy: y, r: 12, alvo: null, tAlvo: Math.random()*2,
@@ -104,6 +113,7 @@ export class Jogo extends Phaser.Scene {
     if (this.estado !== 'jogando') return;
     this.atualizarSenkai(dt);
     this.atualizarInimigos(dt);
+    if (this.estado === 'jogando') this.atualizarMacacos(dt);
     if (this.estado !== 'jogando') return;
     this.desenharJogador(dt);
     if (this.verificarTunel()) return;
@@ -129,4 +139,4 @@ export class Jogo extends Phaser.Scene {
 }
 
 Object.assign(Jogo.prototype,
-  sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa);
+  sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos);

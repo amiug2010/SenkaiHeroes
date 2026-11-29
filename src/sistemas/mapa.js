@@ -133,6 +133,7 @@ export const sistemaMapa = {
 
   derrubarArvore(o, lado){
     o.ativo = false;
+    if (o.macaco) this.derrubarMacaco(o.macaco, lado);
     this.particulas.setParticleTint(0x4fa36a); this.particulas.explode(14, o.x, o.y - 30);
     this.tweens.add({ targets: o.spr, angle: lado > 0 ? 85 : -85, alpha: 0, duration: 700, ease: 'Quad.easeIn', onComplete: () => o.spr.setVisible(false) });
     const voltar = () => {

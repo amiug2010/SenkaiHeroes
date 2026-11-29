@@ -1,0 +1,103 @@
+import { T, MW, MH, BA, semente } from '../mundo/constantes.js';
+
+// Macacos: ficam no alto das árvores (perto das estradas, e alguns do lado da praia) e jogam bananas no jogador.
+// As bananas fazem uma curva em direção ao jogador, então andar em linha reta não basta para desviar.
+// Não dá para acertar o macaco: o único jeito de derrotá-lo é derrubar a árvore dele
+// (com um soco de Senkai ou com o machadinho).
+// Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
+const MACACO = {
+  quantidade: 4,        // do outro lado da montanha, perto das estradas
+  quantidadePraia: 2,   // antes da montanha
+  curva: 2.4,           // quanto a banana consegue virar por segundo (radianos), para perseguir o jogador
+  vidaBanana: 1.8,      // segundos até a banana cair no chão
+  distEstrada: 5,       // árvore a até 5 blocos de uma estrada de terra
+  espacamento: 9,       // blocos entre um macaco e outro
+  alcance: 300,         // distância em que ele começa a jogar bananas
+  intervalo: [1.5, 2.4],// segundos entre um arremesso e outro
+  velBanana: 240,
+  danoBanana: 3,
+  alturaCopa: 46,       // onde ele fica sentado, acima do pé da árvore
+};
+
+export const sistemaMacacos = {
+  criarMacacos(){
+    this.macacos = []; this.bananas = [];
+    const ehEstrada = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH && this.mapa[y][x] === 7;
+    const pertoEstrada = o => {
+      const tx = Math.floor(o.x/T), ty = Math.floor(o.y/T), R = MACACO.distEstrada;
+      for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++)
+        if (dx*dx + dy*dy <= R*R && ehEstrada(tx + dx, ty + dy)) return true;
+      return false;
+    };
+    const fora = o => Math.hypot(o.x/T - BA.x, o.y/T - BA.y) > 11;   // nenhum macaco dentro da arena do chefe
+    const rnd = semente(424242);
+    const candidatas = this.obstaculos.filter(o => o.arvore && pertoEstrada(o) && fora(o))
+      .map(o => ({ o, k: rnd() })).sort((a, b) => a.k - b.k).map(c => c.o);
+    // do lado da praia não há estradas: vale qualquer árvore antes da montanha, longe do ponto de partida
+    const praia = this.obstaculos.filter(o => o.arvore && o.x < 44*T && Math.hypot(o.x - this.inicio.x, o.y - this.inicio.y) > 10*T)
+      .map(o => ({ o, k: rnd() })).sort((a, b) => a.k - b.k).map(c => c.o);
+    const colocar = (lista, n) => {
+      let postos = 0;
+      for (const o of lista) {
+        if (postos >= n) break;
+        if (this.macacos.some(m => Math.hypot(m.arvore.x - o.x, m.arvore.y - o.y) < MACACO.espacamento*T)) continue;
+        const m = { arvore: o, x: o.x, y: o.y - MACACO.alturaCopa, vivo: true, t: 1 + Math.random(), tPose: 0,
+          spr: this.add.sprite(o.x, o.y - MACACO.alturaCopa, 'macaco', 0).setOrigin(.5, .8).setDepth(o.y + 2) };
+        o.macaco = m; this.macacos.push(m); postos++;
+      }
+    };
+    colocar(candidatas, MACACO.quantidade);
+    colocar(praia, MACACO.quantidadePraia);
+  },
+
+  atualizarMacacos(dt){
+    const p = this.p;
+    for (const m of this.macacos) {
+      if (!m.vivo) continue;
+      m.spr.setFlipX(p.x < m.x);
+      m.tPose -= dt; m.spr.setFrame(m.tPose > 0 ? 1 : 0);
+      m.spr.y = m.y + Math.sin(this.agora*3 + m.x)*1.2;    // balança no galho
+      const d = Math.hypot(p.x - m.x, p.y - m.y);
+      if (d > MACACO.alcance || !m.arvore.ativo) continue;
+      m.t -= dt;
+      if (m.t <= 0) {
+        m.t = MACACO.intervalo[0] + Math.random()*(MACACO.intervalo[1] - MACACO.intervalo[0]);
+        m.tPose = .3; this.jogarBanana(m);
+      }
+    }
+    // bananas voando
+    for (let i = this.bananas.length - 1; i >= 0; i--) {
+      const b = this.bananas[i];
+      // curva em direção ao jogador, com velocidade constante
+      const alvo = Math.atan2((p.y - 16) - b.y, p.x - b.x), atual = Math.atan2(b.vy, b.vx);
+      const giro = Math.max(-MACACO.curva*dt, Math.min(MACACO.curva*dt, Math.atan2(Math.sin(alvo - atual), Math.cos(alvo - atual))));
+      b.vx = Math.cos(atual + giro)*MACACO.velBanana; b.vy = Math.sin(atual + giro)*MACACO.velBanana;
+      b.x += b.vx*dt; b.y += b.vy*dt; b.vida -= dt;
+      b.spr.setPosition(b.x, b.y).setDepth(b.y + 30).rotation += dt*14;
+      const acertou = Math.hypot(b.x - p.x, b.y - (p.y - 16)) < 16;
+      const t = this.tile(b.x, b.y), parede = t === 4 || t === 6;
+      if (acertou) this.tomarDano(MACACO.danoBanana, b);
+      if (acertou || parede || b.vida <= 0) {
+        if (!acertou) { this.particulas.setParticleTint(0xfad63c); this.particulas.explode(4, b.x, b.y); }
+        b.spr.destroy(); this.bananas.splice(i, 1);
+      }
+    }
+  },
+
+  jogarBanana(m){
+    const p = this.p, ax = p.x - m.x, ay = (p.y - 16) - m.y, d = Math.hypot(ax, ay) || 1;
+    const b = { x: m.x, y: m.y - 6, vx: ax/d*MACACO.velBanana, vy: ay/d*MACACO.velBanana, vida: MACACO.vidaBanana,
+      spr: this.add.image(m.x, m.y - 6, 'banana') };
+    this.bananas.push(b);
+  },
+
+  // Chamado quando a árvore cai: o macaco despenca junto.
+  derrubarMacaco(m, lado){
+    if (!m.vivo) return;
+    m.vivo = false;
+    this.texto(m.x, m.y - 30, 'Macaco derrotado!', '#ffd34d');
+    this.particulas.setParticleTint(0x7a502c); this.particulas.explode(12, m.x, m.y);
+    this.tweens.add({ targets: m.spr, y: m.arvore.y, x: m.x + (lado > 0 ? 30 : -30), angle: lado > 0 ? 200 : -200,
+      duration: 600, ease: 'Quad.easeIn', onComplete: () => this.tweens.add({ targets: m.spr, alpha: 0, duration: 500, onComplete: () => m.spr.destroy() }) });
+  },
+};
