@@ -1,9 +1,9 @@
 // Heróis: atributos da ficha, cor do Senkai e aparência.
 // Para balancear o jogo, mude os números aqui.
 // Extras opcionais por herói: semTolerancia (sem folga de Senkai), multDano, multVel (velocidade)
-// e esperaSoDano (segundos sem levar dano para o Senkai voltar a recuperar; ataques não atrasam).
+// e esperaRecuperacao (segundos sem atacar nem levar dano para o Senkai voltar a recuperar; o padrão é 5).
 export const HEROIS = {
-  xeno:    { nome:'Xeno',    papel:'Estrategista resistente',    cor:0x5b8def, F:7, I:8, V:4, C:3,  R:18, sk:4,   vida:100, semTolerancia:true, multDano:1.5, esperaSoDano:2 },
+  xeno:    { nome:'Xeno',    papel:'Estrategista resistente',    cor:0x5b8def, F:7, I:8, V:4, C:3,  R:18, sk:4,   vida:100, semTolerancia:true, multDano:1.5, esperaRecuperacao:2 },
   gatovei: { nome:'Gatovei', papel:'Atirador ágil',              cor:0xf2a541, F:3, I:8, V:7, C:5,  R:12, sk:14,  vida:100 },
   kaiser:  { nome:'Kaiser',  papel:'Suporte autossuficiente',    cor:0xb57edc, F:4, I:7, V:7, C:10, R:8,  sk:12,  vida:100 },
   lucas:   { nome:'Lucas',   papel:'Lutador de curta distância', cor:0xe85d5d, F:7, I:3, V:8, C:4,  R:10, sk:20,  vida:100 },

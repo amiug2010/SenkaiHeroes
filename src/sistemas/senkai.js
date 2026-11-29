@@ -62,11 +62,9 @@ export const sistemaSenkai = {
     else { this.texto(p.x, p.y - 60, 'O Senkai escapou (-1 sk)', '#8fa7ad'); this.gastarSenkai(REGRA.custoFalha); }
   },
 
-  // Segundos até o Senkai voltar a recuperar: 5 s sem atacar nem levar dano
-  // (o Xeno, por causa da restrição dele, precisa só de 2 s sem levar dano).
+  // Segundos até o Senkai voltar a recuperar: 5 s sem atacar nem levar dano (o Xeno precisa de só 2 s).
   faltaRecuperar(){
-    const p = this.p, h = this.h;
-    return h.esperaSoDano ? h.esperaSoDano - (this.agora - p.ultimoDano) : REGRA.esperaRecuperacao - (this.agora - p.ultimoCombate);
+    return (this.h.esperaRecuperacao ?? REGRA.esperaRecuperacao) - (this.agora - this.p.ultimoCombate);
   },
 
   // Recuperação de Senkai e aviso de estado crítico.

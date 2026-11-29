@@ -154,6 +154,14 @@ export const sistemaJogador = {
       const t = Math.max(0, Math.min(1, ((e.x - a.x)*bx + (e.y - a.y)*by)/L2));
       if (Math.hypot(e.x - (a.x + bx*t), e.y - (a.y + by*t)) <= REGRA.larguraCorte + e.r) this.golpeDoCorte(e);
     }
+    // árvores no corredor ou logo à frente caem (assim o dash segue em frente)
+    const fx = p.x + Math.cos(p.dashDir)*20, fy = p.y + Math.sin(p.dashDir)*20;
+    for (const o of this.obstaculos) {
+      if (!(o.arvore || o.roxa) || o.ativo === false) continue;
+      const t = Math.max(0, Math.min(1, ((o.x - a.x)*bx + (o.y - a.y)*by)/L2));
+      if (Math.hypot(o.x - (a.x + bx*t), o.y - (a.y + by*t)) <= REGRA.larguraCorte + o.r || Math.hypot(o.x - fx, o.y - fy) <= p.r + o.r + 4)
+        this.derrubarArvore(o, o.x - p.x);
+    }
   },
 
   // Área do dash cortante, parte 2: o soco no fim do dash, à frente do herói.
@@ -161,6 +169,7 @@ export const sistemaJogador = {
     const p = this.p, c = p.cortante; if (!c) return;
     const cx = p.x + Math.cos(p.dashDir)*34, cy = p.y + Math.sin(p.dashDir)*34;
     for (const e of this.inimigos) if (Math.hypot(e.x - cx, e.y - cy) <= REGRA.alcanceSocoFinal + e.r) this.golpeDoCorte(e);
+    for (const o of this.obstaculos) if ((o.arvore || o.roxa) && o.ativo !== false && Math.hypot(o.x - cx, o.y - cy) <= REGRA.alcanceSocoFinal + o.r) this.derrubarArvore(o, o.x - p.x);   // o soco final também derruba árvores
     // rastro do corte (corredor + soco), some em 0,3 s
     const g = this.add.graphics().setDepth(p.y + 1), cor = c.senkai ? this.corSenkai : 0xfff1a8;
     g.lineStyle(REGRA.larguraCorte*2, cor, .28).lineBetween(p.dashIni.x, p.dashIni.y - 12, p.x, p.y - 12);

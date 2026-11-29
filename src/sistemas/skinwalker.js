@@ -18,7 +18,7 @@ const SW = {
   // criaturas e heróis que ele imita (o herói que está jogando vira a 'copia')
   formas: ['copia', 'lobo', 'loboAlfa', 'golem', 'cobra', 'macaco', 'rato', 'aranha', 'lobisomem', 'xeno', 'gatovei', 'kaiser', 'lucas', 'yone'],
   quimeraEm: .2,           // abaixo de 20% da vida: vira a quimera
-  multVel: .8,             // ele é 20% mais lento que a criatura copiada (andar, bote, investida, rolagem)
+  multVel: .64,            // ele é 36% mais lento que a criatura copiada (20% dele + 20% de todos os chefes): andar, bote, investida, rolagem
   transformacao: 1.6,      // segundos flutuando no centro da arena durante a transformação
   regenAbaixo: .5, regenAte: .7, regenPorSeg: .05,   // só na quimera: abaixo de 50%, recupera 5% por segundo até 70%
   nomes: { copia: 'você', lobo: 'Lobo', loboAlfa: 'Lobo alfa', golem: 'Golem', cobra: 'Cobra', macaco: 'Macaco', rato: 'Rato radioativo', aranha: 'Aranha', lobisomem: 'Lobo Gigante' },
