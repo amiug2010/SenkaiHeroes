@@ -15,10 +15,13 @@ const MINI = { w: 150, h: 100, esc: 3 };
 const MONTANHA_X = 48;   // coluna onde começa a montanha   // 3 pixels por bloco: mostra 50 x 33 blocos em volta do herói
 
 // Monstros do bestiário (os de MONSTROS, mais o macaco e o skinwalker)
+// Bestiário: separado por mundo, na ordem em que o herói encontra os monstros (o lutador do festival não entra).
+const doMonstro = id => { const M = MONSTROS[id]; return { id, nome: M.nome, tex: M.tex, info: `Vida ${M.vida} · dano ${M.dano} · ${M.xp} XP` + (M.veneno ? ' · venenoso' : '') }; };
 const BESTIARIO = [
-  ...Object.entries(MONSTROS).map(([id, M]) => ({ id, nome: M.nome, tex: M.tex, info: `Vida ${M.vida} · dano ${M.dano} · ${M.xp} XP` + (M.veneno ? ' · venenoso' : '') })),
-  { id: 'macaco', nome: 'Macaco', tex: 'macaco', info: 'Joga bananas do alto das árvores · 1 XP · derrube a árvore' },
-  { id: 'skinwalker', nome: 'Skinwalker', tex: 'quimera', info: 'Copia quem ele vê · 40 XP' },
+  { mundo: 'Mundo normal', lista: [doMonstro('lobo'), doMonstro('loboAlfa'), doMonstro('cobra'),
+    { id: 'macaco', nome: 'Macaco', tex: 'macaco', info: '1 XP · joga bananas do alto' }, doMonstro('golem'), { ...doMonstro('chefe'), nome: 'Lobo Gigante (lobisomem)' }] },
+  { mundo: 'Mundo roxo', lista: [doMonstro('rato'), doMonstro('aranha'),
+    { id: 'skinwalker', nome: 'Skinwalker', tex: 'quimera', info: 'Copia quem ele vê · 40 XP' }] },
 ];
 const DICAS = {
   lobo: 'Anda em bando pela praia e pela floresta.', loboAlfa: 'Mais forte e rápido que o lobo comum.', cobra: 'Dá um bote rápido quando você chega perto.',
@@ -167,10 +170,11 @@ export const sistemaDiario = {
       try { url = this.textures.exists(tex) ? this.textures.getBase64(tex, 0) || this.textures.getBase64(tex) : ''; } catch {}
       return (this._imgs[tex] = url);
     };
-    $('diarioLista').innerHTML = BESTIARIO.map(b => {
+    const carta = b => {
       const n = this.abates[b.id] || 0;
       return n ? `<div class="itemDiario besta"><img src="${img(b.tex)}" alt=""><div><b>${b.nome}</b><small>${b.info}</small><small>${DICAS[b.id] || ''}</small></div><i>${n}×</i></div>`
                : `<div class="itemDiario besta oculto"><span class="interroga">?</span><div><b>???</b><small>Derrote um para descobrir.</small></div></div>`;
-    }).join('');
+    };
+    $('diarioLista').innerHTML = `<div class="bestiario">${BESTIARIO.map(g => `<h4>${g.mundo}</h4><div class="grade">${g.lista.map(carta).join('')}</div>`).join('')}</div>`;
   },
 };
