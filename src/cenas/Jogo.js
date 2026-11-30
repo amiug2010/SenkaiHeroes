@@ -31,11 +31,19 @@ import { sistemaPortais } from '../sistemas/portais.js';
 import { sistemaDev } from '../sistemas/dev.js';
 import { tocarMusica } from '../audio/musica.js';
 import { sistemaToque, celularLigado } from '../ui/toque.js';
+import { sistemaLojas } from '../sistemas/lojas.js';
+import { sistemaVila } from '../sistemas/vila.js';
+import { sistemaConquistas } from '../sistemas/conquistas.js';
+import { sistemaMundo } from '../sistemas/mundo.js';
+import { sistemaDiario } from '../sistemas/diario.js';
+import { ITENS } from '../sistemas/missoes.js';
+import { ARMADURAS, MOCHILAS } from '../sistemas/equipamentos.js';
 
 // Cena principal do jogo. Aqui fica só a ordem das coisas (criar e atualizar).
 // Cada sistema (mapa, herói, Senkai, combate, monstros, chefe, diálogo, interface) mora no seu arquivo.
 // Mostra (ou esconde) o botão "Continuar" da tela de escolha, conforme existir um save.
-const ARTE_EQUIP = ['adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'espadaKaiser', 'botasAgilidade', 'frasco', 'frascoVazio'];
+// ícones de todos os itens, armaduras e mochilas (as armas também aparecem na mão do herói)
+const ARTE_EQUIP = [...new Set(['espadaKaiser', ...[...Object.values(ITENS), ...Object.values(ARMADURAS), ...Object.values(MOCHILAS)].filter(i => i.icone).map(i => i.id)])];
 
 // Escolher um herói: continua o save dele, se houver; senão, começa um jogo novo.
 export function escolherHeroi(cena, id, novo){
@@ -54,7 +62,7 @@ export class Jogo extends Phaser.Scene {
 
   // d.heroi: herói escolhido; d.carregar: continuar do save; d.partida: identifica a partida (para o "tentar de novo")
   init(d){
-    this.heroiId = d && d.heroi; this.estado = this.heroiId ? 'jogando' : 'escolha'; this.pausado = false;
+    this.heroiId = d && d.heroi; this.estado = this.heroiId ? 'jogando' : 'escolha'; this.pausado = false; this.equipDireto = false; this.lojaAberta = null; this.diarioAberto = false;
     this.dadosSave = d && d.carregar ? lerSave(d.heroi) : null;
     this.idPartida = (d && d.partida) || Date.now().toString(36);
     this.telaInicial = (d && d.tela) || 'lobby';
@@ -70,7 +78,7 @@ export class Jogo extends Phaser.Scene {
       this.load.image(k, `assets/objetos/${k}.png`);
     this.load.spritesheet('bau', 'assets/objetos/bau.png', { frameWidth: 32, frameHeight: 30 });
     for (const k of ['lobo', 'loboAlfa', 'golem', 'rato', 'aranha']) this.load.image(k, `assets/monstros/${k}.png`);
-    for (const k of ['machadinho', 'moeda', 'cookie', 'pata', 'grimorio', 'grimorioAceso', ...ARTE_EQUIP]) this.load.image(k, `assets/itens/${k}.png`);
+    for (const k of ['moeda', ...ARTE_EQUIP]) this.load.image(k, `assets/itens/${k}.png`);
     this.load.spritesheet('macaco', 'assets/monstros/macaco.png', { frameWidth: 28, frameHeight: 28 });
     this.load.image('banana', 'assets/monstros/banana.png');
     this.load.spritesheet('loboGigante', 'assets/monstros/loboGigante.png', { frameWidth: 72, frameHeight: 88 });
@@ -85,7 +93,7 @@ export class Jogo extends Phaser.Scene {
     this.cenaToken = (this.cenaToken || 0) + 1;   // invalida cutscenes de uma partida anterior
     this.cenaAvancar = null; this.cenaEscolher = null; this.guia = null; this.portal = null; this.temPata = false;
     this.filaCenas = Promise.resolve(); this.descansandoFogo = false; this._hudCache = {}; this._atalhos = null; this._grade = null;
-    for (const k of ['chao', 'arvore', 'pedra', 'casa', 'poco', 'lenha', 'chama', 'espantalho', 'pico', 'barreira', 'lobo', 'loboAlfa', 'golem', 'loboGigante', 'loboGiganteFuria', 'cobra', 'machadinho', 'cookie', 'macaco', 'banana', 'arvoreRoxa', 'laboratorio', 'muroLab', 'portal', 'rato', 'aranha', 'pata', 'livroAberto', 'bocaSW', 'barril', 'mesaLab', 'tanque', 'bau', 'grimorio', 'grimorioAceso', 'quimera', 'marreta', 'moeda', 'pilar', ...ARTE_EQUIP])
+    for (const k of ['chao', 'arvore', 'pedra', 'casa', 'poco', 'lenha', 'chama', 'espantalho', 'pico', 'barreira', 'lobo', 'loboAlfa', 'golem', 'loboGigante', 'loboGiganteFuria', 'cobra', 'machadinho', 'cookie', 'macaco', 'banana', 'arvoreRoxa', 'laboratorio', 'muroLab', 'portal', 'rato', 'aranha', 'pata', 'livroAberto', 'bocaSW', 'barril', 'mesaLab', 'tanque', 'bau', 'grimorio', 'grimorioAceso', 'quimera', 'marreta', 'moeda', 'pilar', ...ARTE_EQUIP, ...NPCS.map(n => n.id)])
       if (this.textures.exists(k)) this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);  // pixel art nítida
     if (!this.anims.exists('chefe_parado')) {
       this.anims.create({ key: 'chefe_parado', frames: this.anims.generateFrameNumbers('loboGigante', { start: 0, end: 1 }), frameRate: 2, repeat: -1 });
@@ -104,12 +112,12 @@ export class Jogo extends Phaser.Scene {
     this.ajustarZoom = () => { cam.setSize(this.scale.width, this.scale.height); this.zoomBase = Math.max(.55, Math.min(1, this.scale.height/600)); if (!this.descansandoFogo) cam.setZoom(this.zoomBase); };
     this.ajustarZoom(); this.scale.off('resize', this._aoRedimensionar); this._aoRedimensionar = () => this.ajustarZoom(); this.scale.on('resize', this._aoRedimensionar);
     this.area = 'mundo'; this.ajustarCamera();
-    this.teclas = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,J,Q,E,F,SPACE,R,SHIFT,ONE,TWO,THREE,FOUR,FIVE');
+    this.teclas = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,J,Q,E,F,SPACE,R,Z,X,C,M,SHIFT,ONE,TWO,THREE,FOUR,FIVE');
     this.input.mouse.disableContextMenu();
     this.arco = this.add.graphics().setDepth(90000);
     this.barras = this.add.graphics().setDepth(90001);
     this.particulas = this.add.particles(0, 0, 'faisca', { speed: { min: 60, max: 180 }, lifespan: 450, scale: { start: 1, end: 0 }, emitting: false }).setDepth(90002);
-    ['toque', 'atalhos', 'lobby', 'escolha', 'fim', 'equipamentos', 'minigame', 'dialogo', 'hud', 'escuro', 'vinheta', 'chefe', 'itens', 'estado', 'pausa', 'atributos'].forEach(id => $(id).classList.remove('on'));
+    ['toque', 'atalhos', 'lobby', 'escolha', 'fim', 'equipamentos', 'minigame', 'dialogo', 'hud', 'escuro', 'vinheta', 'chefe', 'itens', 'estado', 'pausa', 'atributos', 'loja', 'diario', 'minimapa', 'noite'].forEach(id => $(id).classList.remove('on'));
     $('faixa').style.display = 'none'; $('aviso').style.display = 'none'; $('chefe').classList.remove('furia');
     if (this.estado === 'escolha') { mostrarContinuarSave(); this.mostrarTela(this.telaInicial); cam.centerOn(this.inicio.x + 300, this.inicio.y); return; }
     $('hud').classList.add('on'); $('estado').classList.add('on'); $('atalhos').classList.add('on');
@@ -128,7 +136,7 @@ export class Jogo extends Phaser.Scene {
     this.inimigos = [];
     for (const zona in ZONAS) for (const tipo in ZONAS[zona]) for (let i = 0; i < ZONAS[zona][tipo]; i++) this.criarInimigo(tipo, zona);
     this.senkai = false; this.tutorial = 0; this.dash = false; this.cura = false;
-    this.iniciarMissoes(); this.iniciarEquipamentos(); this.iniciarTecnicas(); this.iniciarPortais();
+    this.iniciarMissoes(); this.iniciarEquipamentos(); this.iniciarTecnicas(); this.iniciarPortais(); this.iniciarVila(); this.iniciarMundo(); this.iniciarDiario();
     this.iniciarProgresso(); this.checkpoint = null; this.naVila = false; this.encapuzadoSeguido = false; this.drConcluida = false; this.tunelFechado = false; this.pedrasTunel = [];
     this.criarChefe();
     this.criarMacacos();
@@ -157,6 +165,8 @@ export class Jogo extends Phaser.Scene {
     if (this.dev) this.iniciarDev(this.dev);
     else if (this.dadosSave && this.dadosSave.heroi === this.heroiId) this.carregarSave(this.dadosSave);
     else this.cenaAbertura();   // só na primeira partida da sessão
+    this.atualizarTrancaArena(); this.atualizarTextoVila();   // arena do lobisomem trancada até a última missão (src/sistemas/vila.js)
+    this.conquistar('acordar'); this.registrarHeroiJogado();
   }
 
   // Antes do jogo: a tela inicial (lobby) ou a escolha de herói.
@@ -184,10 +194,12 @@ export class Jogo extends Phaser.Scene {
     const dt = Math.min(delta, 50) / 1000;
     this.agora = this.time.now / 1000;
     this.atualizarNpcs(dt);
+    this.atualizarMinimapa(dt);
     if (this.estado === 'cena') { this.atualizarHud(); return; }
     this.atualizarJogador(dt);
     if (this.estado !== 'jogando') return;
     this.atualizarSenkai(dt);
+    this.atualizarMundo(dt);
     this.atualizarTecnicas(dt);
     this.atualizarInimigos(dt);
     if (this.estado === 'jogando') { this.atualizarMacacos(dt); this.atualizarGuia(dt); this.atualizarMundoRoxo(); this.atualizarMoedas(); this.verificarCheckpoints(); }
@@ -220,7 +232,10 @@ export class Jogo extends Phaser.Scene {
       return false;
     }
     if (this.estado === 'jogando') ['ONE','TWO','THREE'].forEach((n, i) => { if (J(k[n])) this.selecionarSlot(i); });
-    if (this.estado === 'jogando' && J(k.R)) this.usarTecnica();   // R: técnica especial do herói
+    if (this.estado === 'jogando' && J(k.Z)) this.usarTecnica();   // Z: técnica especial do herói
+    if (this.estado === 'jogando' && (J(k.X) || J(k.C))) this.faixa('Nenhuma técnica nesse atalho ainda.', 1800);   // X e C: futuras técnicas
+    if (this.estado === 'jogando' && J(k.R)) { this.abrirInventario(); return true; }   // R: mochila e equipamentos
+    if (this.estado === 'jogando' && J(k.M)) { this.abrirDiario('mapa'); return true; }   // M: mapa, missões e bestiário
     if (this.estado === 'jogando' && J(k.F)) this.descansarAqui();   // F: descansar onde estiver
     return false;
   }
@@ -234,4 +249,4 @@ export class Jogo extends Phaser.Scene {
 
 Object.assign(Jogo.prototype,
   sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave,
-  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque);
+  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario);

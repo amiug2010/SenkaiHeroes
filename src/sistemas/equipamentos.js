@@ -7,21 +7,41 @@ import { ITENS } from './missoes.js';
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
 
 // parte: onde a armadura é vestida. multVel: velocidade. descontoDash: stamina a menos no dash. R: resistência extra.
+// dano: dano extra nos golpes. preco: nas lojas (src/sistemas/lojas.js).
 export const ARMADURAS = {
+  elmoCouro:   { id: 'elmoCouro', nome: 'Elmo de couro', icone: 'assets/itens/elmoCouro.png', parte: 'cabeca', R: 2, efeito: '+2 de resistência' },
+  elmoFerro:   { id: 'elmoFerro', nome: 'Elmo de ferro', icone: 'assets/itens/elmoFerro.png', parte: 'cabeca', R: 4, efeito: '+4 de resistência' },
+  gibaoCouro:  { id: 'gibaoCouro', nome: 'Gibão de couro', icone: 'assets/itens/gibaoCouro.png', parte: 'corpo', R: 3, efeito: '+3 de resistência' },
+  cotaMalha:   { id: 'cotaMalha', nome: 'Cota de malha', icone: 'assets/itens/cotaMalha.png', parte: 'corpo', R: 7, multVel: .92, efeito: '+7 de resistência, 8% mais lento' },
+  luvasCouro:  { id: 'luvasCouro', nome: 'Luvas de couro', icone: 'assets/itens/luvasCouro.png', parte: 'maos', R: 1, dano: 1, efeito: '+1 de dano, +1 de resistência' },
+  manoplasFerro: { id: 'manoplasFerro', nome: 'Manoplas de ferro', icone: 'assets/itens/manoplasFerro.png', parte: 'maos', R: 2, dano: 3, efeito: '+3 de dano, +2 de resistência' },
+  botasCouro:  { id: 'botasCouro', nome: 'Botas de couro', icone: 'assets/itens/botasCouro.png', parte: 'pes', R: 1, multVel: 1.06, efeito: '+6% de velocidade, +1 de resistência' },
   botasAgilidade: { id: 'botasAgilidade', nome: 'Botas de agilidade', icone: 'assets/itens/botasAgilidade.png', parte: 'pes',
                     multVel: 1.25, descontoDash: .3, R: 2, efeito: '+25% de velocidade, dash gasta 30% menos stamina, +2 de resistência' },
 };
-const PARTES = { pes: 'Pés' };
+const PARTES = { cabeca: 'Cabeça', corpo: 'Corpo', maos: 'Mãos', pes: 'Pés' };
+// mochilas: quantos itens cabem nela (fora a barra e o que está vestido)
+export const MOCHILAS = {
+  bolsa:         { id: 'bolsa', nome: 'Bolsa simples', cap: 3 },
+  mochilaCouro:  { id: 'mochilaCouro', nome: 'Mochila de couro', icone: 'assets/itens/mochilaCouro.png', cap: 5 },
+  mochilaViagem: { id: 'mochilaViagem', nome: 'Mochila de viagem', icone: 'assets/itens/mochilaViagem.png', cap: 8 },
+};
 
 export const sistemaEquipamentos = {
   iniciarEquipamentos(){
     this.mochila = []; this.armaduras = []; this.vestido = {};   // vestido: { pes: 'botasAgilidade' }
+    this.tipoMochila = 'bolsa';
     this.menuEquip = false;
   },
 
-  // Põe o item na barra; se ela estiver cheia, vai para a mochila.
-  receberItem(id){
+  capMochila(){ return (MOCHILAS[this.tipoMochila] || MOCHILAS.bolsa).cap; },
+  cabeItem(){ return this.itens.includes(null) || this.mochila.length < this.capMochila(); },
+
+  // Põe o item na barra; se ela estiver cheia, vai para a mochila. Sem espaço: 'cheia' (o item não entra),
+  // a não ser com forcar (presentes da história, que nunca podem se perder).
+  receberItem(id, forcar){
     if (this.adicionarItem(id)) return 'barra';
+    if (this.mochila.length >= this.capMochila() && !forcar) return 'cheia';
     this.mochila.push(id); return 'mochila';
   },
 
@@ -32,11 +52,12 @@ export const sistemaEquipamentos = {
   multVelEquip(){ return this.armadurasVestidas().reduce((m, a) => m*(a.multVel || 1), 1); },
   custoDash(){ return REGRA.custoDash*this.armadurasVestidas().reduce((m, a) => m*(1 - (a.descontoDash || 0)), 1); },
   resistencia(){ return this.h.R + this.armadurasVestidas().reduce((s, a) => s + (a.R || 0), 0); },
+  danoArmadura(){ return this.armadurasVestidas().reduce((s, a) => s + (a.dano || 0), 0); },
 
   // Dano de um golpe (normal, de Senkai ou do dash cortante), com a arma da mão e o berserk do Yone.
   danoGolpe(senkai){
     const arma = this.itemEquipado(), bonus = arma && arma.bonusDano ? arma.bonusDano : 0;
-    return Math.round((REGRA.danoBase(this.h.F) + bonus) * (this.h.multDano || 1) * (senkai ? REGRA.multRevestido : 1)
+    return Math.round((REGRA.danoBase(this.h.F) + bonus + this.danoArmadura()) * (this.h.multDano || 1) * (senkai ? REGRA.multRevestido : 1)
       * (arma && arma.multDanoArma ? arma.multDanoArma : 1) * (this.p.berserk > 0 ? 2 : 1) * (arma && arma.arma && this.p.corteRapido > 0 ? .6 : 1));   // corte rápido: acerta sempre, mas com 40% menos dano
   },
 
@@ -61,7 +82,15 @@ export const sistemaEquipamentos = {
 
   // ---------- menu de equipamentos (dentro da pausa) ----------
   abrirEquipamentos(){ this.menuEquip = true; this.desenharEquipamentos(); $('equipamentos').classList.add('on'); },
-  fecharEquipamentos(){ this.menuEquip = false; $('equipamentos').classList.remove('on'); this.salvar(); },
+  fecharEquipamentos(){
+    this.menuEquip = false; $('equipamentos').classList.remove('on'); this.salvar();
+    if (this.equipDireto) { this.equipDireto = false; this.continuar(); }   // aberto pela tecla R: volta direto ao jogo
+  },
+  // Tecla R: abre a mochila e os equipamentos sem passar pelo menu de pausa.
+  abrirInventario(){
+    if (this.estado !== 'jogando' || this.pausado) return;
+    this.pausar(); $('pausa').classList.remove('on'); this.equipDireto = true; this.abrirEquipamentos();
+  },
 
   desenharEquipamentos(){
     const icone = it => `<img src="${it.icone}" alt="">`;
@@ -75,16 +104,18 @@ export const sistemaEquipamentos = {
     }).join('');
     // barra e mochila
     const barra = this.itens.map((it, i) => `<button class="equipSlot" data-slot="${i}" title="${it ? it.nome + ' (clique para guardar na mochila)' : 'Vazio'}"><small>${i + 1}</small>${it ? icone(it) : ''}</button>`).join('');
-    const mochila = this.mochila.length ? this.mochila.map((id, i) => `<button class="equipSlot" data-mochila="${i}" title="${ITENS[id].nome} (clique para pôr na barra)">${icone(ITENS[id])}</button>`).join('')
-      : '<span class="vazio">Vazia</span>';
+    const cap = this.capMochila(), M = MOCHILAS[this.tipoMochila] || MOCHILAS.bolsa;
+    const mochila = this.mochila.map((id, i) => `<button class="equipSlot" data-mochila="${i}" title="${ITENS[id].nome} (clique para pôr na barra)">${icone(ITENS[id])}</button>`).join('')
+      + Array.from({ length: Math.max(0, cap - this.mochila.length) }, () => '<span class="equipSlot livre"></span>').join('');
     $('equipConteudo').innerHTML = `<h3>Armadura</h3>${partes}<h3>Barra de itens <small>(clique para guardar)</small></h3><div class="equipLinha">${barra}</div>
-      <h3>Mochila <small>(clique para pôr na barra)</small></h3><div class="equipLinha">${mochila}</div>`;
+      <h3>${M.nome} <small>${this.mochila.length}/${cap} · clique para pôr na barra</small></h3><div class="equipLinha">${mochila}</div>`;
     document.querySelectorAll('#equipConteudo [data-armadura]').forEach(b => b.addEventListener('click', () => {
       const a = ARMADURAS[b.dataset.armadura];
       this.vestido[a.parte] = this.vestido[a.parte] === a.id ? null : a.id; this.desenharEquipamentos();
     }));
     document.querySelectorAll('#equipConteudo [data-slot]').forEach(b => b.addEventListener('click', () => {
       const i = +b.dataset.slot, it = this.itens[i]; if (!it) return;
+      if (this.mochila.length >= this.capMochila()) { b.classList.add('cheio'); setTimeout(() => b.classList.remove('cheio'), 400); this.faixa('A mochila está cheia.', 1800); return; }
       this.mochila.push(it.id); this.itens[i] = null; if (this.slot === i) this.slot = null;
       this.desenharItens(); this.desenharEquipamentos();
     }));

@@ -14,8 +14,9 @@ export const NPCS = [
   { id:'crianca', nome:'Criança', tex:'npc_crianca', tx:81, ty:20, falas:[
     'Você é um herói? Tem cara de herói.',
     'O Robson levanta uma carroça sozinho. Eu vi!' ] },
-  { id:'vendedor', nome:'Vendedor', tex:'npc_vendedor', tx:91, ty:23, falas:[
-    'A loja ainda não abriu. Volta outro dia!' ] },
+  { id:'vendedor', nome:'Armeiro', tex:'npc_vendedor', tx:91, ty:23, falas:[] },     // lojas: src/sistemas/lojas.js
+  { id:'armadureira', nome:'Armadureira', tex:'npc_armadureira', tx:89, ty:20, falas:[] },
+  { id:'mascate', nome:'Mascate', tex:'npc_mascate', tx:78, ty:25, falas:[] },
   { id:'erik', nome:'Erik', tex:'npc_erik', tx:80, ty:22, falas:null } // fica na vila só durante os testes
 ];
 // Falas do Erik no treino. Cada número é uma etapa do tutorial (this.tutorial na cena).
@@ -29,5 +30,5 @@ export const FALAS_ERIK = {
         'Agora o dash: botão direito. Quando pegar o jeito, venha falar comigo que eu te ensino o dash cortante.'],
   2: ['Mais uma coisa: segure Q para fechar feridas com o Senkai. Se levar um golpe no meio, a cura para.'],
   3: ['Vá treinar na floresta. E os macacos? Não adianta bater neles: derrube a árvore.',
-      'Derrote o lobisomem da clareira e volte aqui: aí eu te ensino a sua técnica especial.']
+      'O pessoal da vila anda precisando de ajuda. Depois, quando enfrentar o lobisomem da clareira, volte aqui: aí eu te ensino a sua técnica especial.']
 };

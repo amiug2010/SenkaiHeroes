@@ -75,7 +75,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 /* ---------- versão para celular ---------- */
 #toque{display:none;position:absolute;inset:0;pointer-events:none;z-index:5;touch-action:none}
 #palco.celular #toque.on{display:block}
-#toque.parado #joy,#toque.parado #botoesToque,#toque.parado .bDescanso{opacity:0;pointer-events:none}   /* em conversas e cenas, só a pausa fica */
+#toque.parado #joy,#toque.parado #botoesToque,#toque.parado .bDescanso,#toque.parado .bMochila{opacity:0;pointer-events:none}   /* em conversas e cenas, só a pausa fica */
 #palco.celular #atalhos{display:none!important}
 #palco.celular #itens{top:10px;left:58px;transform:none;flex-direction:row}
 #palco.celular #itens .slot{width:46px;height:46px}#palco.celular #itens .slot img{width:30px;height:30px}
@@ -207,6 +207,50 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 @media(max-width:900px){#cartas{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){#chefe{top:auto;bottom:100px;width:calc(100% - 28px)}#cartas{grid-template-columns:repeat(2,minmax(0,1fr))}#palco{aspect-ratio:3/4}#hud{width:160px}}
 @media(prefers-reduced-motion:reduce){#vinheta.on{animation:none}.carta{transition:none}}
+
+/* ---------- noite, minimapa, conquistas, lojas, diário ---------- */
+#noite{position:absolute;inset:0;pointer-events:none;background:#0a1440;mix-blend-mode:multiply;opacity:0}#noite:not(.on){display:none}
+#minimapa{position:absolute;left:14px;top:14px;display:none;flex-direction:column;align-items:flex-start;gap:2px;zoom:var(--esc,1);cursor:pointer;z-index:4}
+#minimapa.on{display:flex}
+#mmCanvas{width:150px;height:100px;border:2px solid #2c5568;border-radius:10px;background:#05040a;image-rendering:pixelated;box-shadow:0 4px 12px #0006}
+#mmHora{font-size:11px;color:var(--suave);background:#0d1b23c4;border-radius:6px;padding:0 6px}#mmHora:empty{display:none}
+#palco.celular #minimapa{top:72px;left:10px}#palco.celular #conquistaAviso{bottom:auto;top:60px;right:50%;transform:translateX(50%)}#palco.celular #mmCanvas{width:120px;height:80px}
+#missaoVila{display:block;font-size:12px;color:#c9f0b0;font-weight:700}#missaoVila:empty{display:none}
+#conquistaAviso{position:absolute;right:14px;bottom:70px;display:flex;align-items:center;gap:10px;background:#1a1408ee;border:2px solid #ffd34d;border-radius:12px;padding:6px 14px 6px 8px;opacity:0;pointer-events:none;z-index:30;zoom:var(--esc,1)}
+#conquistaAviso.on{animation:conq 3s ease-out}
+#conquistaAviso i{font-style:normal;font-size:26px}#conquistaAviso small{display:block;color:#ffd34d;font-size:11px}#conquistaAviso b{font:700 16px "Chakra Petch",sans-serif}
+@keyframes conq{0%{opacity:0;transform:translateX(30px)}10%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
+#conquistas{z-index:40;justify-content:flex-start;background:#071017f7}
+#teiaConquistas{width:min(1030px,98%);max-height:calc(100% - 140px);overflow:auto;border:2px solid #2c5568;border-radius:14px;background:#0a161dcc;margin-bottom:10px}
+.teia{position:relative}.teia svg{position:absolute;inset:0}.teia path{fill:none;stroke:#2c4652;stroke-width:3}.teia path.feita{stroke:#ffd34d}
+.noConq{position:absolute;width:98px;height:62px;border-radius:10px;background:#12232c;border:2px solid #2c4652;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2px 4px;opacity:.55}
+.noConq.feita{opacity:1;border-color:#ffd34d;background:#2a2210}.noConq.oculta{opacity:.35}
+.noConq i{font-style:normal;font-size:22px;line-height:1.1}.noConq b{font-size:11px;line-height:1.1}.noConq small{display:none}
+.noConq:hover small{display:block;position:absolute;top:100%;left:50%;transform:translateX(-50%);width:170px;background:#0d1b23;border:1px solid #2c5568;border-radius:8px;padding:4px 6px;font-size:11px;z-index:2;color:var(--ink)}
+#loja,#diario{z-index:22;justify-content:flex-start;padding-top:22px;background:#071017f7}
+#lojaOla{max-width:560px}#lojaOuro{color:#ffd34d;margin-bottom:8px}#lojaOuro span{color:var(--suave)}
+#lojaLista,#diarioLista{width:min(560px,94%);display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+#lojaLista .equipItem:disabled{cursor:default;opacity:.7}#lojaLista i.caro{color:#ff8f8f}
+#lojaMsg{min-height:22px;color:#ffe9a8;font-weight:700;margin-bottom:6px}
+.abas{display:flex;gap:6px;margin-bottom:10px}.abas button{min-height:36px;font-size:14px;opacity:.6}.abas button.sel{opacity:1;background:#1b4a5c}
+#diarioMapa{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:96%}
+#mapaGrande{max-width:100%;max-height:52vh;border:2px solid #2c5568;border-radius:10px;image-rendering:pixelated}
+#mapaLegenda{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;font-size:12px;color:var(--suave)}#mapaLegenda i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;border:1px solid #0b141a}
+.itemDiario{background:#0d1b23d9;border:2px solid #2c5568;border-radius:12px;padding:6px 12px;display:flex;flex-direction:column}
+.itemDiario small{color:var(--suave);font-size:12px}.itemDiario.concluida{opacity:.6}.itemDiario.pronta{border-color:#ffd34d}.itemDiario.bloqueada{opacity:.5}
+.itemDiario.besta{flex-direction:row;align-items:center;gap:10px}.itemDiario.besta>div{flex:1;display:flex;flex-direction:column}
+.itemDiario.besta img{width:56px;height:56px;object-fit:contain;image-rendering:pixelated}.itemDiario.besta i{font:700 18px "Chakra Petch",sans-serif;font-style:normal;color:var(--sk)}
+.itemDiario .interroga{width:56px;height:56px;display:grid;place-items:center;font:700 28px "Chakra Petch",sans-serif;color:#2c5568}
+.equipSlot.livre{cursor:default;border-style:dashed;opacity:.5}
+#dialogo{display:none}#dialogo.on{display:grid;grid-template-columns:auto 1fr;column-gap:14px}#dialogo>*{grid-column:2}
+#dRetrato{grid-column:1;grid-row:1/span 4;width:64px;height:60px;image-rendering:pixelated;background:#ffffff10;border-radius:10px;align-self:center}
+#listaRanking{width:100%}#listaRanking ol{margin:0;padding:0 0 0 22px;display:flex;flex-direction:column;gap:4px;text-align:left}
+#listaRanking li{background:#12232c;border-radius:8px;padding:4px 10px}#listaRanking li.voce{border:2px solid #ffd34d}
+#listaRanking li b{margin-right:8px}#listaRanking li span{font-size:12px;color:var(--suave)}#listaRanking li i{float:right;font-style:normal;color:#ffd34d;font-weight:800}
+#msgCompartilhar{font-size:13px;color:var(--suave);margin:0;max-width:520px;word-break:break-word}
+#toque .bMochila{right:auto;left:34px;bottom:230px;width:54px;height:54px;font-size:11px}
+#lobby.conq #lobbyMenu,#lobby.rank #lobbyMenu{display:none}#lobby.rank #lobbyRanking{display:flex}
+.opcaoLinha{display:flex;gap:8px;align-items:center}
 </style>
 </head>
 <body>
@@ -214,6 +258,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 <div class="moldura">
   <div id="palco">
     <div id="jogo"></div>
+    <div id="noite"></div>
     <div id="escuro"></div>
     <div id="vinheta"></div>
     <div id="hud">
@@ -225,12 +270,15 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
       <div id="hPontos"></div>
       <div class="barra" id="linhaOuro"><span>Ouro</span><div class="ouro"><img src="assets/itens/moeda.png" alt=""><b id="tOuro">0</b></div></div>
     </div>
-    <div id="estado"><span id="tEstado"></span><span id="missao"></span></div>
+    <div id="estado"><span id="tEstado"></span><span id="missao"></span><span id="missaoVila"></span></div>
+    <div id="minimapa" title="Mapa (M)"><canvas id="mmCanvas" width="150" height="100"></canvas><span id="mmHora"></span></div>
+    <div id="conquistaAviso"></div>
     <div id="atalhos"></div>
     <div id="toque">
       <button class="bt bPausaToque" data-acao="pausa" aria-label="Pausar">II</button>
       <div id="joy"><div id="joyBola"></div></div>
       <button class="bt bDescanso" data-acao="descanso">Descansar</button>
+      <button class="bt bMochila" data-acao="mochila">Mochila</button>
       <div id="botoesToque">
         <button class="bt bInteragir" id="bt_interagir" data-acao="interagir"><b>E</b> <span id="bt_interagirTxt">Interagir</span></button>
         <button class="bt bAtaque" data-acao="ataque">Atacar</button>
@@ -248,7 +296,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
     <div id="chefe"><b id="nomeChefe">Lobo Gigante</b><div class="trilho"><i id="bChefe"></i></div></div>
     <div id="aviso"></div>
     <div id="faixa"></div>
-    <div id="dialogo"><div id="dQuem"></div><div id="dFala"></div><div id="dEscolhas"></div><div id="dDica">E, Espaço ou clique para continuar</div></div>
+    <div id="dialogo"><canvas id="dRetrato" width="64" height="60"></canvas><div id="dQuem"></div><div id="dFala"></div><div id="dEscolhas"></div><div id="dDica">E, Espaço ou clique para continuar</div></div>
     <div class="camada on" id="lobby">
       <div class="logo">Senkai <span>Heroes</span></div>
       <p class="lema">Um RPG de ação nascido de uma mesa de RPG entre amigos</p>
@@ -262,6 +310,10 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
           <button class="btn" id="bOpcoes">Opções</button>
           <button class="btn" id="bComoJogar">Como jogar</button>
           <button class="btn" id="bDev">Dev</button>
+        </div>
+        <div class="linhaLobby">
+          <button class="btn bAbrirConquistas">Conquistas</button>
+          <button class="btn" id="bRanking">Ranking</button>
         </div>
         <p class="rodapeLobby" id="avisoSom">Clique em qualquer lugar para ligar o som</p>
       </div>
@@ -285,8 +337,18 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
       <div class="painelLobby" id="lobbyOpcoes">
         <h3>Opções</h3>
         <label class="volume">Música <input type="range" min="0" max="100" class="volMusica"><b class="volValor"></b></label>
+        <label class="volume">Efeitos <input type="range" min="0" max="100" class="volEfeitos"><b class="volValor"></b></label>
+        <div class="opcaoLinha">Dificuldade: <div class="abas" id="abasDificuldade" style="margin:0"><button class="btn" data-dif="facil">Fácil</button><button class="btn" data-dif="normal">Normal</button><button class="btn" data-dif="dificil">Difícil</button></div></div>
+        <small id="textoDificuldade" style="color:var(--suave);text-align:center"></small>
         <button class="btn" id="bCelular">Versão para celular: desligada</button>
         <button class="btn bTelaCheia">Tela cheia</button>
+        <button class="btn bVoltarLobby">Voltar</button>
+      </div>
+      <div class="painelLobby" id="lobbyRanking">
+        <h3>Ranking</h3>
+        <div id="listaRanking"></div>
+        <button class="btn" id="bCompartilhar">Compartilhar meu progresso</button>
+        <p id="msgCompartilhar"></p>
         <button class="btn bVoltarLobby">Voltar</button>
       </div>
       <div class="painelLobby" id="lobbyComo">
@@ -313,8 +375,11 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
       <p>Aperte <span class="tecla">Esc</span> para voltar ao jogo</p>
       <div class="botoes coluna">
         <button class="btn" id="bContinuar">Continuar (Esc)</button>
-        <button class="btn" id="bEquip">Equipamentos</button>
+        <button class="btn" id="bEquip">Equipamentos (R)</button>
+        <button class="btn" id="bDiario">Mapa e diário (M)</button>
+        <button class="btn bAbrirConquistas">Conquistas</button>
         <label class="volume">Música <input type="range" min="0" max="100" class="volMusica"><b class="volValor"></b></label>
+        <label class="volume">Efeitos <input type="range" min="0" max="100" class="volEfeitos"><b class="volValor"></b></label>
         <button class="btn bTelaCheia">Tela cheia</button>
         <button class="btn" id="bControles">Controles</button>
         <button class="btn" id="bTrocarPausa">Trocar herói</button>
@@ -324,6 +389,28 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
         <div class="controles" id="controlesPausa"></div>
         <button class="btn" id="bFecharControles">Voltar</button>
       </div>
+    </div>
+    <div class="camada" id="loja">
+      <h2 id="lojaTitulo"></h2>
+      <p id="lojaOla"></p>
+      <div id="lojaOuro"></div>
+      <div class="abas" id="lojaAbas"><button class="btn" data-aba="comprar">Comprar</button><button class="btn" data-aba="vender">Vender</button></div>
+      <div id="lojaLista"></div>
+      <div id="lojaMsg"></div>
+      <button class="btn" id="bFecharLoja">Sair da loja (Esc)</button>
+    </div>
+    <div class="camada" id="diario">
+      <h2>Diário</h2>
+      <div class="abas" id="diarioAbas"><button class="btn" data-aba="mapa">Mapa</button><button class="btn" data-aba="missoes">Missões</button><button class="btn" data-aba="bestiario">Bestiário</button></div>
+      <div id="diarioMapa"><canvas id="mapaGrande"></canvas><div id="mapaLegenda"></div></div>
+      <div id="diarioLista"></div>
+      <button class="btn" id="bFecharDiario">Voltar (M ou Esc)</button>
+    </div>
+    <div class="camada" id="conquistas">
+      <h2>Conquistas</h2>
+      <p><b id="contaConquistas"></b> · passe o mouse (ou toque) numa conquista para ver como liberar</p>
+      <div id="teiaConquistas"></div>
+      <button class="btn" id="bFecharConquistas">Voltar (Esc)</button>
     </div>
     <div class="camada" id="equipamentos">
       <h2>Equipamentos</h2>
@@ -351,7 +438,10 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
   <span><span class="tecla">Shift</span>: agachar</span>
   <span><span class="tecla">Botão direito</span>: dash na direção do cursor (depois do treino com Erik)</span>
   <span><span class="tecla">Ataque + dash</span> (ataque até 0,3 s antes ou 0,1 s depois do dash): dash cortante, gasta 1 sk (50%, ou 75% com arma ou Senkai nas mãos; aprendido no treino com o Erik)</span>
-  <span><span class="tecla">R</span>: técnica especial do herói (aprendida no treino com o Erik)</span>
+  <span><span class="tecla">Z</span>: técnica especial do herói (aprendida no treino com o Erik)</span>
+  <span><span class="tecla">X C</span>: reservadas para técnicas futuras</span>
+  <span><span class="tecla">R</span>: mochila e equipamentos</span>
+  <span><span class="tecla">M</span>: mapa e diário (missões, bestiário)</span>
   <span><span class="tecla">F</span>: descansar onde estiver (10 s)</span>
   <span><span class="tecla">Q</span> (segurar): cura de Senkai, 5 de vida por sk (depois do treino com Erik)</span>
   <span>Mouse ou <span class="tecla">J</span>: atacar</span>

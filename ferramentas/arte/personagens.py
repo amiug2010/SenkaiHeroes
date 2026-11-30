@@ -52,6 +52,11 @@ MORADORES = {
                       roupa=(226, 228, 224), detalhe=(150, 40, 40), calca=(60, 64, 76), sapato=(34, 30, 30)),
     'vendedor': dict(pele=(232, 185, 143), cabelo=(42, 29, 23), cab='bone', bone_cor=(138, 79, 156),
                      roupa=(106, 143, 60), detalhe=(232, 224, 200), calca=(58, 63, 79), sapato=(42, 29, 23)),
+    # lojas da vila: a armadureira (avental de ferreiro) e o mascate (viajante com chapéu)
+    'armadureira': dict(pele=(201, 150, 110), cabelo=(160, 60, 40), cab='coque', vestido=True,
+                        roupa=(90, 90, 104), detalhe=(120, 80, 50), calca=(70, 60, 56), sapato=(42, 29, 23)),
+    'mascate': dict(pele=(224, 176, 136), cabelo=(60, 44, 30), cab='chapeu', barba=True,
+                    roupa=(150, 60, 90), detalhe=(232, 197, 71), calca=(70, 64, 58), sapato=(58, 42, 30)),
 }
 TODOS = {**HEROIS, **MORADORES}
 
@@ -336,5 +341,6 @@ def gerar(hid, pasta='.'):
 
 
 if __name__ == '__main__':
-    for h in TODOS:
+    import sys
+    for h in (sys.argv[1:] or TODOS):
         gerar(h)

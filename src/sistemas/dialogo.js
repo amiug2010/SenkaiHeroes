@@ -1,16 +1,53 @@
 import Phaser from 'phaser';
-import { FALAS_ERIK } from '../dados/npcs.js';
+import { FALAS_ERIK, NPCS } from '../dados/npcs.js';
+import { HEROIS, VISUAL } from '../dados/herois.js';
 import { $ } from '../util.js';
 import { paraToque } from '../ui/toque.js';
+import { LOJAS } from './lojas.js';
 
 // Diálogos e NPCs: conversas, falas em sequência e o aviso de interação.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
+// nome de quem fala -> sprite do retrato
+const RETRATO = { Encapuzado: 'encapuzado', Cientista: 'cientista', 'Homem ferido': 'cientista', 'Vendedor': 'vendedor' };
+for (const n of NPCS) RETRATO[n.nome] = n.id;
+for (const [id, h] of Object.entries(HEROIS)) RETRATO[h.nome] = id;
+
 export const sistemaDialogo = {
+  // Retrato de quem fala, na caixa de diálogo: a cabeça e os ombros do sprite, olhando para a frente.
+  desenharRetrato(quem){
+    const cv = $('dRetrato'), id = RETRATO[quem];
+    if (!cv) return;
+    if (!id || !this.textures.exists(id)) { cv.style.display = 'none'; return; }
+    cv.style.display = '';
+    if (cv.dataset.id === id) return;
+    cv.dataset.id = id;
+    const ctx = cv.getContext('2d'), fr = this.textures.getFrame(id, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height); ctx.imageSmoothingEnabled = false;
+    if (!fr) return;
+    // a parte de cima do quadro (32 x 30) ampliada para caber no retrato
+    const cw = 32, ch = 30, esc = cv.width/cw;
+    ctx.drawImage(fr.source.image, fr.cutX, fr.cutY + 2, cw, ch, 0, 0, cw*esc, ch*esc);
+    const m = this.textures.exists(id + '_maos') && this.textures.getFrame(id + '_maos', 0), v = VISUAL[id];
+    if (m && v) {   // mãos na cor da pele (aparecem quando estão na altura do rosto)
+      const tmp = document.createElement('canvas'); tmp.width = cv.width; tmp.height = cv.height;
+      const t = tmp.getContext('2d'); t.imageSmoothingEnabled = false;
+      t.drawImage(m.source.image, m.cutX, m.cutY + 2, cw, ch, 0, 0, cw*esc, ch*esc);
+      t.globalCompositeOperation = 'multiply'; t.fillStyle = '#' + (v.mao ?? v.pele).toString(16).padStart(6, '0'); t.fillRect(0, 0, tmp.width, tmp.height);
+      t.globalCompositeOperation = 'destination-in'; t.drawImage(m.source.image, m.cutX, m.cutY + 2, cw, ch, 0, 0, cw*esc, ch*esc);
+      ctx.drawImage(tmp, 0, 0);
+    }
+  },
+
   falar(npc, falas, aoFim = null){
     if (npc.id === 'erik' && !falas && this.tutorial >= 3) { this.conversarErik(npc); return; }   // menu de treinos (src/sistemas/portais.js)
     if (!falas && npc.id === 'erik') { falas = FALAS_ERIK[this.tutorial]; if (this.tutorial === 0) aoFim = () => this.liberarSenkai(); if (this.tutorial === 2) aoFim = () => this.liberarCura(); }
     if (!falas && npc.id === 'robson') ({ falas, aoFim } = this.falasRobson(npc));
     if (npc.id === 'encapuzado') { this.conversarEncapuzado(npc); return; }
+    if (!falas) {   // missões da vila (src/sistemas/vila.js) e lojas (src/sistemas/lojas.js)
+      const m = this.falasMissaoVila(npc), loja = LOJAS[npc.id];
+      if (m) { falas = m.falas; aoFim = m.aoFim || (loja ? () => this.abrirLoja(npc) : null); }
+      else if (loja) { this.abrirLoja(npc); return; }
+    }
     this.estado = 'dialogo'; this.conversa = { npc, falas: falas || npc.falas, i: 0, aoFim };
     $('dialogo').classList.add('on'); this.hud('aviso', 'd', 'none'); this.mostrarFala();
   },
@@ -19,7 +56,7 @@ export const sistemaDialogo = {
   mostrarFala(){
     const c = this.conversa, f = c.falas[c.i];
     const txt = typeof f === 'string' ? f : f.texto;
-    $('dQuem').textContent = typeof f === 'string' ? c.npc.nome : f.quem; $('dFala').textContent = this.modoCelular ? paraToque(txt) : txt;
+    $('dQuem').textContent = typeof f === 'string' ? c.npc.nome : f.quem; this.desenharRetrato(typeof f === 'string' ? c.npc.nome : f.quem); $('dFala').textContent = this.modoCelular ? paraToque(txt) : txt;
     $('dDica').textContent = this.modoCelular ? 'Toque para continuar' : 'E, Espaço ou clique para continuar';
     $('dEscolhas').innerHTML = ''; $('dDica').style.display = '';
   },
@@ -54,14 +91,15 @@ export const sistemaDialogo = {
       const ix = it.npc ? it.npc.x : it.x, iy = it.npc ? it.npc.y : it.y, d = Math.hypot(p.x - ix, p.y - iy);
       if (d < it.raio && d < melhor) { melhor = d; alvo = it; }
     }
-    const acao = { fogo: 'descansar na fogueira', bau: 'abrir o baú', portal: 'entrar no portal', pilar: 'tocar no pilar' };
-    const txt = alvo ? (alvo.tipo === 'fonte' ? this.textoFonte() : acao[alvo.tipo] || 'conversar com ' + alvo.npc.nome) : '';
+    const acao = { fogo: 'descansar na fogueira', bau: 'abrir o baú', portal: 'entrar no portal', pilar: 'tocar no pilar', piao: 'pegar o pião' };
+    const txt = alvo ? (alvo.tipo === 'fonte' ? this.textoFonte() : acao[alvo.tipo] || (LOJAS[alvo.npc.id] && !this.falasMissaoVila(alvo.npc) ? 'ver a loja de ' : 'conversar com ') + alvo.npc.nome) : '';
     this.hud('aviso', 'h', alvo ? '<span class="tecla">E</span> ' + txt : ''); this.hud('aviso', 'd', alvo && !this.modoCelular ? 'block' : 'none');
     this.atualizarBotoesToque(alvo ? txt.charAt(0).toUpperCase() + txt.slice(1) : null);
     const tocou = this.toqueInteragir; this.toqueInteragir = false;
     if (alvo && (J(k.E) || tocou)) {
       if (alvo.tipo === 'fogo') this.descansar(alvo); else if (alvo.tipo === 'bau') this.abrirBau(alvo);
       else if (alvo.tipo === 'portal') this.viajarPortal(alvo); else if (alvo.tipo === 'fonte') this.usarFonte(); else if (alvo.tipo === 'pilar') this.usarPilar(alvo);
+      else if (alvo.tipo === 'piao') this.pegarPiao();
       else this.falar(alvo.npc);
     }
   }

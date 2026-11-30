@@ -31,12 +31,12 @@ export const sistemaCenas = {
       espera: ms => new Promise((ok, falha) => this.time.delayedCall(ms, () => vivo() ? ok() : falha('cena antiga'))),
       fala: (quem, texto) => new Promise((ok, falha) => {
         if (!vivo()) return falha('cena antiga');
-        $('dQuem').textContent = quem; $('dFala').textContent = this.modoCelular ? paraToque(texto) : texto; $('dEscolhas').innerHTML = '';
+        $('dQuem').textContent = quem; this.desenharRetrato(quem); $('dFala').textContent = this.modoCelular ? paraToque(texto) : texto; $('dEscolhas').innerHTML = '';
         $('dDica').style.display = ''; $('dDica').textContent = this.modoCelular ? 'Toque para continuar' : 'E, Espaço ou clique para continuar'; $('dialogo').classList.add('on');
         this.cenaAvancar = () => { this.cenaAvancar = null; $('dialogo').classList.remove('on'); ok(); };
       }),
       escolha: (quem, texto, opcoes) => new Promise(ok => {
-        $('dQuem').textContent = quem; $('dFala').textContent = texto; $('dDica').style.display = 'none';
+        $('dQuem').textContent = quem; this.desenharRetrato(quem); $('dFala').textContent = texto; $('dDica').style.display = 'none';
         const box = $('dEscolhas'); box.innerHTML = '';
         const escolher = i => { this.cenaEscolher = null; box.innerHTML = ''; $('dialogo').classList.remove('on'); ok(i); };
         opcoes.forEach((o, i) => {
@@ -114,7 +114,7 @@ export const sistemaCenas = {
       this.cameras.main.shake(300, .012);
       this.particulas.setParticleTint(0xb3123a); this.particulas.explode(20, e.x - lado*10, e.y - 20);
       this.texto(p.x, p.y - 60, 'Você arrancou a pata do Lobo Gigante!', '#ffd34d');
-      this.adicionarItem('pata'); this.temPata = true;
+      this.receberItem('pata', true); this.temPata = true;
       await c.espera(900);
       this.boneco.atualizar(0, { anda: false, ang: p.ang, golpe: -1 });
       await c.fala(nome, 'Pronto. Isso deve servir de prova.');
@@ -187,6 +187,7 @@ export const sistemaCenas = {
 
   // ---------- viagem pelo portal até o mundo roxo ----------
   cenaPortal(npc){
+    this.conquistar('portal');
     const p = this.p, cam = this.cameras.main, px = this.portal.x, py = this.portal.y;
     this.rodarCena(async c => {
       await c.andarNpc(npc, px, py - 4, 70);

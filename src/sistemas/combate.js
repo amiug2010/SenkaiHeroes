@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { REGRA } from '../regras.js';
 import { hex } from '../util.js';
+import { som } from '../audio/efeitos.js';
 
 // Ataque do herói: chance de acerto, crítico, soco de Senkai, espantalho e árvores.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
@@ -14,7 +15,7 @@ export const sistemaCombate = {
       this.particulas.setParticleTint(0x4da3ff); this.particulas.explode(14, e.x, e.y - 20);
       this.tomarDano(Math.max(1, Math.round(dano*.5)), e); return;   // devolve metade do golpe
     }
-    e.vida -= dano; e.flash = .12;
+    e.vida -= dano; e.flash = .12; som('acerto');
     if (empurra) { e.kx = dx/d*260*e.M.peso; e.ky = dy/d*260*e.M.peso; }
     this.texto(e.x, e.y - e.r*2 - 8, txt, cor);
     if (e.tipo === 'skinwalker') { this.feridaSW(e); return; }   // o skinwalker não morre (veja skinwalker.js)
@@ -58,6 +59,7 @@ export const sistemaCombate = {
       p.energizado = false; res = 'senkai';   // o Senkai já foi gasto ao concentrar
     } else res = (armado && p.corteRapido > 0) || Math.random() < REGRA.chanceAcerto ? 'normal' : 'erro';   // corte rápido: armas nunca erram
     p.revestido = res === 'senkai';
+    som(res === 'senkai' ? 'senkai' : 'golpe');
     if (!temAlvo) return;
     // objetos do laboratório não desviam: qualquer golpe quebra
     for (const o of objetos) this.quebrarObjeto(o);

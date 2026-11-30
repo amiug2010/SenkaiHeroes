@@ -1,4 +1,5 @@
 import { $ } from '../util.js';
+import { som } from '../audio/efeitos.js';
 
 // Progresso do herói: XP, níveis, pontos de atributo e moedas que caem dos monstros.
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
@@ -9,7 +10,7 @@ export const ATRIBUTOS = [                         // a Resistência só sobe co
   { k: 'F', nome: 'Força', efeito: 'dano dos golpes' },
   { k: 'I', nome: 'Inteligência', efeito: '(em breve: técnicas)' },
   { k: 'V', nome: 'Velocidade', efeito: 'velocidade de movimento' },
-  { k: 'C', nome: 'Carisma', efeito: '(em breve: lojas e diálogos)' },
+  { k: 'C', nome: 'Carisma', efeito: 'desconto nas lojas (3% por ponto)' },
 ];
 const MAX_ATRIBUTO = 10;
 
@@ -33,7 +34,7 @@ export const sistemaProgresso = {
   // Cada nível: +1 moeda, +1 de Senkai máximo, recupera metade da vida e do Senkai, e +1 ponto de atributo.
   subirNivel(){
     const p = this.p, h = this.h;
-    this.nivel++; this.pontos++; this.ouro++;
+    this.nivel++; this.pontos++; this.ouro++; som('nivel'); if (this.nivel >= 5) this.conquistar('nivel5'); this.verificarMoedas();
     h.sk += 1;
     p.vida = Math.min(h.vida, p.vida + h.vida*.5);
     if (!p.reservaAtiva) p.sk = Math.min(h.sk, p.sk + h.sk*.5);
@@ -63,7 +64,7 @@ export const sistemaProgresso = {
       if (Math.hypot(m.x - p.x, m.y - p.y) > 28) continue;
       this.ouro++; m.spr.destroy(); this.moedasChao.splice(i, 1);
       $('linhaOuro').style.display = ''; this.desenharItens();
-      this.texto(p.x, p.y - 64, '+1 moeda', '#ffd34d');
+      this.texto(p.x, p.y - 64, '+1 moeda', '#ffd34d'); som('moeda'); this.verificarMoedas();
     }
   },
 

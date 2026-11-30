@@ -45,7 +45,7 @@ export const sistemaChefe = {
   },
 
   acordarChefe(e){
-    if (e.fase !== 'dormindo') return;
+    if (e.fase !== 'dormindo' || this.arenaTrancada) return;   // trancada: dorme até o Robson pedir a missão
     e.fase = 'acordando'; e.tFase = 1.2; e.s.clearTint(); this.zzz.destroy();
     this.cameras.main.shake(700, .01); this.texto(e.x, e.y - 120, 'GRRRAAAU!', '#ff8fa3');
     this.faixa('O Lobo Gigante despertou! Não há como fugir.', 3000); $('chefe').classList.add('on');

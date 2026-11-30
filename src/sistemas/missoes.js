@@ -1,4 +1,5 @@
 import { $ } from '../util.js';
+import { som } from '../audio/efeitos.js';
 
 // Itens que o jogador pode carregar na barra (slots 1, 2 e 3).
 export const ITENS = {
@@ -16,7 +17,17 @@ export const ITENS = {
   frasco:      { id: 'frasco', nome: 'Frasco de água de Senkai', icone: 'assets/itens/frasco.png', consumivel: true, senkai: true },
   frascoVazio: { id: 'frascoVazio', nome: 'Frasco vazio', icone: 'assets/itens/frascoVazio.png', consumivel: true, vazio: true },
   cookie:     { id: 'cookie', nome: 'Cookie', icone: 'assets/itens/cookie.png', consumivel: true, cura: 50 },
+  // lojas da vila (src/sistemas/lojas.js). preco: moedas, antes do desconto de Carisma
+  espadaAco:     { id: 'espadaAco', nome: 'Espada de aço', icone: 'assets/itens/espadaAco.png', arma: true, bonusDano: 10, desc: '+10 de dano' },
+  machadoGuerra: { id: 'machadoGuerra', nome: 'Machado de guerra', icone: 'assets/itens/machadoGuerra.png', arma: true, machado: true, bonusDano: 9, desc: '+9 de dano, derruba árvores' },
+  lancaAco:      { id: 'lancaAco', nome: 'Lança de aço', icone: 'assets/itens/lancaAco.png', arma: true, bonusDano: 7, alcance: 1.6, desc: '+7 de dano, alcance 60% maior' },
+  pao:      { id: 'pao', nome: 'Pão caseiro', icone: 'assets/itens/pao.png', consumivel: true, cura: 25, desc: 'Recupera 25 de vida' },
+  torta:    { id: 'torta', nome: 'Torta de frutas', icone: 'assets/itens/torta.png', consumivel: true, cura: 90, desc: 'Recupera 90 de vida' },
+  bandagem: { id: 'bandagem', nome: 'Bandagem', icone: 'assets/itens/bandagem.png', consumivel: true, cura: 35, antidoto: true, desc: 'Recupera 35 de vida e tira o veneno' },
+  tonico:   { id: 'tonico', nome: 'Tônico de Senkai', icone: 'assets/itens/tonico.png', consumivel: true, meioSenkai: true, desc: 'Recupera metade do Senkai (não tira do crítico)' },
+  brinquedo: { id: 'brinquedo', nome: 'Pião de madeira', icone: 'assets/itens/brinquedo.png', prova: true },
 };
+ITENS.cookie.desc = 'Recupera 50 de vida'; ITENS.frascoVazio.desc = 'Encha na fonte da vila: recupera todo o Senkai';
 
 // Missão do Robson (derrotar o Lobo Gigante), ouro e barra de itens.
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
@@ -40,17 +51,26 @@ export const sistemaMissoes = {
         : ['Que pata enorme é essa aí?!', entrega, 'É a pata do lobisomem da clareira! Você derrotou ele sem eu nem pedir?', 'Você merece uma recompensa. ' + premio],
       aoFim: () => this.darRecompensa(),
     };
+    if (this.missaoLobo === 'nenhuma' && !this.vilaConcluida()) {   // o lobisomem é a última missão do capítulo
+      const feitas = this.missoesVilaFeitas();
+      return { falas: [...(feitas ? [] : npc.falas),
+        feitas ? `Você já ajudou ${feitas} de 3 moradores. Continue assim!` : 'Você parece forte. A vila anda precisando de uma mão, sabia?',
+        'O Pescador, a Lavradora e a Criança estão com problemas. Ajude os três primeiro.',
+        'Depois a gente conversa sobre um assunto mais perigoso... lá da clareira a leste. Não chegue perto de lá ainda: as pedras bloqueiam o caminho.'] };
+    }
     if (this.missaoLobo === 'nenhuma') return {
       falas: [...npc.falas,
         'Olha, tem um lobisomem enorme vivendo na clareira a leste da vila. Ele já atacou nossos lenhadores.',
-        'Eu iria lá eu mesmo, mas não posso deixar a vila desprotegida. Derrote ele e me traga uma prova, que eu te pago bem. Combinado?'],
+        'Eu iria lá eu mesmo, mas não posso deixar a vila desprotegida. Derrote ele e me traga uma prova, que eu te pago bem. Combinado?',
+        'Vou mandar baixar as pedras da clareira. Quando ele acordar, não tem volta.'],
       aoFim: () => this.aceitarMissao(),
     };
     return { falas: ['O lobisomem fica na clareira a leste. Cuidado: quando ele acorda, não tem como fugir da luta.', 'E não volte sem uma prova, hein!'] };
   },
 
   aceitarMissao(){
-    this.missaoLobo = 'aceita';
+    this.missaoLobo = 'aceita'; this.atualizarTrancaArena();
+    this.time.delayedCall(600, () => this.faixa('As pedras da clareira a leste baixaram. O Lobo Gigante espera por você.', 4000));
     $('missao').textContent = 'Missão: derrote o Lobo Gigante (clareira a leste)';
     this.faixa('Nova missão: derrote o Lobo Gigante', 3500);
   },
@@ -62,13 +82,13 @@ export const sistemaMissoes = {
 
   darRecompensa(){
     this.recompensaDada = true; this.missaoLobo = 'concluida'; $('missao').textContent = '';
-    this.ouro += 5;
+    this.ouro += 15; this.conquistar('capitulo1'); this.registrarFimCapitulo();
     const i = this.itens.findIndex(it => it && it.id === 'pata');   // a pata fica com o Robson
     if (i >= 0) { this.itens[i] = null; if (this.slot === i) this.slot = null; } this.temPata = false;
-    this.adicionarItem('machadinho'); this.adicionarItem('cookie');
+    this.receberItem('machadinho', true); this.receberItem('cookie', true);
     $('linhaOuro').style.display = ''; $('itens').classList.add('on');
     this.salvar();
-    this.faixa('Você recebeu 5 moedas de ouro, um Machadinho de ferro e um Cookie! (1 e 2 selecionam; com o cookie na mão, clique para comer)', 5000);
+    this.faixa('Você recebeu 15 moedas de ouro, um Machadinho de ferro e um Cookie! (1 e 2 selecionam; com o cookie na mão, clique para comer)', 5000);
     this.particulas.setParticleTint(0xffd34d); this.particulas.explode(20, this.p.x, this.p.y - 30);
   },
 
@@ -100,14 +120,22 @@ export const sistemaMissoes = {
     if (it.senkai) {   // água de Senkai: o Senkai volta inteiro, mesmo no estado crítico; o frasco fica vazio
       if (!p.reservaAtiva && p.sk >= this.h.sk - 1e-6) { this.texto(p.x, p.y - 56, 'Senkai cheio', '#9fb8bf'); return false; }
       p.reservaAtiva = false; p.reserva = 0; p.tCritSk = 0; p.sk = this.h.sk;
-      this.texto(p.x, p.y - 60, 'Senkai totalmente recuperado!', '#8ff0ff');
+      this.texto(p.x, p.y - 60, 'Senkai totalmente recuperado!', '#8ff0ff'); som('beber'); this.conquistar('frasco');
       this.particulas.setParticleTint(0x50dcff); this.particulas.explode(24, p.x, p.y - 20); this.piscarTela('#50dcff');
       this.itens[i] = ITENS.frascoVazio; this.desenharItens(); return true;
     }
+    if (it.meioSenkai) {
+      if (p.reservaAtiva) { this.texto(p.x, p.y - 56, 'No estado crítico o tônico não faz efeito', '#9fb8bf'); return false; }
+      if (p.sk >= this.h.sk - 1e-6) { this.texto(p.x, p.y - 56, 'Senkai cheio', '#9fb8bf'); return false; }
+      p.sk = Math.min(this.h.sk, p.sk + this.h.sk*.5); this.texto(p.x, p.y - 60, 'Tônico: +50% de Senkai', '#c7b6ff');
+      this.particulas.setParticleTint(0x9a6eff); this.particulas.explode(14, p.x, p.y - 20);
+    }
     if (it.cura) {
-      if (p.vida >= this.h.vida) { this.texto(p.x, p.y - 56, 'Vida cheia', '#9fb8bf'); return false; }
+      const veneno = it.antidoto && p.veneno > 0;
+      if (p.vida >= this.h.vida && !veneno) { this.texto(p.x, p.y - 56, 'Vida cheia', '#9fb8bf'); return false; }
+      if (veneno) { p.veneno = 0; this.texto(p.x, p.y - 80, 'Veneno curado', '#8dff6a'); }
       const ganho = Math.min(it.cura, this.h.vida - p.vida); p.vida += ganho;
-      this.texto(p.x, p.y - 60, `${it.nome}: +${Math.round(ganho)} de vida`, '#8dff9a');
+      this.texto(p.x, p.y - 60, `${it.nome}: +${Math.round(ganho)} de vida`, '#8dff9a'); som('cura');
       this.particulas.setParticleTint(0xd9a25c); this.particulas.explode(10, p.x, p.y - 20);
     }
     this.itens[i] = null; if (this.slot === i) this.slot = null;

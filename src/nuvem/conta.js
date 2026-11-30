@@ -5,7 +5,7 @@
 // A configuração abaixo não é segredo: ela identifica o projeto e fica visível no próprio site.
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
-import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
+import { getFirestore, doc, getDoc, setDoc, collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyDBx4eBsN7MMiUT9zlTgIcuRUQZEXQYqok',
@@ -62,4 +62,23 @@ export function enviarSaveNuvem(dados){
     }
     enviando = false;
   })();
+}
+
+// ---------- ranking ----------
+// Cada jogador com login tem uma linha no ranking (coleção ranking/{id do usuário}): nome, pontos e resumo.
+// Pontos: 10 por conquista + a soma dos níveis de todos os heróis. Qualquer um pode ler; só o dono escreve.
+let ultimoRanking = '', rankingBloqueado = false;
+export async function enviarRanking(r){
+  if (!usuario || !db || rankingBloqueado) return;
+  const linha = { nome: (usuario.displayName || 'Jogador').split(' ')[0].slice(0, 20), ...r };
+  const chave = JSON.stringify(linha); if (chave === ultimoRanking) return;
+  ultimoRanking = chave;
+  try { await setDoc(doc(db, 'ranking', usuario.uid), { ...linha, quando: Date.now() }); }
+  catch (e) { ultimoRanking = ''; if (e && e.code === 'permission-denied') rankingBloqueado = true; console.warn('Não deu para enviar ao ranking:', e); }
+}
+export async function lerRanking(n = 20){
+  if (!db) return [];
+  const q = query(collection(db, 'ranking'), orderBy('pontos', 'desc'), limit(n));
+  const r = await getDocs(q);
+  return r.docs.map(d => ({ id: d.id, voce: usuario && d.id === usuario.uid, ...d.data() }));
 }

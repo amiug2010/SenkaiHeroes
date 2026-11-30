@@ -16,15 +16,15 @@ export const sistemaDev = {
       this.senkai = this.dash = this.cura = this.dashCortante = this.tecnica = true; this.tutorial = 3;
       h.sk += 5; p.sk = h.sk;
       const id = PRESENTE_DO_ERIK[this.heroiId];
-      if (ARMADURAS[id]) { this.ganharArmadura(id); this.vestido[ARMADURAS[id].parte] = id; } else this.receberItem(id);
-      this.receberItem('machadinho'); this.receberItem('cookie'); this.receberItem('frasco'); this.frascoDado = true; this.armasDadas = true;
+      if (ARMADURAS[id]) { this.ganharArmadura(id); this.vestido[ARMADURAS[id].parte] = id; } else this.receberItem(id, true);
+      this.receberItem('machadinho', true); this.receberItem('cookie', true); this.receberItem('frasco', true); this.frascoDado = true; this.armasDadas = true;
     }
     const ir = (tx, ty) => { p.x = tx*T + 16; p.y = ty*T + 16; this.boneco.c.setPosition(p.x, p.y); this.cameras.main.centerOn(p.x, p.y); };
     const roxa = () => { this.area = 'roxa'; this.ajustarCamera(); this.biomas = 2; };
     const acao = dev.acao;
     if (acao === 'lobo') ir(BA.x, BA.y + 6);   // perto o bastante para o Lobo Gigante acordar
     else if (acao === 'sw') {
-      roxa(); this.temGrimorio = true; this.moribundoVisto = true; this.bauAberto = true; this.receberItem('grimorio');
+      roxa(); this.temGrimorio = true; this.moribundoVisto = true; this.bauAberto = true; this.receberItem('grimorio', true);
       ir(ROXA.paredeB + 2, ROXA.sw.centro.y);   // já dentro do salão: a cena do skinwalker começa
     } else if (acao === 'revancheLobo' || acao === 'revancheSW') {
       this.chefeDerrotado = true; this.drConcluida = true; this.armasDadas = true; this.removerChefeDormindo();

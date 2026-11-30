@@ -3,7 +3,7 @@ import { TECNICAS } from './tecnicas.js';
 import { tocarMusica } from '../audio/musica.js';
 import { paraToque } from '../ui/toque.js';
 
-// Minigames de treino com o Erik: é assim que o herói aprende o dash cortante e a técnica especial dele (tecla R).
+// Minigames de treino com o Erik: é assim que o herói aprende o dash cortante e a técnica especial dele (tecla Z).
 // A Inteligência deixa cada desafio mais fácil (janelas maiores, coisas mais lentas, mais tempo).
 // O jogo fica pausado enquanto o minigame roda numa tela por cima dele (#minigame, no index.html).
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
@@ -48,7 +48,7 @@ const JOGOS = {
 
   refletir: {
     titulo: 'Treino: reflexão de ataques',
-    instrucoes: 'Esferas de energia vêm de todos os lados. Aperte R quando uma delas estiver dentro do anel azul para devolvê-la. Reflita 8; se levar 3, o treino acaba.',
+    instrucoes: 'Esferas de energia vêm de todos os lados. Aperte Z quando uma delas estiver dentro do anel azul para devolvê-la. Reflita 8; se levar 3, o treino acaba.',
     criar(f, cor){
       const j = { tiros: [], t: .8, refletidos: 0, vidas: 3, flash: 0, anelIn: 34, anelOut: 34 + 22 + 28*f };
       j.atualizar = dt => {
@@ -61,11 +61,11 @@ const JOGOS = {
         }
       };
       j.tecla = k => {
-        if (k !== 'r') return;
+        if (k !== 'z') return;
         const s = j.tiros.find(s => !s.volta && s.r >= j.anelIn && s.r <= j.anelOut);
         if (s) { s.volta = true; j.refletidos++; if (j.refletidos >= 8) j.fim = 'venceu'; }
       };
-      j.clique = () => j.tecla('r');   // no celular: tocar na tela = R
+      j.clique = () => j.tecla('z');   // no celular: tocar na tela = Z
       j.desenhar = ctx => {
         const cx = W/2, cy = H/2 + 10;
         ctx.fillStyle = hex(cor) + '33'; ctx.beginPath(); ctx.arc(cx, cy, j.anelOut, 0, 7); ctx.arc(cx, cy, j.anelIn, 0, 7, true); ctx.fill();

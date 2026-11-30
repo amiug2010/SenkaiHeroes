@@ -16,15 +16,15 @@ const TROCAS = [
   [/\(1 e 2 selecionam; com o cookie na mão, clique para comer\)/g, '(toque no item para segurar; com o cookie na mão, toque em Atacar para comer)'],
   [/\(clique ou J para usar\)/g, '(toque em Atacar para usar)'],
   [/Aperte o número do slot para segurar\./g, 'Toque no item, no alto da tela, para segurar.'],
-  [/\(Esc, depois Equipamentos\)/g, '(botão de pausa, depois Equipamentos)'], [/Esc > Equipamentos/g, 'pausa > Equipamentos'],
+  [/\(tecla R\)/g, '(botão Mochila)'], [/: tecla R\)/g, ': botão Mochila)'],
   [/Ataque até 0,3 s antes do dash \(ou até 0,1 s depois\)/g, 'Toque duas vezes seguidas no botão Dash'],
-  [/Aperte R para usar/g, 'Toque no botão Técnica para usar'],
+  [/Aperte Z para usar/g, 'Toque no botão Técnica para usar'],
   [/Botão direito: dash na direção do cursor/g, 'Botão Dash: dash para onde você está andando'], [/botão direito/g, 'o botão Dash'],
   [/Espaço: concentrar/g, 'Botão Senkai: concentrar'], [/Espaço concentra/g, 'O botão Senkai concentra'], [/Espaço para concentrar/g, 'Botão Senkai para concentrar'], [/\(Espaço\)/g, '(botão Senkai)'],
   [/Segure Q/g, 'Segure o botão Cura'], [/segure Q/g, 'segure o botão Cura'],
   [/aperte E no pilar/g, 'toque em Interagir no pilar'],
   // minigames
-  [/Aperte Espaço \(ou clique\)/g, 'Toque na tela'], [/aperte Espaço \(ou clique\)/g, 'toque na tela'], [/Aperte R/g, 'Toque na tela'],
+  [/Aperte Espaço \(ou clique\)/g, 'Toque na tela'], [/aperte Espaço \(ou clique\)/g, 'toque na tela'], [/Aperte Z/g, 'Toque na tela'],
   [/Clique onde/g, 'Toque onde'], [/Aperte a tecla que aparecer \(W, A, S, D ou J\)/g, 'Toque na tecla que aparecer, nos botões de baixo,'],
   [/Aperte A e D alternando, o mais rápido que puder,/g, 'Toque na tela sem parar, o mais rápido que puder,'],
 ];
@@ -72,6 +72,7 @@ export const sistemaToque = {
     const p = this.p;
     if (acao === 'interagir') { this.toqueInteragir = true; return; }
     if (acao === 'descanso') { this.descansarAqui(); return; }
+    if (acao === 'mochila') { this.abrirInventario(); return; }
     if (this.heroiPreso()) return;
     if (p.descanso !== null) { p.descanso = null; this.texto(p.x, p.y - 56, 'Descanso interrompido', '#9fb8bf'); }
     if (acao === 'ataque') this.atacar();

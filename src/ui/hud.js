@@ -25,11 +25,12 @@ export const sistemaHud = {
   atualizarAtalhos(){
     const T = TECNICAS[this.heroiId], l = [];
     const linha = (tecla, txt) => l.push(`<span><span class="tecla">${tecla}</span>${txt}</span>`);
-    if (this.tecnica) linha('R', `<b>${T.nome}</b> (${T.custo} sk)` + (this.recargaTecnica > 0 ? ` · recarga ${Math.ceil(this.recargaTecnica)} s` : ''));
+    if (this.tecnica) linha('Z', `<b>${T.nome}</b> (${T.custo} sk)` + (this.recargaTecnica > 0 ? ` · recarga ${Math.ceil(this.recargaTecnica)} s` : ''));
     if (this.senkai) linha('Espaço', 'Senkai nas mãos (2 sk)');
     if (this.cura) linha('Q', 'segurar: cura de Senkai');
     if (this.dash) linha('Botão dir.', 'dash');
     if (this.dashCortante) linha('Ataque + dash', 'dash cortante (1 sk)');
+    if (!this.modoCelular) { linha('R', 'mochila'); linha('M', 'mapa e diário'); }
     const html = l.join('');
     if (html !== this._atalhos) { this._atalhos = html; $('atalhos').innerHTML = html; }
   },
@@ -90,7 +91,7 @@ export const sistemaHud = {
     this.hud('vinheta', 'c', this.critico() && this.estado !== 'cena' ? 'on' : '');
     // escuridão dentro do túnel
     const dentro = this.tile(p.x, p.y) === 5 || this.tile(p.x, p.y) === 6;
-    this.hud('escuro', 'c', dentro ? 'on' : '');
+    this.noTunel = dentro; this.hud('escuro', 'c', dentro ? 'on' : '');
     if (dentro) {   // o círculo de luz acompanha o herói na tela (contando o afastamento da câmera no celular)
       const cam = this.cameras.main, v = cam.worldView, z = cam.zoom, x = Math.round((p.x - v.x)*z), y = Math.round((p.y - 14 - v.y)*z);
       $('escuro').style.background = `radial-gradient(circle at ${x}px ${y}px, transparent ${Math.round(50*z)}px, rgba(4,3,2,.9) ${Math.round(190*z)}px)`;

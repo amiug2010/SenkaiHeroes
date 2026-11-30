@@ -4,7 +4,7 @@ import { FALAS_ERIK } from '../dados/npcs.js';
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
 export const sistemaTutorial = {
   liberarSenkai(){
-    this.senkai = true; this.tutorial = 1; this.p.sk = this.h.sk;
+    this.senkai = true; this.tutorial = 1; this.p.sk = this.h.sk; this.conquistar('senkai');
     this.faixa('Senkai desbloqueado! Espaço: concentrar o Senkai nas mãos (50%, gasta 2 sk). Com as mãos brilhando, ataque para dar um soco de Senkai.', 6000);
   },
 
@@ -16,12 +16,12 @@ export const sistemaTutorial = {
   },
 
   liberarDash(){
-    this.dash = true;
+    this.dash = true; this.conquistar('dash');
     this.faixa('Dash desbloqueado! Botão direito: dash na direção do cursor (gasta stamina). O dash cortante se aprende num treino com o Erik.', 5000);
   },
 
   liberarCura(){
-    this.cura = true; this.tutorial = 3;
+    this.cura = true; this.tutorial = 3; this.conquistar('cura');
     this.faixa('Cura de Senkai desbloqueada! Segure Q: cada 1 sk vira 5 de vida (1 sk por segundo). Funciona até com o Senkai zerado.', 5000);
   }
 };

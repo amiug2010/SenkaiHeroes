@@ -26,5 +26,7 @@ export const VISUAL = {
   pescador:  { pele:0xe0b088, cabelo:0x9a9a9a, roupa:0x3f7fa0, roupa2:0xe8e0c8, calca:0x6b5a40, sapato:0x3a2a1e, cab:'chapeuPalha', barba:true },
   lavradora: { pele:0xf1c9a0, cabelo:0x6b3b1f, roupa:0xc0603a, roupa2:0xf6e7c8, calca:0xa94f30, sapato:0x5a3a1e, cab:'coque' },
   crianca:   { pele:0xf1c9a0, cabelo:0x4a2e17, roupa:0xe8c547, roupa2:0xffffff, calca:0x3f6fb0, sapato:0x2a1d17, cab:'curto', esc:.75 },
-  vendedor:  { pele:0xe8b98f, cabelo:0x2a1d17, roupa:0x6a8f3c, roupa2:0xe8e0c8, calca:0x3a3f4f, sapato:0x2a1d17, cab:'bone' }
+  vendedor:  { pele:0xe8b98f, cabelo:0x2a1d17, roupa:0x6a8f3c, roupa2:0xe8e0c8, calca:0x3a3f4f, sapato:0x2a1d17, cab:'bone' },
+  armadureira: { pele:0xc9966e, cabelo:0xa03c28, roupa:0x5a5a68, roupa2:0x785032, calca:0x463c38, sapato:0x2a1d17, cab:'coque' },
+  mascate:   { pele:0xe0b088, cabelo:0x3c2c1e, roupa:0x963c5a, roupa2:0xe8c547, calca:0x463a3a, sapato:0x3a2a1e, cab:'chapeuPalha', barba:true }
 };

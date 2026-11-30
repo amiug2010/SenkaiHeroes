@@ -1,0 +1,173 @@
+import { $ } from '../util.js';
+import { T, MW, MH, MUNDO_W, ROXA_X0 } from '../mundo/constantes.js';
+import { MONSTROS } from '../dados/monstros.js';
+import { LOJAS } from './lojas.js';
+import { MISSOES_VILA } from './vila.js';
+
+// Minimapa (canto da tela) e diário (tecla M): mapa grande, missões e bestiário.
+// O minimapa é desenhado a partir de uma imagem pequena do terreno (1 pixel por bloco), feita uma vez só
+// e refeita apenas quando o mapa muda (desabamento do túnel). Ele é redesenhado 5 vezes por segundo, não a cada quadro.
+// Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
+
+const COR_TILE = ['#2f6fa0', '#e3cf8e', '#5f9a43', '#4b8237', '#6e5d4c', '#2a221b', '#4a3d30', '#a8845a', '#6a3f8a', '#563275', '#05040a', '#7d8590'];
+const MINI = { w: 150, h: 100, esc: 3 };   // 3 pixels por bloco: mostra 50 x 33 blocos em volta do herói
+
+// Monstros do bestiário (os de MONSTROS, mais o macaco e o skinwalker)
+const BESTIARIO = [
+  ...Object.entries(MONSTROS).map(([id, M]) => ({ id, nome: M.nome, tex: M.tex, info: `Vida ${M.vida} · dano ${M.dano} · ${M.xp} XP` + (M.veneno ? ' · venenoso' : '') })),
+  { id: 'macaco', nome: 'Macaco', tex: 'macaco', info: 'Joga bananas do alto das árvores · 1 XP · derrube a árvore' },
+  { id: 'skinwalker', nome: 'Skinwalker', tex: 'quimera', info: 'Copia quem ele vê · 40 XP' },
+];
+const DICAS = {
+  lobo: 'Anda em bando pela praia e pela floresta.', loboAlfa: 'Mais forte e rápido que o lobo comum.', cobra: 'Dá um bote rápido quando você chega perto.',
+  golem: 'Lento, mas cada golpe dói muito.', rato: 'Morde e envenena. Vive no mundo roxo.', aranha: 'Pula em você e envenena.',
+  chefe: 'O lobisomem da clareira. Quando cai para 10% de vida, fica descontrolado.', macaco: 'Não adianta bater nele: derrube a árvore.',
+  skinwalker: 'Muda de forma e copia as técnicas dos heróis.',
+};
+
+export const sistemaDiario = {
+  iniciarDiario(){
+    this.abates = {}; this.diarioAberto = false; this._mmT = 0; this._mmChave = null; this._mmBase = null;
+  },
+
+  registrarAbate(tipo){
+    this.abates[tipo] = (this.abates[tipo] || 0) + 1;
+    this.progressoVila(tipo);
+  },
+
+  // ---------- imagem do terreno ----------
+  baseMapa(){
+    const chave = `${this.desabou}|${this.tunelFechado}`;
+    if (this._mmBase && this._mmChave === chave) return this._mmBase;
+    const cv = this._mmBase || document.createElement('canvas'); cv.width = MW; cv.height = MH;
+    const ctx = cv.getContext('2d'), img = ctx.createImageData(MW, MH);
+    const rgb = COR_TILE.map(h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+      const c = rgb[this.mapa[y][x]] || rgb[10], i = (y*MW + x)*4;
+      img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    ctx.fillStyle = '#5a3a24'; for (const c of this.casas || []) ctx.fillRect(Math.round(c.x/T) - 1, Math.round(c.y/T) - 2, 3, 2);   // casas da vila
+    this._mmBase = cv; this._mmChave = chave;
+    return cv;
+  },
+
+  // limites (em blocos) da área onde o herói está: o mundo normal ou o mundo roxo
+  limitesArea(){ return this.area === 'roxa' ? [ROXA_X0, MW] : [0, MUNDO_W]; },
+
+  // pontos de interesse: { x, y (em pixels do mundo), cor, forma }
+  marcadores(){
+    const L = [], [x0, x1] = this.limitesArea(), dentro = o => o.x/T >= x0 && o.x/T < x1;
+    for (const it of this.interativos) {
+      if (it.npc) continue;
+      const cor = { fogo: '#ff9a3c', fonte: '#50dcff', portal: '#b46bff', pilar: '#ff4d6d', bau: '#ffd34d', piao: '#ffe066' }[it.tipo];
+      if (cor && dentro(it)) L.push({ x: it.x, y: it.y, cor, forma: it.tipo === 'piao' ? 'estrela' : 'ponto' });
+    }
+    for (const n of this.npcs || []) {
+      if (!dentro(n) || !n.b.c.visible) continue;
+      const missao = (() => { const k = Object.keys(MISSOES_VILA).find(id => MISSOES_VILA[id].npc === n.id); if (!k) return null; const s = this.missoesVila[k].estado; return s === 'nenhuma' || s === 'pronta'; })();
+      const robson = n.id === 'robson' && this.missaoLobo === 'nenhuma' && this.vilaConcluida();
+      L.push({ x: n.x, y: n.y, cor: missao || robson ? '#ffe066' : LOJAS[n.id] ? '#f2c14e' : '#e8e0c8', forma: missao || robson ? 'alerta' : LOJAS[n.id] ? 'loja' : 'npc' });
+    }
+    const ch = this.chefe;
+    if (ch && ch.s.visible && dentro(ch)) L.push({ x: ch.x, y: ch.y, cor: this.arenaTrancada ? '#8a8a9a' : '#ff3b3b', forma: 'chefe' });
+    return L;
+  },
+
+  desenharMarcador(ctx, m, x, y, esc){
+    const r = Math.max(2, esc*.9);
+    ctx.fillStyle = m.cor; ctx.strokeStyle = '#0b141a'; ctx.lineWidth = 1;
+    if (m.forma === 'alerta') { ctx.font = `bold ${Math.round(r*4)}px sans-serif`; ctx.textAlign = 'center'; ctx.strokeText('!', x, y + r*1.4); ctx.fillText('!', x, y + r*1.4); return; }
+    if (m.forma === 'estrela') { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, rr = i % 2 ? r*.8 : r*2; ctx.lineTo(x + Math.cos(a)*rr, y + Math.sin(a)*rr); } ctx.closePath(); ctx.fill(); ctx.stroke(); return; }
+    if (m.forma === 'chefe') { ctx.beginPath(); ctx.arc(x, y, r*1.8, 0, Math.PI*2); ctx.fill(); ctx.stroke(); return; }
+    if (m.forma === 'loja') { ctx.fillRect(x - r, y - r, r*2, r*2); ctx.strokeRect(x - r, y - r, r*2, r*2); return; }
+    ctx.beginPath(); ctx.arc(x, y, m.forma === 'npc' ? r*.8 : r, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  },
+
+  desenharHeroi(ctx, x, y, esc){
+    const a = this.p.ang, r = Math.max(4, esc*1.6);
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#0b141a'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x + Math.cos(a)*r*1.4, y + Math.sin(a)*r*1.4);
+    ctx.lineTo(x + Math.cos(a + 2.4)*r, y + Math.sin(a + 2.4)*r); ctx.lineTo(x + Math.cos(a - 2.4)*r, y + Math.sin(a - 2.4)*r);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  },
+
+  // ---------- minimapa ----------
+  atualizarMinimapa(dt){
+    const mostrar = this.estado === 'jogando' || this.estado === 'dialogo';
+    this.hud('minimapa', 'c', mostrar ? 'on' : '');
+    if (!mostrar) return;
+    this._mmT -= dt; if (this._mmT > 0) return; this._mmT = .2;
+    const cv = $('mmCanvas'), ctx = cv.getContext('2d'), base = this.baseMapa(), E = MINI.esc;
+    const vw = MINI.w/E, vh = MINI.h/E, [x0, x1] = this.limitesArea();
+    // recorte em volta do herói, sem passar da borda da área (nunca mostra a outra área)
+    const sx = Math.max(x0, Math.min(x1 - vw, this.p.x/T - vw/2)), sy = Math.max(0, Math.min(MH - vh, this.p.y/T - vh/2));
+    ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#05040a'; ctx.fillRect(0, 0, MINI.w, MINI.h);
+    ctx.drawImage(base, sx, sy, vw, vh, 0, 0, MINI.w, MINI.h);
+    for (const m of this.marcadores()) {
+      const x = (m.x/T - sx)*E, y = (m.y/T - sy)*E;
+      if (x < -4 || y < -4 || x > MINI.w + 4 || y > MINI.h + 4) continue;
+      this.desenharMarcador(ctx, m, x, y, E);
+    }
+    this.desenharHeroi(ctx, (this.p.x/T - sx)*E, (this.p.y/T - sy)*E, E);
+    this.hud('mmHora', 't', this.textoHora());
+  },
+
+  // ---------- diário (mapa grande, missões, bestiário) ----------
+  abrirDiario(aba = 'mapa'){
+    if (this.estado !== 'jogando' || this.pausado || this.diarioAberto) return;
+    this.diarioAberto = true; this.inicioMenu = performance.now(); this.scene.pause();
+    $('diario').classList.add('on'); this.abaDiario(aba);
+  },
+
+  fecharDiario(){
+    if (!this.diarioAberto) return;
+    this.diarioAberto = false; $('diario').classList.remove('on');
+    const pausa = (performance.now() - this.inicioMenu)/1000;
+    this.p.ultimoCombate += pausa; this.p.ultimoDano += pausa;
+    this.input.keyboard.resetKeys(); this.scene.resume();
+  },
+
+  abaDiario(aba){
+    this.abaAtual = aba;
+    document.querySelectorAll('#diarioAbas button').forEach(b => b.classList.toggle('sel', b.dataset.aba === aba));
+    $('diarioMapa').style.display = aba === 'mapa' ? '' : 'none';
+    $('diarioLista').style.display = aba === 'mapa' ? 'none' : '';
+    if (aba === 'mapa') this.desenharMapaGrande();
+    else if (aba === 'missoes') this.desenharMissoes();
+    else this.desenharBestiario();
+  },
+
+  desenharMapaGrande(){
+    const cv = $('mapaGrande'), [x0, x1] = this.limitesArea(), larg = x1 - x0;
+    const esc = Math.max(3, Math.floor(Math.min(640/larg, 360/MH)));
+    cv.width = larg*esc; cv.height = MH*esc;
+    const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(this.baseMapa(), x0, 0, larg, MH, 0, 0, cv.width, cv.height);
+    for (const m of this.marcadores()) this.desenharMarcador(ctx, m, (m.x/T - x0)*esc, (m.y/T)*esc, esc);
+    this.desenharHeroi(ctx, (this.p.x/T - x0)*esc, (this.p.y/T)*esc, esc);
+    $('mapaLegenda').innerHTML = [['#ffffff', 'Você'], ['#ffe066', '! Missão'], ['#f2c14e', 'Loja'], ['#ff9a3c', 'Fogueira'], ['#50dcff', 'Fonte'], ['#b46bff', 'Portal'], ['#ff3b3b', 'Chefe']]
+      .map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('') + `<span>${this.textoHora()}</span>`;
+  },
+
+  desenharMissoes(){
+    const nomes = { aceita: 'Em andamento', pronta: 'Pronta para entregar', concluida: 'Concluída', disponivel: 'Disponível', bloqueada: 'Bloqueada' };
+    $('diarioLista').innerHTML = this.listaMissoes().map(m => `<div class="itemDiario ${m.estado}">
+      <b>${m.titulo}</b><small>${m.principal ? 'História' : (m.quem ? m.quem + ' · ' : '') + (nomes[m.estado] || '')}${m.progresso ? ' · ' + m.progresso : ''}</small></div>`).join('');
+  },
+
+  desenharBestiario(){
+    this._imgs = this._imgs || {};
+    const img = tex => {
+      if (this._imgs[tex] !== undefined) return this._imgs[tex];
+      let url = '';
+      try { url = this.textures.exists(tex) ? this.textures.getBase64(tex, 0) || this.textures.getBase64(tex) : ''; } catch {}
+      return (this._imgs[tex] = url);
+    };
+    $('diarioLista').innerHTML = BESTIARIO.map(b => {
+      const n = this.abates[b.id] || 0;
+      return n ? `<div class="itemDiario besta"><img src="${img(b.tex)}" alt=""><div><b>${b.nome}</b><small>${b.info}</small><small>${DICAS[b.id] || ''}</small></div><i>${n}×</i></div>`
+               : `<div class="itemDiario besta oculto"><span class="interroga">?</span><div><b>???</b><small>Derrote um para descobrir.</small></div></div>`;
+    }).join('');
+  },
+};

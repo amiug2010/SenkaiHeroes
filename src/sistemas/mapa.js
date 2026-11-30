@@ -197,7 +197,8 @@ export const sistemaMapa = {
   mover(e, dx, dy){
     const livre = (x, y) => !this.bloqueado(x, y, e.r) &&
       !(e === this.p && this.arenaFechada && Math.hypot(x - this.arenaC.x, y - this.arenaC.y) > this.arenaR - e.r) &&
-      !(e === this.p && this.lutaSW && !this.dentroSalaoSW(x, y, e.r));
+      !(e === this.p && this.lutaSW && !this.dentroSalaoSW(x, y, e.r)) &&
+      !this.bloqueioTranca(e, x, y);   // arena do lobisomem trancada (src/sistemas/vila.js)
     if (livre(e.x + dx, e.y)) e.x += dx;
     if (livre(e.x, e.y + dy)) e.y += dy;
   },

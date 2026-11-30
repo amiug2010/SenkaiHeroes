@@ -55,7 +55,7 @@ export const sistemaSkinwalker = {
     this.rodarCena(async c => {
       await c.espera(300);
       await c.fala(this.h.nome, 'Só tem um livro velho aqui dentro... Parece muito antigo. Melhor levar.');
-      this.temGrimorio = true; this.adicionarItem('grimorio');
+      this.temGrimorio = true; this.receberItem('grimorio', true); this.conquistar('grimorio');
       this.texto(this.p.x, this.p.y - 60, 'Você guardou o livro velho', '#ffe9a8');
       this.salvar();
     });
@@ -535,7 +535,8 @@ export const sistemaSkinwalker = {
     if (e.morto) return; e.morto = true; this.desfazerBarreiraSW(e);
     this.fimTesteDev();   // teste de desenvolvedor: volta ao lobby
     this.swDerrotado = true; this.chefe = null; $('chefe').classList.remove('on', 'furia');
-    if (!revanche) this.ganharXp(40);
+    if (!revanche) { this.ganharXp(40); this.conquistar('skinwalker'); }
+    this.registrarAbate('skinwalker');
     this.marcaPulo.clear(); this.estrelas.clear();
     for (let i = 0; i < 4; i++) this.time.delayedCall(i*160, () => { this.particulas.setParticleTint([0x2a0f3a, 0xd896ff, 0xff4d6d][i % 3]); this.particulas.explode(28, e.x + (Math.random() - .5)*50, e.y - 20); });
     this.tweens.add({ targets: [e.s, e.maos], alpha: 0, duration: 1600, delay: 600, onComplete: () => { e.s.setVisible(false); e.maos.setVisible(false); } });

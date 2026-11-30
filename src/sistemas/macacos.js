@@ -109,7 +109,7 @@ export const sistemaMacacos = {
     if (!m.vivo) return;
     m.vivo = false;
     this.texto(m.x, m.y - 30, 'Macaco derrotado!', '#ffd34d');
-    this.ganharXp(1);
+    this.ganharXp(1); this.registrarAbate('macaco'); this.conquistar('macaco');
     this.particulas.setParticleTint(0x7a502c); this.particulas.explode(12, m.x, m.y);
     this.tweens.add({ targets: m.spr, y: m.arvore.y, x: m.x + (lado > 0 ? 30 : -30), angle: lado > 0 ? 200 : -200,
       duration: 600, ease: 'Quad.easeIn', onComplete: () => this.tweens.add({ targets: m.spr, alpha: 0, duration: 500, onComplete: () => m.spr.destroy() }) });

@@ -1,9 +1,10 @@
 import { $ } from '../util.js';
 import { T, VC, ROXA } from '../mundo/constantes.js';
 import { ITENS } from './missoes.js';
-import { REGRA } from '../regras.js';
+import { dadosDificuldade } from './mundo.js';
 import { marcarAberturaVista } from './cenas.js';
 import { enviarSaveNuvem } from '../nuvem/conta.js';
+import { atualizarRanking } from '../ui/ranking.js';
 
 // Save e checkpoints. O save fica no navegador (localStorage) e, com login, também na nuvem (src/nuvem/conta.js).
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
@@ -22,7 +23,7 @@ export const CHECKPOINTS = {
 };
 // o que é salvo da partida (fora isso: herói, posição pelo checkpoint, nível, atributos, ouro e itens)
 const FLAGS = ['senkai', 'dash', 'cura', 'tutorial', 'missaoLobo', 'chefeDerrotado', 'recompensaDada', 'temPata', 'encapuzadoSeguido',
-               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas', 'frascoDado'];
+               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas', 'frascoDado', 'missoesVila', 'abates'];
 
 export function lerSave(heroi){ try { return JSON.parse(localStorage.getItem(chave(heroi))); } catch { return null; } }
 // todos os saves: { xeno: {...}, lucas: {...} } (só os heróis que têm save)
@@ -33,7 +34,7 @@ export function apagarSave(heroi){ try { localStorage.removeItem(chave(heroi)); 
 export function gravarSaveLocal(d){ if (d && d.heroi) try { localStorage.setItem(chave(d.heroi), JSON.stringify(d)); } catch {} }
 
 // Itens que nunca se perdem ao morrer: os presentes do Erik e os itens da história.
-const NUNCA_PERDE = new Set(['adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'botasAgilidade', 'frasco', 'frascoVazio', 'pata', 'grimorio', 'grimorioAceso']);
+const NUNCA_PERDE = new Set(['brinquedo', 'adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'botasAgilidade', 'frasco', 'frascoVazio', 'pata', 'grimorio', 'grimorioAceso']);
 
 export const sistemaSave = {
   // Punição por morrer: perde 20% das moedas e, com 50% de chance, um item aleatório (menos os do Erik e os da história).
@@ -42,9 +43,9 @@ export const sistemaSave = {
     const s = lerSave(this.heroiId);
     if (!s || s.partida !== this.idPartida || this.modoDev) return '';
     const perdas = [];
-    const moedas = s.ouro > 0 ? Math.ceil(s.ouro*REGRA.perdaMoedasMorte) : 0;
+    const moedas = s.ouro > 0 ? Math.ceil(s.ouro*dadosDificuldade().perdaMoedas) : 0;
     if (moedas) { s.ouro -= moedas; perdas.push(`${moedas} moeda${moedas > 1 ? 's' : ''}`); }
-    if (Math.random() < REGRA.chancePerderItem) {
+    if (Math.random() < dadosDificuldade().chanceItem) {
       const opcoes = [...s.itens.map((id, i) => ({ id, onde: 'itens', i })), ...(s.mochila || []).map((id, i) => ({ id, onde: 'mochila', i }))]
         .filter(o => o.id && !NUNCA_PERDE.has(o.id));
       if (opcoes.length) {
@@ -67,11 +68,12 @@ export const sistemaSave = {
       v: 1, quando: Date.now(), partida: this.idPartida, heroi: this.heroiId, checkpoint: this.checkpoint,
       nivel: this.nivel, xp: this.xp, pontos: this.pontos, biomas: this.biomas,
       atrib: { F: h.F, I: h.I, V: h.V, C: h.C }, skMax: h.sk, ouro: this.ouro,
-      itens: this.itens.map(it => it && it.id), mochila: this.mochila, armaduras: this.armaduras, vestido: this.vestido,
+      itens: this.itens.map(it => it && it.id), mochila: this.mochila, tipoMochila: this.tipoMochila, armaduras: this.armaduras, vestido: this.vestido,
       flags: Object.fromEntries(FLAGS.map(k => [k, this[k]])),
     };
     try { localStorage.setItem(chave(this.heroiId), JSON.stringify(dados)); } catch { return; }
     enviarSaveNuvem(lerSaves());   // com login, uma cópia de todos os saves vai para a nuvem
+    atualizarRanking();
     const t = $('salvo'); t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
   },
 
@@ -85,7 +87,10 @@ export const sistemaSave = {
     this.ouro = d.ouro;
     for (const k of FLAGS) if (d.flags[k] !== undefined) this[k] = d.flags[k];
     this.itens = d.itens.map(id => id ? ITENS[id] : null);
-    this.mochila = d.mochila || []; this.armaduras = d.armaduras || []; this.vestido = d.vestido || {};
+    this.mochila = d.mochila || []; this.tipoMochila = d.tipoMochila || 'bolsa'; this.armaduras = d.armaduras || []; this.vestido = d.vestido || {};
+    this.ajustarMissoesVila(); this.abates = this.abates || {};
+    if (this.missoesVila.brinquedo.estado === 'aceita' && !this.temItem('brinquedo')) this.colocarPiao();
+    this.atualizarTextoVila();
     if (this.ouro > 0) $('linhaOuro').style.display = '';
     if (this.itens.some(Boolean)) $('itens').classList.add('on');
     this.desenharItens();
@@ -113,7 +118,7 @@ export const sistemaSave = {
   verificarCheckpoints(){
     if (this.area !== 'mundo' || !this.desabou) return;
     const p = this.p, dentro = Math.hypot(p.x/T - VC.x, p.y/T - VC.y) < 7;
-    if (dentro && !this.naVila) this.salvar('vila');
+    if (dentro && !this.naVila) { this.salvar('vila'); this.conquistar('vila'); }
     this.naVila = dentro;
   },
 };

@@ -1,0 +1,104 @@
+import { $ } from '../util.js';
+import { ITENS } from './missoes.js';
+import { ARMADURAS, MOCHILAS } from './equipamentos.js';
+import { som } from '../audio/efeitos.js';
+
+// Lojas da vila. Cada vendedor tem um tema: o Armeiro (armas), a Armadureira (armaduras), o Mascate (mochilas e utilidades)
+// e a Lavradora (comidas). Armas e armaduras são caras de propósito. O Carisma dá desconto (3% por ponto).
+// Todos compram os itens que têm preço, por 40% do valor. Presentes do Erik e itens da história não são vendidos.
+// Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
+
+export const LOJAS = {
+  vendedor:    { titulo: 'Armas do Armeiro', ola: 'Lâmina boa não sai barato, mas salva a vida. Dá uma olhada.',
+                 itens: [['espadaAco', 60], ['machadoGuerra', 55], ['lancaAco', 65]] },
+  armadureira: { titulo: 'Armaduras da Armadureira', ola: 'Tudo batido aqui mesmo, na minha bigorna. Proteção de verdade.',
+                 itens: [['elmoCouro', 35], ['gibaoCouro', 45], ['luvasCouro', 30], ['botasCouro', 25], ['elmoFerro', 70], ['cotaMalha', 90], ['manoplasFerro', 75]] },
+  mascate:     { titulo: 'Bugigangas do Mascate', ola: 'Andei por muitas terras! Mochila, remédio, frasco... tenho de tudo um pouco.',
+                 itens: [['mochilaCouro', 20], ['mochilaViagem', 45], ['bandagem', 4], ['tonico', 12], ['frascoVazio', 40]] },
+  lavradora:   { titulo: 'Quitanda da Lavradora', ola: 'Comida fresquinha, feita hoje! Saco vazio não para em pé.',
+                 itens: [['pao', 2], ['cookie', 4], ['torta', 7]] },
+};
+// preço base de cada item (para vender)
+const PRECO = {};
+for (const l of Object.values(LOJAS)) for (const [id, p] of l.itens) PRECO[id] = p;
+PRECO.machadinho = 8;
+// não se vendem: presentes do Erik, frasco cheio e itens da história
+const NAO_VENDE = new Set(['adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'frasco', 'pata', 'grimorio', 'grimorioAceso', 'brinquedo']);
+
+const dados = id => ITENS[id] || ARMADURAS[id] || MOCHILAS[id];
+
+export const sistemaLojas = {
+  descontoCarisma(){ return Math.min(.3, .03*(this.h.C || 0)); },
+  precoCompra(base){ return Math.max(1, Math.ceil(base*(1 - this.descontoCarisma()))); },
+  precoVenda(id){ return PRECO[id] && !NAO_VENDE.has(id) ? Math.max(1, Math.floor(PRECO[id]*.4)) : 0; },
+
+  abrirLoja(npc){
+    const L = LOJAS[npc.id]; if (!L) return;
+    this.lojaAberta = { npc, L, aba: 'comprar' }; this.inicioMenu = performance.now();
+    this.scene.pause(); $('loja').classList.add('on');
+    this.desenharLoja();
+  },
+
+  fecharLoja(){
+    if (!this.lojaAberta) return;
+    this.lojaAberta = null; $('loja').classList.remove('on');
+    const pausa = (performance.now() - this.inicioMenu)/1000;
+    this.p.ultimoCombate += pausa; this.p.ultimoDano += pausa;
+    this.input.keyboard.resetKeys(); this.scene.resume(); this.salvar();
+  },
+
+  // Já tem? (armaduras e mochilas só se compram uma vez)
+  jaTem(id){
+    if (ARMADURAS[id]) return this.armaduras.includes(id);
+    if (MOCHILAS[id]) return MOCHILAS[id].cap <= this.capMochila();
+    return false;
+  },
+
+  comprar(id, base){
+    const preco = this.precoCompra(base);
+    if (this.jaTem(id)) return 'Você já tem.';
+    if (this.ouro < preco) return `Faltam ${preco - this.ouro} moeda${preco - this.ouro > 1 ? 's' : ''}.`;
+    if (ITENS[id]) { if (this.receberItem(id) === 'cheia') return 'A barra e a mochila estão cheias.'; }
+    else if (ARMADURAS[id]) { this.ganharArmadura(id); this.conquistar('armadura'); }
+    else if (MOCHILAS[id]) { this.tipoMochila = id; this.conquistar('mochila'); }
+    this.ouro -= preco; this.desenharItens(); this.conquistar('compra'); som('compra');
+    return '';
+  },
+
+  vender(lugar, i){
+    const id = lugar === 'barra' ? this.itens[i] && this.itens[i].id : this.mochila[i], valor = this.precoVenda(id);
+    if (!valor) return;
+    if (lugar === 'barra') { this.itens[i] = null; if (this.slot === i) this.slot = null; } else this.mochila.splice(i, 1);
+    this.ouro += valor; $('linhaOuro').style.display = ''; this.desenharItens(); som('moeda');
+  },
+
+  desenharLoja(msg = ''){
+    const { npc, L, aba } = this.lojaAberta, desc = Math.round(this.descontoCarisma()*100);
+    $('lojaTitulo').textContent = L.titulo;
+    $('lojaOla').textContent = `${npc.nome}: “${L.ola}”`;
+    $('lojaOuro').innerHTML = `<b>${this.ouro}</b> moedas` + (desc ? ` · <span title="Carisma">desconto de ${desc}%</span>` : '');
+    document.querySelectorAll('#lojaAbas button').forEach(b => b.classList.toggle('sel', b.dataset.aba === aba));
+    let html = '';
+    if (aba === 'comprar') {
+      html = L.itens.map(([id, base]) => {
+        const it = dados(id), preco = this.precoCompra(base), tem = this.jaTem(id);
+        const info = it.desc || it.efeito || (it.cap ? `Leva ${it.cap} itens na mochila` : '');
+        return `<button class="equipItem ${tem ? 'vestido' : ''}" data-comprar="${id}" data-base="${base}" ${tem ? 'disabled' : ''}>
+          <img src="${it.icone}" alt=""><span>${it.nome}<small>${info}</small></span><i class="${!tem && this.ouro < preco ? 'caro' : ''}">${tem ? 'Já tem' : preco + ' 🪙'}</i></button>`;
+      }).join('');
+    } else {
+      const lista = [...this.itens.map((it, i) => it && { id: it.id, lugar: 'barra', i }), ...this.mochila.map((id, i) => ({ id, lugar: 'mochila', i }))].filter(Boolean);
+      html = lista.length ? lista.map(o => {
+        const it = ITENS[o.id], v = this.precoVenda(o.id);
+        return `<button class="equipItem" data-vender="${o.lugar}" data-i="${o.i}" ${v ? '' : 'disabled'}><img src="${it.icone}" alt=""><span>${it.nome}<small>${o.lugar === 'barra' ? 'Na barra' : 'Na mochila'}</small></span><i>${v ? '+' + v + ' 🪙' : 'Não vende'}</i></button>`;
+      }).join('') : '<span class="vazio">Você não tem itens para vender.</span>';
+    }
+    $('lojaLista').innerHTML = html;
+    $('lojaMsg').textContent = msg;
+    document.querySelectorAll('#lojaLista [data-comprar]').forEach(b => b.addEventListener('click', () => {
+      const erro = this.comprar(b.dataset.comprar, +b.dataset.base);
+      this.desenharLoja(erro || `Comprado: ${dados(b.dataset.comprar).nome}!` + (ARMADURAS[b.dataset.comprar] ? ' Vista pela mochila (tecla R).' : ''));
+    }));
+    document.querySelectorAll('#lojaLista [data-vender]').forEach(b => b.addEventListener('click', () => { this.vender(b.dataset.vender, +b.dataset.i); this.desenharLoja('Vendido!'); }));
+  },
+};

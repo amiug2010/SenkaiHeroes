@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { hex } from '../util.js';
 
-// Técnicas especiais (tecla R). Cada herói tem a sua, aprendida num minigame com o Erik (src/sistemas/minigames.js).
+// Técnicas especiais (tecla Z). Cada herói tem a sua, aprendida num minigame com o Erik (src/sistemas/minigames.js).
 //   Xeno    - reflexão de ataques: o próximo ataque em até 2 s volta para quem atacou (até as bananas).
 //   Kaiser  - barreira: parede de tijolos de Senkai em volta dele; quem encosta fica imóvel até ela sumir.
 //   Gatovei - superball: bola de Senkai na direção do cursor, que explode no impacto (dano em área, sempre acerta).
@@ -36,7 +36,7 @@ export const sistemaTecnicas = {
 
   infoTecnica(){ return TECNICAS[this.heroiId]; },
 
-  // Tecla R.
+  // Tecla Z.
   usarTecnica(){
     const p = this.p, T = this.infoTecnica(), cor = hex(this.corSenkai);
     if (!this.tecnica) { this.texto(p.x, p.y - 56, 'Você ainda não aprendeu uma técnica (fale com o Erik)', '#9fb8bf'); return; }

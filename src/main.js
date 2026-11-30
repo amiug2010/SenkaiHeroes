@@ -11,6 +11,10 @@ import { mostrarContinuarSave, escolherHeroi } from './cenas/Jogo.js';
 import { atualizarCartasSave } from './ui/cartas.js';
 import { esquecerAbertura } from './sistemas/cenas.js';
 import { montarToque, celularLigado, ligarCelular } from './ui/toque.js';
+import { volumeEfeitos, mudarVolumeEfeitos, som } from './audio/efeitos.js';
+import { abrirConquistas, fecharConquistas } from './sistemas/conquistas.js';
+import { dificuldade, mudarDificuldade, DIFICULDADES } from './sistemas/mundo.js';
+import { mostrarRanking, compartilharProgresso, atualizarRanking } from './ui/ranking.js';
 
 montarCartas();
 desenharRetratos();
@@ -41,9 +45,14 @@ $('dialogo').addEventListener('click', () => { const c = jogo.scene.getScene('Jo
 const cena = () => jogo.scene.getScene('Jogo');
 $('controlesPausa').innerHTML = document.querySelector('.fonteControles').innerHTML;   // a lista de controles também aparece na pausa
 window.addEventListener('keydown', ev => {
+  if ((ev.key === 'r' || ev.key === 'R') && !ev.repeat) { const c = cena(); if (c && c.menuEquip && c.equipDireto) c.fecharEquipamentos(); return; }   // R fecha a mochila
+  if ((ev.key === 'm' || ev.key === 'M') && !ev.repeat) { const c = cena(); if (c && c.diarioAberto) c.fecharDiario(); return; }   // M fecha o diário
   if (ev.key !== 'Escape' || ev.repeat) return;
   const c = cena(); if (!c) return;
-  if (c.minigameAberto) c.fecharMinigame();
+  if ($('conquistas').classList.contains('on')) fecharConquistas();
+  else if (c.minigameAberto) c.fecharMinigame();
+  else if (c.lojaAberta) c.fecharLoja();
+  else if (c.diarioAberto) c.fecharDiario();
   else if (c.menuEquip) c.fecharEquipamentos();
   else if ($('pausa').classList.contains('controles')) $('pausa').classList.remove('controles');
   else if (c.menuAtributos) c.fecharAtributos();
@@ -65,6 +74,15 @@ $('bControles').addEventListener('click', () => $('pausa').classList.add('contro
 $('bFecharControles').addEventListener('click', () => $('pausa').classList.remove('controles'));
 $('bLobbyPausa').addEventListener('click', () => { const c = cena(); c.continuar(); c.scene.restart({ tela: 'lobby' }); });
 $('bFecharEquip').addEventListener('click', () => cena().fecharEquipamentos());
+// lojas, diário e conquistas
+$('bFecharLoja').addEventListener('click', () => cena().fecharLoja());
+document.querySelectorAll('#lojaAbas button').forEach(b => b.addEventListener('click', () => { const c = cena(); if (c.lojaAberta) { c.lojaAberta.aba = b.dataset.aba; c.desenharLoja(); } }));
+$('bDiario').addEventListener('click', () => { const c = cena(); c.continuar(); c.abrirDiario('mapa'); });
+$('bFecharDiario').addEventListener('click', () => cena().fecharDiario());
+document.querySelectorAll('#diarioAbas button').forEach(b => b.addEventListener('click', () => cena().abaDiario(b.dataset.aba)));
+$('minimapa').addEventListener('pointerdown', ev => { ev.stopPropagation(); ev.preventDefault(); cena().abrirDiario('mapa'); });
+document.querySelectorAll('.bAbrirConquistas').forEach(b => b.addEventListener('click', () => abrirConquistas()));
+$('bFecharConquistas').addEventListener('click', () => fecharConquistas());
 $('bTrocarPausa').addEventListener('click', () => { const c = cena(); c.continuar(); c.scene.restart({ tela: 'escolha' }); });
 
 // ---------- lobby (tela inicial) ----------
@@ -92,6 +110,16 @@ new ResizeObserver(() => {
   $('palco').style.setProperty('--escToque', Math.max(.62, Math.min(1, Math.min(h/520, w/860))).toFixed(3));
 }).observe($('palco'));
 $('bDev').addEventListener('click', () => { $('lobby').className = 'camada on dev'; });
+$('bRanking').addEventListener('click', () => { $('lobby').className = 'camada on rank'; $('msgCompartilhar').textContent = ''; mostrarRanking(); });
+$('bCompartilhar').addEventListener('click', () => compartilharProgresso());
+// dificuldade (vale para todos os saves; muda o dano recebido e a punição ao morrer)
+const mostrarDificuldade = () => {
+  const d = dificuldade(), D = DIFICULDADES[d];
+  document.querySelectorAll('#abasDificuldade button').forEach(b => b.classList.toggle('sel', b.dataset.dif === d));
+  $('textoDificuldade').textContent = `Dano recebido: ${Math.round(D.danoRecebido*100)}% · ao desmaiar, perde ${Math.round(D.perdaMoedas*100)}% das moedas e tem ${Math.round(D.chanceItem*100)}% de chance de perder um item`;
+};
+document.querySelectorAll('#abasDificuldade button').forEach(b => b.addEventListener('click', () => { mudarDificuldade(b.dataset.dif); mostrarDificuldade(); }));
+mostrarDificuldade();
 // opções de desenvolvedor: começa direto numa luta ou num minigame (src/sistemas/dev.js)
 const testar = extra => cena().scene.restart({ heroi: $('devHeroi').value, dev: { liberar: $('devLiberar').checked, invencivel: $('devInvencivel').checked, ...extra } });
 document.querySelectorAll('[data-dev]').forEach(b => b.addEventListener('click', () => testar({ acao: b.dataset.dev })));
@@ -99,9 +127,13 @@ document.querySelectorAll('[data-mg]').forEach(b => b.addEventListener('click', 
 document.querySelectorAll('.bVoltarLobby').forEach(b => b.addEventListener('click', () => { $('lobby').className = 'camada on'; }));
 $('controlesLobby').innerHTML = document.querySelector('.fonteControles').innerHTML;
 // volume da música (no lobby e na pausa)
-const mostrarVolume = () => document.querySelectorAll('.volume').forEach(l => { l.querySelector('input').value = Math.round(volumeMusica()*100); l.querySelector('b').textContent = Math.round(volumeMusica()*100) + '%'; });
+const mostrarVolume = () => document.querySelectorAll('.volMusica').forEach(i => { i.value = Math.round(volumeMusica()*100); i.nextElementSibling.textContent = Math.round(volumeMusica()*100) + '%'; });
 document.querySelectorAll('.volMusica').forEach(i => i.addEventListener('input', () => { mudarVolume(i.value/100); mostrarVolume(); }));
 mostrarVolume();
+// volume dos efeitos sonoros
+const mostrarEfeitos = () => document.querySelectorAll('.volEfeitos').forEach(i => { i.value = Math.round(volumeEfeitos()*100); i.nextElementSibling.textContent = Math.round(volumeEfeitos()*100) + '%'; });
+document.querySelectorAll('.volEfeitos').forEach(i => { i.addEventListener('input', () => { mudarVolumeEfeitos(i.value/100); mostrarEfeitos(); }); i.addEventListener('change', () => som('moeda')); });
+mostrarEfeitos();
 tocarMusica('lobby');
 // o aviso de som some no primeiro clique ou toque (é quando o navegador libera o áudio)
 for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => { $('avisoSom').style.display = 'none'; }, { once: true });
@@ -120,6 +152,7 @@ async function sincronizarSave(){
       if (n && (!l || (n.quando || 0) > (l.quando || 0))) { gravarSaveLocal(n); baixou++; } else if (l) sobe = true;
     }
     if (sobe) enviarSaveNuvem(lerSaves());
+    atualizarRanking();
     st.textContent = baixou ? 'Saves da nuvem carregados.' : Object.keys(local).length ? 'Saves guardados na nuvem.' : 'Seu progresso vai ser salvo na nuvem.';
     atualizarCartasSave();
     mostrarContinuarSave();

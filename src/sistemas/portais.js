@@ -5,6 +5,7 @@ import { FALAS_ERIK } from '../dados/npcs.js';
 import { TECNICAS } from './tecnicas.js';
 import { ITENS } from './missoes.js';
 import { ARMADURAS } from './equipamentos.js';
+import { som } from '../audio/efeitos.js';
 
 // Depois do skinwalker: o portal permanente entre a vila e o mundo roxo, os pilares que chamam os chefes de novo
 // (revanche sem XP), as armas que o Erik entrega e o menu de treino do Erik (minigames).
@@ -31,10 +32,14 @@ export const sistemaPortais = {
 
   // onde está o frasco (barra ou mochila): { lugar, i, id }
   acharFrasco(){
-    let i = this.itens.findIndex(it => it && (it.id === 'frasco' || it.id === 'frascoVazio'));
-    if (i >= 0) return { lugar: 'barra', i, id: this.itens[i].id };
-    i = this.mochila.findIndex(id => id === 'frasco' || id === 'frascoVazio');
-    return i >= 0 ? { lugar: 'mochila', i, id: this.mochila[i] } : null;
+    // um frasco vazio tem preferência (é o que dá para encher)
+    for (const alvo of ['frascoVazio', 'frasco']) {
+      let i = this.itens.findIndex(it => it && it.id === alvo);
+      if (i >= 0) return { lugar: 'barra', i, id: alvo };
+      i = this.mochila.indexOf(alvo);
+      if (i >= 0) return { lugar: 'mochila', i, id: alvo };
+    }
+    return null;
   },
 
   textoFonte(){
@@ -45,9 +50,12 @@ export const sistemaPortais = {
   usarFonte(){
     const p = this.p, f = this.acharFrasco();
     if (!f) { this.texto(p.x, p.y - 60, 'A água da fonte brilha com Senkai...', '#8ff0ff'); return; }
-    if (f.id === 'frasco') { this.texto(p.x, p.y - 60, 'Seu frasco já está cheio', '#9fb8bf'); return; }
-    if (f.lugar === 'barra') this.itens[f.i] = ITENS.frasco; else this.mochila[f.i] = 'frasco';
-    this.desenharItens();
+    // enche todos os frascos vazios (dá para comprar mais com o Mascate)
+    let n = 0;
+    this.itens.forEach((it, i) => { if (it && it.id === 'frascoVazio') { this.itens[i] = ITENS.frasco; n++; } });
+    this.mochila.forEach((id, i) => { if (id === 'frascoVazio') { this.mochila[i] = 'frasco'; n++; } });
+    if (!n) { this.texto(p.x, p.y - 60, 'Seu frasco já está cheio', '#9fb8bf'); return; }
+    this.desenharItens(); som('beber');
     this.particulas.setParticleTint(0x50dcff); this.particulas.explode(18, p.x, p.y - 20);
     this.texto(p.x, p.y - 60, 'Frasco cheio de água de Senkai!', '#8ff0ff');
     this.salvar();
@@ -58,9 +66,9 @@ export const sistemaPortais = {
     await c.fala('Erik', 'Mais uma coisa: está vendo a fonte no meio da vila? Dela sai água de Senkai.');
     await c.fala('Erik', 'Tome este frasco, já cheio. Beba quando o Senkai acabar: ele volta inteiro, até no estado crítico.');
     await c.fala('Erik', 'Quando esvaziar, é só voltar à vila e encher de novo na fonte.');
-    const onde = this.receberItem('frasco'); this.frascoDado = true;
+    const onde = this.receberItem('frasco', true); this.frascoDado = true;
     this.particulas.setParticleTint(0x50dcff); this.particulas.explode(18, this.p.x, this.p.y - 26);
-    this.faixa(onde === 'mochila' ? 'Você recebeu um Frasco de água de Senkai! (está na mochila: Esc > Equipamentos)' : 'Você recebeu um Frasco de água de Senkai! Selecione e ataque para beber.', 5000);
+    this.faixa(onde === 'mochila' ? 'Você recebeu um Frasco de água de Senkai! (está na mochila: tecla R)' : 'Você recebeu um Frasco de água de Senkai! Selecione e ataque para beber.', 5000);
   },
 
   // ---------- portal permanente ----------
@@ -161,7 +169,7 @@ export const sistemaPortais = {
 
   // Fim de uma revanche (vitória): o pilar volta.
   fimRevanche(qual){
-    this.faixa('Você venceu a revanche! (sem XP)', 3500);
+    this.faixa('Você venceu a revanche! (sem XP)', 3500); this.conquistar('revanche');
     this.time.delayedCall(1500, () => this.subirPilar(qual));
   },
 
@@ -190,7 +198,7 @@ export const sistemaPortais = {
       } else {
         const fala = {
           xeno: 'Pra você, uma adaga venenosa. Cada corte deixa o veneno agindo no inimigo por um tempo.',
-          gatovei: 'Pra você, botas de agilidade. Com elas você fica mais rápido e cansa menos no dash. Calce pelo menu de pausa (Esc, depois Equipamentos).',
+          gatovei: 'Pra você, botas de agilidade. Com elas você fica mais rápido e cansa menos no dash. Calce pela mochila (tecla R).',
           yone: 'Pra você, uma lança de ferro. Ela alcança bem mais longe que os seus punhos.',
           kaiser: 'Pra você, duas espadas, uma pra cada mão. O dobro de lâmina, o dobro de estrago.',
         }[this.heroiId];
@@ -201,12 +209,12 @@ export const sistemaPortais = {
       }
       // entrega
       let onde;
-      if (ARMADURAS[id]) { this.ganharArmadura(id); onde = 'armadura'; } else onde = this.receberItem(id);
+      if (ARMADURAS[id]) { this.ganharArmadura(id); onde = 'armadura'; } else onde = this.receberItem(id, true);
       this.armasDadas = true;
       const nomeItem = (ITENS[id] || ARMADURAS[id]).nome;
       this.particulas.setParticleTint(0xffe066); this.particulas.explode(18, p.x, p.y - 26);
-      this.faixa(onde === 'armadura' ? `Você recebeu: ${nomeItem}! Vista pelo menu de pausa (Esc > Equipamentos).`
-        : onde === 'mochila' ? `Você recebeu: ${nomeItem}! A barra estava cheia: está na mochila (Esc > Equipamentos).`
+      this.faixa(onde === 'armadura' ? `Você recebeu: ${nomeItem}! Vista pela mochila (tecla R).`
+        : onde === 'mochila' ? `Você recebeu: ${nomeItem}! A barra estava cheia: está na mochila (tecla R).`
         : `Você recebeu: ${nomeItem}! Aperte o número do slot para segurar.`, 5000);
       await this.falasFrasco(c);
       await c.fala('Erik', 'E quando quiser aprender umas técnicas novas, é só vir falar comigo.');
@@ -246,11 +254,11 @@ export const sistemaPortais = {
       const venceu = await this.abrirMinigame(t.tipo);
       if (!venceu) { await c.fala('Erik', 'Não desanime. Volte quando quiser tentar de novo.'); return; }
       if (t.tipo === 'dash') {
-        this.dashCortante = true;
+        this.dashCortante = true; this.conquistar('dashCortante');
         this.faixa('Dash cortante aprendido! Ataque até 0,3 s antes do dash (ou até 0,1 s depois): 50% de chance (75% com arma ou Senkai nas mãos). Gasta 1 sk.', 6000);
       } else {
-        this.tecnica = true; this.ouro -= PRECO_TECNICA; this.desenharItens();   // paga só quando aprende
-        this.faixa(`Técnica aprendida: ${T.nome}! Aperte R para usar. ${T.desc}`, 7000);
+        this.tecnica = true; this.conquistar('tecnica'); this.ouro -= PRECO_TECNICA; this.desenharItens();   // paga só quando aprende
+        this.faixa(`Técnica aprendida: ${T.nome}! Aperte Z para usar. ${T.desc}`, 7000);
       }
       this.particulas.setParticleTint(this.corSenkai); this.particulas.explode(30, this.p.x, this.p.y - 20);
       await c.fala('Erik', 'Isso aí! Agora é com você.');

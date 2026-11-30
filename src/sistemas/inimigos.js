@@ -4,6 +4,7 @@ import { BA, T, MH, VC, praia, m0, m1, MUNDO_W, ROXA, ROXA_X0 } from '../mundo/c
 import { $ } from '../util.js';
 import { danoChefe } from './chefe.js';
 import { COPIA_SW } from './skinwalker.js';
+import { som } from '../audio/efeitos.js';
 
 // Monstros comuns: onde nascem, como andam, dano por contato, animação e morte.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
@@ -53,11 +54,12 @@ export const sistemaInimigos = {
       e.s.setVisible(false); e.sb.setVisible(false); this.chefe = null; $('chefe').classList.remove('on');
       this.marcaPulo.clear(); this.estrelas.clear(); this.abrirArena(); this.aoDerrotarChefe();
       this.cameras.main.shake(600, .01); this.faixa('Você derrotou o Lobo Gigante!', 3000);
-      this.ganharXp(e.M.xp); this.soltarMoedas(e);
+      this.ganharXp(e.M.xp); this.soltarMoedas(e); this.registrarAbate(e.tipo); this.conquistar('lobisomem');
       if (this.modoDev) { this.fimTesteDev(); return; }   // teste de desenvolvedor: sem a cena da pata
       this.cenaPata(e); return;
     }
-    if (!e.semXp) { this.ganharXp(e.M.xp); this.soltarMoedas(e); }   // os lobos chamados na revanche não dão XP
+    som('inimigoMorre');
+    if (!e.semXp) { this.ganharXp(e.M.xp); this.soltarMoedas(e); this.registrarAbate(e.tipo); }   // os lobos chamados na revanche não dão XP
     if (e.zona === 'arena') { e.s.setVisible(false); e.sb.setVisible(false); this.particulas.setParticleTint(0x9aa0b0); this.particulas.explode(16, e.x, e.y - 8); return; }
     this.particulas.setParticleTint({ lobo: 0xd0d4da, loboAlfa: 0x6a7080, golem: 0xa8b0bc, cobra: 0x5c963e, rato: 0x8aff6a, aranha: 0x5a2a6a }[e.tipo]); this.particulas.explode(16, e.x, e.y - 8);
     e.s.setVisible(false); e.sb.setVisible(false);

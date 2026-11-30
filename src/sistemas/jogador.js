@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { REGRA } from '../regras.js';
 import { $, hex } from '../util.js';
 import { toque } from '../ui/toque.js';
+import { som } from '../audio/efeitos.js';
 
 // Herói: movimento, dash, agachar, descanso, dano recebido e game over.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
@@ -120,7 +121,7 @@ export const sistemaJogador = {
     if (this.mouseAtivo) this.mirar();   // sem mouse, vale a direção em que o herói está virado
     const a = p.ang;
     p.dvx = Math.cos(a)*REGRA.velDash; p.dvy = Math.sin(a)*REGRA.velDash;
-    p.dashT = REGRA.duracaoDash; p.dashCd = .35; p.st -= custo; p.tSt = 0; p.invul = Math.max(p.invul, REGRA.duracaoDash);
+    som('dash'); p.dashT = REGRA.duracaoDash; p.dashCd = .35; p.st -= custo; p.tSt = 0; p.invul = Math.max(p.invul, REGRA.duracaoDash);
     p.tentouCortante = false; p.cortante = null; p.tInicioDash = this.agora; p.dashIni = { x: p.x, y: p.y }; p.dashDir = a;
     // dash cortante: ataque até 0,3 s antes do dash (o outro jeito, ataque até 0,1 s depois, fica em atacar())
     if (this.agora - (p.tAtaqueInput ?? -9) <= REGRA.janelaDashCortante) this.tentarDashCortante();
@@ -225,12 +226,12 @@ export const sistemaJogador = {
     p.tCritSk = 0;   // o crítico por falta de Senkai só acaba depois de 10 s SEM levar dano
     // no estado crítico por falta de Senkai, o herói leva o dobro de dano
     const mult = p.reservaAtiva ? REGRA.multDanoCritico : 1;
-    let dano = Math.max(1, Math.round(bruto * mult * (1 - this.resistencia()*REGRA.reducaoPorR)));
+    let dano = Math.max(1, Math.round(bruto * mult * this.multDanoRecebido(de) * (1 - this.resistencia()*REGRA.reducaoPorR)));   // dificuldade e noite (src/sistemas/mundo.js)
     if (this.semMorte) dano = Math.min(dano, p.vida - 1);   // depois que o skinwalker vira quimera, o herói fica com 1 de vida, no mínimo
     if (p.descanso !== null) { p.descanso = null; this.texto(p.x, p.y - 70, 'Descanso interrompido!', '#ff8fa3'); }
     if (p.carga > 0) { p.carga = 0; this.texto(p.x, p.y - 70, 'Concentração interrompida', '#8fa7ad'); }
     this.interromperCura();
-    p.vida -= dano; p.invul = .8; p.ultimoCombate = this.agora; p.ultimoDano = this.agora; p.acumulo = 0;
+    som('dano'); p.vida -= dano; p.invul = .8; p.ultimoCombate = this.agora; p.ultimoDano = this.agora; p.acumulo = 0;
     const dx = p.x - de.x, dy = p.y - de.y, d = Math.hypot(dx, dy) || 1; p.kx = dx/d*280; p.ky = dy/d*280;
     this.texto(p.x, p.y - 44, '-' + dano + (mult > 1 ? ' (x2)' : ''), mult > 1 ? '#ff2a3a' : '#ff6b6b'); this.cameras.main.shake(120, .006); this.piscarTela('#ff2a3a');
     if (p.vida <= 0) { p.vida = 0; this.fimDeJogo('Você desmaiou: a vida chegou a zero.'); }
@@ -273,6 +274,7 @@ export const sistemaJogador = {
     this.time.delayedCall(3500, () => {
       // recuperado (durante a tela escura)
       p.vida = this.h.vida; p.sk = this.h.sk; p.reservaAtiva = false; p.reserva = 0; p.tCritSk = 0; p.st = REGRA.staminaMax; p.descanso = null; p.veneno = 0;
+      this.amanhecer();   // a noite passou junto à fogueira
       cam.fadeIn(1000, 26, 12, 4);
       cam.zoomTo(this.zoomBase, 1000, 'Sine.easeInOut');
       cam.pan(p.x, p.y, 1000, 'Sine.easeInOut');
@@ -291,7 +293,7 @@ export const sistemaJogador = {
 
   fimDeJogo(motivo){
     if (this.estado === 'fim') return;
-    this.estado = 'fim'; $('fimMotivo').textContent = motivo; $('fim').classList.add('on');
+    this.estado = 'fim'; $('fimMotivo').textContent = motivo; $('fim').classList.add('on'); som('morte'); this.conquistar('morrer');
     const perda = this.punirMorte();   // perde moedas e, às vezes, um item (src/sistemas/save.js)
     if (perda) $('fimMotivo').textContent = motivo + ' ' + perda;
     if (this.modoDev) {   // teste de desenvolvedor: depois do game over, volta ao lobby sozinho
