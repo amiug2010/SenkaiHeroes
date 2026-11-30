@@ -1,5 +1,5 @@
 import { $ } from '../util.js';
-import { T, PORTAL_SUL, ROXA, ROXA_X0, MUNDO_W, MW, MH } from '../mundo/constantes.js';
+import { T, PORTAL_SUL, ROXA, ROXA_X0, ROXA_X1, MUNDO_W, MW, MH, TOAD, MUSEU, ESTRADA } from '../mundo/constantes.js';
 import { HeroiSprite } from '../entidades/HeroiSprite.js';
 import { paraToque } from '../ui/toque.js';
 
@@ -298,8 +298,8 @@ export const sistemaCenas = {
   // Câmera presa à área atual (o mundo normal ou o mundo roxo).
   ajustarCamera(){
     const cam = this.cameras.main;
-    if (this.area === 'roxa') cam.setBounds(ROXA_X0*T, 0, (MW - ROXA_X0)*T, MH*T);
-    else cam.setBounds(0, 0, MUNDO_W*T, MH*T);
+    const faixa = { roxa: [ROXA_X0, ROXA_X1], toad: [TOAD.x0, TOAD.x1 + 1], museu: [MUSEU.x0 - 1, MUSEU.x1 + 2], estrada: [ESTRADA.x0, ESTRADA.x1 + 1] }[this.area] || [0, MUNDO_W];
+    cam.setBounds(faixa[0]*T, 0, (faixa[1] - faixa[0])*T, MH*T);
   },
 
   // No mundo roxo, encostar numa árvore machuca.

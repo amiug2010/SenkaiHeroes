@@ -257,7 +257,7 @@ export const sistemaJogador = {
     this.texto(p.x, p.y - 80, 'FERIDA GRAVE!', '#ff4646'); this.piscarTela('#ff2a3a'); som('falhou');
     this.faixa(`${this.h.nome} sofreu uma ferida grave: fica lento e não consegue usar Senkai nem se curar. Só a curandeira da vila trata (de graça).`, 6000);
   },
-  feridaImpede(){ const p = this.p; if (!p.ferida) return false; if (!(this.agora - (p.tAvisoFerida || -9) < 1.5)) { p.tAvisoFerida = this.agora; this.texto(p.x, p.y - 56, 'Ferida grave: procure a curandeira', '#ff8f8f'); } return true; },
+  feridaImpede(){ const p = this.p; if (p.comoToad) return true; if (!p.ferida) return false; if (!(this.agora - (p.tAvisoFerida || -9) < 1.5)) { p.tAvisoFerida = this.agora; this.texto(p.x, p.y - 56, 'Ferida grave: procure a curandeira', '#ff8f8f'); } return true; },
 
   // Descanso na fogueira (cerca de 5 s): o herói se senta virado para o fogo, a câmera se aproxima,
   // brasas sobem, "z z z" saem da cabeça dele, a noite passa (tela escura e quente) e ele acorda recuperado.
@@ -317,7 +317,7 @@ export const sistemaJogador = {
   fimDeJogo(motivo){
     if (this.estado === 'fim') return;
     // 2 jogadores: se o outro ainda está de pé, este vira um túmulo (src/sistemas/coop.js)
-    if (this.jogadores && this.heroisVivos().filter(i => i !== this.jogAtivo).length) { this.cairJogador(motivo); return; }
+    if (this.jogadores && (!this.invasao || this.ehBot()) && this.heroisVivos().filter(i => i !== this.jogAtivo).length) { this.cairJogador(motivo); return; }   // na invasão do museu, qualquer jogador que cair faz a invasão recomeçar
     if (this.jogadores) this.usar(0);
     this.estado = 'fim'; $('fimMotivo').textContent = motivo; $('fim').classList.add('on'); som('morte'); this.conquistar('morrer');
     const perda = this.punirMorte();   // perde moedas e, às vezes, um item (src/sistemas/save.js)

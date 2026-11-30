@@ -26,12 +26,11 @@ export const sistemaSuperball = {
     const a = p.ang, x = p.x + Math.cos(a)*14, y = p.y - 16 + Math.sin(a)*10;
     const b = { x, y, vx: Math.cos(a)*BOLA.vel, vy: Math.sin(a)*BOLA.vel, vel: BOLA.vel, volta: BOLA.volta, alcance: BOLA.alcance, andou: 0, t: 0,
                 fase: 'ida', atingidos: new Set(), heroi: true, jog: this.jogAtivo || 0, dano: Math.round(this.danoGolpe(false)*BOLA.multDano),
-                spr: this.add.image(x, y, 'superball').setScale(1.3).setDepth(90001) };
+                spr: this.add.image(x, y, (this.itemEquipado() || {}).id === 'superballReal' ? 'superballReal' : 'superball').setScale(1.3).setDepth(90001) };
     if (p.preciso > 0) {   // arremesso preciso: escolhe o inimigo mais perto na frente do herói
-      p.preciso--; b.preciso = true; b.alvo = this.alvoPreciso(a);
+      b.preciso = true; b.alvo = this.alvoPreciso(a);
       b.rastro = this.add.particles(0, 0, 'faisca', { speed: { min: 5, max: 25 }, lifespan: 300, frequency: 20, scale: { start: .7, end: 0 }, alpha: { start: .8, end: 0 }, tint: this.corSenkai }).setDepth(90000);
       b.rastro.startFollow(b.spr);
-      p.tPreciso = p.preciso > 0 ? 5 : 0;   // o segundo lançamento também tem 5 s
     }
     this.bolaFora = b; this.bumerangues.push(b); som('lancar');
   },
@@ -118,7 +117,7 @@ export const sistemaSuperball = {
     for (const o of this.obstaculosPerto(b.x - 20, chao - 20, b.x + 20, chao + 20)) {
       if (o.ativo === false || o.ret) continue;
       if (Math.hypot(o.x - b.x, o.y - chao) > o.r + 8) continue;
-      if (o.arvore) { this.derrubarArvore(o, b.vx); this.voltarBola(b); }
+      if (o.arvore || o.cogu) { this.derrubarArvore(o, b.vx); this.voltarBola(b); }
       else if (o.quebravel) { this.quebrarObjeto(o); this.voltarBola(b); }
       else if (b.fase === 'ida') this.voltarBola(b);   // pedra, poço...: bate e volta
     }
@@ -142,7 +141,7 @@ export const sistemaSuperball = {
   // ---------- técnica: arremesso preciso ----------
   ativarArremessoPreciso(T){
     const p = this.p;
-    p.preciso = 2; p.tPreciso = T.dur;
+    p.preciso = 1; p.tPreciso = T.dur;   // todas as bolas lançadas nos próximos 5 s fazem curva
     this.texto(p.x, p.y - 60, 'Arremesso preciso!', '#ffd34d');
   },
 
@@ -150,6 +149,6 @@ export const sistemaSuperball = {
     const p = this.p;
     if (!(p.preciso > 0)) return;
     p.tPreciso -= dt;
-    if (p.tPreciso <= 0) { p.preciso = 0; this.texto(p.x, p.y - 60, 'Arremesso preciso perdido', '#9fb8bf'); }
+    if (p.tPreciso <= 0) { p.preciso = 0; this.texto(p.x, p.y - 60, 'O arremesso preciso acabou', '#9fb8bf'); }
   },
 };

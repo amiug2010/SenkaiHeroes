@@ -27,6 +27,7 @@ export const sistemaCombate = {
     if (e.tipo === 'boxeador' && e.B && Math.random() < e.B.esquiva) {   // lutador de boxe: às vezes esquiva e pula para o lado
       this.texto(e.x, e.y - e.r*2 - 8, 'Esquivou!', '#c9d4d8'); const a = Math.atan2(dy, dx) + (Math.random() < .5 ? 1.4 : -1.4); e.kx = Math.cos(a)*300; e.ky = Math.sin(a)*300; return;
     }
+    if (e.tipo === 'invasor' && e.alvoBot) dano = Math.max(1, Math.round(dano*.6));   // a luta dos aliados dura um pouco (eles vencem no fim)   // os aliados sempre vencem os seus invasores
     e.vida -= dano; e.flash = .12; som('acerto');
     if (empurra) { e.kx = dx/d*260*e.M.peso; e.ky = dy/d*260*e.M.peso; }
     this.texto(e.x, e.y - e.r*2 - 8, txt, cor);
@@ -46,6 +47,7 @@ export const sistemaCombate = {
   },
 
   atacar(){
+    if (this.p.comoToad) { this.texto(this.p.x, this.p.y - 56, 'O Toad 1 não sabe lutar!', '#9fb8bf'); return; }
     const p = this.p;
     if (p.carga > 0 || p.curaT > 0 || this.heroiPreso()) return;
     const item = this.itemEquipado();
@@ -63,9 +65,11 @@ export const sistemaCombate = {
     const esp = noArco(this.esp.x, this.esp.y, 12) && this.visao(p.x, p.y, this.esp.x, this.esp.y, this.espObs);
     const arma = this.itemEquipado(), machado = !!(arma && arma.machado), armado = !!(arma && arma.arma);
     // árvores comuns (e as roxas, só com o machado) e objetos quebráveis do laboratório
+    const cogus = (this.arvoresCogu || []).filter(o => o.ativo !== false && noArco(o.x, o.y, o.r));   // Reino Toad: árvores-cogumelo
     const arvores = this.obstaculos.filter(o => (o.arvore || (o.roxa && machado)) && o.ativo !== false && noArco(o.x, o.y, o.r) && this.visao(p.x, p.y, o.x, o.y, o));
     const objetos = this.obstaculos.filter(o => o.quebravel && o.ativo !== false && noArco(o.x, o.y, o.r) && this.visao(p.x, p.y, o.x, o.y, o));
-    const temAlvo = inimigos.length || esp || arvores.length || objetos.length;
+    const temAlvo = inimigos.length || esp || arvores.length || objetos.length || cogus.length;
+    for (const o of cogus) this.baterCogumelo(o);   // qualquer golpe conta (2 golpes e a árvore estoura)
     p.ultimoCombate = this.agora;
     let res;
     if (p.energizado) {                       // soco de Senkai: só gasta quando acerta alguma coisa

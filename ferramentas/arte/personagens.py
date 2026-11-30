@@ -60,6 +60,42 @@ MORADORES = {
     # curandeira da vila: trata ferida grave (de graça)
     'curandeira': dict(pele=(224, 176, 136), cabelo=(200, 200, 206), cab='coque', vestido=True,
                        roupa=(240, 240, 232), detalhe=(70, 160, 110), calca=(90, 150, 110), sapato=(60, 50, 44)),
+    # ----- arco 2: Reino Toad -----
+    # os trigêmeos Toad (iguais: chapéu vermelho de pintas brancas; muda só o colete)
+    'toad1': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(214, 52, 52), oy=3, th=9,
+                  roupa=(60, 110, 200), detalhe=(232, 197, 71), calca=(240, 236, 224), sapato=(120, 72, 40)),
+    'toad2': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(214, 52, 52), oy=3, th=9,
+                  roupa=(60, 160, 90), detalhe=(232, 197, 71), calca=(240, 236, 224), sapato=(120, 72, 40)),
+    'toad3': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(214, 52, 52), oy=3, th=9,
+                  roupa=(232, 170, 50), detalhe=(60, 110, 200), calca=(240, 236, 224), sapato=(120, 72, 40)),
+    'toadCurandeiro': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(70, 170, 110), oy=3, th=9,
+                           roupa=(240, 240, 232), detalhe=(214, 52, 52), calca=(200, 200, 200), sapato=(90, 70, 60)),
+    'toadArmeiro': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(90, 90, 104), pinta=(200, 200, 210), oy=3, th=9,
+                        roupa=(120, 80, 50), detalhe=(232, 197, 71), calca=(70, 60, 56), sapato=(42, 29, 23)),
+    'toadArmadureira': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(160, 60, 40), oy=3, th=9, vestido=True,
+                            roupa=(90, 90, 104), detalhe=(232, 197, 71), calca=(70, 60, 56), sapato=(42, 29, 23)),
+    'toadMascate': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(150, 60, 150), oy=3, th=9,
+                        roupa=(150, 60, 90), detalhe=(232, 197, 71), calca=(70, 64, 58), sapato=(58, 42, 30)),
+    'toadQuitandeira': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(240, 170, 40), oy=3, th=9, vestido=True,
+                            roupa=(192, 96, 58), detalhe=(246, 231, 200), calca=(150, 72, 44), sapato=(90, 58, 30)),
+    'toadIdosa': dict(pele=(240, 214, 186), cabelo=(240, 214, 186), cab='cogumelo', cap=(130, 90, 170), oy=4, th=8, vestido=True,
+                      roupa=(110, 80, 120), detalhe=(220, 210, 190), calca=(80, 60, 90), sapato=(60, 50, 44)),
+    'toadCidadao1': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(60, 110, 200), oy=3, th=9,
+                         roupa=(214, 120, 60), detalhe=(250, 240, 220), calca=(240, 236, 224), sapato=(120, 72, 40)),
+    'toadCidadao2': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(240, 200, 60), pinta=(214, 52, 52), oy=3, th=9, vestido=True,
+                         roupa=(200, 90, 140), detalhe=(250, 240, 220), calca=(240, 236, 224), sapato=(120, 72, 40)),
+    # guardas do museu: híbridos de humano com puma e com lobo
+    'guardaPuma': dict(pele=(40, 36, 44), cabelo=(40, 36, 44), cab='puma', focinho=(70, 64, 74), olho=(230, 200, 60),
+                       roupa=(60, 70, 110), detalhe=(232, 197, 71), calca=(40, 44, 64), sapato=(30, 30, 40), vestido=True),
+    'guardaLobo': dict(pele=(176, 180, 190), cabelo=(176, 180, 190), cab='lobo', capuz=(22, 18, 26), focinho=(236, 236, 240), olho=(220, 40, 50),
+                       roupa=(30, 26, 36), detalhe=(160, 30, 40), calca=(26, 24, 30), sapato=(16, 14, 18), largo=1),
+    # invasores do museu (encapuzados como "Aquele Cara Lá")
+    'invasorPunho': dict(pele=(30, 26, 34), cabelo=(20, 18, 24), cab='capuz', capuz=(24, 20, 28), sem_rosto=True, largo=1,
+                         roupa=(30, 26, 34), detalhe=(170, 40, 40), calca=(40, 30, 32), sapato=(20, 16, 18)),
+    'invasorKatana': dict(pele=(30, 26, 34), cabelo=(20, 18, 24), cab='capuz', capuz=(24, 20, 28), sem_rosto=True,
+                          roupa=(30, 26, 34), detalhe=(70, 100, 190), calca=(24, 26, 40), sapato=(16, 14, 18)),
+    'invasorArqueiro': dict(pele=(30, 26, 34), cabelo=(20, 18, 24), cab='capuz', capuz=(24, 20, 28), sem_rosto=True, arco=True,
+                            roupa=(30, 26, 34), detalhe=(60, 140, 70), calca=(30, 36, 28), sapato=(20, 18, 16)),
     # festival da vila: quem cuida de cada atração
     'taverneiro': dict(pele=(224, 176, 136), cabelo=(90, 60, 40), cab='curto', barba=True, largo=True,
                        roupa=(240, 236, 224), detalhe=(150, 96, 52), calca=(80, 60, 44), sapato=(42, 29, 23)),
@@ -70,8 +106,9 @@ MORADORES = {
     'juiz': dict(pele=(150, 98, 64), cabelo=(30, 24, 22), cab='bone', bone_cor=(30, 30, 30),
                  roupa=(240, 240, 240), detalhe=(30, 30, 30), calca=(30, 30, 36), sapato=(20, 20, 24)),
     # lutadores de boxe (adversários do Lucas no festival)
-    'boxeador1': dict(pele=(224, 176, 136), cabelo=(110, 68, 40), cab='curto',
-                      roupa=(60, 110, 200), detalhe=(240, 240, 240), calca=(60, 110, 200), sapato=(240, 240, 240)),
+    # Villager Gordão: lutador de sumô (sem camisa, faixa "mawashi" na cintura, coque no alto da cabeça)
+    'boxeador1': dict(pele=(224, 176, 136), cabelo=(24, 20, 22), cab='coque', largo=3, th=13, oy=-1, regata=True,
+                      roupa=(224, 176, 136), detalhe=(240, 236, 224), calca=(240, 236, 224), sapato=(224, 176, 136)),
     'boxeador2': dict(pele=(201, 150, 110), cabelo=(24, 20, 22), cab='espetado', largo=True,
                       roupa=(220, 60, 60), detalhe=(250, 220, 90), calca=(220, 60, 60), sapato=(30, 30, 30)),
     'boxeador3': dict(pele=(150, 98, 64), cabelo=(20, 18, 18), cab='faixa', largo=2, th=13, oy=-2,
@@ -188,6 +225,40 @@ def cabelo(d, v, direcao, topo):
         d.arc([5, topo - 1, 26, topo + 20], 200, 340, fill=cap_s)
         if not v.get('sem_rosto'):  # pena (só o Erik; o encapuzado não tem enfeite)
             d.polygon([(22, topo + 2), (27, topo - 7), (24, topo + 4)], fill=(217, 74, 58, 255))
+    elif e == 'cogumelo':  # Toad: chapéu de cogumelo grande, com pintas
+        cap = v.get('cap', (214, 52, 52)) + (255,); cs_ = tom(v.get('cap', (214, 52, 52)), .72); pinta = v.get('pinta', (250, 248, 240)) + (255,)
+        d.ellipse([1, topo - 7, 30, topo + 12], fill=cap)
+        d.arc([1, topo - 7, 30, topo + 12], 20, 160, fill=cs_)
+        sh = {'frente': 0, 'diag_frente': 2, 'lado': 4, 'diag_costas': -2, 'costas': 0}[direcao]
+        for x, y, r in ((9 + sh, -2, 3), (19 + sh, -3, 3), (14 + sh, 4, 2), (4 + sh, 4, 2), (25 + sh, 3, 2)):
+            if 2 <= x <= 29: d.ellipse([x - r, topo + y - r, x + r, topo + y + r], fill=pinta)
+    elif e in ('puma', 'lobo'):  # cabeça de animal (guardas híbridos): orelhas, pelo e focinho
+        pelo, pl, pe_ = v['pele'] + (255,), tom(v['pele'], 1.2), tom(v['pele'], .7)
+        if e == 'lobo':  # orelhas pontudas e capuz negro (estilo "a Morte")
+            capa = v.get('capuz', (26, 22, 30)) + (255,)
+            d.ellipse([3, topo - 2, 28, topo + 22], fill=capa)
+            for ox in (6, 18):   # orelhas de lobo: base larga, ponta inclinada para fora
+                tip = ox + (1 if ox < 15 else 6)
+                d.polygon([(ox, topo + 5), (tip, topo - 6), (ox + 7, topo + 5)], fill=pelo)
+                d.polygon([(ox + 2, topo + 4), (tip, topo - 3), (ox + 5, topo + 4)], fill=pe_)
+            if not costas:
+                d.ellipse([8, topo + 2, 23, topo + 18], fill=pelo)
+        else:            # puma: orelhas triangulares com ponta escura, cabeça mais estreita
+            for ox in (7, 18):
+                d.polygon([(ox, topo + 4), (ox + 3, topo - 5), (ox + 6, topo + 4)], fill=pelo)
+                d.polygon([(ox + 2, topo - 2), (ox + 3, topo - 5), (ox + 4, topo - 2)], fill=tom(v['pele'], .45))
+            d.ellipse([7, topo, 24, topo + 18], fill=pelo)
+            if not costas: d.ellipse([9, topo + 4, 22, topo + 12], fill=pl)
+        if not costas:  # focinho mais claro
+            fx = {'frente': 12, 'diag_frente': 15, 'lado': 19}.get(direcao, 12)
+            d.ellipse([fx, topo + 12, fx + 8 + (2 if e == 'lobo' else 0), topo + 19], fill=v.get('focinho', (236, 228, 214)) + (255,))
+            d.point([(fx + 4 + (1 if e == 'lobo' else 0), topo + 13)], fill=CONTORNO)
+            olho = v.get('olho', (30, 30, 30)) + (255,)   # olhos por cima do pelo
+            for ex in {'frente': (11, 18), 'diag_frente': (14, 20), 'lado': (20,)}.get(direcao, ()):
+                d.rectangle([ex, topo + 8, ex + 1, topo + 10], fill=olho); d.point([(ex, topo + 8)], fill=(255, 255, 255, 255))
+            if e == 'puma':
+                for ex in {'frente': (11, 18), 'diag_frente': (14, 20), 'lado': (20,)}.get(direcao, ()):
+                    d.line([(ex, topo + 11), (ex, topo + 13)], fill=tom(v['pele'], .5))   # "lágrima" escura do puma
     elif e == 'enrolado':  # cachos: vários círculos pequenos
         for x, y in [(6, 2), (10, -1), (15, -2), (20, -1), (24, 2), (5, 7), (25, 7), (8, 3), (13, 2), (18, 2), (22, 4)]:
             d.ellipse([x - 3, topo + y - 3, x + 3, topo + y + 3], fill=c)
@@ -206,7 +277,7 @@ def cabelo(d, v, direcao, topo):
 
 def rosto(d, v, direcao, topo):
     pele, ps = v['pele'] + (255,), tom(v['pele'], .82)
-    olho, br = CONTORNO, (255, 255, 255, 255)
+    olho, br = (v['olho'] + (255,)) if v.get('olho') else CONTORNO, (255, 255, 255, 255)
     if direcao == 'frente':
         d.point([(22, topo + 15), (23, topo + 15)], fill=ps)
         for ex in (11, 18):

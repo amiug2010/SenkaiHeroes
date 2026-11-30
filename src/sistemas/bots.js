@@ -123,6 +123,8 @@ export const sistemaBots = {
   },
 
   inimigoPerto(p, lider){
+    const meu = this.inimigos.find(e => e.tipo === 'invasor' && !e.caido && e.alvoIdx === this.jogAtivo);   // museu: cada aliado no seu invasor
+    if (meu) return meu;
     let melhor = null, dm = Infinity;
     for (const e of this.inimigos) {
       if (!e.s.visible || e.fase === 'dormindo' || e.tipo === 'boxeador' || e.morto) continue;
@@ -198,7 +200,7 @@ export const sistemaBots = {
     } else {
       const alvo = this.inimigoPerto(p, humano), critico = this.critico();
       const recuar = this.heroiId === 'yone' ? critico : critico || p.vida < h.vida*IA.recuarAbaixo;   // o Yone é o tanque
-      if (alvo && !recuar && Math.hypot(alvo.x - humano.x, alvo.y - humano.y) <= IA.coleira + 80) {
+      if (alvo && !recuar && (alvo.tipo === 'invasor' || Math.hypot(alvo.x - humano.x, alvo.y - humano.y) <= IA.coleira + 80)) {
         const d = Math.hypot(alvo.x - p.x, alvo.y - p.y), ang = Math.atan2(alvo.y - p.y, alvo.x - p.x);
         const temBola = this.itens[0] && this.itens[0].bola;
         if (this.heroiId === 'gatovei' && temBola && !this.bolaFora && d > 70) {   // Gatovei: lança a bola e depois entra no soco

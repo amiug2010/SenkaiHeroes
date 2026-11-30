@@ -18,7 +18,7 @@ const LUGAR_ATRACAO = { bebida: 'na mesa do Taverneiro', tiro: 'no alvo da Atira
 export const PREMIO_LUGAR = { 1: 10, 2: 4, 3: 1, 4: 0 };
 // Lutadores de boxe do Lucas (um por rodada)
 const BOXE = [
-  { id: 'boxeador1', nome: 'Zé Pancada', vida: 70, dano: 9, vel: 105, preparo: .42, intervalo: [1, 1.5], esquiva: .15 },
+  { id: 'boxeador1', nome: 'Villager Gordão', vida: 70, dano: 9, vel: 105, preparo: .42, intervalo: [1, 1.5], esquiva: .15 },
   { id: 'boxeador2', nome: 'Tonhão', vida: 115, dano: 13, vel: 125, preparo: .34, intervalo: [.75, 1.15], esquiva: .25 },
   { id: 'boxeador3', nome: 'Villager Fortão', vida: 165, dano: 17, vel: 145, preparo: .27, intervalo: [.55, .9], esquiva: .35 },
 ];

@@ -1,13 +1,13 @@
 import { som } from '../audio/efeitos.js';
 import Phaser from 'phaser';
 import { REGRA } from '../regras.js';
-import { BA, T, MW, MH, TUN, VC, BLOQ, praia, m0, m1, semente, MUNDO_W, ROXA_X0, ROXA, PORTAL_SUL } from '../mundo/constantes.js';
+import { BA, T, MW, MH, TUN, VC, BLOQ, praia, m0, m1, semente, MUNDO_W, ROXA_X0, ROXA_X1, ROXA, PORTAL_SUL } from '../mundo/constantes.js';
 
 // Mapa: geração do terreno, colisão, linha de visão, árvores derrubáveis e o desabamento do túnel.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
 export const sistemaMapa = {
   gerarMapa(){
-    const rnd = semente(20261128);
+    const rnd = semente(20261128), rnd2 = semente(20261130);   // rnd2: áreas novas (não mexe no sorteio do mapa antigo)
     this.mapa = [];
     for (let y = 0; y < MH; y++) { const L = []; const p = praia(y);
       for (let x = 0; x < MW; x++) {
@@ -18,7 +18,7 @@ export const sistemaMapa = {
         if (y === 24 && x > VC.x && x < BA.x - 5) t = 7;                       // trilha até a clareira do chefe
         const dA = Math.hypot(x - BA.x, y - BA.y);
         if (dA < 7.5) t = dA < 4.6 + Math.sin(x*2.3 + y)*.6 ? 7 : 3;            // clareira pisoteada
-        if (x >= MUNDO_W) t = this.tileRoxo(x, y);                              // vazio e mundo roxo
+        if (x >= MUNDO_W) t = x >= ROXA_X1 ? this.tileExtra(x, y) : this.tileRoxo(x, y);   // vazio, mundo roxo e o arco do Reino Toad (src/sistemas/reinoToad.js)
         L.push(t); }
       this.mapa.push(L); }
     this.tunFim = Math.max(...TUN.map(y => Math.ceil(m1(y)) - 1));
@@ -31,8 +31,8 @@ export const sistemaMapa = {
     // variação de cada bloco (sorteada antes, na mesma ordem de sempre, para o mapa não mudar)
     const VAR = Array.from({ length: MH }, () => new Array(MW));
     for (let c = 0; c*CH < MW; c++) for (let y = 0; y < MH; y++) for (let x = c*CH; x < Math.min(MW, (c + 1)*CH); x++) {
-      const t = this.mapa[y][x], raro = t === 2 || t >= 8;   // a variação 2 tem detalhes (flores, brilhos): fica rara
-      VAR[y][x] = raro ? (rnd() < (t === 2 && x <= 64 ? 0 : .08) ? 2 : Math.floor(rnd()*2)) : Math.floor(rnd()*3);   // flores só depois da montanha
+      const t = this.mapa[y][x], raro = t === 2 || t >= 8, r = x >= ROXA_X1 ? rnd2 : rnd;   // a variação 2 tem detalhes (flores, brilhos): fica rara
+      VAR[y][x] = raro ? (r() < (t === 2 && x <= 64 ? 0 : .08) ? 2 : Math.floor(r()*2)) : Math.floor(r()*3);   // flores só depois da montanha
     }
     this.varChao = VAR;
     for (let c = 0; c*CH < MW; c++) {
@@ -91,6 +91,7 @@ export const sistemaMapa = {
         this.obstaculos.push({ x: cx, y: cy, r: 12 }); this.add.image(cx, cy, 'pedra').setOrigin(.5, .7).setDepth(cy); }
     }
     this.montarMundoRoxo(rnd);
+    this.montarArcoToad(rnd2);   // Reino Toad, museu e estrada (src/sistemas/reinoToad.js)
     for (let i = 0; i < 50; i++) {
       const x = rnd()*16*T, y = rnd()*MH*T;
       if (this.tile(x, y) !== 0) continue;
@@ -111,7 +112,7 @@ export const sistemaMapa = {
   montarMundoRoxo(rnd){
     const L = ROXA.lab, C = ROXA.chegada, P = ROXA.porta;
     this.arvoresRoxas = [];
-    for (let y = 1; y < MH - 1; y++) for (let x = ROXA_X0 + 1; x < MW - 1; x++) {
+    for (let y = 1; y < MH - 1; y++) for (let x = ROXA_X0 + 1; x < ROXA_X1 - 1; x++) {
       const noLab = x >= L.x0 - 2 && x <= L.x1 + 2 && y >= L.y0 - 2 && y <= L.y1 + 2;
       const caminho = Math.abs(y - C.y) < 3.5 && x < L.x0;                    // trilha da chegada até o portão
       const chegada = Math.hypot(x - C.x, y - C.y) < 4.5;
@@ -237,6 +238,7 @@ export const sistemaMapa = {
   },
 
   derrubarArvore(o, lado){
+    if (o.cogu) { this.colherCogumelo(o); return; }
     o.ativo = false;
     if (o.macaco) this.derrubarMacaco(o.macaco, lado);
     this.particulas.setParticleTint(0x4fa36a); this.particulas.explode(14, o.x, o.y - 30);

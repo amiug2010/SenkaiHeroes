@@ -1,5 +1,5 @@
 import { $ } from '../util.js';
-import { T, VC, ROXA } from '../mundo/constantes.js';
+import { T, VC, ROXA, TOAD, MUSEU } from '../mundo/constantes.js';
 import { ITENS } from './missoes.js';
 import { dadosDificuldade } from './mundo.js';
 import { marcarAberturaVista } from './cenas.js';
@@ -25,7 +25,7 @@ export function trocarBotasGatovei(s){
   if (!tinha) return false;
   s.armaduras = (s.armaduras || []).filter(id => id !== 'botasAgilidade');
   if (s.vestido && s.vestido.pes === 'botasAgilidade') delete s.vestido.pes;
-  const temBola = (s.itens || []).includes('superball') || (s.mochila || []).includes('superball');
+  const temBola = ['superball', 'superballReal'].some(b => (s.itens || []).includes(b) || (s.mochila || []).includes(b));
   if (!temBola) { const i = (s.itens || []).indexOf(null); if (i >= 0) s.itens[i] = 'superball'; else (s.mochila = s.mochila || []).push('superball'); }
   return true;
 }
@@ -34,10 +34,12 @@ try { const g = JSON.parse(localStorage.getItem('senkaiHeroes.save.v2.gatovei'))
 export const CHECKPOINTS = {
   vila: { nome: 'Vila de Robson', area: 'mundo', x: (VC.x + 2)*T + 16, y: (VC.y + 7)*T + 16 },
   dr:   { nome: 'Entrada da dimensão roxa', area: 'roxa', x: (ROXA.chegada.x + 2)*T + 16, y: ROXA.chegada.y*T + 16 },
+  toad: { nome: 'Reino Toad', area: 'toad', x: (TOAD.chegada.x + 2)*T + 16, y: (TOAD.chegada.y + 2)*T + 16 },
+  museu: { nome: 'Museu Real (invasão)', area: 'museu', x: (MUSEU.entrada.x + 3)*T, y: MUSEU.entrada.y*T },
 };
 // o que é salvo da partida (fora isso: herói, posição pelo checkpoint, nível, atributos, ouro e itens)
 const FLAGS = ['senkai', 'dash', 'cura', 'tutorial', 'missaoLobo', 'chefeDerrotado', 'recompensaDada', 'temPata', 'encapuzadoSeguido',
-               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas', 'frascoDado', 'missoesVila', 'abates', 'festival', 'grupoFormado', 'festivalRes', 'festivalPremio', 'festivalTerceiro', 'grupoSegue', 'livroLido', 'modoAliados'];
+               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas', 'frascoDado', 'missoesVila', 'abates', 'festival', 'grupoFormado', 'festivalRes', 'festivalPremio', 'festivalTerceiro', 'grupoSegue', 'livroLido', 'modoAliados', 'arcoToad', 'missoesToad', 'achadosToad', 'fimTemporada1', 'lendariosDados'];
 
 export function lerSave(heroi){ try { return JSON.parse(localStorage.getItem(chave(heroi))); } catch { return null; } }
 // todos os saves: { xeno: {...}, lucas: {...} } (só os heróis que têm save)
@@ -48,7 +50,7 @@ export function apagarSave(heroi){ try { localStorage.removeItem(chave(heroi)); 
 export function gravarSaveLocal(d){ if (d && d.heroi) try { localStorage.setItem(chave(d.heroi), JSON.stringify(d)); } catch {} }
 
 // Itens que nunca se perdem ao morrer: os presentes do Robson e os itens da história.
-const NUNCA_PERDE = new Set(['pedraTeleporte', 'ingressos', 'marretaYone', 'superball', 'brinquedo', 'adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'botasAgilidade', 'frasco', 'frascoVazio', 'pata', 'grimorio', 'grimorioAceso']);
+const NUNCA_PERDE = new Set(['espadaLendaria', 'superballReal', 'pedraTeleporte', 'ingressos', 'marretaYone', 'superball', 'brinquedo', 'adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'botasAgilidade', 'frasco', 'frascoVazio', 'pata', 'grimorio', 'grimorioAceso']);
 
 export const sistemaSave = {
   // Punição por morrer: perde 20% das moedas e, com 50% de chance, um item aleatório (menos os do Robson e os da história).
@@ -132,6 +134,9 @@ export const sistemaSave = {
     const cp = CHECKPOINTS[this.checkpoint];
     this.area = cp.area; this.ajustarCamera();
     p.x = cp.x; p.y = cp.y; this.boneco.c.setPosition(p.x, p.y);
+    this.ajustarReinoToad(); this.textoMissaoToad();   // Reino Toad (src/sistemas/reinoToad.js)
+    if (this.arcoToad > 0 && this.arcoToad < 1) this.arcoToad = 0;   // a viagem de carroça não fica pela metade
+    if (this.checkpoint === 'museu') this.time.delayedCall(80, () => this.iniciarInvasao(true));   // morreu na invasão: ela recomeça
     this.cameras.main.centerOn(p.x, p.y);
     this.faixa(`Jogo carregado: ${cp.nome}`, 2500);
     if (this.drConcluida && !this.armasDadas && this.area === 'mundo') this.depoisDoSW();   // saves de antes dos presentes do Robson

@@ -291,6 +291,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 .bestiario .itemDiario.besta{padding:6px 8px;gap:8px}.bestiario .itemDiario.besta img{width:44px;height:44px}
 .bestiario .itemDiario.besta small{font-size:11px;line-height:1.25}.bestiario .itemDiario.besta b{font-size:14px}.bestiario .itemDiario.besta i{font-size:15px}
 #palco:has(#dialogo.on) #habilidades,#palco:has(#dialogo.on) #atalhos{display:none!important}
+#fimTemporada{z-index:30;background:radial-gradient(circle at 50% 40%,#3a0e06ee,#070304f7)}#fimTemporada h2{font-size:34px;color:#ffb35a;text-shadow:0 0 18px #ff5a1f}#fimTemporada p{max-width:520px;text-align:center;opacity:.85}
 </style>
 </head>
 <body>
@@ -378,6 +379,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
         <div class="botoes devBotoes">
           <button class="btn" data-dev="lobo">Lobo Gigante</button><button class="btn" data-dev="sw">Skinwalker</button>
           <button class="btn" data-dev="festival">Festival</button><button class="btn" data-dev="revancheLobo">Revanche: Lobo</button><button class="btn" data-dev="revancheSW">Revanche: Skinwalker</button>
+          <button class="btn" data-dev="viagemToad">Viagem ao Reino Toad</button><button class="btn" data-dev="reinoToad">Reino Toad</button><button class="btn" data-dev="museu">Museu (portão)</button><button class="btn" data-dev="invasao">Invasão do museu</button>
         </div>
         <b class="devTitulo">Minigames</b>
         <div class="botoes devBotoes">
@@ -481,6 +483,16 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
     </div>
     <div id="flashTela"></div>
     <div id="auraSenkai"></div>
+    <div class="camada" id="fimTemporada">
+      <h2>Esse é o fim da primeira temporada</h2>
+      <p>A Vila de Robson foi destruída. O que aconteceu? Quem fez isso? Continua na segunda temporada...</p>
+      <div class="botoes coluna">
+        <button class="btn grande" id="ftToad">Explorar o Reino Toad</button>
+        <button class="btn" id="ftVila">Explorar a vila (antes do desastre)</button>
+        <button class="btn" id="ftLobby">Voltar ao lobby</button>
+        <button class="btn" id="ftTrocar">Trocar de herói</button>
+      </div>
+    </div>
     <div class="camada" id="fim">
       <h2>Game over</h2>
       <p id="fimMotivo"></p>

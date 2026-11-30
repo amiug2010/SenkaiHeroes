@@ -238,6 +238,7 @@ export const sistemaPortais = {
   },
 
   conversarRobson(npc){
+    if (this.podeViajarToad()) { this.cenaConviteToad(); return; }   // arco do Reino Toad (src/sistemas/reinoToad.js)
     // tutorial (Senkai, dash e cura)
     if (this.tutorial < 3) {
       let falas = FALAS_TREINO[this.tutorial], aoFim = null;

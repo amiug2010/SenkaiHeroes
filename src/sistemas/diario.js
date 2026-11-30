@@ -1,6 +1,6 @@
 import { som } from '../audio/efeitos.js';
 import { $ } from '../util.js';
-import { T, MW, MH, MUNDO_W, ROXA_X0 } from '../mundo/constantes.js';
+import { T, MW, MH, MUNDO_W, ROXA_X0, ROXA_X1, TOAD, MUSEU, ESTRADA } from '../mundo/constantes.js';
 import { MONSTROS } from '../dados/monstros.js';
 import { LOJAS } from './lojas.js';
 import { MISSOES_VILA } from './vila.js';
@@ -59,7 +59,7 @@ export const sistemaDiario = {
 
   // limites (em blocos) da área onde o herói está: o mundo normal ou o mundo roxo
   // (no mundo normal, só da montanha para leste: a praia do começo fica de fora)
-  limitesArea(){ return this.area === 'roxa' ? [ROXA_X0, MW] : [MONTANHA_X, MUNDO_W]; },
+  limitesArea(){ return { roxa: [ROXA_X0, ROXA_X1], toad: [TOAD.x0, TOAD.x1 + 1], museu: [MUSEU.x0, MUSEU.x1 + 1], estrada: [ESTRADA.x0, ESTRADA.x1 + 1] }[this.area] || [MONTANHA_X, MUNDO_W]; },
 
   // pontos de interesse: { x, y (em pixels do mundo), cor, forma }
   marcadores(){

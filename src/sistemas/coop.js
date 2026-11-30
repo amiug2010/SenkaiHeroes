@@ -106,7 +106,7 @@ export const sistemaCoop = {
   },
   // dados de um jogador (atualizados), sem trocar o ativo
   dadosJogador(i){ if (!this.jogadores) return i === 0 ? this : null; return i === this.jogAtivo ? this : this.jogadores[i]; },
-  heroisVivos(){ if (!this.jogadores) return [0]; return this.jogadores.map((_, i) => i).filter(i => !this.dadosJogador(i).p.morto); },
+  heroisVivos(){ if (!this.jogadores) return [0]; return this.jogadores.map((_, i) => i).filter(i => !this.dadosJogador(i).p.morto && !this.jogadores[i].ausente); },
   humanos(){ return this.jogadores ? this.jogadores.map((j, i) => i).filter(i => !this.jogadores[i].bot) : [0]; },
   ehBot(i = this.jogAtivo){ return !!(this.jogadores && this.jogadores[i] && this.jogadores[i].bot); },
 
@@ -129,7 +129,7 @@ export const sistemaCoop = {
     if (!this.jogadores) return;
     for (let i = 1; i < this.jogadores.length; i++) {
       this.usar(i);
-      if (this.p.morto) continue;
+      if (this.p.morto || this.jogadores[i].ausente) continue;   // ausente: fora da cena (o Yone apanhando dos guardas)
       if (this.jogadores[i].bot) { this.atualizarBot(dt); continue; }   // aliado do computador (src/sistemas/bots.js)
       this.lerAcoesJogador(); this.atualizarJogador(dt); this.atualizarSenkai(dt); this.atualizarTecnicas(dt);
       this.desenharJogador(dt); this.atualizarInteracao(i);
@@ -230,7 +230,8 @@ export const sistemaCoop = {
     const a = this.dadosJogador(0).p;
     for (let i = 1; i < this.jogadores.length; i++) {
       const d = this.dadosJogador(i), b = d.p; if (b.morto) continue;
-      if (d.bot && this.modoAliados === 'parado' && !forcar) continue;   // aliados esperando no checkpoint
+      if (d.bot && this.modoAliados === 'parado' && !forcar) continue;
+      if (this.jogadores[i].ausente) continue;   // aliados esperando no checkpoint
       const outraArea = (a.x >= 150*32) !== (b.x >= 150*32), limite = d.bot ? 650 : 2400;
       // aliado do computador que saiu da tela (com uma folga) é teleportado para perto do líder
       const v = this.cameras.main.worldView, foraDaTela = d.bot && !this.telaDividida && v.width > 0 && (b.x < v.x - 30 || b.x > v.right + 30 || b.y < v.y - 30 || b.y > v.bottom + 60);

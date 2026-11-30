@@ -48,13 +48,13 @@ export const sistemaMundo = {
     this.hora = (this.hora + dt/DURACAO_DIA) % 1;
     const noite = this.ehNoite();
     if (noite !== antes && this.estado === 'jogando') this.faixa(noite ? 'Anoiteceu. Os monstros ficam mais fortes à noite.' : 'Amanheceu!', 3000);
-    this.desenharNoite(); this.acenderLampioes();
+    this.desenharNoite(); this.acenderLampioes(); this.acenderLuzesToad();
   },
 
   // Uma camada azul por cima do jogo (não pega o HUD). No mundo roxo e no túnel não há ciclo.
   desenharNoite(){
-    const fora = this.area === 'mundo' && this.p && this.p.x < MUNDO_W*T && !this.noTunel;
-    const a = fora ? this.escuridao()*.55 : 0, v = Math.round(a*100)/100;
+    const fora = ((this.area === 'mundo' && this.p && this.p.x < MUNDO_W*T && !this.noTunel) || this.area === 'toad' || this.area === 'estrada');
+    const a = this.noiteForcada ? .55 : fora ? this.escuridao()*.55 : 0, v = Math.round(a*100)/100;   // noiteForcada: viagem de carroça
     if (v === this._noiteAlfa) return;
     this._noiteAlfa = v;
     const el = $('noite'); el.style.opacity = v; el.classList.toggle('on', v > 0);
@@ -62,6 +62,6 @@ export const sistemaMundo = {
 
   textoHora(){
     const e = this.escuridao();
-    return this.area !== 'mundo' ? '' : e > .5 ? '🌙 Noite' : e > 0 ? (this.hora > .5 ? '🌇 Entardecer' : '🌅 Amanhecer') : '☀️ Dia';
+    return this.area !== 'mundo' && this.area !== 'toad' ? '' : e > .5 ? '🌙 Noite' : e > 0 ? (this.hora > .5 ? '🌇 Entardecer' : '🌅 Amanhecer') : '☀️ Dia';
   },
 };

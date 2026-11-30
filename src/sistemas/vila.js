@@ -182,6 +182,7 @@ export const sistemaVila = {
       if (s.estado === 'aceita') linhas.push(M.busca ? `${M.titulo}` : `${M.titulo} ${s.n}/${M.qtd}`);
       if (s.estado === 'pronta') linhas.push(`${M.titulo}: volte à vila`);
     }
+    if (this.linhasMissoesToad) linhas.push(...this.linhasMissoesToad());
     this.hud('missaoVila', 't', linhas.join(' · '));
   },
 
@@ -199,6 +200,7 @@ export const sistemaVila = {
     const lobo = this.recompensaDada ? 'concluida' : this.missaoLobo === 'aceita' || this.temPata ? 'aceita' : this.vilaConcluida() ? 'disponivel' : 'bloqueada';
     L.push({ titulo: 'O Lobo Gigante (último do capítulo)', quem: 'Robson', estado: lobo,
              progresso: lobo === 'bloqueada' ? `Ajude a vila primeiro (${this.missoesVilaFeitas()}/3)` : lobo === 'disponivel' ? 'Fale com o Robson' : '' });
+    if (this.listaMissoesToad && this.arcoToad >= 1) L.push(...this.listaMissoesToad());
     if (this.festival && this.festival !== 'nenhum') {
       const res = this.festivalRes;
       L.push({ titulo: 'Festival da vila', quem: 'Vila de Robson', estado: res ? 'concluida' : this.festival === 'ativo' ? 'aceita' : 'bloqueada',

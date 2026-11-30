@@ -5,12 +5,15 @@ import { HEROIS, VISUAL } from '../dados/herois.js';
 import { $ } from '../util.js';
 import { paraToque } from '../ui/toque.js';
 import { LOJAS } from './lojas.js';
+import { NPCS_TOAD } from './reinoToad.js';
 
 // Diálogos e NPCs: conversas, falas em sequência e o aviso de interação.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
 // nome de quem fala -> sprite do retrato
-const RETRATO = { Encapuzado: 'encapuzado', Cientista: 'cientista', 'Homem ferido': 'cientista', 'Vendedor': 'vendedor' };
+export const RETRATO = { Encapuzado: 'encapuzado', Cientista: 'cientista', 'Homem ferido': 'cientista', 'Vendedor': 'vendedor' };
 for (const n of NPCS) RETRATO[n.nome] = n.id;
+for (const n of NPCS_TOAD) RETRATO[n.nome] = n.sprite || n.id;
+Object.assign(RETRATO, { 'Vovó Toad': 'toadIdosa', 'Mestre dos Punhos': 'invasorPunho', 'Espadachim da Katana': 'invasorKatana', 'Arqueiro Encapuzado': 'invasorArqueiro', 'Mago Encapuzado': 'encapuzado', 'Aquele Cara Lá': 'encapuzado' });
 for (const [id, h] of Object.entries(HEROIS)) RETRATO[h.nome] = id;
 
 export const sistemaDialogo = {
@@ -57,6 +60,7 @@ export const sistemaDialogo = {
     if (npc.heroiGrupo && !falas) { this.conversarGrupo(npc); return; }   // os outros viajantes
     if (npc.id === 'encapuzado') { this.conversarEncapuzado(npc); return; }
     if (npc.id === 'curandeira' && !falas) { this.conversarCurandeira(npc); return; }
+    if (npc.toad && !falas) { this.conversarToad(npc); return; }   // Reino Toad (src/sistemas/reinoToad.js)
     if (!falas) {   // missões da vila (src/sistemas/vila.js) e lojas (src/sistemas/lojas.js)
       const m = this.falasMissaoVila(npc), loja = LOJAS[npc.id];
       if (m) { falas = m.falas; aoFim = m.aoFim || (loja ? () => this.abrirLoja(npc) : null); }
@@ -108,8 +112,8 @@ export const sistemaDialogo = {
       if (d < it.raio && d < melhor) { melhor = d; alvo = it; }
     }
     if (this.boxe) alvo = null;   // no ringue não dá para interagir com nada
-    const acao = { fogo: 'descansar na fogueira', bau: 'abrir o baú', portal: 'entrar no portal', pilar: 'tocar no pilar', piao: 'pegar o pião' };
-    const txt = alvo ? (alvo.tipo === 'fonte' ? this.textoFonte() : acao[alvo.tipo] || (LOJAS[alvo.npc.id] && !this.falasMissaoVila(alvo.npc) ? 'ver a loja de ' : 'conversar com ') + alvo.npc.nome) : '';
+    const acao = { fogo: 'descansar na fogueira', bau: 'abrir o baú', portal: 'entrar no portal', pilar: 'tocar no pilar', piao: 'pegar o pião', achado: 'pegar o objeto perdido', exposicao: 'ver a exposição' };
+    const txt = alvo ? (alvo.tipo === 'fonte' ? this.textoFonte() : acao[alvo.tipo] || ((LOJAS[alvo.npc.id] && !this.falasMissaoVila(alvo.npc) && !(alvo.npc.toad && this.falasMissaoToad(alvo.npc))) ? 'ver a loja de ' : 'conversar com ') + alvo.npc.nome) : '';
     if (this.jogadores) {   // 2 jogadores: um aviso para cada um (J1 aperta E; J2 aperta U)
       (this._avisos = this._avisos || [])[idx] = alvo ? `<span class="tecla">${idx ? 'U' : 'E'}</span> ${idx ? 'J2' : 'J1'}: ${txt}` : '';
       if (idx === 1) { const t = this._avisos.filter(Boolean).join(' &nbsp; '); this.hud('aviso', 'h', t); this.hud('aviso', 'd', t ? 'block' : 'none'); }
@@ -124,6 +128,7 @@ export const sistemaDialogo = {
       if (alvo.tipo === 'fogo') this.descansar(alvo); else if (alvo.tipo === 'bau') this.abrirBau(alvo);
       else if (alvo.tipo === 'portal') this.viajarPortal(alvo); else if (alvo.tipo === 'fonte') this.usarFonte(); else if (alvo.tipo === 'pilar') this.usarPilar(alvo);
       else if (alvo.tipo === 'piao') this.pegarPiao();
+      else if (alvo.tipo === 'achado') this.pegarAchado(alvo); else if (alvo.tipo === 'exposicao') this.verExposicao();
       else this.falar(alvo.npc);
     }
   }

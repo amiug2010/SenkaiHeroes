@@ -1,6 +1,6 @@
 import { MONSTROS, ZONAS } from '../dados/monstros.js';
 import { REGRA } from '../regras.js';
-import { BA, T, MH, VC, praia, m0, m1, MUNDO_W, ROXA, ROXA_X0 } from '../mundo/constantes.js';
+import { BA, T, MH, VC, praia, m0, m1, MUNDO_W, ROXA, ROXA_X0, ESTRADA, MUSEU } from '../mundo/constantes.js';
 import { $ } from '../util.js';
 import { danoChefe } from './chefe.js';
 import { COPIA_SW } from './skinwalker.js';
@@ -12,6 +12,8 @@ export const sistemaInimigos = {
   naZona(x, y, zona){
     if (zona === 'praia') return x < (m0(y/T) - 3)*T && x > (praia(y/T) + 1)*T;
     if (zona === 'boxe') return this.dentroRingue(x, y, 0);
+    if (zona === 'estrada') return x > ESTRADA.x0*T && x < (ESTRADA.x1 + 1)*T;
+    if (zona === 'museu') return x > MUSEU.x0*T && x < (MUSEU.x1 + 1)*T && y > MUSEU.y0*T && y < (MUSEU.y1 + 1)*T;
     if (zona === 'arena') return Math.hypot(x/T - BA.x, y/T - BA.y) < 8.3; // dentro da parede da arena
     const L = ROXA.lab;
     if (zona === 'laboratorio') return x > (L.x0 + .5)*T && x < (ROXA.paredeB - .6)*T && y > (L.y0 + .5)*T && y < (L.y1 + .5)*T;   // pátio e salão central
@@ -48,6 +50,7 @@ export const sistemaInimigos = {
   matar(e){
     if (e.tipo === 'boxeador') { e.vida = 1; this.fimRodadaBoxe(true); return; }   // nocaute no festival
     if (e.tipo === 'skinwalker') { this.derrotarSW(e); return; }
+    if (e.tipo === 'invasor') { this.invasorCaiu(e); return; }   // museu do Reino Toad
     if (e.tipo === 'chefe' && e.revanche) {   // revanche no pilar: sem XP, sem moedas e sem pata
       this.particulas.setParticleTint(0xff3b3b); this.particulas.explode(30, e.x, e.y - 20);
       e.s.setVisible(false); e.sb.setVisible(false); this.chefe = null; $('chefe').classList.remove('on', 'furia');
@@ -65,7 +68,7 @@ export const sistemaInimigos = {
     }
     som('inimigoMorre');
     if (!e.semXp) { this.ganharXp(e.M.xp); this.soltarMoedas(e); this.registrarAbate(e.tipo); }   // os lobos chamados na revanche não dão XP
-    if (e.zona === 'arena') { e.s.setVisible(false); e.sb.setVisible(false); this.particulas.setParticleTint(0x9aa0b0); this.particulas.explode(16, e.x, e.y - 8); return; }
+    if (e.zona === 'arena' || e.semRespawn) { e.s.setVisible(false); e.sb.setVisible(false); this.particulas.setParticleTint(0x9aa0b0); this.particulas.explode(16, e.x, e.y - 8); return; }
     this.particulas.setParticleTint({ lobo: 0xd0d4da, loboAlfa: 0x6a7080, golem: 0xa8b0bc, cobra: 0x5c963e, rato: 0x8aff6a, aranha: 0x5a2a6a }[e.tipo]); this.particulas.explode(16, e.x, e.y - 8);
     e.s.setVisible(false); e.sb.setVisible(false);
     this.time.delayedCall(8000, () => { const i = this.inimigos.indexOf(e); if (i >= 0) { e.s.destroy(); e.sb.destroy(); this.inimigos.splice(i, 1); this.criarInimigo(e.tipo, e.zona); } });
@@ -98,6 +101,7 @@ export const sistemaInimigos = {
   // herói vivo mais perto do monstro (no boxe, o lutador só enxerga quem está no ringue)
   alvoInimigo(e){
     if (e.tipo === 'boxeador' && this.boxe) return this.boxe.p.idx || 0;
+    if (e.alvoIdx !== undefined && this.heroisVivos().includes(e.alvoIdx)) return e.alvoIdx;   // invasor do museu: cada um no seu herói
     const foco = this.focoDoChefe ? this.focoDoChefe(e) : null;   // chefes às vezes atrapalham quem está revivendo (src/sistemas/bots.js)
     if (foco !== null && foco !== undefined) return foco;
     let melhor = 0, dm = Infinity;
@@ -147,7 +151,8 @@ export const sistemaInimigos = {
     let vx = 0, vy = 0;
     if (e.tipo === 'chefe') [vx, vy] = this.movimentoChefe(e, dt, dx, dy, d);
     else if (e.tipo === 'skinwalker' && this.movimentoSW(e, dt, dx, dy, d)) [vx, vy] = e.vSW;
-    else if (e.tipo === 'boxeador' && this.movimentoBoxe(e, dt, dx, dy, d)) [vx, vy] = e.vBox;   // festival (src/sistemas/festival.js)
+    else if (e.tipo === 'boxeador' && this.movimentoBoxe(e, dt, dx, dy, d)) [vx, vy] = e.vBox;
+    else if (e.tipo === 'invasor' && this.movimentoInvasor(e, dt, dx, dy, d)) [vx, vy] = e.vInv;   // src/sistemas/reinoToad.js   // festival (src/sistemas/festival.js)
     else if (e.M.alcanceBote && this.boteCobra(e, dt, dx, dy, d)) [vx, vy] = e.vBote;   // cobra e aranha dão bote
     else if (d < e.M.alcance * (p.agachado ? REGRA.alcanceAgachado : 1)) { const v = e.M.vel*(e.berserk > 0 ? COPIA_SW.berserkVel : 1); vx = dx/d*v; vy = dy/d*v; }   // berserk (cópia do Yone): mais rápido
     else { e.tAlvo -= dt; if (e.tAlvo <= 0 || !e.alvo) { e.alvo = { x: e.x + (Math.random() - .5)*160, y: e.y + (Math.random() - .5)*160 }; e.tAlvo = 2 + Math.random()*2; }

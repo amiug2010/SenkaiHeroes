@@ -43,7 +43,7 @@ export const sistemaHud = {
     const p = this.p, T = TECNICAS[this.heroiId], cor = '#' + (this.corSenkai ?? 0x4da3ff).toString(16).padStart(6, '0');
     const sk = p.reservaAtiva ? p.reserva : p.sk, lista = [];
     if (this.tecnica) {
-      const ativo = { refletir: p.refletir, barreira: this.barreiraK ? 1 : 0, corteRapido: p.corteRapido, berserk: p.berserk, arremessoPreciso: p.preciso > 0 ? (p.tPreciso || 5) : 0 }[T.id] || 0;
+      const ativo = { refletir: p.refletir, barreira: this.barreiraK ? 1 : 0, corteRapido: p.corteRapido, berserk: p.berserk, arremessoPreciso: p.preciso > 0 ? p.tPreciso : 0 }[T.id] || 0;
       lista.push({ id: 'tec', tecla: 'Z', nome: NOME_CURTO[T.id] || T.nome, icone: ICONE_TECNICA[T.id] || '✦', custo: `${T.custo} sk`,
         recarga: this.recargaTecnica, total: this.recargaDaTecnica(), ativo, falta: sk < T.custo, destaque: true });
     }

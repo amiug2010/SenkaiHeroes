@@ -1,4 +1,4 @@
-import { T, BA, ROXA } from '../mundo/constantes.js';
+import { T, BA, ROXA, VC, TOAD } from '../mundo/constantes.js';
 import { PRESENTE_DO_ROBSON } from './portais.js';
 import { ARMADURAS } from './equipamentos.js';
 
@@ -35,6 +35,22 @@ export const sistemaDev = {
       this.chefeDerrotado = true; this.recompensaDada = true; this.drConcluida = true; this.armasDadas = true; this.grupoFormado = true; this.festival = 'ativo';
       this.missaoLobo = 'concluida'; this.removerChefeDormindo(); this.desabou = true;
       ir(93, 25);
+    } else if (['viagemToad', 'reinoToad', 'museu', 'invasao'].includes(acao)) {   // arco do Reino Toad (src/sistemas/reinoToad.js)
+      this.chefeDerrotado = true; this.recompensaDada = true; this.drConcluida = true; this.armasDadas = true; this.grupoFormado = true; this.festival = 'fim'; this.festivalRes = 1;
+      this.missaoLobo = 'concluida'; this.removerChefeDormindo(); this.desabou = true; this.grupoSegue = true;
+      for (const k of ['ratos', 'aranhas', 'golens', 'alfas']) this.missoesVila[k] = { estado: 'concluida', n: 0 };
+      if (this.heroiId === 'lucas') this.receberItem('ingressos', true);
+      if (this.heroiId === 'gatovei') this.trocarBotasGatoveiItens && this.trocarBotasGatoveiItens();
+      ir(VC.x, VC.y + 4);
+      this.time.delayedCall(400, () => {
+        if (acao === 'viagemToad') { ir(VC.x + 1, VC.y - 3); this.faixa('Modo desenvolvedor: fale com o Robson para começar a viagem.', 4000); return; }
+        this.arcoToad = acao === 'reinoToad' ? 1 : 2;
+        this.irParaArea('toad', (TOAD.chegada.x + 2)*T, TOAD.chegada.y*T); this.cameras.main.startFollow(this.boneco.c, true, .12, .12);
+        this.textoMissaoToad();
+        if (acao === 'museu') this.cenaCaminhoMuseu();
+        if (acao === 'invasao') this.rodarCena(async c => { await this.entrarMuseu(c); this.darLendarios(); await this.chegadaInvasores(c); });
+      });
+      return;
     } else if (acao === 'minigame') {
       this.abrirMinigame(dev.mg, ['bebida', 'tiro', 'martelo'].includes(dev.mg) ? { rodada: 1 } : {}).then(() => this.scene.restart({ tela: 'lobby' }));
       return;

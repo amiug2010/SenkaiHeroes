@@ -5,6 +5,7 @@ import { sistemaVilaMapa } from '../sistemas/vilaMapa.js';
 import { sistemaFestival } from '../sistemas/festival.js';
 import { sistemaCoop } from '../sistemas/coop.js';
 import { sistemaBots } from '../sistemas/bots.js';
+import { sistemaReinoToad, OBJ_TOAD, PERSONAGENS_TOAD } from '../sistemas/reinoToad.js';
 import { ZONAS } from '../dados/monstros.js';
 import { REGRA } from '../regras.js';
 import { T } from '../mundo/constantes.js';
@@ -46,7 +47,7 @@ import { ARMADURAS, MOCHILAS } from '../sistemas/equipamentos.js';
 
 // todos os bonecos (heróis, moradores, festival e lutadores de boxe)
 const OBJ_VILA = ['casaA', 'casaB', 'casaC', 'estalagem', 'barraca_armas', 'barraca_armaduras', 'barraca_mascate', 'barraca_quitanda', 'lampiao', 'canteiro', 'cerca', 'caixote', 'praca', 'bandeirolas', 'mesaBebidas', 'alvoTiro', 'marteloForca', 'placaFestival', 'setaJogador'];
-const PERSONAGENS = [...ORDEM, ...NPCS.map(n => n.id), ...NPCS_FESTIVAL.map(n => n.id), 'boxeador1', 'boxeador2', 'boxeador3', 'encapuzado', 'cientista'];
+const PERSONAGENS = [...ORDEM, ...NPCS.map(n => n.id), ...NPCS_FESTIVAL.map(n => n.id), 'boxeador1', 'boxeador2', 'boxeador3', 'encapuzado', 'cientista', ...PERSONAGENS_TOAD];
 
 // Cena principal do jogo. Aqui fica só a ordem das coisas (criar e atualizar).
 // Cada sistema (mapa, herói, Senkai, combate, monstros, chefe, diálogo, interface) mora no seu arquivo.
@@ -104,7 +105,7 @@ export class Jogo extends Phaser.Scene {
     carregarHerois(this, PERSONAGENS);
     this.load.spritesheet('chao', 'assets/mapas/chao.png', { frameWidth: 32, frameHeight: 32 });
     for (const k of ['arvore', 'pedra', 'casa', 'poco', 'lenha', 'chama', 'espantalho', 'pico', 'barreira', 'arvoreRoxa', 'laboratorio', 'muroLab', 'portal',
-                     'livroAberto', 'bocaSW', 'barril', 'mesaLab', 'tanque', 'pilar', ...OBJ_VILA])
+                     'livroAberto', 'bocaSW', 'barril', 'mesaLab', 'tanque', 'pilar', ...OBJ_VILA, ...OBJ_TOAD])
       this.load.image(k, `assets/objetos/${k}.png`);
     this.load.spritesheet('bau', 'assets/objetos/bau.png', { frameWidth: 32, frameHeight: 30 });
     for (const k of ['lobo', 'loboAlfa', 'golem', 'rato', 'aranha']) this.load.image(k, `assets/monstros/${k}.png`);
@@ -177,6 +178,7 @@ export class Jogo extends Phaser.Scene {
     this.criarMacacos();
     this.iniciarLaboratorio();
     this.npcs = NPCS.map(n => this.criarNpc(n));   // moradores (src/sistemas/vilaMapa.js)
+    this.iniciarReinoToad();   // moradores do Reino Toad e o estado do arco (src/sistemas/reinoToad.js)
     this.iniciarFestival();
     this.desabou = false; this.mouseAtivo = false; this.conversa = null;
     this.input.on('pointermove', () => { if (!this.modoCelular) this.mouseAtivo = true; });   // no celular, a mira segue o joystick
@@ -218,7 +220,8 @@ export class Jogo extends Phaser.Scene {
   temaMusica(){
     if (this.estado === 'escolha') return 'lobby';
     if (this.estado === 'fim') return null;
-    if (this.lutaSW) return 'skinwalker';
+    if (this.lutaSW || (this.invasao && this.invasao.fim)) return 'skinwalker';
+    if (this.invasao || this.lutaEstrada) return 'chefe';
     if (this.chefe && this.chefe.tipo === 'chefe' && this.arenaFechada) return 'chefe';
     if (this.area === 'roxa') return this.tile(this.p.x, this.p.y) === 11 ? 'laboratorio' : 'roxo';
     return 'mundo';
@@ -248,6 +251,7 @@ export class Jogo extends Phaser.Scene {
     this.atualizarMundo(dt);
     this.atualizarSuperball(dt); this.atualizarBolas(dt);
     this.atualizarInimigos(dt);
+    this.atualizarProjToad(dt); this.atualizarInvasao(dt);   // invasão do museu (src/sistemas/reinoToad.js)
     if (this.estado === 'jogando') { this.atualizarMacacos(dt); this.atualizarGuia(dt); this.atualizarMundoRoxo(); this.atualizarMoedas(); this.verificarCheckpoints(); }
     if (this.estado !== 'jogando') { this.fimQuadroCoop(); return; }
     if (!this.p.morto) this.desenharJogador(dt);
@@ -301,4 +305,4 @@ export class Jogo extends Phaser.Scene {
 
 Object.assign(Jogo.prototype,
   sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave,
-  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots);
+  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoToad);

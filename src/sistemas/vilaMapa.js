@@ -62,7 +62,7 @@ export const sistemaVilaMapa = {
   // ---------- moradores ----------
   criarNpc(n){
     const x = n.tx*T + 16, y = n.ty*T + 16;
-    const o = { ...n, x, y, cx: x, cy: y, r: 12, alvo: null, tAlvo: Math.random()*2, b: new HeroiSprite(this, n.id, x, y, 0xffffff), ang: Math.PI/2 };
+    const o = { ...n, x, y, cx: x, cy: y, r: 12, alvo: null, tAlvo: Math.random()*2, b: new HeroiSprite(this, n.sprite || n.id, x, y, 0xffffff), ang: Math.PI/2 };
     this.interativos.push({ tipo: 'npc', npc: o, raio: n.fixo ? 70 : 58 });
     return o;
   },
