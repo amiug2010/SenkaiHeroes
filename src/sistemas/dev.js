@@ -36,7 +36,7 @@ export const sistemaDev = {
       this.missaoLobo = 'concluida'; this.removerChefeDormindo(); this.desabou = true;
       ir(93, 25);
     } else if (acao === 'minigame') {
-      this.abrirMinigame(dev.mg).then(() => this.scene.restart({ tela: 'lobby' }));
+      this.abrirMinigame(dev.mg, ['bebida', 'tiro', 'martelo'].includes(dev.mg) ? { rodada: 1 } : {}).then(() => this.scene.restart({ tela: 'lobby' }));
       return;
     }
     if (dev.bots && ['lobo', 'sw', 'revancheLobo', 'revancheSW'].includes(acao)) this.botsDev();
