@@ -5,7 +5,7 @@ import { toque } from '../ui/toque.js';
 // Regras do Senkai: estado crítico, tolerância, gasto, recuperação e concentração nas mãos.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
 // Kaiser cura quem estiver até essa distância dele
-export const CURA_KAISER = { raio: 130 };
+export const CURA_KAISER = { raio: 130, sozinho: 10, grupo: 5 };   // vida por sk
 
 export const sistemaSenkai = {
   critico(){ return this.p.reservaAtiva || this.p.vida < REGRA.vidaCritica; },
@@ -148,13 +148,15 @@ export const sistemaSenkai = {
     if (custo <= 1e-6) { this.pararCura('O Senkai acabou'); return; }
     this.gastarSenkai(custo);
     if (this.estado === 'fim') return;
-    const cheio = p.vida >= this.h.vida;
-    const ganho = Math.min(custo*REGRA.vidaPorSk, this.h.vida - p.vida);
+    const cheio = p.vida >= this.h.vida, aliados = this.aliadosFeridos();
+    // Kaiser: cura 10 de vida por sk quando só uma pessoa recebe (ele mesmo ou um aliado);
+    // com duas ou mais pessoas recebendo (ele e aliados, ou só aliados), 5 por sk para cada uma.
+    const alvos = (cheio ? 0 : 1) + aliados.length;
+    const taxa = this.heroiId === 'kaiser' ? (alvos <= 1 ? CURA_KAISER.sozinho : CURA_KAISER.grupo) : REGRA.vidaPorSk;
+    const ganho = Math.min(custo*taxa, this.h.vida - p.vida);
     p.vida += ganho; p.curado += ganho;
-    // Kaiser: os aliados perto também se curam — na metade do ritmo, ou no ritmo normal se ele já está de vida cheia
-    const aliados = this.aliadosFeridos();
     for (const d of aliados) {
-      const q = d.p, g = Math.min(custo*REGRA.vidaPorSk*(cheio ? 1 : .5), d.h.vida - q.vida);
+      const q = d.p, g = Math.min(custo*taxa, d.h.vida - q.vida);
       q.vida += g; q.curadoKaiser = (q.curadoKaiser || 0) + g;
       if (Math.random() < dt*8) { this.particulas.setParticleTint(0x8dff9a); this.particulas.explode(2, q.x + (Math.random() - .5)*20, q.y - 10 - Math.random()*20); }
       if (q.curadoKaiser >= 5) { this.texto(q.x, q.y - 60, '+' + Math.round(q.curadoKaiser), '#8dff9a'); q.curadoKaiser = 0; }

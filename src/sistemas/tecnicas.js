@@ -11,11 +11,11 @@ import { hex } from '../util.js';
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
 
 export const TECNICAS = {
-  xeno:    { id: 'refletir',    nome: 'Reflexão de ataques', custo: 1,  dur: 3, desc: 'O próximo ataque que você receber em até 3 s volta em dobro para quem atacou, até bananas. Gasta 1 sk a cada uso, mesmo sem refletir nada.' },
-  kaiser:  { id: 'barreira',    nome: 'Barreira',            custo: 5,  dur: 5, desc: 'Uma parede de tijolos de Senkai em volta de você por 5 s. Quem encosta fica imóvel até ela sumir, e você ataca por dentro. Gasta 5 sk.' },
-  gatovei: { id: 'arremessoPreciso', nome: 'Arremesso preciso', custo: 5, dur: 5, desc: 'Os próximos 2 lançamentos da superball fazem curva atrás do inimigo. Se não lançar em 5 s, o efeito some (e o Senkai gasto também). Gasta 5 sk.' },
-  lucas:   { id: 'corteRapido', nome: 'Corte rápido',        custo: 10, dur: 5, desc: 'Com uma arma na mão: por 5 s, o alcance dela aumenta 50% e todo golpe acerta, com 40% menos dano. Gasta 10 sk.' },
-  yone:    { id: 'berserk',     nome: 'Berserk',             custo: 12, dur: 5, desc: 'Fúria por 5 s: o dobro de velocidade e o dobro de dano. Gasta 12 sk.' },
+  xeno:    { id: 'refletir',    nome: 'Reflexão de ataques', custo: 2,  dur: 3, desc: 'O próximo ataque que você receber em até 3 s volta em dobro para quem atacou, até bananas. Gasta 2 sk a cada uso, mesmo sem refletir nada.' },
+  kaiser:  { id: 'barreira',    nome: 'Barreira',            custo: 7,  dur: 5, desc: 'Uma parede de tijolos de Senkai em volta de você por 5 s. Quem encosta fica imóvel até ela sumir, e você ataca por dentro. Gasta 7 sk.' },
+  gatovei: { id: 'arremessoPreciso', nome: 'Arremesso preciso', custo: 20, dur: 5, desc: 'Os próximos 2 lançamentos da superball fazem curva atrás do inimigo. Se não lançar em 5 s, o efeito some (e o Senkai gasto também). Gasta 20 sk.' },
+  lucas:   { id: 'corteRapido', nome: 'Corte rápido',        custo: 12, dur: 5, desc: 'Com uma arma na mão: por 5 s, o alcance dela aumenta 50% e todo golpe acerta, com 40% menos dano (meio segundo entre um golpe e outro). Gasta 12 sk.' },
+  yone:    { id: 'berserk',     nome: 'Berserk',             custo: 15, dur: 5, desc: 'Fúria por 5 s: o dobro de velocidade e o dobro de dano. Gasta 15 sk.' },
 };
 export const REFLEXAO = { mult: 2 };   // Xeno: o golpe refletido volta com o dobro do dano
 export const RECARGA_TECNICA = 5;   // segundos de espera depois que o efeito da técnica acaba (a Inteligência encurta)

@@ -56,6 +56,7 @@ export const sistemaCombate = {
     if (p.recarga > 0) return;
     if (item && item.bola) { if (!this.bolaFora) { p.recarga = .35; p.golpe = .18; this.lancarBola(); } return; }   // superball do Gatovei (src/sistemas/superball.js)
     p.recarga = Math.max(.25, .5 - this.h.V*.03); p.golpe = .18;
+    if (p.corteRapido > 0) p.recarga = Math.max(p.recarga, .5);   // corte rápido do Lucas: meio segundo entre um golpe e outro
     const alcance = this.alcanceGolpe();   // 52 px; mais longe com a lança e com o corte rápido do Lucas
     const noArco = (x, y, r) => { const dx = x - p.x, dy = y - p.y; return Math.hypot(dx, dy) < alcance + r && Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(dy, dx) - p.ang)) < 1.15; };
     const inimigos = this.inimigos.filter(e => e.s.visible && noArco(e.x, e.y, e.r) && this.visao(p.x, p.y, e.x, e.y, null));
