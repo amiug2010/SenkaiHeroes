@@ -163,7 +163,7 @@ export const sistemaPortais = {
     p.ang = Math.atan2(e.y - p.y, e.x - p.x); this.boneco.atualizar(0, { anda: false, ang: p.ang, golpe: -1 });
     await c.espera(500);
     await c.fala('???', 'Você de novo...? Dessa vez o seu amigo da marreta não vem.');
-    e.fase = null; e.tForma = 6; this.chefe = e;
+    e.fase = null; e.tForma = 6; this.chefe = e; this.ondaDeChoque(e);
     $('nomeChefe').textContent = 'Skinwalker (revanche)'; $('chefe').classList.remove('furia'); $('chefe').classList.add('on');
     this.faixa('Revanche contra o Skinwalker! Agora ele pode ser derrotado de verdade.', 3500);
   },

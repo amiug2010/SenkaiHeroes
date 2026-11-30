@@ -230,10 +230,18 @@ export const sistemaCoop = {
     const a = this.dadosJogador(0).p;
     for (let i = 1; i < this.jogadores.length; i++) {
       const d = this.dadosJogador(i), b = d.p; if (b.morto) continue;
-      const outraArea = (a.x >= 150*32) !== (b.x >= 150*32), limite = d.bot ? 1100 : 2400;
-      if (!forcar && !outraArea && Math.hypot(a.x - b.x, a.y - b.y) < limite) continue;
-      const ang = i*1.3; b.x = a.x + Math.cos(ang)*40; b.y = a.y + Math.sin(ang)*24; b.kx = b.ky = 0;
-      if (this.bloqueado(b.x, b.y, b.r)) { b.x = a.x; b.y = a.y; }
+      const outraArea = (a.x >= 150*32) !== (b.x >= 150*32), limite = d.bot ? 650 : 2400;
+      // aliado do computador que saiu da tela (com uma folga) é teleportado para perto do líder
+      const v = this.cameras.main.worldView, foraDaTela = d.bot && !this.telaDividida && v.width > 0 && (b.x < v.x - 30 || b.x > v.right + 30 || b.y < v.y - 30 || b.y > v.bottom + 60);
+      if (!forcar && !outraArea && !foraDaTela && Math.hypot(a.x - b.x, a.y - b.y) < limite) continue;
+      let ok = false;
+      for (const raio of [44, 70, 24]) for (let k = 0; k < 8 && !ok; k++) {
+        const ang = i*1.3 + k*Math.PI/4; b.x = a.x + Math.cos(ang)*raio; b.y = a.y + Math.sin(ang)*raio*.7;
+        ok = !this.bloqueado(b.x, b.y, b.r);
+      }
+      if (!ok) { b.x = a.x; b.y = a.y; }
+      b.kx = b.ky = 0; b.ux = b.x; b.uy = b.y; b.andandoFila = false;
+      if (d.bot && !forcar) { this.particulas.setParticleTint(d.corSenkai); this.particulas.explode(8, b.x, b.y - 20); }
       d.boneco.c.setPosition(b.x, b.y);
     }
   },

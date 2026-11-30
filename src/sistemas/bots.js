@@ -13,13 +13,19 @@ import { som } from '../audio/efeitos.js';
 //   - O Yone é o tanque: só para de atacar no estado crítico. Os outros recuam com pouca vida.
 //   - O Gatovei lança a superball e, enquanto ela está no ar (ou com o inimigo colado), briga na mão.
 //   - Os chefes às vezes largam tudo para atrapalhar quem está revivendo.
+//   - Só atacam um bicho depois que ele ataca alguém do grupo (chefes acordados contam sempre). Macacos: atacam sempre, derrubando a árvore deles.
+//   - Para andar, seguem o rastro do líder e desviam de árvores, casas e pedras.
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
 
 const NOMES_TECLAS = ['W', 'A', 'S', 'D', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'J', 'SPACE', 'Q', 'E', 'R', 'F', 'Z', 'X', 'C', 'M', 'SHIFT', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'DASH'];
 const tecladoBot = () => Object.fromEntries(NOMES_TECLAS.map(n => [n, { isDown: false, _justDown: false }]));
 const IA = {
   alcanceVisao: 380,     // distância (do aliado ou do líder) em que ele vê um inimigo para atacar
-  distSeguir: 70,        // fica a essa distância do líder quando não há luta
+  distSeguir: 58,        // fica a essa distância do líder quando não há luta (atrás dele, em fila aberta)
+  pararEm: 22, voltarEm: 46,   // chega no lugar e para; só volta a andar quando o líder se afasta disso
+  coleira: 300,          // em luta, não persegue um inimigo para mais longe que isso do líder
+  esperaAtaque: [.6, .9],   // segundos de espera entre um ataque e outro de cada aliado
+  esqueceHostil: 15,     // segundos: depois disso sem ser atacado, o grupo para de mirar aquele bicho
   recuarAbaixo: .35,     // fração da vida em que os aliados (menos o Yone) recuam
   curarAbaixo: .6,       // fora de luta, usa a cura de Senkai abaixo disso
   bolaPerto: 140, bolaLonge: 250,   // o Gatovei fica entre essas distâncias do alvo
@@ -92,11 +98,53 @@ export const sistemaBots = {
     let melhor = null, dm = Infinity;
     for (const e of this.inimigos) {
       if (!e.s.visible || e.fase === 'dormindo' || e.tipo === 'boxeador' || e.morto) continue;
+      const chefe = e.tipo === 'chefe' || e.tipo === 'skinwalker';
+      if (!chefe && !(e.hostil && this.agora - e.hostil < IA.esqueceHostil)) continue;   // só quem atacou o grupo
+      if (Math.hypot(e.x - lider.x, e.y - lider.y) > IA.coleira + 80 && !chefe) continue;
       const d = Math.hypot(e.x - p.x, e.y - p.y), dl = Math.hypot(e.x - lider.x, e.y - lider.y);
       if (Math.min(d, dl) > IA.alcanceVisao) continue;
       if (d < dm) { dm = d; melhor = e; }
     }
+    // macacos jogando banana: o aliado vai até a árvore e bate até ela cair (o macaco cai junto)
+    for (const m of this.macacos || []) {
+      if (!m.vivo || !m.arvore || m.arvore.ativo === false || Math.hypot(m.x - lider.x, m.y - lider.y) > 330) continue;
+      const a = m.alvoBot || (m.alvoBot = { macaco: m, x: m.arvore.x, y: m.arvore.y, r: m.arvore.r || 14 });
+      const d = Math.hypot(a.x - p.x, a.y - p.y);
+      if (d < dm) { dm = d; melhor = a; }
+    }
     return melhor;
+  },
+
+  // Caminho livre entre dois pontos (para um corpo de raio r)?
+  caminhoLivre(x1, y1, x2, y2, r){
+    const d = Math.hypot(x2 - x1, y2 - y1), n = Math.ceil(d/14);
+    for (let i = 1; i <= n; i++) if (this.bloqueado(x1 + (x2 - x1)*i/n, y1 + (y2 - y1)*i/n, r*.9)) return false;
+    return true;
+  },
+
+  // Rastro do líder: pontos por onde ele passou (os aliados seguem esse caminho quando não o enxergam direto).
+  gravarRastro(lider){
+    const R = this.rastroLider || (this.rastroLider = []), u = R[R.length - 1];
+    if (!u || Math.hypot(u.x - lider.x, u.y - lider.y) > 22) { R.push({ x: lider.x, y: lider.y }); if (R.length > 80) R.shift(); }
+  },
+
+  // Direção para chegar em (x, y): em linha reta se der; senão pelo rastro do líder; e, se travar, desvia para o lado.
+  rumo(p, x, y, dt){
+    let tx = x, ty = y;
+    if (!this.caminhoLivre(p.x, p.y, x, y, p.r)) {
+      const R = this.rastroLider || [];
+      for (let i = R.length - 1; i >= 0; i--) if (this.caminhoLivre(p.x, p.y, R[i].x, R[i].y, p.r)) { tx = R[i].x; ty = R[i].y; break; }
+    }
+    let a = Math.atan2(ty - p.y, tx - p.x);
+    // sonda um pouco à frente; se bater, tenta ângulos para os lados
+    const livre = ang => !this.bloqueado(p.x + Math.cos(ang)*20, p.y + Math.sin(ang)*20, p.r);
+    if (!livre(a)) for (const off of [.5, -.5, 1, -1, 1.5, -1.5, 2.1, -2.1]) { const b = a + off*(p.ladoDesvio || 1); if (livre(b)) { a = b; break; } }
+    // travado (quase não andou): escolhe um lado e insiste nele por um tempinho
+    const mov = Math.hypot(p.x - (p.ux ?? p.x), p.y - (p.uy ?? p.y)); p.ux = p.x; p.uy = p.y;
+    p.tTravado = mov < 30*dt ? (p.tTravado || 0) + dt : 0;
+    if (p.tTravado > .4) { p.ladoDesvio = -(p.ladoDesvio || 1); p.tDesvio = .5; p.tTravado = 0; }
+    if (p.tDesvio > 0) { p.tDesvio -= dt; a += 1.3*(p.ladoDesvio || 1); }
+    return [Math.cos(a), Math.sin(a)];
   },
 
   // Um quadro de um aliado do computador (o pacote dele está ativo).
@@ -104,9 +152,11 @@ export const sistemaBots = {
     const p = this.p, k = this.teclas, h = this.h;
     for (const n of ['W', 'A', 'S', 'D', 'Q']) k[n].isDown = false;
     k.J._justDown = false; k.Q._justDown = false;
+    if (p.tAtkBot > 0) p.tAtkBot -= dt;   // espera entre um golpe e outro
     const humano = this.humanos().map(i => this.dadosJogador(i).p).find(q => !q.morto) || this.dadosJogador(0).p;
     let vx = 0, vy = 0;
-    const ir = (x, y, parar = 8) => { const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy); if (d > parar) { vx = dx/d; vy = dy/d; } return d; };
+    const ir = (x, y, parar = 8) => { const d = Math.hypot(x - p.x, y - p.y); if (d > parar) [vx, vy] = this.rumo(p, x, y, dt); return d; };
+    if (this.jogAtivo === this.jogadores.findIndex(j => j.bot)) this.gravarRastro(humano);   // um aliado por quadro grava o rastro
     // 1) alguém caiu: o encarregado vai até o túmulo e revive
     const t = this.tumulos.find(t => this.reviverDe(t) === this.jogAtivo);
     p.revivendo = null;
@@ -116,19 +166,29 @@ export const sistemaBots = {
     } else {
       const alvo = this.inimigoPerto(p, humano), critico = this.critico();
       const recuar = this.heroiId === 'yone' ? critico : critico || p.vida < h.vida*IA.recuarAbaixo;   // o Yone é o tanque
-      if (alvo && !recuar) {
+      if (alvo && !recuar && Math.hypot(alvo.x - humano.x, alvo.y - humano.y) <= IA.coleira + 80) {
         const d = Math.hypot(alvo.x - p.x, alvo.y - p.y), ang = Math.atan2(alvo.y - p.y, alvo.x - p.x);
         const temBola = this.itens[0] && this.itens[0].bola;
         if (this.heroiId === 'gatovei' && temBola && !this.bolaFora && d > 70) {   // Gatovei: lança a bola e depois entra no soco
           if (this.slot !== 0) this.slot = 0;
           if (d > IA.bolaLonge) ir(alvo.x, alvo.y);
-          else { p.ang = ang; if (p.recarga <= 0) k.J._justDown = true; }
+          else { p.ang = ang; if (p.recarga <= 0 && !(p.tAtkBot > 0)) { k.J._justDown = true; p.tAtkBot = IA.esperaAtaque[0] + Math.random()*(IA.esperaAtaque[1] - IA.esperaAtaque[0]); } }
         } else {
           if (this.heroiId === 'gatovei' && temBola) this.slot = this.bolaFora ? null : 0;   // com a bola no ar, briga na mão
           if (this.heroiId === 'gatovei' && !this.bolaFora && d <= 70) this.slot = null;
           const alcance = this.alcanceGolpe() + alvo.r - 6;
           if (d > alcance) ir(alvo.x, alvo.y);
-          else { p.ang = ang; if (p.recarga <= 0) k.J._justDown = true; }
+          else {
+            p.ang = ang;
+            if (p.recarga <= 0 && !(p.tAtkBot > 0)) {
+              { k.J._justDown = true; p.tAtkBot = IA.esperaAtaque[0] + Math.random()*(IA.esperaAtaque[1] - IA.esperaAtaque[0]); }
+              if (alvo.macaco) {   // pancada na árvore do macaco: 3 e ela cai
+                alvo.golpes = (alvo.golpes || 0) + 1; p.recarga = .45;
+                this.particulas.setParticleTint(0x7a502c); this.particulas.explode(5, alvo.x, alvo.y - 20);
+                if (alvo.golpes >= 3 && alvo.macaco.arvore.ativo !== false) this.derrubarArvore(alvo.macaco.arvore, alvo.x - p.x);
+              }
+            }
+          }
         }
       } else if (alvo && recuar) {   // pouca vida: foge do inimigo, para perto do líder
         const ax = p.x - alvo.x, ay = p.y - alvo.y, d = Math.hypot(ax, ay) || 1;
@@ -137,8 +197,15 @@ export const sistemaBots = {
       } else {
         if (this.heroiId === 'gatovei' && this.itens[0] && this.itens[0].bola && !this.bolaFora) this.slot = 0;
         // sem luta: segue o líder, cada um num lugar em volta dele; com pouca vida, usa a cura de Senkai
-        const ang = p.idx*1.25 + 2.2, ox = humano.x + Math.cos(ang)*IA.distSeguir, oy = humano.y + Math.sin(ang)*IA.distSeguir*.6;
-        ir(ox, oy, 18);
+        // lugar na fila: atrás do líder (do lado oposto para onde ele olha), um ao lado do outro
+        const bots = this.jogadores.filter(j => j.bot), k2 = bots.findIndex(j => j.p === p), n = bots.length;
+        const atras = humano.ang + Math.PI + (k2 - (n - 1)/2)*.62, dist = IA.distSeguir + (k2 % 2)*18;
+        let ox = humano.x + Math.cos(atras)*dist, oy = humano.y + Math.sin(atras)*dist*.75;
+        if (this.bloqueado(ox, oy, p.r)) { ox = humano.x; oy = humano.y; }
+        const d = Math.hypot(ox - p.x, oy - p.y);
+        if (d > IA.voltarEm) p.andandoFila = true;
+        if (p.andandoFila) { ir(ox, oy, IA.pararEm); if (d <= IA.pararEm) p.andandoFila = false; }
+        if (!p.andandoFila && Math.hypot(humano.x - p.x, humano.y - p.y) > 16) p.ang = humano.ang;   // parado: olha para o mesmo lado do líder
         if (!vx && !vy && this.cura && p.vida < h.vida*IA.curarAbaixo && (p.reservaAtiva ? p.reserva : p.sk) > 1.5) { k.Q.isDown = true; if (!(p.curaT > 0)) k.Q._justDown = true; }
       }
     }

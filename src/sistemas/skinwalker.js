@@ -135,7 +135,7 @@ export const sistemaSkinwalker = {
       await c.espera(900);
       await c.fala(nome, 'Nem fez cócegas... Mas o livro... está brilhando?');
       this.tweens.add({ targets: boca, alpha: 0, scale: .6, duration: 400, onComplete: () => boca.destroy() });
-      e.fase = null; e.tForma = 6; this.lutaSW = true; this.proximaDicaLivro = this.agora + 12;   // o skinwalker não morre; o herói só fica imortal quando ele vira quimera
+      e.fase = null; e.tForma = 6; this.lutaSW = true; this.proximaDicaLivro = this.agora + 12; this.ondaDeChoque(e);   // o skinwalker não morre; o herói só fica imortal quando ele vira quimera
       this.chefe = e; $('nomeChefe').textContent = 'Skinwalker (forma: você)'; $('chefe').classList.add('on');
       this.faixa('O Skinwalker ataca!', 2500);
       $('missao').textContent = 'Derrote o Skinwalker';
@@ -224,7 +224,7 @@ export const sistemaSkinwalker = {
     if (!silencioso) {
       this.particulas.setParticleTint(0x2a0f3a); this.particulas.explode(26, e.x, e.y - 20);
       this.cameras.main.shake(200, .006);
-      som('transformar'); this.texto(e.x, e.y - 70, forma === 'copia' ? 'Ele virou VOCÊ de novo!' : `Virou: ${this.nomeForma(forma)}!`, '#d896ff');
+      som('transformar'); if (forma === 'quimera') this.ondaDeChoque(e, 860); this.texto(e.x, e.y - 70, forma === 'copia' ? 'Ele virou VOCÊ de novo!' : `Virou: ${this.nomeForma(forma)}!`, '#d896ff');
       $('nomeChefe').textContent = `Skinwalker (forma: ${this.nomeForma(forma)})`;
     }
   },

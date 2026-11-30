@@ -221,6 +221,7 @@ export const sistemaJogador = {
   },
 
   tomarDano(bruto, de){
+    if (de && this.inimigos.includes(de)) de.hostil = this.agora;   // esse bicho atacou alguém do grupo: os aliados (src/sistemas/bots.js) revidam
     const p = this.p; if (p.invul > 0 || this.devInvencivel) return false;
     if (this.refletirAtaque(de, bruto)) return false;   // reflexão do Xeno: o golpe volta para quem atacou
     p.tCritSk = 0;   // o crítico por falta de Senkai só acaba depois de 10 s SEM levar dano
