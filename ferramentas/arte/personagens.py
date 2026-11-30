@@ -57,6 +57,9 @@ MORADORES = {
                         roupa=(90, 90, 104), detalhe=(120, 80, 50), calca=(70, 60, 56), sapato=(42, 29, 23)),
     'mascate': dict(pele=(224, 176, 136), cabelo=(60, 44, 30), cab='chapeu', barba=True,
                     roupa=(150, 60, 90), detalhe=(232, 197, 71), calca=(70, 64, 58), sapato=(58, 42, 30)),
+    # curandeira da vila: trata ferida grave (de graça)
+    'curandeira': dict(pele=(224, 176, 136), cabelo=(200, 200, 206), cab='coque', vestido=True,
+                       roupa=(240, 240, 232), detalhe=(70, 160, 110), calca=(90, 150, 110), sapato=(60, 50, 44)),
     # festival da vila: quem cuida de cada atração
     'taverneiro': dict(pele=(224, 176, 136), cabelo=(90, 60, 40), cab='curto', barba=True, largo=True,
                        roupa=(240, 236, 224), detalhe=(150, 96, 52), calca=(80, 60, 44), sapato=(42, 29, 23)),

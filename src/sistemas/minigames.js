@@ -217,7 +217,7 @@ const JOGOS = {
         j.t -= dt; j.tEmp -= dt;
         if (j.tEmp <= 0) { j.tEmp = .5 + Math.random()*.6; j.empurra = (Math.random() - .5)*(.7 + r*.35); }   // o "porre" empurra para um lado
         const controle = (j.dir ? 1 : 0) - (j.esq ? 1 : 0);
-        j.vel += (j.empurra + controle*2.2)*dt; j.vel *= Math.pow(.15, dt); j.pos += j.vel*dt;
+        j.vel += (j.empurra + controle*1.75)*dt;   // controle mais leve: um pouco mais difícil j.vel *= Math.pow(.15, dt); j.pos += j.vel*dt;
         if (j.pos < 0) { j.pos = 0; j.vel = 0; } if (j.pos > 1) { j.pos = 1; j.vel = 0; }
         if (Math.abs(j.pos - .5) > j.larg/2) { j.fora += dt; if (j.fora >= j.limiteFora) j.fim = 'perdeu'; }
         else j.fora = Math.max(0, j.fora - dt*.6);   // dentro da faixa, a tontura passa devagar

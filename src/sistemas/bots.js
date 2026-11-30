@@ -5,6 +5,7 @@ import { HeroiSprite } from '../entidades/HeroiSprite.js';
 import { ITENS } from './missoes.js';
 import { PRESENTE_DO_ROBSON } from './portais.js';
 import { som } from '../audio/efeitos.js';
+import { CHECKPOINTS } from './save.js';
 
 // Aliados controlados pelo computador: depois do festival, os heróis que ninguém está jogando seguem o grupo,
 // lutam junto e revivem quem cair. Eles usam o mesmo "pacote" de herói dos jogadores (src/sistemas/coop.js):
@@ -32,7 +33,34 @@ const IA = {
   focoChance: .35, focoIntervalo: 3,   // chefes: chance de focar em quem está revivendo (testada a cada 3 s)
 };
 
+// Modos dos aliados (tecla '): o que eles atacam e se seguem o líder.
+export const MODOS_ALIADOS = {
+  caotico:  { nome: 'Caótico',  desc: 'atacam qualquer monstro por perto' },
+  normal:   { nome: 'Normal',   desc: 'atacam quem atacar (ou for atacado por) alguém do grupo' },
+  pacifico: { nome: 'Pacífico', desc: 'cada um só se defende de quem atacar ele' },
+  parado:   { nome: 'Parado',   desc: 'ficam esperando aqui (só em um checkpoint) e só se defendem' },
+};
+const ORDEM_MODOS = ['caotico', 'normal', 'pacifico', 'parado'];
+
 export const sistemaBots = {
+  // Tecla ': passa para o próximo modo dos aliados. "Parado" só vale perto de um checkpoint.
+  trocarModoAliados(){
+    if (this.estado !== 'jogando' || !this.jogadores || !this.jogadores.some(j => j.bot)) return;
+    let i = ORDEM_MODOS.indexOf(this.modoAliados || 'normal'), novo;
+    do { i = (i + 1) % ORDEM_MODOS.length; novo = ORDEM_MODOS[i]; } while (novo === 'parado' && !this.pertoDeCheckpoint());
+    if (this.modoAliados === 'parado' && novo !== 'parado') this.juntarJogadores(false);
+    this.modoAliados = novo;
+    if (novo === 'parado') for (const j of this.jogadores) if (j.bot) j.p.posParado = { x: j.p.x, y: j.p.y };
+    const M = MODOS_ALIADOS[novo];
+    this.faixa(`Aliados: ${M.nome} — ${M.desc}.` + (novo === 'caotico' && !this.pertoDeCheckpoint() ? ' (Parado: só em um checkpoint)' : ''), 3500);
+    som('menu');
+  },
+
+  pertoDeCheckpoint(){
+    const p = this.dadosJogador(0).p;
+    return Object.values(CHECKPOINTS).some(c => c.area === this.area && Math.hypot(c.x - p.x, c.y - p.y) < 220);
+  },
+
   // Cria um aliado do computador (com a arma que o Robson daria a ele) perto de (x, y).
   adicionarBot(heroi, x, y){
     this.garantirJogadores();
@@ -98,15 +126,19 @@ export const sistemaBots = {
     let melhor = null, dm = Infinity;
     for (const e of this.inimigos) {
       if (!e.s.visible || e.fase === 'dormindo' || e.tipo === 'boxeador' || e.morto) continue;
-      const chefe = e.tipo === 'chefe' || e.tipo === 'skinwalker';
-      if (!chefe && !(e.hostil && this.agora - e.hostil < IA.esqueceHostil)) continue;   // só quem atacou o grupo
+      const chefe = e.tipo === 'chefe' || e.tipo === 'skinwalker', modo = this.modoAliados || 'normal';
+      const meAtacou = e.atacou && this.agora - (e.atacou[this.jogAtivo] ?? -99) < IA.esqueceHostil;
+      if (modo === 'pacifico' || modo === 'parado') { if (!meAtacou) continue; }                                          // só se defende
+      else if (modo === 'normal' && !chefe && !(e.hostil && this.agora - e.hostil < IA.esqueceHostil)) continue;         // só quem atacou o grupo
       if (Math.hypot(e.x - lider.x, e.y - lider.y) > IA.coleira + 80 && !chefe) continue;
       const d = Math.hypot(e.x - p.x, e.y - p.y), dl = Math.hypot(e.x - lider.x, e.y - lider.y);
       if (Math.min(d, dl) > IA.alcanceVisao) continue;
       if (d < dm) { dm = d; melhor = e; }
     }
     // macacos jogando banana: o aliado vai até a árvore e bate até ela cair (o macaco cai junto)
+    const modoM = this.modoAliados || 'normal';
     for (const m of this.macacos || []) {
+      if ((modoM === 'pacifico' || modoM === 'parado') && !(m.atacou && this.agora - (m.atacou[this.jogAtivo] ?? -99) < IA.esqueceHostil)) continue;
       if (!m.vivo || !m.arvore || m.arvore.ativo === false || Math.hypot(m.x - lider.x, m.y - lider.y) > 330) continue;
       const a = m.alvoBot || (m.alvoBot = { macaco: m, x: m.arvore.x, y: m.arvore.y, r: m.arvore.r || 14 });
       const d = Math.hypot(a.x - p.x, a.y - p.y);
@@ -198,6 +230,9 @@ export const sistemaBots = {
         if (this.heroiId === 'gatovei' && this.itens[0] && this.itens[0].bola && !this.bolaFora) this.slot = 0;
         // sem luta: segue o líder, cada um num lugar em volta dele; com pouca vida, usa a cura de Senkai
         // lugar na fila: atrás do líder (do lado oposto para onde ele olha), um ao lado do outro
+        if (this.modoAliados === 'parado' && p.posParado) {   // modo parado: espera no lugar onde estava
+          if (Math.hypot(p.posParado.x - p.x, p.posParado.y - p.y) > 24) ir(p.posParado.x, p.posParado.y, 10);
+        } else {
         const bots = this.jogadores.filter(j => j.bot), k2 = bots.findIndex(j => j.p === p), n = bots.length;
         const atras = humano.ang + Math.PI + (k2 - (n - 1)/2)*.62, dist = IA.distSeguir + (k2 % 2)*18;
         let ox = humano.x + Math.cos(atras)*dist, oy = humano.y + Math.sin(atras)*dist*.75;
@@ -206,9 +241,16 @@ export const sistemaBots = {
         if (d > IA.voltarEm) p.andandoFila = true;
         if (p.andandoFila) { ir(ox, oy, IA.pararEm); if (d <= IA.pararEm) p.andandoFila = false; }
         if (!p.andandoFila && Math.hypot(humano.x - p.x, humano.y - p.y) > 16) p.ang = humano.ang;   // parado: olha para o mesmo lado do líder
+        }
         const kaiserCura = this.aliadosFeridos().some(d => d.p.vida < d.h.vida*(p.curaT > 0 ? .95 : IA.curarAbaixo));   // o Kaiser cura o grupo em volta
         if (!vx && !vy && this.cura && (p.vida < h.vida*IA.curarAbaixo || kaiserCura) && (p.reservaAtiva ? p.reserva : p.sk) > 1.5) { k.Q.isDown = true; if (!(p.curaT > 0)) k.Q._justDown = true; }
       }
+    }
+    // Senkai cheio: usa para se curar (o Kaiser também quando algum aliado perto não está de vida cheia).
+    // Segura a cura até ficar de vida cheia (e o grupo, no caso do Kaiser) ou até gastar boa parte do Senkai.
+    if (!t && this.cura && !p.reservaAtiva && !p.ferida) {
+      const precisa = p.vida < h.vida || this.aliadosFeridos().length > 0;
+      if (p.curaT > 0 ? precisa && p.sk > h.sk*.3 : precisa && p.sk >= h.sk - .05) { k.Q.isDown = true; if (!(p.curaT > 0)) k.Q._justDown = true; vx = vy = 0; }
     }
     // a direção vira as teclas de mentira (o resto do movimento é o mesmo dos jogadores)
     k.D.isDown = vx > .38; k.A.isDown = vx < -.38; k.S.isDown = vy > .38; k.W.isDown = vy < -.38;

@@ -8,8 +8,8 @@ export const NIVEIS_POR_BIOMA = 5;                 // sem ir para a dimensão ro
 export const xpParaSubir = n => 10*(n + 1);        // do nível n para o n+1: 20, 30, 40, 50...
 export const ATRIBUTOS = [                         // a Resistência só sobe com armaduras, então fica de fora
   { k: 'F', nome: 'Força', efeito: 'dano dos golpes' },
-  { k: 'I', nome: 'Inteligência', efeito: '(em breve: técnicas)' },
-  { k: 'V', nome: 'Velocidade', efeito: 'velocidade de movimento' },
+  { k: 'I', nome: 'Inteligência', efeito: 'recarga da técnica (-4% por ponto)' },
+  { k: 'V', nome: 'Velocidade', efeito: 'velocidade de movimento e de ataque' },
   { k: 'C', nome: 'Carisma', efeito: 'desconto nas lojas (3% por ponto)' },
 ];
 const MAX_ATRIBUTO = 10;
@@ -31,18 +31,18 @@ export const sistemaProgresso = {
     if (this.nivel >= this.nivelMax()) this.xp = Math.min(this.xp, xpParaSubir(this.nivel));   // travado até o próximo bioma
   },
 
-  // Cada nível: +1 moeda, +1 de Senkai máximo, recupera metade da vida e do Senkai, e +1 ponto de atributo.
+  // Cada nível: +1 moeda, +1 ponto de atributo (+1 de Senkai máximo só nos níveis múltiplos de 5), recupera metade da vida e do Senkai, e +1 ponto de atributo.
   subirNivel(){
     const p = this.p, h = this.h;
     this.nivel++; this.pontos++; this.ouro++; som('nivel'); if (this.nivel >= 5) this.conquistar('nivel5'); this.verificarMoedas();
-    h.sk += 1;
+    const ganhaSk = this.nivel % 5 === 0; if (ganhaSk) h.sk += 1;   // o Senkai máximo só sobe nos níveis 5, 10, 15...
     p.vida = Math.min(h.vida, p.vida + h.vida*.5);
     if (!p.reservaAtiva) p.sk = Math.min(h.sk, p.sk + h.sk*.5);
     $('linhaOuro').style.display = ''; this.desenharItens();
     this.particulas.setParticleTint(0xffe066); this.particulas.explode(30, p.x, p.y - 20);
     this.cameras.main.flash(200, 255, 240, 160);
     this.texto(p.x, p.y - 90, `NÍVEL ${this.nivel}!`, '#ffe066');
-    this.faixa(`Nível ${this.nivel}! +1 moeda, +1 de Senkai máximo, +1 ponto de atributo (descanse para distribuir).`, 4500);
+    this.faixa(`Nível ${this.nivel}! +1 moeda${ganhaSk ? ', +1 de Senkai máximo' : ''}, +1 ponto de atributo (descanse para distribuir).`, 4500);
     this.salvar();
   },
 
@@ -81,6 +81,7 @@ export const sistemaProgresso = {
   desenharAtributos(){
     const h = this.h;
     $('ptsAtributos').textContent = this.pontos;
+    $('notaAtributos').textContent = `Cada atributo vai até ${MAX_ATRIBUTO}. A Resistência (${h.R}) só sobe com armaduras.`;
     $('listaAtributos').innerHTML = ATRIBUTOS.map(a => `
       <div class="attr"><b>${a.nome}</b><span>${a.efeito}</span><i>${h[a.k]}</i>
       <button class="btn mais" data-k="${a.k}" ${this.pontos <= 0 || h[a.k] >= MAX_ATRIBUTO ? 'disabled' : ''}>+</button></div>`).join('');

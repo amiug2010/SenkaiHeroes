@@ -37,7 +37,7 @@ export const CHECKPOINTS = {
 };
 // o que é salvo da partida (fora isso: herói, posição pelo checkpoint, nível, atributos, ouro e itens)
 const FLAGS = ['senkai', 'dash', 'cura', 'tutorial', 'missaoLobo', 'chefeDerrotado', 'recompensaDada', 'temPata', 'encapuzadoSeguido',
-               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas', 'frascoDado', 'missoesVila', 'abates', 'festival', 'grupoFormado', 'festivalRes', 'festivalPremio', 'festivalTerceiro', 'grupoSegue', 'livroLido'];
+               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas', 'frascoDado', 'missoesVila', 'abates', 'festival', 'grupoFormado', 'festivalRes', 'festivalPremio', 'festivalTerceiro', 'grupoSegue', 'livroLido', 'modoAliados'];
 
 export function lerSave(heroi){ try { return JSON.parse(localStorage.getItem(chave(heroi))); } catch { return null; } }
 // todos os saves: { xeno: {...}, lucas: {...} } (só os heróis que têm save)
@@ -84,7 +84,7 @@ export const sistemaSave = {
       nivel: this.nivel, xp: this.xp, pontos: this.pontos, biomas: this.biomas,
       atrib: { F: h.F, I: h.I, V: h.V, C: h.C }, skMax: h.sk, ouro: this.ouro,
       itens: this.itens.map(it => it && it.id), mochila: this.mochila, tipoMochila: this.tipoMochila, armaduras: this.armaduras, vestido: this.vestido,
-      flags: Object.fromEntries(FLAGS.map(k => [k, this[k]])),
+      flags: Object.fromEntries(FLAGS.map(k => [k, this[k]])), ferida: !!this.p.ferida,
     };
     // 2 jogadores: o Jogador 2 fica guardado dentro do save, por herói (dá para trocar de herói na próxima vez)
     const antigo = lerSave(this.heroiId), j2 = this.dadosSaveJ2 ? this.dadosSaveJ2() : null;
@@ -107,6 +107,8 @@ export const sistemaSave = {
     this.ouro = d.ouro;
     for (const k of FLAGS) if (d.flags[k] !== undefined) this[k] = d.flags[k];
     if (d.flags.livroLido === undefined && d.flags.drConcluida) this.livroLido = true;   // saves antigos: o Senkai do livro já foi contado
+    if (this.modoAliados === 'parado') this.modoAliados = 'normal';   // a posição de espera não fica salva
+    p.ferida = !!d.ferida;   // ferida grave só sara com a curandeira
     this.itens = d.itens.map(id => id ? ITENS[id] : null);
     this.mochila = d.mochila || []; this.tipoMochila = d.tipoMochila || 'bolsa'; this.armaduras = d.armaduras || []; this.vestido = d.vestido || {};
     this.ajustarMissoesVila(); this.abates = this.abates || {};

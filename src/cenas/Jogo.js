@@ -144,10 +144,13 @@ export class Jogo extends Phaser.Scene {
     this.area = 'mundo'; this.ajustarCamera();
     this.teclas = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,J,Q,E,F,SPACE,R,Z,X,C,M,SHIFT,ONE,TWO,THREE,FOUR,FIVE');
     this.input.mouse.disableContextMenu();
+    // tecla ' (no teclado ABNT2 é a tecla ao lado do 1; com acento "morto" ela chega como Backquote): modo dos aliados
+    this.input.keyboard.off('keydown', this._teclaModo); this._teclaModo = ev => { if (ev.key === "'" || ev.code === 'Backquote' || ev.code === 'Quote') this.trocarModoAliados(); };
+    this.input.keyboard.on('keydown', this._teclaModo);
     this.arco = this.add.graphics().setDepth(90000);
     this.barras = this.add.graphics().setDepth(90001);
     this.particulas = this.add.particles(0, 0, 'faisca', { speed: { min: 60, max: 180 }, lifespan: 450, scale: { start: 1, end: 0 }, emitting: false }).setDepth(90002);
-    ['toque', 'atalhos', 'habilidades', 'lobby', 'escolha', 'fim', 'equipamentos', 'minigame', 'dialogo', 'hud', 'escuro', 'vinheta', 'chefe', 'itens', 'estado', 'pausa', 'atributos', 'loja', 'diario', 'minimapa', 'noite'].forEach(id => $(id).classList.remove('on'));
+    ['toque', 'atalhos', 'habilidades', 'auraSenkai', 'lobby', 'escolha', 'fim', 'equipamentos', 'minigame', 'dialogo', 'hud', 'escuro', 'vinheta', 'chefe', 'itens', 'estado', 'pausa', 'atributos', 'loja', 'diario', 'minimapa', 'noite'].forEach(id => $(id).classList.remove('on')); this._aura = null; this._habChave = null;
     $('faixa').style.display = 'none'; $('aviso').style.display = 'none'; $('chefe').classList.remove('furia');
     if (this.estado === 'escolha') { mostrarContinuarSave(); this.mostrarTela(this.telaInicial); cam.centerOn(this.inicio.x + 300, this.inicio.y); return; }
     $('hud').classList.add('on'); $('estado').classList.add('on'); $('atalhos').classList.add('on'); $('habilidades').classList.add('on');
@@ -169,7 +172,7 @@ export class Jogo extends Phaser.Scene {
     for (const zona in ZONAS) for (const tipo in ZONAS[zona]) for (let i = 0; i < ZONAS[zona][tipo]; i++) this.criarInimigo(tipo, zona);
     this.senkai = false; this.tutorial = 0; this.dash = false; this.cura = false;
     this.iniciarMissoes(); this.iniciarEquipamentos(); this.iniciarTecnicas(); this.iniciarPortais(); this.iniciarVila(); this.iniciarMundo(); this.iniciarDiario(); this.iniciarSuperball();
-    this.iniciarProgresso(); this.checkpoint = null; this.naVila = false; this.encapuzadoSeguido = false; this.drConcluida = false; this.tunelFechado = false; this.pedrasTunel = [];
+    this.iniciarProgresso(); this.checkpoint = null; this.naVila = false; this.modoAliados = 'normal'; this.encapuzadoSeguido = false; this.drConcluida = false; this.tunelFechado = false; this.pedrasTunel = [];
     this.criarChefe();
     this.criarMacacos();
     this.iniciarLaboratorio();

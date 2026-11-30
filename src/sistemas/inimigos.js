@@ -1,4 +1,4 @@
-import { MONSTROS } from '../dados/monstros.js';
+import { MONSTROS, ZONAS } from '../dados/monstros.js';
 import { REGRA } from '../regras.js';
 import { BA, T, MH, VC, praia, m0, m1, MUNDO_W, ROXA, ROXA_X0 } from '../mundo/constantes.js';
 import { $ } from '../util.js';
@@ -69,6 +69,15 @@ export const sistemaInimigos = {
     this.particulas.setParticleTint({ lobo: 0xd0d4da, loboAlfa: 0x6a7080, golem: 0xa8b0bc, cobra: 0x5c963e, rato: 0x8aff6a, aranha: 0x5a2a6a }[e.tipo]); this.particulas.explode(16, e.x, e.y - 8);
     e.s.setVisible(false); e.sb.setVisible(false);
     this.time.delayedCall(8000, () => { const i = this.inimigos.indexOf(e); if (i >= 0) { e.s.destroy(); e.sb.destroy(); this.inimigos.splice(i, 1); this.criarInimigo(e.tipo, e.zona); } });
+  },
+
+  // Depois de dormir: todos os monstros comuns voltam, com a vida cheia, cada um na sua região.
+  repovoarMonstros(){
+    for (const e of [...this.inimigos]) {
+      if (!e.zona || !ZONAS[e.zona]) continue;   // chefes, lobos da arena e lutadores ficam como estão
+      e.s.destroy(); e.sb.destroy(); this.inimigos.splice(this.inimigos.indexOf(e), 1);
+    }
+    for (const zona in ZONAS) for (const tipo in ZONAS[zona]) for (let i = 0; i < ZONAS[zona][tipo]; i++) this.criarInimigo(tipo, zona);
   },
 
   atualizarInimigos(dt){

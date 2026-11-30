@@ -39,11 +39,24 @@ export const sistemaDialogo = {
     }
   },
 
+  // Curandeira: trata a ferida grave de todo o grupo, de graça.
+  conversarCurandeira(npc){
+    const feridos = (this.jogadores ? this.jogadores.map((_, i) => this.dadosJogador(i)) : [{ p: this.p, h: this.h }]).filter(d => d.p.ferida && !d.p.morto);
+    if (!feridos.length) { this.falar(npc, npc.falas); return; }
+    const nomes = feridos.map(d => d.h.nome).join(' e ');
+    this.falar(npc, [`Minha nossa, ${nomes}... que ferida feia. Senta aqui que eu cuido disso.`, '(A curandeira limpa a ferida, passa um unguento e enfaixa com cuidado.)', 'Pronto. Pode voltar a usar o Senkai, mas vai com calma. E não precisa pagar nada!'], () => {
+      for (const d of feridos) { d.p.ferida = false; d.p.testouFerida = false; d.p.vida = d.h.vida; }
+      this.particulas.setParticleTint(0x8dff9a); this.particulas.explode(24, this.p.x, this.p.y - 20); som('cura');
+      this.faixa('Ferida grave tratada!', 3000); this.salvar();
+    });
+  },
+
   falar(npc, falas, aoFim = null){
     if (!falas && npc.id === 'robson') { this.conversarRobson(npc); return; }
     if (npc.atracao && !falas) { this.conversarAtracao(npc); return; }   // festival (src/sistemas/festival.js)
     if (npc.heroiGrupo && !falas) { this.conversarGrupo(npc); return; }   // os outros viajantes
     if (npc.id === 'encapuzado') { this.conversarEncapuzado(npc); return; }
+    if (npc.id === 'curandeira' && !falas) { this.conversarCurandeira(npc); return; }
     if (!falas) {   // missões da vila (src/sistemas/vila.js) e lojas (src/sistemas/lojas.js)
       const m = this.falasMissaoVila(npc), loja = LOJAS[npc.id];
       if (m) { falas = m.falas; aoFim = m.aoFim || (loja ? () => this.abrirLoja(npc) : null); }

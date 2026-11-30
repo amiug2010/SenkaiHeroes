@@ -35,5 +35,6 @@ export const VISUAL = {
   boxeador1: { pele:0xe0b088, cabelo:0x6e4428, roupa:0x3c6ec8, roupa2:0xf0f0f0, calca:0x3c6ec8, sapato:0xf0f0f0, cab:'curto' },
   boxeador2: { pele:0xc9966e, cabelo:0x181416, roupa:0xdc3c3c, roupa2:0xfadc5a, calca:0xdc3c3c, sapato:0x1e1e1e, cab:'espetado', largo:true },
   boxeador3: { pele:0x966240, cabelo:0x141212, roupa:0x1e1e24, roupa2:0xe8c547, calca:0x1e1e24, sapato:0xe8c547, cab:'faixa', largo:true, esc:1.2 },
-  mascate:   { pele:0xe0b088, cabelo:0x3c2c1e, roupa:0x963c5a, roupa2:0xe8c547, calca:0x463a3a, sapato:0x3a2a1e, cab:'chapeuPalha', barba:true }
+  mascate:   { pele:0xe0b088, cabelo:0x3c2c1e, roupa:0x963c5a, roupa2:0xe8c547, calca:0x463a3a, sapato:0x3a2a1e, cab:'chapeuPalha', barba:true },
+  curandeira:{ pele:0xe0b088, cabelo:0xc8c8ce, roupa:0xf0f0e8, roupa2:0x46a06e, calca:0x5a966e, sapato:0x3c322c, cab:'coque' },
 };

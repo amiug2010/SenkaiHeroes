@@ -6,6 +6,7 @@ import { TECNICAS, RECARGA_TECNICA } from '../sistemas/tecnicas.js';
 const NOME_CURTO = { refletir: 'Reflexão', barreira: 'Barreira', arremessoPreciso: 'Arremesso', corteRapido: 'Corte rápido', berserk: 'Berserk' };
 const ICONE_TECNICA = { refletir: '⟲', barreira: '⛨', arremessoPreciso: '◎', corteRapido: '⚔', berserk: '✊' };
 import { paraToque } from './toque.js';
+import { MODOS_ALIADOS } from '../sistemas/bots.js';
 
 // Interface: textos flutuantes, faixas de aviso e o painel de vida, Senkai e stamina.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
@@ -30,6 +31,7 @@ export const sistemaHud = {
     const linha = (tecla, txt) => l.push(`<span><span class="tecla">${tecla}</span>${txt}</span>`);
     this.atualizarHabilidades();
     if (this.dashCortante) linha('Ataque + dash', 'dash cortante (1 sk)');
+    if (this.jogadores && this.jogadores.some(j => j.bot) && !this.modoCelular) linha("'", `aliados: <b>${MODOS_ALIADOS[this.modoAliados || 'normal'].nome}</b>`);
     if (!this.modoCelular) { linha('R', 'mochila'); linha('M', 'mapa e diário'); }
     const html = l.join('');
     if (html !== this._atalhos) { this._atalhos = html; $('atalhos').innerHTML = html; }
@@ -43,7 +45,7 @@ export const sistemaHud = {
     if (this.tecnica) {
       const ativo = { refletir: p.refletir, barreira: this.barreiraK ? 1 : 0, corteRapido: p.corteRapido, berserk: p.berserk, arremessoPreciso: p.preciso > 0 ? (p.tPreciso || 5) : 0 }[T.id] || 0;
       lista.push({ id: 'tec', tecla: 'Z', nome: NOME_CURTO[T.id] || T.nome, icone: ICONE_TECNICA[T.id] || '✦', custo: `${T.custo} sk`,
-        recarga: this.recargaTecnica, total: RECARGA_TECNICA, ativo, falta: sk < T.custo, destaque: true });
+        recarga: this.recargaTecnica, total: this.recargaDaTecnica(), ativo, falta: sk < T.custo, destaque: true });
     }
     if (this.senkai) lista.push({ id: 'sk', tecla: 'Espaço', nome: 'Senkai', icone: '✋', custo: '2 sk', falta: sk < 2, ativo: p.energizado ? 1 : 0 });
     if (this.cura) lista.push({ id: 'cura', tecla: 'Q', nome: 'Cura', icone: '✚', custo: '', falta: sk <= .1, ativo: p.curaT > 0 ? 1 : 0 });
@@ -83,6 +85,9 @@ export const sistemaHud = {
   atualizarHud(){
     const p = this.p, h = this.h, pct = v => Math.round(Math.max(0, Math.min(100, v))*10)/10, toque = this.modoCelular;
     this.atualizarAtalhos();
+    // Senkai carregado nas mãos: degradê na cor do Senkai no alto da tela
+    const aura = p.energizado ? '#' + (this.corSenkai ?? 0x4da3ff).toString(16).padStart(6, '0') : '';
+    if (this._aura !== aura) { this._aura = aura; const el = $('auraSenkai'); if (aura) el.style.setProperty('--cor', aura); el.classList.toggle('on', !!aura); }
     this.hud('bVida', 'w', pct(p.vida / h.vida * 100)); this.hud('tVida', 't', `${Math.ceil(p.vida)} / ${h.vida}`);
     const need = xpParaSubir(this.nivel), travado = this.nivel >= this.nivelMax();
     this.hud('lNivel', 't', `Nível ${this.nivel}`);
@@ -110,7 +115,8 @@ export const sistemaHud = {
         + (p.descanso !== null ? ` Descansando: ${Math.ceil(REGRA.descansoCampo - p.descanso)} s.` : toque ? ' Use o botão de descanso (10 s) ou vá a uma fogueira.' : ' Aperte F para descansar aqui (10 s) ou vá a uma fogueira.');
     } else {
       const falta = this.faltaRecuperar();
-      if (p.veneno > 0) { cls = 'alerta'; txt = `Envenenado: -${p.venenoDps || 2} de vida por segundo (${Math.ceil(p.veneno)} s).`; }
+      if (p.ferida) { cls = 'alerta'; txt = 'Ferida grave: lento, sem Senkai e sem cura. Procure a curandeira na Vila de Robson.'; }
+      else if (p.veneno > 0) { cls = 'alerta'; txt = `Envenenado: -${p.venenoDps || 2} de vida por segundo (${Math.ceil(p.veneno)} s).`; }
       else if (p.curaT > 0) txt = `Curando com Senkai (+${Math.round(p.curado)} de vida). ${toque ? 'Solte o botão' : 'Solte o Q'} para parar; levar dano interrompe.`;
       else if (p.berserk > 0) txt = `Berserk: dobro de velocidade e de dano por ${Math.ceil(p.berserk)} s.`;
       else if (p.corteRapido > 0) txt = `Corte rápido: alcance maior e acerto garantido por ${Math.ceil(p.corteRapido)} s.`;

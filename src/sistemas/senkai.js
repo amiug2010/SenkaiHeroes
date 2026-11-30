@@ -50,6 +50,7 @@ export const sistemaSenkai = {
   concentrar(){
     const p = this.p;
     if (p.carga > 0 || p.descanso !== null || p.curaT > 0 || this.heroiPreso()) return;
+    if (this.feridaImpede()) return;
     if (this.boxe) { this.texto(p.x, p.y - 56, 'No boxe só vale soco!', '#9fb8bf'); return; }
     if (!this.senkai) { this.texto(p.x, p.y - 56, 'Você ainda não sabe usar isso', '#9fb8bf'); return; }
     if (p.energizado) { this.texto(p.x, p.y - 56, 'O Senkai já está nas suas mãos', '#9fb8bf'); return; }
@@ -107,6 +108,7 @@ export const sistemaSenkai = {
     const p = this.p;
     if (p.curaT > 0 || p.carga > 0 || p.descanso !== null || this.heroiPreso()) return;
     if (this.boxe) { this.texto(p.x, p.y - 56, 'No boxe só vale soco!', '#9fb8bf'); return; }
+    if (this.feridaImpede()) return;
     if (!this.cura) { this.texto(p.x, p.y - 56, 'Você ainda não sabe usar isso', '#9fb8bf'); return; }
     if (p.vida >= this.h.vida && !this.aliadosFeridos().length) { this.texto(p.x, p.y - 56, 'Vida cheia', '#9fb8bf'); return; }   // o Kaiser cura os aliados mesmo de vida cheia
     if (!this.podeCurar()) { this.texto(p.x, p.y - 56, 'Senkai insuficiente', '#9fb8bf'); return; }

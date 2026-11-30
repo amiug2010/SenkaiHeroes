@@ -28,7 +28,7 @@ const SW = {
   regenAbaixo: .5, regenAte: .7, regenPorSeg: .05,
   // técnicas das cópias de heróis: mais fracas que as do jogador (senão a luta fica impossível)
   copia: { intervaloTecnica: [10, 14], intervaloDash: [5.5, 7.5], atordoaDash: .5,
-           refletir: 1.2, refletirPct: .5,                 // Xeno: reflete metade do golpe, e por menos tempo
+           refletir: 1.8, refletirPct: 1,                  // Xeno: reflete o golpe inteiro, por um pouco menos de tempo
            barreira: 3, prendeBarreira: .8,                  // Kaiser: barreira de 3 s; prende o herói por 0,8 s
            bolaVel: 280, bolaDano: .8,                       // Gatovei: superball mais lenta (dá para desviar) e mais fraca
            corteRapido: 3, alcanceCorte: 16,                 // Lucas: alcance um pouco maior por 3 s
@@ -164,7 +164,7 @@ export const sistemaSkinwalker = {
   lerLivro(i){
     const p = this.p, it = this.itens[i], nome = this.h.nome;
     if (!this.swDerrotado && !this.drConcluida) { this.texto(p.x, p.y - 56, 'As páginas estão em branco... por enquanto', '#c9d4d8'); return; }
-    if (it.id === 'grimorioAceso' && !this.livroLido) {
+    if (!this.livroLido) {   // quem não pegou o livro brilhando na luta ganha o Senkai extra ao ler
       this.livroLido = true; this.itens[i] = ITENS.grimorio; this.desenharItens();
       const ganho = Math.round(this.h.sk*.5*10)/10;
       this.h.sk += ganho; p.sk = Math.min(this.h.sk, p.sk + ganho); this.livroLido = true;

@@ -72,13 +72,21 @@ export const sistemaSuperball = {
           b.vx = Math.cos(atual + giro)*b.vel; b.vy = Math.sin(atual + giro)*b.vel;
         }
         const passo = b.vel*dt; b.x += b.vx*dt; b.y += b.vy*dt; b.andou += passo;
-        const t = this.tile(b.x, b.y + 16);
-        if (b.andou >= b.alcance*(b.preciso ? 1.6 : 1) || t === 4 || t === 6 || t === 10) this.voltarBola(b);
+        if (b.andou >= b.alcance*(b.preciso ? 1.6 : 1) || this.paredeBola(b.x, b.y)) this.voltarBola(b);
       } else {
         if (!dono) { this.sumirBola(b, i); continue; }
         const dx = dono.x - b.x, dy = dono.y - b.y, d = Math.hypot(dx, dy) || 1, passo = b.volta*dt;
         if (d <= passo + 14) { this.pegarBola(b, i); continue; }
-        b.x += dx/d*passo; b.y += dy/d*passo;
+        const nx = b.x + dx/d*passo, ny = b.y + dy/d*passo;
+        if (this.paredeBola(nx, ny)) {   // na volta, a bola não atravessa parede: quica, cai e volta para a mão logo depois
+          this.particulas.setParticleTint(0xff4d4d); this.particulas.explode(6, b.x, b.y);
+          b.spr.destroy(); if (b.rastro) b.rastro.destroy(); this.bumerangues.splice(i, 1);
+          const quem = b.heroi ? this.dadosJogador(b.jog || 0) : null;
+          if (quem) this.time.delayedCall(700, () => { if (quem.bolaFora === b) { quem.bolaFora = null; som('pegarBola'); } });
+          else if (b.dono) b.dono.bolaFora = false;
+          continue;
+        }
+        b.x = nx; b.y = ny;
       }
       b.spr.setPosition(b.x, b.y).setDepth(b.y + 30); b.spr.rotation += dt*16;
       if (b.t > 5) { if (b.heroi) this.pegarBola(b, i); else this.sumirBola(b, i); continue; }
@@ -86,7 +94,16 @@ export const sistemaSuperball = {
     }
   },
 
-  voltarBola(b){ if (b.fase !== 'volta') { b.fase = 'volta'; if (b.heroi) b.atingidos = new Set(); } },
+  // Na volta, ninguém que já levou a bolada leva de novo (sem dano em dobro).
+  voltarBola(b){ if (b.fase !== 'volta') b.fase = 'volta'; },
+
+  // Paredes para a bola: montanha, água funda, paredes do laboratório e construções (casas, barracas, muros).
+  paredeBola(x, y){
+    const chao = y + 16, t = this.tile(x, chao);
+    if (t === 4 || t === 6 || t === 10) return true;
+    for (const o of this.obstaculosPerto(x - 4, chao - 4, x + 4, chao + 4)) if (o.ret && o.ativo !== false && x > o.x1 && x < o.x2 && chao > o.y1 && chao < o.y2) return true;
+    return false;
+  },
 
   bolaAcertaMundo(b){
     const chao = b.y + 16;
@@ -94,8 +111,9 @@ export const sistemaSuperball = {
       if (!e.s.visible || b.atingidos.has(e) || e.fase === 'dormindo' || e.fase === 'transformando') continue;
       if (Math.hypot(e.x - b.x, (e.y - 14) - b.y) > e.r + 12) continue;
       b.atingidos.add(e);
+      if (b.fase === 'volta') continue;   // voltando: não acerta ninguém
       this.ferirInimigo(e, b.dano, String(b.dano), b.preciso ? '#ffd34d' : '#ff8f8f', true);
-      if (b.preciso && e === b.alvo) this.voltarBola(b);
+      this.voltarBola(b);   // acertou alguém: volta direto
     }
     for (const o of this.obstaculosPerto(b.x - 20, chao - 20, b.x + 20, chao + 20)) {
       if (o.ativo === false || o.ret) continue;

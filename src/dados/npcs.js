@@ -19,6 +19,9 @@ export const NPCS = [
   { id:'vendedor', nome:'Armeiro', tex:'npc_vendedor', tx:89, ty:29.6, casa:5, fixo:true, falas:[] },     // lojas: src/sistemas/lojas.js
   { id:'armadureira', nome:'Armadureira', tex:'npc_armadureira', tx:92.5, ty:28.6, casa:1, fixo:true, falas:[] },
   { id:'mascate', nome:'Mascate', tex:'npc_mascate', tx:77.5, ty:28.6, casa:6, fixo:true, falas:[] },
+  { id:'curandeira', nome:'Curandeira', tex:'npc_curandeira', tx:72.5, ty:32.2, casa:3, fixo:true, falas:[
+    'Sou a curandeira da vila. Corte, mordida, osso fora do lugar... eu cuido de tudo.',
+    'Ferida grave não sara com Senkai, viu? Se acontecer, venha direto pra cá. Aqui ninguém paga.' ] },
 ];
 // Quem cuida das atrações do festival (aparecem quando a vila começa a ser decorada, depois do skinwalker).
 // atracao: qual atração; heroi: o herói que joga ali (os outros ouvem "você é ruim nisso").

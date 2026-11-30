@@ -230,6 +230,7 @@ export const sistemaCoop = {
     const a = this.dadosJogador(0).p;
     for (let i = 1; i < this.jogadores.length; i++) {
       const d = this.dadosJogador(i), b = d.p; if (b.morto) continue;
+      if (d.bot && this.modoAliados === 'parado' && !forcar) continue;   // aliados esperando no checkpoint
       const outraArea = (a.x >= 150*32) !== (b.x >= 150*32), limite = d.bot ? 650 : 2400;
       // aliado do computador que saiu da tela (com uma folga) é teleportado para perto do líder
       const v = this.cameras.main.worldView, foraDaTela = d.bot && !this.telaDividida && v.width > 0 && (b.x < v.x - 30 || b.x > v.right + 30 || b.y < v.y - 30 || b.y > v.bottom + 60);

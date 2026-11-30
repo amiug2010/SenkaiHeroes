@@ -6,6 +6,8 @@ import { som } from '../audio/efeitos.js';
 
 // Herói: movimento, dash, agachar, descanso, dano recebido e game over.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
+export const FERIDA = { chance: .03, abaixoDe: .1, lentidao: .6 };   // ferida grave
+
 export const sistemaJogador = {
   mirar(){
     const ptr = this.input.activePointer, w = this.cameraDoJogador().getWorldPoint(ptr.x, ptr.y);
@@ -46,7 +48,7 @@ export const sistemaJogador = {
         .setFlipX(this.boneco.corpo.flipX).setAlpha(.4).setTint(p.cortante ? 0xfff1a8 : this.corSenkai).setDepth(p.y - 2);
       this.tweens.add({ targets: fant, alpha: 0, duration: 220, onComplete: () => fant.destroy() });
     } else if (p.descanso === null) {
-      const vel = REGRA.velocidade(this.h.V) * (this.h.multVel || 1) * this.multVelEquip() * (p.berserk > 0 ? 2 : 1) * (this.critico() ? .75 : 1) * (p.golpe > 0 ? .5 : 1) * (p.agachado ? REGRA.multAgachado : 1) * (p.carga > 0 ? .4 : 1) * (p.curaT > 0 ? .5 : 1);
+      const vel = REGRA.velocidade(this.h.V) * (this.h.multVel || 1) * this.multVelEquip() * (p.berserk > 0 ? 2 : 1) * (this.critico() ? .75 : 1) * (p.golpe > 0 ? .5 : 1) * (p.agachado ? REGRA.multAgachado : 1) * (p.carga > 0 ? .4 : 1) * (p.curaT > 0 ? .5 : 1) * (p.ferida ? FERIDA.lentidao : 1);
       const ax0 = p.x, ay0 = p.y;
       this.mover(p, (mx*vel + p.kx)*dt, (my*vel + p.ky)*dt);
       this._anda = anda && Math.hypot(p.x - ax0, p.y - ay0) > .2; this._vel = vel;
@@ -133,6 +135,7 @@ export const sistemaJogador = {
     const p = this.p;
     if (p.tentouCortante || !this.dashCortante || this.boxe) return false;   // o dash cortante é aprendido num minigame com o Robson
     p.tentouCortante = true;
+    if (p.ferida) return false;   // ferida grave: sem Senkai
     if (!this.senkai || !this.podeUsar(REGRA.custoDashSk)) { this.texto(p.x, p.y - 60, 'Senkai insuficiente para o dash cortante', '#8fa7ad'); return false; }
     // chance: 75% com Senkai nas mãos ou segurando uma arma (como o machadinho); 50% de mãos vazias
     const senkai = p.energizado, item = this.itemEquipado(), arma = !!(item && item.arma);
@@ -191,7 +194,9 @@ export const sistemaJogador = {
     const critico = Math.random() < REGRA.chanceCritico, dano = critico ? Math.round(base*REGRA.multCritico) : base;
     const cor = critico ? '#ffd34d' : c.senkai ? hex(this.corSenkai) : '#fff1a8';
     this.particulas.setParticleTint(c.senkai ? this.corSenkai : 0xfff1a8); this.particulas.explode(10, e.x, e.y - 16);
-    this.ferirInimigo(e, dano, (critico ? 'CRÍTICO! ' : '') + dano, cor, false);
+    const arma = this.itemEquipado(), armado = !!(arma && arma.arma);
+    this.ferirInimigo(e, dano, (critico ? 'CRÍTICO! ' : '') + dano + (armado && arma.multDanoArma ? ' (x2)' : ''), cor, false);   // duas espadas: dano em dobro também no dash
+    if (armado && arma.veneno && e.vida > 0 && e.s.visible) this.envenenarInimigo(e, arma.veneno.s, arma.veneno.dps);   // adaga venenosa também no dash
     if (e.vida > 0) this.atordoar(e, REGRA.atordoaDashCortante);
   },
 
@@ -221,7 +226,7 @@ export const sistemaJogador = {
   },
 
   tomarDano(bruto, de){
-    if (de && this.inimigos.includes(de)) de.hostil = this.agora;   // esse bicho atacou alguém do grupo: os aliados (src/sistemas/bots.js) revidam
+    if (de && this.inimigos.includes(de)) { de.hostil = this.agora; (de.atacou || (de.atacou = {}))[this.jogAtivo || 0] = this.agora; }   // quem atacou quem (modos dos aliados, src/sistemas/bots.js)   // esse bicho atacou alguém do grupo: os aliados (src/sistemas/bots.js) revidam
     const p = this.p; if (p.invul > 0 || this.devInvencivel) return false;
     if (this.refletirAtaque(de, bruto)) return false;   // reflexão do Xeno: o golpe volta para quem atacou
     p.tCritSk = 0;   // o crítico por falta de Senkai só acaba depois de 10 s SEM levar dano
@@ -237,8 +242,22 @@ export const sistemaJogador = {
     this.texto(p.x, p.y - 44, '-' + dano + (mult > 1 ? ' (x2)' : ''), mult > 1 ? '#ff2a3a' : '#ff6b6b'); this.cameras.main.shake(120, .006); this.piscarTela('#ff2a3a');
     if (this.boxe && p.vida <= 1) this.fimRodadaBoxe(false);
     if (p.vida <= 0) { p.vida = 0; this.fimDeJogo('Você desmaiou: a vida chegou a zero.'); }
+    else this.testarFerida();
     return true;
   },
+
+  // Ferida grave: ao cair abaixo de 10% da vida, 3% de chance. Lento, sem cura e sem Senkai até a curandeira tratar.
+  testarFerida(){
+    const p = this.p; if (p.ferida || this.boxe || this.semMorte) return;
+    if (p.vida >= this.h.vida*FERIDA.abaixoDe) { p.testouFerida = false; return; }
+    if (p.testouFerida) return;   // um teste por vez que a vida cai abaixo de 10%
+    p.testouFerida = true;
+    if (Math.random() >= FERIDA.chance) return;
+    p.ferida = true; p.energizado = false; this.interromperCura('Ferida grave!');
+    this.texto(p.x, p.y - 80, 'FERIDA GRAVE!', '#ff4646'); this.piscarTela('#ff2a3a'); som('falhou');
+    this.faixa(`${this.h.nome} sofreu uma ferida grave: fica lento e não consegue usar Senkai nem se curar. Só a curandeira da vila trata (de graça).`, 6000);
+  },
+  feridaImpede(){ const p = this.p; if (!p.ferida) return false; if (!(this.agora - (p.tAvisoFerida || -9) < 1.5)) { p.tAvisoFerida = this.agora; this.texto(p.x, p.y - 56, 'Ferida grave: procure a curandeira', '#ff8f8f'); } return true; },
 
   // Descanso na fogueira (cerca de 5 s): o herói se senta virado para o fogo, a câmera se aproxima,
   // brasas sobem, "z z z" saem da cabeça dele, a noite passa (tela escura e quente) e ele acorda recuperado.
@@ -277,6 +296,7 @@ export const sistemaJogador = {
       // recuperado (durante a tela escura)
       p.vida = this.h.vida; p.sk = this.h.sk; p.reservaAtiva = false; p.reserva = 0; p.tCritSk = 0; p.st = REGRA.staminaMax; p.descanso = null; p.veneno = 0;
       this.amanhecer();   // a noite passou junto à fogueira
+      this.repovoarMonstros();   // durante a noite, os monstros voltam
       if (this.jogadores) this.descansarParceiro(fx, fy);   // 2 jogadores: quem estiver perto da fogueira também descansa
       cam.fadeIn(1000, 26, 12, 4); som('manha');
       cam.zoomTo(this.zoomBase, 1000, 'Sine.easeInOut');

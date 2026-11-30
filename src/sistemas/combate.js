@@ -1,19 +1,28 @@
 import Phaser from 'phaser';
 import { REGRA } from '../regras.js';
 import { hex } from '../util.js';
+import { T, VC } from '../mundo/constantes.js';
 import { som } from '../audio/efeitos.js';
+import { COPIA_SW } from './skinwalker.js';
 
 // Ataque do herói: chance de acerto, crítico, soco de Senkai, espantalho e árvores.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
 export const sistemaCombate = {
   // Aplica dano a um inimigo: número flutuante, empurrão, e morte (o chefe entra no modo descontrolado antes de morrer).
+  // Área segura: a vila (onde os monstros não entram). De dentro dela, ninguém fere monstro.
+  naAreaSegura(x, y){ return this.area === 'mundo' && Math.hypot(x/T - VC.x, y/T - VC.y) < 20; },
+
   ferirInimigo(e, dano, txt, cor, empurra){
     const p = this.p, dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+    if (e.tipo !== 'boxeador' && this.naAreaSegura(p.x, p.y)) {
+      if (!(this.agora - (this._avisoSeguro || -9) < 1.5)) { this._avisoSeguro = this.agora; this.texto(p.x, p.y - 60, 'Área segura: daqui não dá para atacar', '#9fb8bf'); }
+      return;
+    }
     if (e.tipo === 'chefe') this.acordarChefe(e);
     if (e.refletir > 0) {   // cópia do Xeno com a reflexão pronta: o golpe volta para o herói
       e.refletir = 0; this.texto(e.x, e.y - e.r*2 - 8, 'Refletido!', '#8fd0ff');
       this.particulas.setParticleTint(0x4da3ff); this.particulas.explode(14, e.x, e.y - 20);
-      this.tomarDano(Math.max(1, Math.round(dano*.5)), e); return;   // devolve metade do golpe
+      this.tomarDano(Math.max(1, Math.round(dano*COPIA_SW.refletirPct)), e); return;   // devolve o golpe inteiro
     }
     if (e.tipo === 'boxeador' && e.B && Math.random() < e.B.esquiva) {   // lutador de boxe: às vezes esquiva e pula para o lado
       this.texto(e.x, e.y - e.r*2 - 8, 'Esquivou!', '#c9d4d8'); const a = Math.atan2(dy, dx) + (Math.random() < .5 ? 1.4 : -1.4); e.kx = Math.cos(a)*300; e.ky = Math.sin(a)*300; return;
@@ -61,7 +70,7 @@ export const sistemaCombate = {
     if (p.energizado) {                       // soco de Senkai: só gasta quando acerta alguma coisa
       if (!temAlvo) return;
       p.energizado = false; res = 'senkai';   // o Senkai já foi gasto ao concentrar
-    } else res = (armado && p.corteRapido > 0) || Math.random() < REGRA.chanceAcerto ? 'normal' : 'erro';   // corte rápido: armas nunca erram
+    } else res = (armado && p.corteRapido > 0) || Math.random() < (armado ? REGRA.chanceAcertoArma : REGRA.chanceAcerto) ? 'normal' : 'erro';   // com arma: 80%; corte rápido: nunca erra
     p.revestido = res === 'senkai';
     som(res === 'senkai' ? 'senkai' : 'golpe');
     if (!temAlvo) return;

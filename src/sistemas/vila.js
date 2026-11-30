@@ -1,5 +1,5 @@
 import { $ } from '../util.js';
-import { T } from '../mundo/constantes.js';
+import { T, MH, MUNDO_W, m1 } from '../mundo/constantes.js';
 import { ITENS } from './missoes.js';
 import { som } from '../audio/efeitos.js';
 
@@ -20,27 +20,51 @@ export const MISSOES_VILA = {
                lembrete: 'As cobras continuam lá na floresta. Faltam {falta}.',
                fim: ['Você conseguiu! A colheita está salva.', 'Leve essas moedas e uma torta de frutas, quentinha.'] },
   brinquedo: { npc: 'crianca', titulo: 'O pião perdido', busca: 'brinquedo', moedas: 6, xp: 10,
-               pedido: ['Herói... eu perdi meu pião na floresta, perto das pedras grandes ao sudeste.',
-                        'Minha mãe não me deixa ir lá sozinho. Você acha ele pra mim?'],
-               lembrete: 'Achou meu pião? Ele é azul e vermelho. Perdi lá pro sudeste da floresta...',
+               pedido: ['Herói... eu perdi meu pião na floresta. Fui brincar escondido e ele caiu em algum lugar...',
+                        'Eu não lembro onde! Pode ser em qualquer canto da floresta. Você procura pra mim? Ele brilha um pouquinho.'],
+               lembrete: 'Achou meu pião? Ele é azul e vermelho e brilha um pouquinho. Pode estar em qualquer lugar da floresta...',
                fim: ['MEU PIÃO! Você achou!', 'Toma, são todas as minhas moedas. Você é o melhor herói do mundo!'] },
+  // ----- depois do festival: o grupo segue o herói e a vila tem mais trabalho -----
+  ratos:     { npc: 'mascate', titulo: 'Ratos roxos no estoque', alvo: ['rato'], qtd: 15, moedas: 15, xp: 25, depois: true,
+               pedido: ['Herói! Uns ratos esquisitos, roxos, apareceram no meu estoque. Roeram tudo!',
+                        'Eles vêm daquela dimensão roxa, do outro lado do portal. Derrota quinze deles pra eles pararem de vir?'],
+               lembrete: 'Ainda tem rato roxo roendo meu estoque. Faltam {falta}.',
+               fim: ['Quinze ratos! Meu estoque agradece.', 'Toma, é o lucro de uma semana. Bem merecido.'] },
+  aranhas:   { npc: 'armadureira', titulo: 'Seda de aranha', alvo: ['aranha'], qtd: 10, moedas: 15, xp: 25, depois: true,
+               pedido: ['Sabe o que forra uma armadura melhor que tudo? Seda de aranha roxa.',
+                        'Elas ficam na dimensão roxa e no laboratório. Derrota dez delas e me traz a seda?'],
+               lembrete: 'Preciso de mais seda. Faltam {falta} aranhas.',
+               fim: ['Que seda bonita! Vou fazer as melhores armaduras da região.', 'Leve essas moedas.'] },
+  golens:    { npc: 'vendedor', titulo: 'Pedra de golem para a forja', alvo: ['golem'], qtd: 6, moedas: 18, xp: 30, depois: true,
+               pedido: ['A pedra dos golens da floresta é a melhor que existe para a forja.',
+                        'Derrota seis deles? Com essa pedra eu faço armas que não quebram nunca.'],
+               lembrete: 'A forja está esperando. Faltam {falta} golens.',
+               fim: ['Seis golens! Essa pedra é perfeita.', 'Tome, e obrigado. Minhas armas vão ficar ainda melhores.'] },
+  alfas:     { npc: 'pescador', titulo: 'A matilha dos alfas', alvo: ['loboAlfa'], qtd: 6, moedas: 15, xp: 25, extra: 'torta', depois: true,
+               pedido: ['Os lobos comuns sumiram, mas os alfas ficaram mais ousados. Chegam até a beira do rio!',
+                        'Derrota seis lobos alfa? Aí sim a pesca volta ao normal.'],
+               lembrete: 'Os alfas ainda rondam o rio. Faltam {falta}.',
+               fim: ['Seis alfas! Agora sim, mar e rio em paz.', 'Moedas e uma torta da Lavradora, que ela mandou pra você.'] },
 };
-const ORDEM_VILA = ['lobos', 'cobras', 'brinquedo'];
-// onde o pião caiu (em blocos): na floresta a sudeste da vila
-const LUGAR_PIAO = { x: 112, y: 38 };
+const ORDEM_VILA = ['lobos', 'cobras', 'brinquedo'];               // capítulo 1: liberam o Lobo Gigante
+const ORDEM_DEPOIS = ['ratos', 'aranhas', 'golens', 'alfas'];       // depois do festival (com o grupo)
+const TODAS_VILA = [...ORDEM_VILA, ...ORDEM_DEPOIS];
 
 export const sistemaVila = {
   iniciarVila(){
-    this.missoesVila = Object.fromEntries(ORDEM_VILA.map(k => [k, { estado: 'nenhuma', n: 0 }]));
+    this.missoesVila = Object.fromEntries(TODAS_VILA.map(k => [k, { estado: 'nenhuma', n: 0 }]));
     this.piao = null;
   },
 
   // Saves antigos não têm missões da vila: completa o que faltar.
   ajustarMissoesVila(){
     const m = this.missoesVila || {};
-    for (const k of ORDEM_VILA) if (!m[k]) m[k] = { estado: 'nenhuma', n: 0 };
+    for (const k of TODAS_VILA) if (!m[k]) m[k] = { estado: 'nenhuma', n: 0 };
     this.missoesVila = m;
   },
+
+  missoesDepoisLiberadas(){ return !!this.grupoSegue; },
+  missoesDepoisFeitas(){ return ORDEM_DEPOIS.filter(k => this.missoesVila[k].estado === 'concluida').length; },
 
   missoesVilaFeitas(){ return ORDEM_VILA.filter(k => this.missoesVila[k].estado === 'concluida').length; },
   vilaConcluida(){ return this.missoesVilaFeitas() === ORDEM_VILA.length; },
@@ -73,9 +97,10 @@ export const sistemaVila = {
   // ---------- conversa com os moradores ----------
   // Devolve { falas, aoFim } quando o morador tem algo a dizer sobre a missão dele; senão, null.
   falasMissaoVila(npc){
-    const k = ORDEM_VILA.find(id => MISSOES_VILA[id].npc === npc.id); if (!k) return null;
+    // a primeira missão desse morador que ainda não foi concluída (as de depois do festival só aparecem com o grupo)
+    const k = TODAS_VILA.find(id => MISSOES_VILA[id].npc === npc.id && this.missoesVila[id].estado !== 'concluida' && (!MISSOES_VILA[id].depois || this.missoesDepoisLiberadas()));
+    if (!k) return null;
     const M = MISSOES_VILA[k], s = this.missoesVila[k];
-    if (s.estado === 'concluida') return null;
     if (s.estado === 'nenhuma') return { falas: M.pedido, aoFim: () => this.aceitarMissaoVila(k) };
     if (M.busca && this.temItem(M.busca)) s.estado = 'pronta';
     if (s.estado === 'pronta') return { falas: M.fim, aoFim: () => this.concluirMissaoVila(k) };
@@ -98,14 +123,15 @@ export const sistemaVila = {
     if (M.extra) { const onde = this.receberItem(M.extra, true); msg += ` e ${ITENS[M.extra].nome}` + (onde === 'mochila' ? ' (na mochila)' : ''); }
     this.desenharItens(); this.ganharXp(M.xp); som('missao');
     this.conquistar('missaoVila'); if (this.vilaConcluida()) this.conquistar('vilaToda');
-    this.faixa(msg + (this.vilaConcluida() ? '. O Robson quer falar com você.' : '.'), 5000);
+    const fimDepois = M.depois && this.missoesDepoisFeitas() === ORDEM_DEPOIS.length;
+    this.faixa(msg + (fimDepois ? '. A vila inteira agradece! O Robson quer falar com você.' : M.depois ? '.' : this.vilaConcluida() ? '. O Robson quer falar com você.' : '.'), 5000);
     this.particulas.setParticleTint(0xffd34d); this.particulas.explode(20, this.p.x, this.p.y - 30);
     this.atualizarTextoVila(); this.verificarMoedas(); this.salvar();
   },
 
   // um monstro derrotado conta para as missões de caça aceitas
   progressoVila(tipo){
-    for (const k of ORDEM_VILA) {
+    for (const k of TODAS_VILA) {
       const M = MISSOES_VILA[k], s = this.missoesVila[k];
       if (s.estado !== 'aceita' || !M.alvo || !M.alvo.includes(tipo)) continue;
       s.n++;
@@ -125,9 +151,12 @@ export const sistemaVila = {
   // ---------- o pião perdido ----------
   colocarPiao(){
     if (this.piao || this.temItem('brinquedo')) return;
-    // procura um lugar livre perto do ponto combinado
-    let x = LUGAR_PIAO.x*T + 16, y = LUGAR_PIAO.y*T + 16;
-    for (let r = 0; r < 12 && this.bloqueado(x, y, 14); r++) { x = (LUGAR_PIAO.x + Math.round(Math.cos(r)*r))*T + 16; y = (LUGAR_PIAO.y + Math.round(Math.sin(r)*r))*T + 16; }
+    // um lugar livre qualquer da floresta (onde os monstros andam), sorteado de novo a cada vez
+    let x = 0, y = 0;
+    for (let n = 0; n < 600; n++) {
+      x = (m1(25) + 4 + Math.random()*(MUNDO_W - m1(25) - 8))*T; y = (3 + Math.random()*(MH - 6))*T;
+      if ([2, 3].includes(this.tile(x, y)) && !this.bloqueado(x, y, 16) && this.naZona(x, y, 'floresta')) break;
+    }
     const spr = this.add.image(x, y, 'brinquedo').setOrigin(.5, .8).setDepth(y).setScale(1.5);
     const brilho = this.add.circle(x, y - 6, 16, 0xfff2a8, .35).setDepth(y - 1);
     this.tweens.add({ targets: brilho, scale: 1.6, alpha: 0, duration: 1100, repeat: -1 });
@@ -148,7 +177,7 @@ export const sistemaVila = {
   // ---------- texto das missões no canto da tela ----------
   atualizarTextoVila(){
     const linhas = [];
-    for (const k of ORDEM_VILA) {
+    for (const k of TODAS_VILA) {
       const M = MISSOES_VILA[k], s = this.missoesVila[k];
       if (s.estado === 'aceita') linhas.push(M.busca ? `${M.titulo}` : `${M.titulo} ${s.n}/${M.qtd}`);
       if (s.estado === 'pronta') linhas.push(`${M.titulo}: volte à vila`);
@@ -161,11 +190,11 @@ export const sistemaVila = {
     const L = [];
     const historia = $('missao').textContent;
     if (historia) L.push({ titulo: historia, estado: 'aceita', principal: true });
-    for (const k of ORDEM_VILA) {
+    for (const k of TODAS_VILA) {
       const M = MISSOES_VILA[k], s = this.missoesVila[k], quem = this.npcs.find(n => n.id === M.npc);
       if (s.estado === 'nenhuma') continue;
       L.push({ titulo: M.titulo, quem: quem ? quem.nome : '', estado: s.estado,
-               progresso: M.qtd ? `${Math.min(s.n, M.qtd)}/${M.qtd}` : s.estado === 'aceita' ? 'Procure na floresta a sudeste' : '' });
+               progresso: M.qtd ? `${Math.min(s.n, M.qtd)}/${M.qtd}` : s.estado === 'aceita' ? 'Procure pela floresta (ele brilha)' : '' });
     }
     const lobo = this.recompensaDada ? 'concluida' : this.missaoLobo === 'aceita' || this.temPata ? 'aceita' : this.vilaConcluida() ? 'disponivel' : 'bloqueada';
     L.push({ titulo: 'O Lobo Gigante (último do capítulo)', quem: 'Robson', estado: lobo,

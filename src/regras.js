@@ -5,7 +5,7 @@ export const REGRA = {
   intervaloRecuperacao: 1, intervaloCritico: 4,     // 1 sk por segundo; no estado crítico, 1 sk a cada 4 s
   custoSoco: 2,   // gasto ao concentrar o Senkai nas mãos (perdido se dissipar)
   custoFalha: 1, reservaPct: .10, tolerancia: .5,
-  chanceAcerto: .5,                                 // ataque normal
+  chanceAcerto: .5, chanceAcertoArma: .8,                                 // ataque normal
   chanceCritico: .05, multCritico: 2,               // golpe crítico: 5% dos golpes que acertam, dano em dobro
   chanceConcentrar: .5, tempoConcentrar: .45, duracaoSenkaiMaos: 3, // o Senkai nas mãos some depois de 3 s       // Espaço concentra o Senkai nas mãos: 50% de chance; falhar gasta 1 sk
   respawnArvore: 40,

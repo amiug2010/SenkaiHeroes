@@ -17,6 +17,8 @@ export const PRESENTE_DO_ROBSON = { xeno: 'adagaVenenosa', lucas: 'espadaEnferru
 export const PRECO_TECNICA = 10;   // moedas para aprender a técnica especial com o Robson
 const PORTAL_VOLTA = { x: ROXA.chegada.x - 2, y: ROXA.chegada.y };   // no mundo roxo, logo atrás de onde se chega
 
+export const NIVEL_TECNICA = 5;   // nível mínimo para aprender a técnica especial
+
 export const sistemaPortais = {
   iniciarPortais(){ this.portaisFixos = []; this.pilares = {}; this.armasDadas = false; this.frascoDado = false; this.montarFonte(); },
 
@@ -231,7 +233,7 @@ export const sistemaPortais = {
   treinosDisponiveis(){
     const T = TECNICAS[this.heroiId], lista = [];
     if (this.dash && !this.dashCortante) lista.push({ tipo: 'dash', nome: 'Treinar o dash cortante' });
-    if (this.chefeDerrotado && !this.temPata && !this.tecnica) lista.push({ tipo: T.id, nome: `Aprender: ${T.nome} (${PRECO_TECNICA} moedas)` });
+    if (this.chefeDerrotado && !this.temPata && !this.tecnica) lista.push({ tipo: T.id, nome: `Aprender: ${T.nome} (${PRECO_TECNICA} moedas${this.nivel < NIVEL_TECNICA ? `, nível ${NIVEL_TECNICA}` : ''})` });
     return lista;
   },
 
@@ -254,6 +256,10 @@ export const sistemaPortais = {
       if (r === lista.length) { depois = conversa; return; }
       if (r > lista.length) return;
       const t = lista[r], T = TECNICAS[this.heroiId];
+      if (t.tipo !== 'dash' && this.nivel < NIVEL_TECNICA) {   // a primeira técnica só a partir do nível 5
+        await c.fala('Robson', `Calma, garoto. Essa técnica pede mais experiência: volte quando chegar no nível ${NIVEL_TECNICA}. Você está no ${this.nivel}.`);
+        return;
+      }
       if (t.tipo !== 'dash' && this.ouro < PRECO_TECNICA) {   // a técnica custa moedas (o dash cortante é de graça)
         await c.fala('Robson', `Ensinar uma técnica dá trabalho, garoto: são ${PRECO_TECNICA} moedas. Você tem ${this.ouro}. Volte quando juntar o resto.`);
         return;

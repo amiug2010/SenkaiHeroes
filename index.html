@@ -284,6 +284,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 .hab.recarga .habIcone{opacity:.35}.hab.recarga{border-color:#ffffff38}
 .hab.falta{opacity:.55}.hab.falta .habCusto{color:#ff8f8f}
 .hab.ativo{border-color:#ffd34d;box-shadow:0 0 16px #ffd34daa}.hab.ativo .habNum{color:#ffd34d}.hab.ativo .habIcone{opacity:.35}
+#auraSenkai{position:absolute;left:0;right:0;top:0;height:22%;pointer-events:none;opacity:0;transition:opacity .25s;background:linear-gradient(to bottom,var(--cor,#4da3ff) 0%,transparent 100%);mix-blend-mode:screen;z-index:3}#auraSenkai.on{opacity:.55;animation:auraPulsa 1.2s ease-in-out infinite}@keyframes auraPulsa{50%{opacity:.35}}
 </style>
 </head>
 <body>
@@ -412,6 +413,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
       <h2>Pontos de atributo</h2>
       <p>Você tem <b id="ptsAtributos">0</b> ponto(s) para distribuir</p>
       <div id="listaAtributos"></div>
+      <p id="notaAtributos" style="font-size:13px;opacity:.75;margin:4px 0 0"></p>
       <button class="btn" id="bPronto">Pronto</button>
     </div>
     <div id="salvo">Jogo salvo</div>
@@ -472,6 +474,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
       <button class="link" id="mgFechar">Sair do treino</button>
     </div>
     <div id="flashTela"></div>
+    <div id="auraSenkai"></div>
     <div class="camada" id="fim">
       <h2>Game over</h2>
       <p id="fimMotivo"></p>
@@ -484,7 +487,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
   <span><span class="tecla">Shift</span>: agachar</span>
   <span><span class="tecla">Botão direito</span>: dash na direção do cursor (depois do treino com o Robson)</span>
   <span><span class="tecla">Ataque + dash</span> (ataque até 0,3 s antes ou 0,1 s depois do dash): dash cortante, gasta 1 sk (50%, ou 75% com arma ou Senkai nas mãos; aprendido no treino com o Robson)</span>
-  <span><span class="tecla">Z</span>: técnica especial do herói (aprendida no treino com o Robson)</span>
+  <span><span class="tecla">Z</span>: técnica especial do herói (aprendida com o Robson a partir do nível 5)</span>
   <span><span class="tecla">X C</span>: reservadas para técnicas futuras</span>
   <span><span class="tecla">R</span>: mochila e equipamentos</span>
   <span><span class="tecla">M</span>: mapa e diário (missões, bestiário)</span>
@@ -493,7 +496,8 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
   <span>Mouse ou <span class="tecla">J</span>: atacar</span>
   <span><span class="tecla">Espaço</span>: concentrar o Senkai nas mãos (depois do treino com o Robson)</span>
   <span><span class="tecla">E</span>: conversar ou descansar</span>
-  <span><span class="tecla">1 2 3</span>: escolher item</span>
+  <span><span class="tecla">1 2 3</span>: escolher item (na mochila, arraste os itens para organizar)</span>
+  <span><span class="tecla">'</span>: modo dos aliados (caótico, normal, pacífico ou parado; parado só num checkpoint)</span>
   <span>Roda do mouse: trocar o item da mão (passando do último, a mão fica vazia)</span>
   <span><b>2 jogadores:</b> J1 anda com <span class="tecla">W A S D</span>, ataca no <span class="tecla">V</span> e dá dash no <span class="tecla">B</span> (o resto igual); J2 anda com as setas, mira e ataca com o mouse, <span class="tecla">O</span> Senkai, <span class="tecla">I</span> cura, <span class="tecla">U</span> interage, <span class="tecla">P</span> mochila, <span class="tecla">J</span> descansa, <span class="tecla">K L Ç</span> técnicas, <span class="tecla">8 9 0</span> itens</span>
   <span><span class="tecla">Esc</span>: pausar (tela cheia e troca de herói ficam no menu)</span>

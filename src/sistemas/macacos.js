@@ -92,7 +92,7 @@ export const sistemaMacacos = {
         }
       } else if (!p.morto && Math.hypot(b.x - p.x, b.y - (p.y - 16)) < 16) {
         const acertar = () => {
-          if (b.dono && b.dono.arvore) b.dono.hostil = this.agora;   // o grupo inteiro revida no macaco
+          if (b.dono && b.dono.arvore) { b.dono.hostil = this.agora; (b.dono.atacou || (b.dono.atacou = {}))[this.jogAtivo || 0] = this.agora; }   // o grupo revida no macaco
           if (p.refletir > 0 && p.invul <= 0) { this.refletirBanana(b); return 'refletiu'; }
           this.tomarDano(MACACO.danoBanana, b); return 'acertou';
         };
