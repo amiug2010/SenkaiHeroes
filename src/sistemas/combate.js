@@ -42,6 +42,7 @@ export const sistemaCombate = {
     if (this.agora - (p.tInicioDash ?? -9) <= REGRA.janelaDashPrimeiro && this.tentarDashCortante()) return;
     p.tAtaqueInput = this.agora;   // se o dash vier até 0,3 s depois deste ataque, vira uma tentativa de dash cortante
     if (p.recarga > 0) return;
+    if (item && item.bola) { if (!this.bolaFora) { p.recarga = .35; p.golpe = .18; this.lancarBola(); } return; }   // superball do Gatovei (src/sistemas/superball.js)
     p.recarga = Math.max(.25, .5 - this.h.V*.03); p.golpe = .18;
     const alcance = this.alcanceGolpe();   // 52 px; mais longe com a lança e com o corte rápido do Lucas
     const noArco = (x, y, r) => { const dx = x - p.x, dy = y - p.y; return Math.hypot(dx, dy) < alcance + r && Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(dy, dx) - p.ang)) < 1.15; };

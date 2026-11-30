@@ -28,5 +28,12 @@ export const VISUAL = {
   crianca:   { pele:0xf1c9a0, cabelo:0x4a2e17, roupa:0xe8c547, roupa2:0xffffff, calca:0x3f6fb0, sapato:0x2a1d17, cab:'curto', esc:.75 },
   vendedor:  { pele:0xe8b98f, cabelo:0x2a1d17, roupa:0x6a8f3c, roupa2:0xe8e0c8, calca:0x3a3f4f, sapato:0x2a1d17, cab:'bone' },
   armadureira: { pele:0xc9966e, cabelo:0xa03c28, roupa:0x5a5a68, roupa2:0x785032, calca:0x463c38, sapato:0x2a1d17, cab:'coque' },
+  taverneiro: { pele:0xe0b088, cabelo:0x5a3c28, roupa:0xf0ece0, roupa2:0x966034, calca:0x503c2c, sapato:0x2a1d17, cab:'curto', barba:true, largo:true },
+  atiradora: { pele:0xf1c9a0, cabelo:0xdcaa46, roupa:0x3c7850, roupa2:0xe8c547, calca:0x46403a, sapato:0x2a1d17, cab:'coque' },
+  marreteiro: { pele:0xc98c60, cabelo:0x281e18, roupa:0xc8503c, roupa2:0xf0ece0, calca:0x3c404c, sapato:0x2a1d17, cab:'faixa', largo:true },
+  juiz:      { pele:0x966240, cabelo:0x1e1816, roupa:0xf0f0f0, roupa2:0x1e1e1e, calca:0x1e1e24, sapato:0x141418, cab:'bone' },
+  boxeador1: { pele:0xe0b088, cabelo:0x6e4428, roupa:0x3c6ec8, roupa2:0xf0f0f0, calca:0x3c6ec8, sapato:0xf0f0f0, cab:'curto' },
+  boxeador2: { pele:0xc9966e, cabelo:0x181416, roupa:0xdc3c3c, roupa2:0xfadc5a, calca:0xdc3c3c, sapato:0x1e1e1e, cab:'espetado', largo:true },
+  boxeador3: { pele:0x966240, cabelo:0x141212, roupa:0x1e1e24, roupa2:0xe8c547, calca:0x1e1e24, sapato:0xe8c547, cab:'faixa', largo:true, esc:1.2 },
   mascate:   { pele:0xe0b088, cabelo:0x3c2c1e, roupa:0x963c5a, roupa2:0xe8c547, calca:0x463a3a, sapato:0x3a2a1e, cab:'chapeuPalha', barba:true }
 };

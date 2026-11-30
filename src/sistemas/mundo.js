@@ -48,7 +48,7 @@ export const sistemaMundo = {
     this.hora = (this.hora + dt/DURACAO_DIA) % 1;
     const noite = this.ehNoite();
     if (noite !== antes && this.estado === 'jogando') this.faixa(noite ? 'Anoiteceu. Os monstros ficam mais fortes à noite.' : 'Amanheceu!', 3000);
-    this.desenharNoite();
+    this.desenharNoite(); this.acenderLampioes();
   },
 
   // Uma camada azul por cima do jogo (não pega o HUD). No mundo roxo e no túnel não há ciclo.

@@ -5,7 +5,7 @@ import { som } from '../audio/efeitos.js';
 
 // Lojas da vila. Cada vendedor tem um tema: o Armeiro (armas), a Armadureira (armaduras), o Mascate (mochilas e utilidades)
 // e a Lavradora (comidas). Armas e armaduras são caras de propósito. O Carisma dá desconto (3% por ponto).
-// Todos compram os itens que têm preço, por 40% do valor. Presentes do Erik e itens da história não são vendidos.
+// Todos compram os itens que têm preço, por 40% do valor. Presentes do Robson e itens da história não são vendidos.
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
 
 export const LOJAS = {
@@ -22,8 +22,8 @@ export const LOJAS = {
 const PRECO = {};
 for (const l of Object.values(LOJAS)) for (const [id, p] of l.itens) PRECO[id] = p;
 PRECO.machadinho = 8;
-// não se vendem: presentes do Erik, frasco cheio e itens da história
-const NAO_VENDE = new Set(['adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'frasco', 'pata', 'grimorio', 'grimorioAceso', 'brinquedo']);
+// não se vendem: presentes do Robson, frasco cheio e itens da história
+const NAO_VENDE = new Set(['pedraTeleporte', 'ingressos', 'marretaYone', 'superball', 'adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'frasco', 'pata', 'grimorio', 'grimorioAceso', 'brinquedo']);
 
 const dados = id => ITENS[id] || ARMADURAS[id] || MOCHILAS[id];
 

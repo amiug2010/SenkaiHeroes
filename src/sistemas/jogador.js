@@ -131,7 +131,7 @@ export const sistemaJogador = {
   // Quem é atingido não consegue revidar e fica atordoado por 1 segundo. Custa 1 sk, só quando dá certo.
   tentarDashCortante(){
     const p = this.p;
-    if (p.tentouCortante || !this.dashCortante) return false;   // o dash cortante é aprendido num minigame com o Erik
+    if (p.tentouCortante || !this.dashCortante || this.boxe) return false;   // o dash cortante é aprendido num minigame com o Robson
     p.tentouCortante = true;
     if (!this.senkai || !this.podeUsar(REGRA.custoDashSk)) { this.texto(p.x, p.y - 60, 'Senkai insuficiente para o dash cortante', '#8fa7ad'); return false; }
     // chance: 75% com Senkai nas mãos ou segurando uma arma (como o machadinho); 50% de mãos vazias
@@ -200,7 +200,7 @@ export const sistemaJogador = {
     const p = this.p;
     this.boneco.c.setPosition(p.x, p.y).setDepth(p.y).setAlpha(p.invul > 0 && p.dashT <= 0 && Math.floor(p.invul*12) % 2 ? .4 : 1);
     this.boneco.atualizar(dt, { anda: this._anda, vel: this._vel, ang: p.ang, golpe: p.golpe > 0 ? 1 - p.golpe/.18 : p.refletir > 0 ? .5 : -1,   // na reflexão, o Xeno fica com a mão estendida
-      agachado: p.agachado || p.descanso !== null, carregando: p.carga > 0, curando: p.curaT > 0, envenenado: p.veneno > 0, arma: this.itemEquipado(), armaBrilho: p.corteRapido > 0, aura: p.berserk > 0,
+      agachado: p.agachado || p.descanso !== null, carregando: p.carga > 0, curando: p.curaT > 0, envenenado: p.veneno > 0, arma: this.bolaFora ? null : this.itemEquipado(), armaBrilho: p.corteRapido > 0 || p.preciso > 0, aura: p.berserk > 0,
       energizado: (p.energizado && (p.tEnergia > 1 || Math.floor(p.tEnergia*10) % 2 === 0)) || p.refletir > 0 || p.corteRapido > 0 });
     this.seta.setPosition(p.x + Math.cos(p.ang)*26, p.y - 16 + Math.sin(p.ang)*22).setRotation(p.ang).setDepth(p.y + 1);
     this.arco.clear();
@@ -227,13 +227,14 @@ export const sistemaJogador = {
     // no estado crítico por falta de Senkai, o herói leva o dobro de dano
     const mult = p.reservaAtiva ? REGRA.multDanoCritico : 1;
     let dano = Math.max(1, Math.round(bruto * mult * this.multDanoRecebido(de) * (1 - this.resistencia()*REGRA.reducaoPorR)));   // dificuldade e noite (src/sistemas/mundo.js)
-    if (this.semMorte) dano = Math.min(dano, p.vida - 1);   // depois que o skinwalker vira quimera, o herói fica com 1 de vida, no mínimo
+    if (this.semMorte || this.boxe) dano = Math.min(dano, p.vida - 1);   // no boxe ninguém morre: com 1 de vida, perdeu a rodada   // depois que o skinwalker vira quimera, o herói fica com 1 de vida, no mínimo
     if (p.descanso !== null) { p.descanso = null; this.texto(p.x, p.y - 70, 'Descanso interrompido!', '#ff8fa3'); }
     if (p.carga > 0) { p.carga = 0; this.texto(p.x, p.y - 70, 'Concentração interrompida', '#8fa7ad'); }
     this.interromperCura();
     som('dano'); p.vida -= dano; p.invul = .8; p.ultimoCombate = this.agora; p.ultimoDano = this.agora; p.acumulo = 0;
     const dx = p.x - de.x, dy = p.y - de.y, d = Math.hypot(dx, dy) || 1; p.kx = dx/d*280; p.ky = dy/d*280;
     this.texto(p.x, p.y - 44, '-' + dano + (mult > 1 ? ' (x2)' : ''), mult > 1 ? '#ff2a3a' : '#ff6b6b'); this.cameras.main.shake(120, .006); this.piscarTela('#ff2a3a');
+    if (this.boxe && p.vida <= 1) this.fimRodadaBoxe(false);
     if (p.vida <= 0) { p.vida = 0; this.fimDeJogo('Você desmaiou: a vida chegou a zero.'); }
     return true;
   },
@@ -287,7 +288,7 @@ export const sistemaJogador = {
       this.particulas.setParticleTint(0x8dff9a); this.particulas.explode(18, p.x, p.y - 20);
       this.texto(p.x, p.y - 56, 'Descansou! Vida e Senkai cheios', '#ffd34d');
       this.estado = 'jogando'; this.descansandoFogo = false;
-      this.salvar(); this.abrirAtributos();
+      this.salvar(); this.abrirAtributos(); this.verificarDiaFestival();   // a noite passou: o festival pode começar
     });
   },
 

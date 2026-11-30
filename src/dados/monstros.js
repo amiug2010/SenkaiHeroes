@@ -4,9 +4,10 @@
 export const MONSTROS = {
   lobo:     { xp:2, nome:'Lobo',      tex:'lobo',     vida:16, dano:6,  vel:105, raio:12, alcance:260, peso:1 },
   loboAlfa: { xp:4, moeda:{ chance:.05, qtd:1 }, nome:'Lobo alfa', tex:'loboAlfa', vida:24, dano:9,  vel:115, raio:12, alcance:300, peso:.9 },
-  cobra:    { xp:3, nome:'Cobra',     tex:'cobra',    vida:14, dano:5,  vel:52,  raio:11, alcance:220, peso:1, danoBote:8, velBote:360, alcanceBote:120 },
+  cobra:    { xp:3, nome:'Cobra',     tex:'cobra',    vida:14, dano:5,  vel:52,  raio:11, alcance:220, peso:1, danoBote:8, velBote:360, alcanceBote:240 },
   rato:     { xp:3, nome:'Rato radioativo', tex:'rato', vida:10, dano:3, vel:125, raio:9,  alcance:230, peso:1, veneno:4 },
-  aranha:   { xp:3, moeda:{ chance:.1, qtd:1 }, nome:'Aranha', tex:'aranha', vida:18, dano:4, vel:70, raio:12, alcance:240, peso:.8, veneno:5, danoBote:6, velBote:340, alcanceBote:130 },
+  aranha:   { xp:3, moeda:{ chance:.1, qtd:1 }, nome:'Aranha', tex:'aranha', vida:18, dano:4, vel:70, raio:12, alcance:240, peso:.8, veneno:5, danoBote:6, velBote:340, alcanceBote:260 },
+  boxeador: { xp:0, nome:'Lutador', tex:'boxeador1', vida:45, dano:6, vel:92, raio:12, alcance:9999, peso:.7 },   // festival (src/sistemas/festival.js)
   golem:  { xp:5, nome:'Golem',   tex:'golem', vida:80, dano:18, vel:38,  raio:18, alcance:200, peso:.35 },
   chefe:  { xp:20, moeda:{ chance:1, qtd:2 }, nome:'Lobo Gigante', tex:'loboGigante', vida:350, dano:14, vel:76, raio:30, alcance:9999, peso:.08, danoInvestida:22, velInvestida:416 }   // velocidades já 20% menores
 };

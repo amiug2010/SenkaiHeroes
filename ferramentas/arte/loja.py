@@ -139,6 +139,45 @@ def tonico():
     return contornar(img)
 
 
+def superball():
+    """Bola vermelha do Gatovei (16x16): volta como bumerangue."""
+    img, d = nova(16, 16)
+    d.ellipse([1, 1, 14, 14], fill=(210, 40, 46)); d.ellipse([3, 3, 9, 8], fill=(240, 90, 90))
+    d.point((5, 4), fill=(255, 220, 220)); d.point((6, 4), fill=(255, 220, 220)); d.point((5, 5), fill=(255, 220, 220))
+    d.arc([1, 1, 14, 14], 20, 160, fill=(140, 20, 28))
+    return contornar(img)
+
+
+def pedraTeleporte():
+    """Pedra de teleporte do Xeno (prêmio do festival): cristal roxo que brilha."""
+    img, d = nova(16, 18)
+    d.polygon([(8, 0), (14, 6), (12, 16), (4, 16), (2, 6)], fill=(140, 80, 220))
+    d.polygon([(8, 0), (14, 6), (8, 8)], fill=(200, 160, 255)); d.polygon([(2, 6), (8, 8), (4, 16)], fill=(100, 50, 170))
+    d.point((7, 4), fill=(255, 255, 255)); d.point((8, 3), fill=(255, 255, 255))
+    return contornar(img)
+
+
+def ingressos():
+    """Dois ingressos para a exposição do museu do Reino Toad (prêmio do Lucas)."""
+    img, d = nova(22, 18)
+    for dx, dy, cor in ((0, 4, (232, 197, 71)), (5, 0, (250, 220, 120))):
+        d.rectangle([dx, dy, dx + 15, dy + 11], fill=cor)
+        d.line([(dx + 11, dy), (dx + 11, dy + 11)], fill=(180, 140, 50))
+        d.rectangle([dx + 2, dy + 3, dx + 8, dy + 4], fill=(150, 90, 40)); d.rectangle([dx + 2, dy + 6, dx + 6, dy + 7], fill=(150, 90, 40))
+    return contornar(img)
+
+
+def marretaYone():
+    """Marreta do Yone (prêmio do festival): metade do tamanho da do Robson, cabo na diagonal."""
+    img, d = nova(26, 26)
+    for i in range(17):
+        d.point((3 + i, 22 - i), fill=MADEIRA); d.point((4 + i, 22 - i), fill=MADEIRA_ESCURA)
+    d.polygon([(14, 2), (20, -1 + 0), (25, 8), (19, 11)], fill=(120, 124, 136))
+    d.polygon([(14, 2), (20, 0), (21, 2), (15, 4)], fill=(170, 176, 190))
+    d.line([(19, 11), (25, 8)], fill=(80, 84, 96))
+    return contornar(img)
+
+
 def brinquedo():
     """Pião de madeira pintado (16x16), o brinquedo que a criança perdeu."""
     img, d = nova(16, 16)
@@ -158,7 +197,7 @@ if __name__ == '__main__':
         'luvasCouro': luvas(COURO, COURO_CLARO, COURO_ESCURO), 'manoplasFerro': luvas(FERRO, FERRO_CLARO, FERRO_ESCURO, True),
         'botasCouro': botasCouro(),
         'mochilaCouro': mochila(COURO, COURO_CLARO, COURO_ESCURO), 'mochilaViagem': mochila((80, 110, 70), (120, 150, 100), (50, 72, 44), True),
-        'pao': pao(), 'torta': torta(), 'bandagem': bandagem(), 'tonico': tonico(), 'brinquedo': brinquedo(),
+        'pao': pao(), 'torta': torta(), 'bandagem': bandagem(), 'tonico': tonico(), 'brinquedo': brinquedo(), 'superball': superball(), 'pedraTeleporte': pedraTeleporte(), 'ingressos': ingressos(), 'marretaYone': marretaYone(),
     }
     for nome, img in feitos.items():
         img.save(f'{p}/{nome}.png')

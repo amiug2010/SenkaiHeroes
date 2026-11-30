@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { HEROIS, ORDEM, COR_SENKAI, SENKAI_DE } from '../dados/herois.js';
-import { NPCS } from '../dados/npcs.js';
+import { NPCS, NPCS_FESTIVAL } from '../dados/npcs.js';
+import { sistemaVilaMapa } from '../sistemas/vilaMapa.js';
+import { sistemaFestival } from '../sistemas/festival.js';
 import { ZONAS } from '../dados/monstros.js';
 import { REGRA } from '../regras.js';
 import { T } from '../mundo/constantes.js';
@@ -36,8 +38,13 @@ import { sistemaVila } from '../sistemas/vila.js';
 import { sistemaConquistas } from '../sistemas/conquistas.js';
 import { sistemaMundo } from '../sistemas/mundo.js';
 import { sistemaDiario } from '../sistemas/diario.js';
+import { sistemaSuperball } from '../sistemas/superball.js';
 import { ITENS } from '../sistemas/missoes.js';
 import { ARMADURAS, MOCHILAS } from '../sistemas/equipamentos.js';
+
+// todos os bonecos (heróis, moradores, festival e lutadores de boxe)
+const OBJ_VILA = ['casaA', 'casaB', 'casaC', 'estalagem', 'barraca_armas', 'barraca_armaduras', 'barraca_mascate', 'barraca_quitanda', 'lampiao', 'canteiro', 'cerca', 'caixote', 'praca', 'bandeirolas', 'mesaBebidas', 'alvoTiro', 'marteloForca', 'placaFestival'];
+const PERSONAGENS = [...ORDEM, ...NPCS.map(n => n.id), ...NPCS_FESTIVAL.map(n => n.id), 'boxeador1', 'boxeador2', 'boxeador3', 'encapuzado', 'cientista'];
 
 // Cena principal do jogo. Aqui fica só a ordem das coisas (criar e atualizar).
 // Cada sistema (mapa, herói, Senkai, combate, monstros, chefe, diálogo, interface) mora no seu arquivo.
@@ -71,10 +78,10 @@ export class Jogo extends Phaser.Scene {
 
   // Carrega os arquivos de arte (public/assets) antes da cena começar.
   preload(){
-    carregarHerois(this, [...ORDEM, ...NPCS.map(n => n.id), 'encapuzado', 'cientista']);
+    carregarHerois(this, PERSONAGENS);
     this.load.spritesheet('chao', 'assets/mapas/chao.png', { frameWidth: 32, frameHeight: 32 });
     for (const k of ['arvore', 'pedra', 'casa', 'poco', 'lenha', 'chama', 'espantalho', 'pico', 'barreira', 'arvoreRoxa', 'laboratorio', 'muroLab', 'portal',
-                     'livroAberto', 'bocaSW', 'barril', 'mesaLab', 'tanque', 'pilar'])
+                     'livroAberto', 'bocaSW', 'barril', 'mesaLab', 'tanque', 'pilar', ...OBJ_VILA])
       this.load.image(k, `assets/objetos/${k}.png`);
     this.load.spritesheet('bau', 'assets/objetos/bau.png', { frameWidth: 32, frameHeight: 30 });
     for (const k of ['lobo', 'loboAlfa', 'golem', 'rato', 'aranha']) this.load.image(k, `assets/monstros/${k}.png`);
@@ -89,11 +96,11 @@ export class Jogo extends Phaser.Scene {
   }
 
   create(){
-    criarAnimacoesHerois(this, [...ORDEM, ...NPCS.map(n => n.id), 'encapuzado', 'cientista']);
+    criarAnimacoesHerois(this, PERSONAGENS);
     this.cenaToken = (this.cenaToken || 0) + 1;   // invalida cutscenes de uma partida anterior
     this.cenaAvancar = null; this.cenaEscolher = null; this.guia = null; this.portal = null; this.temPata = false;
     this.filaCenas = Promise.resolve(); this.descansandoFogo = false; this._hudCache = {}; this._atalhos = null; this._grade = null;
-    for (const k of ['chao', 'arvore', 'pedra', 'casa', 'poco', 'lenha', 'chama', 'espantalho', 'pico', 'barreira', 'lobo', 'loboAlfa', 'golem', 'loboGigante', 'loboGiganteFuria', 'cobra', 'machadinho', 'cookie', 'macaco', 'banana', 'arvoreRoxa', 'laboratorio', 'muroLab', 'portal', 'rato', 'aranha', 'pata', 'livroAberto', 'bocaSW', 'barril', 'mesaLab', 'tanque', 'bau', 'grimorio', 'grimorioAceso', 'quimera', 'marreta', 'moeda', 'pilar', ...ARTE_EQUIP, ...NPCS.map(n => n.id)])
+    for (const k of ['chao', 'arvore', 'pedra', 'casa', 'poco', 'lenha', 'chama', 'espantalho', 'pico', 'barreira', 'lobo', 'loboAlfa', 'golem', 'loboGigante', 'loboGiganteFuria', 'cobra', 'machadinho', 'cookie', 'macaco', 'banana', 'arvoreRoxa', 'laboratorio', 'muroLab', 'portal', 'rato', 'aranha', 'pata', 'livroAberto', 'bocaSW', 'barril', 'mesaLab', 'tanque', 'bau', 'grimorio', 'grimorioAceso', 'quimera', 'marreta', 'moeda', 'pilar', ...ARTE_EQUIP, ...OBJ_VILA, ...PERSONAGENS])
       if (this.textures.exists(k)) this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);  // pixel art nítida
     if (!this.anims.exists('chefe_parado')) {
       this.anims.create({ key: 'chefe_parado', frames: this.anims.generateFrameNumbers('loboGigante', { start: 0, end: 1 }), frameRate: 2, repeat: -1 });
@@ -136,18 +143,13 @@ export class Jogo extends Phaser.Scene {
     this.inimigos = [];
     for (const zona in ZONAS) for (const tipo in ZONAS[zona]) for (let i = 0; i < ZONAS[zona][tipo]; i++) this.criarInimigo(tipo, zona);
     this.senkai = false; this.tutorial = 0; this.dash = false; this.cura = false;
-    this.iniciarMissoes(); this.iniciarEquipamentos(); this.iniciarTecnicas(); this.iniciarPortais(); this.iniciarVila(); this.iniciarMundo(); this.iniciarDiario();
+    this.iniciarMissoes(); this.iniciarEquipamentos(); this.iniciarTecnicas(); this.iniciarPortais(); this.iniciarVila(); this.iniciarMundo(); this.iniciarDiario(); this.iniciarSuperball();
     this.iniciarProgresso(); this.checkpoint = null; this.naVila = false; this.encapuzadoSeguido = false; this.drConcluida = false; this.tunelFechado = false; this.pedrasTunel = [];
     this.criarChefe();
     this.criarMacacos();
     this.iniciarLaboratorio();
-    this.npcs = NPCS.map(n => {
-      const x = n.tx*T + 16, y = n.ty*T + 16;
-      const o = { ...n, x, y, cx: x, cy: y, r: 12, alvo: null, tAlvo: Math.random()*2,
-        b: new HeroiSprite(this, n.id, x, y, 0xffffff), ang: Math.PI/2 };
-      this.interativos.push({ tipo: 'npc', npc: o, raio: 58 });
-      return o;
-    });
+    this.npcs = NPCS.map(n => this.criarNpc(n));   // moradores (src/sistemas/vilaMapa.js)
+    this.iniciarFestival();
     this.desabou = false; this.mouseAtivo = false; this.conversa = null;
     this.input.on('pointermove', () => { if (!this.modoCelular) this.mouseAtivo = true; });   // no celular, a mira segue o joystick
     this.input.on('pointerdown', ptr => {
@@ -165,7 +167,7 @@ export class Jogo extends Phaser.Scene {
     if (this.dev) this.iniciarDev(this.dev);
     else if (this.dadosSave && this.dadosSave.heroi === this.heroiId) this.carregarSave(this.dadosSave);
     else this.cenaAbertura();   // só na primeira partida da sessão
-    this.atualizarTrancaArena(); this.atualizarTextoVila();   // arena do lobisomem trancada até a última missão (src/sistemas/vila.js)
+    this.atualizarTrancaArena(); this.atualizarTextoVila(); this.montarEstadoFestival();   // arena do lobisomem trancada até a última missão (src/sistemas/vila.js)
     this.conquistar('acordar'); this.registrarHeroiJogado();
   }
 
@@ -242,11 +244,11 @@ export class Jogo extends Phaser.Scene {
 
   // Descanso no campo (tecla F ou botão no celular): 10 s parado.
   descansarAqui(){
-    if (this.p.descanso !== null || this.heroiPreso()) return;
+    if (this.p.descanso !== null || this.heroiPreso() || this.boxe) return;
     this.interromperCura('Cura interrompida pelo descanso'); this.p.descanso = 0; this.texto(this.p.x, this.p.y - 56, 'Descansando...', '#ffd34d');
   }
 }
 
 Object.assign(Jogo.prototype,
   sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave,
-  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario);
+  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaVilaMapa, sistemaFestival);

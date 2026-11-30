@@ -17,13 +17,27 @@ try {
   if (velho && velho.heroi && !localStorage.getItem(chave(velho.heroi))) localStorage.setItem(chave(velho.heroi), JSON.stringify(velho));
   localStorage.removeItem(CHAVE_ANTIGA);
 } catch {}
+// Gatovei: as botas de agilidade foram trocadas pela superball. Tira as botas dos saves dele
+// (e, se ele já tinha ganhado o presente do Robson, dá a bola no lugar).
+export function trocarBotasGatovei(s){
+  if (!s || s.heroi !== 'gatovei') return false;
+  const tinha = (s.armaduras || []).includes('botasAgilidade') || (s.vestido && s.vestido.pes === 'botasAgilidade');
+  if (!tinha) return false;
+  s.armaduras = (s.armaduras || []).filter(id => id !== 'botasAgilidade');
+  if (s.vestido && s.vestido.pes === 'botasAgilidade') delete s.vestido.pes;
+  const temBola = (s.itens || []).includes('superball') || (s.mochila || []).includes('superball');
+  if (!temBola) { const i = (s.itens || []).indexOf(null); if (i >= 0) s.itens[i] = 'superball'; else (s.mochila = s.mochila || []).push('superball'); }
+  return true;
+}
+try { const g = JSON.parse(localStorage.getItem('senkaiHeroes.save.v2.gatovei')); if (trocarBotasGatovei(g)) localStorage.setItem('senkaiHeroes.save.v2.gatovei', JSON.stringify(g)); } catch {}
+
 export const CHECKPOINTS = {
   vila: { nome: 'Vila de Robson', area: 'mundo', x: (VC.x + 2)*T + 16, y: (VC.y + 7)*T + 16 },
   dr:   { nome: 'Entrada da dimensão roxa', area: 'roxa', x: (ROXA.chegada.x + 2)*T + 16, y: ROXA.chegada.y*T + 16 },
 };
 // o que é salvo da partida (fora isso: herói, posição pelo checkpoint, nível, atributos, ouro e itens)
 const FLAGS = ['senkai', 'dash', 'cura', 'tutorial', 'missaoLobo', 'chefeDerrotado', 'recompensaDada', 'temPata', 'encapuzadoSeguido',
-               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas', 'frascoDado', 'missoesVila', 'abates'];
+               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas', 'frascoDado', 'missoesVila', 'abates', 'festival', 'grupoFormado', 'festivalRes', 'festivalPremio', 'festivalTerceiro'];
 
 export function lerSave(heroi){ try { return JSON.parse(localStorage.getItem(chave(heroi))); } catch { return null; } }
 // todos os saves: { xeno: {...}, lucas: {...} } (só os heróis que têm save)
@@ -33,11 +47,11 @@ export function ultimoSave(){ return Object.values(lerSaves()).sort((a, b) => (b
 export function apagarSave(heroi){ try { localStorage.removeItem(chave(heroi)); } catch {} }
 export function gravarSaveLocal(d){ if (d && d.heroi) try { localStorage.setItem(chave(d.heroi), JSON.stringify(d)); } catch {} }
 
-// Itens que nunca se perdem ao morrer: os presentes do Erik e os itens da história.
-const NUNCA_PERDE = new Set(['brinquedo', 'adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'botasAgilidade', 'frasco', 'frascoVazio', 'pata', 'grimorio', 'grimorioAceso']);
+// Itens que nunca se perdem ao morrer: os presentes do Robson e os itens da história.
+const NUNCA_PERDE = new Set(['pedraTeleporte', 'ingressos', 'marretaYone', 'superball', 'brinquedo', 'adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'botasAgilidade', 'frasco', 'frascoVazio', 'pata', 'grimorio', 'grimorioAceso']);
 
 export const sistemaSave = {
-  // Punição por morrer: perde 20% das moedas e, com 50% de chance, um item aleatório (menos os do Erik e os da história).
+  // Punição por morrer: perde 20% das moedas e, com 50% de chance, um item aleatório (menos os do Robson e os da história).
   // Vale para o save (é dele que o herói volta), por isso muda o save guardado. Devolve o texto do que foi perdido.
   punirMorte(){
     const s = lerSave(this.heroiId);
@@ -79,6 +93,7 @@ export const sistemaSave = {
 
   // Aplica um save numa partida recém-criada (o mundo já está montado).
   carregarSave(d){
+    trocarBotasGatovei(d);   // saves antigos do Gatovei (e os que vierem da nuvem)
     marcarAberturaVista(this.heroiId);   // quem já tem save já viu a abertura
     const h = this.h, p = this.p;
     this.idPartida = d.partida; this.checkpoint = d.checkpoint;
@@ -111,7 +126,7 @@ export const sistemaSave = {
     p.x = cp.x; p.y = cp.y; this.boneco.c.setPosition(p.x, p.y);
     this.cameras.main.centerOn(p.x, p.y);
     this.faixa(`Jogo carregado: ${cp.nome}`, 2500);
-    if (this.drConcluida && !this.armasDadas && this.area === 'mundo') this.cenaArmasErik();   // saves de antes dos presentes do Erik
+    if (this.drConcluida && !this.armasDadas && this.area === 'mundo') this.depoisDoSW();   // saves de antes dos presentes do Robson
   },
 
   // Entrar perto da vila (depois do túnel) marca o checkpoint da vila.

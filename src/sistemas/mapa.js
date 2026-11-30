@@ -13,7 +13,7 @@ export const sistemaMapa = {
         let t = x < p ? 0 : x < p + 3.2 ? 1 : (Math.sin(x*.35) + Math.cos(y*.3 + x*.1) > 1.1 ? 3 : 2);
         if (x >= m0(y) && x < m1(y)) t = TUN.includes(y) ? 5 : 4;
         if (TUN.includes(y) && x >= m1(y) && x <= VC.x) t = 7;
-        if (Math.hypot(x - VC.x, (y - VC.y)*1.15) < 6.5) t = 7;
+        if (Math.hypot(x - VC.x, (y - VC.y)*1.2) < 8.6) t = 7;                   // praça da vila (maior)
         if (y === 24 && x > VC.x && x < BA.x - 5) t = 7;                       // trilha até a clareira do chefe
         const dA = Math.hypot(x - BA.x, y - BA.y);
         if (dA < 7.5) t = dA < 4.6 + Math.sin(x*2.3 + y)*.6 ? 7 : 3;            // clareira pisoteada
@@ -27,18 +27,23 @@ export const sistemaMapa = {
     const CH = 50;
     // O chão é montado carimbando os blocos de public/assets/mapas/chao.png (8 tipos x 3 variações).
     // Por cima, um pincel desenha as bordas: espuma do mar, beira da grama, paredão da montanha e teto do túnel.
+    // variação de cada bloco (sorteada antes, na mesma ordem de sempre, para o mapa não mudar)
+    const VAR = Array.from({ length: MH }, () => new Array(MW));
+    for (let c = 0; c*CH < MW; c++) for (let y = 0; y < MH; y++) for (let x = c*CH; x < Math.min(MW, (c + 1)*CH); x++) {
+      const t = this.mapa[y][x], raro = t === 2 || t >= 8;   // a variação 2 tem detalhes (flores, brilhos): fica rara
+      VAR[y][x] = raro ? (rnd() < (t === 2 && x <= 64 ? 0 : .08) ? 2 : Math.floor(rnd()*2)) : Math.floor(rnd()*3);   // flores só depois da montanha
+    }
+    this.varChao = VAR;
     for (let c = 0; c*CH < MW; c++) {
-      const ox = c*CH*T, xIni = c*CH, xFim = Math.min(MW, (c + 1)*CH);
-      const rt = this.add.renderTexture(ox, 0, (xFim - xIni)*T, MH*T).setOrigin(0).setDepth(-100000);
+      // cada pedaço desenha uma coluna a mais, por baixo do próximo: assim não aparece uma linha na emenda
+      const ox = c*CH*T, xIni = c*CH, xFim = Math.min(MW, (c + 1)*CH), xDes = Math.min(MW, xFim + 1);
+      const rt = this.add.renderTexture(ox, 0, (xDes - xIni)*T, MH*T).setOrigin(0).setDepth(-100000 - c);
       (this.chaoRT = c === 0 ? [] : this.chaoRT).push({ rt, ox, xIni, xFim });   // guardado para redesenhar blocos depois
       const g = this.make.graphics({}, false);
       rt.beginDraw();
-      for (let y = 0; y < MH; y++) for (let x = xIni; x < xFim; x++) {
+      for (let y = 0; y < MH; y++) for (let x = xIni; x < xDes; x++) {
         const t = this.mapa[y][x], px = x*T - ox, py = y*T;
-        // a variação 2 tem detalhes (flores, brilhos, manchas): fica rara para não virar um padrão repetido
-        const raro = t === 2 || t >= 8;
-        const variacao = raro ? (rnd() < (t === 2 && x <= 64 ? 0 : .08) ? 2 : Math.floor(rnd()*2)) : Math.floor(rnd()*3);  // flores só depois da montanha
-        rt.batchDrawFrame('chao', variacao*12 + t, px, py);
+        rt.batchDrawFrame('chao', VAR[y][x]*12 + t, px, py);
         if (t === 4 && M(x, y + 1) !== 4) { g.fillStyle(0x4e4034, 1); g.fillRect(px, py + T - 10, T, 10); g.fillStyle(0x3b3027, 1); g.fillRect(px, py + T - 3, T, 3); }
         if ((t === 5 || t === 6) && M(x, y - 1) === 4) { g.fillStyle(0x15110e, 1); g.fillRect(px, py, T, 9); }
         if (t === 1 && M(x - 1, y) === 0) { g.fillStyle(0xf4f1e6, .9); g.fillRect(px, py, 3, T); g.fillStyle(0x78c4e4, .9); g.fillRect(px + 3, py, 2, T); }
@@ -63,19 +68,19 @@ export const sistemaMapa = {
     this.interativos = [];
     this.fogueira(this.inicio.x + 110, this.inicio.y + 30);
     this.fogueira((VC.x + 3)*T, (VC.y + 3)*T);
-    // vila
-    this.casas = [[76, 17], [92, 17], [76, 33], [92, 33], [99, 19]].map(([x, y]) => ({ x: x*T, y: y*T }));
-    for (const c of this.casas) { this.add.image(c.x, c.y, 'casa').setOrigin(.5, 1).setDepth(c.y); this.obstaculos.push({ ret: true, x1: c.x - 50, x2: c.x + 50, y1: c.y - 46, y2: c.y }); }
+    // vila: casas, praça, barracas, lampiões e enfeites (src/sistemas/vilaMapa.js)
+    this.montarVila();
     this.add.image(VC.x*T, VC.y*T + 16, 'poco').setOrigin(.5, .8).setDepth(VC.y*T + 16);
     this.obstaculos.push({ x: VC.x*T, y: VC.y*T + 12, r: 22 });
-    this.esp = { x: 78*T + 16, y: 20*T + 16 };
+    this.esp = { x: 80*T + 16, y: 21*T + 16 };
     this.espSpr = this.add.image(this.esp.x, this.esp.y, 'espantalho').setOrigin(.5, .95).setDepth(this.esp.y);
     this.espObs = { x: this.esp.x, y: this.esp.y, r: 12 }; this.obstaculos.push(this.espObs);
 
     const longe = (x, y, d) => Math.hypot(x - this.inicio.x, y - this.inicio.y) > d;
     for (let y = 1; y < MH - 1; y++) for (let x = 1; x < MUNDO_W - 1; x++) {
       const t = this.mapa[y][x], cx = x*T + 16 + (rnd() - .5)*14, cy = y*T + 16 + (rnd() - .5)*14;
-      const pertoVila = Math.hypot(x - VC.x, y - VC.y) < 17 || Math.hypot(x - BA.x, y - BA.y) < 9.5 || (x > VC.x && Math.abs(y - 24) < 2.5),
+      const pertoVila = Math.hypot(x - VC.x, y - VC.y) < 17 || Math.hypot(x - BA.x, y - BA.y) < 9.5 || (x > VC.x && Math.abs(y - 24) < 2.5)
+              || (x >= 91 && x <= 107 && y >= 24 && y <= 36),   // campo do festival
             pertoTunel = TUN.includes(y) || (Math.abs(y - 24) < 4 && x > 44 && x < 70),
             trilhaPortal = Math.abs(x - PORTAL_SUL.x) < 3 && y > VC.y && y <= PORTAL_SUL.y + 3;   // caminho livre até o portal
       const dens = x > 64 ? .12 : .075; // floresta mais fechada do outro lado da montanha
@@ -198,7 +203,8 @@ export const sistemaMapa = {
     const livre = (x, y) => !this.bloqueado(x, y, e.r) &&
       !(e === this.p && this.arenaFechada && Math.hypot(x - this.arenaC.x, y - this.arenaC.y) > this.arenaR - e.r) &&
       !(e === this.p && this.lutaSW && !this.dentroSalaoSW(x, y, e.r)) &&
-      !this.bloqueioTranca(e, x, y);   // arena do lobisomem trancada (src/sistemas/vila.js)
+      !this.bloqueioTranca(e, x, y) &&
+      !(this.boxe && (e === this.p || e.tipo === 'boxeador') && !this.dentroRingue(x, y, e.r));   // luta de boxe: dentro das cordas   // arena do lobisomem trancada (src/sistemas/vila.js)
     if (livre(e.x + dx, e.y)) e.x += dx;
     if (livre(e.x, e.y + dy)) e.y += dy;
   },
@@ -270,8 +276,7 @@ export const sistemaMapa = {
     for (let y = 0; y < MH; y++) for (let x = 0; x < MUNDO_W; x++) {
       if (this.mapa[y][x] !== 5 && this.mapa[y][x] !== 6) continue;
       this.mapa[y][x] = 4;
-      const ch = this.chaoRT.find(c => x >= c.xIni && x < c.xFim);
-      ch.rt.drawFrame('chao', 4, x*T - ch.ox, y*T);
+      for (const ch of this.chaoRT) if (x >= ch.xIni && x <= ch.xFim) ch.rt.drawFrame('chao', 4, x*T - ch.ox, y*T);   // inclui a coluna extra da emenda
       if ((x + y) % 2 === 0) { const by = y*T + 30; this.add.image(x*T + 16, by, 'pico').setOrigin(.5, 1).setScale(.9 + ((x*7 + y) % 5)*.08).setDepth(by); }
     }
   },

@@ -95,7 +95,7 @@ export class HeroiSprite {
       const it = o.arma, duas = !!(it && it.duas);
       this.arma.setVisible(!!it); this.arma2.setVisible(duas); if (!it) this.armaBrilho.setVisible(false);
       if (it) {
-        const tex = it.mao || it.id, cabo = !!it.arma;
+        const tex = it.mao || it.id, cabo = !!it.arma && !it.bola;
         for (const a of duas ? [this.arma, this.arma2] : [this.arma])
           if (a.texture.key !== tex) a.setTexture(tex).setOrigin(cabo ? .19 : .5, cabo ? .88 : .5).setScale(cabo ? 1 : .7);
         const costas = dir === 'costas' || dir === 'diag_costas', lado = this.dir;

@@ -1,6 +1,6 @@
-import { FALAS_ERIK } from '../dados/npcs.js';
+import { FALAS_TREINO } from '../dados/npcs.js';
 
-// Tutorial com o Erik: libera o Senkai, o dash e a cura de Senkai.
+// Tutorial com o Robson: libera o Senkai, o dash e a cura de Senkai.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
 export const sistemaTutorial = {
   liberarSenkai(){
@@ -11,13 +11,13 @@ export const sistemaTutorial = {
   concluirTutorial(){
     this.tutorial = 2;
     this.particulas.setParticleTint(0x7fe7ff); this.particulas.explode(24, this.esp.x, this.esp.y - 30);
-    const erik = this.npcs.find(n => n.id === 'erik');
-    this.time.delayedCall(700, () => { if (this.estado === 'jogando') this.falar(erik, FALAS_ERIK.fim, () => this.liberarDash()); });
+    const robson = this.npcs.find(n => n.id === 'robson');
+    this.time.delayedCall(700, () => { if (this.estado === 'jogando') this.falar(robson, FALAS_TREINO.fim, () => this.liberarDash()); });
   },
 
   liberarDash(){
     this.dash = true; this.conquistar('dash');
-    this.faixa('Dash desbloqueado! Botão direito: dash na direção do cursor (gasta stamina). O dash cortante se aprende num treino com o Erik.', 5000);
+    this.faixa('Dash desbloqueado! Botão direito: dash na direção do cursor (gasta stamina). O dash cortante se aprende num treino com o Robson.', 5000);
   },
 
   liberarCura(){

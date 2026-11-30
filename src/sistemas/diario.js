@@ -10,7 +10,8 @@ import { MISSOES_VILA } from './vila.js';
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
 
 const COR_TILE = ['#2f6fa0', '#e3cf8e', '#5f9a43', '#4b8237', '#6e5d4c', '#2a221b', '#4a3d30', '#a8845a', '#6a3f8a', '#563275', '#05040a', '#7d8590'];
-const MINI = { w: 150, h: 100, esc: 3 };   // 3 pixels por bloco: mostra 50 x 33 blocos em volta do herói
+const MINI = { w: 150, h: 100, esc: 3 };
+const MONTANHA_X = 48;   // coluna onde começa a montanha   // 3 pixels por bloco: mostra 50 x 33 blocos em volta do herói
 
 // Monstros do bestiário (os de MONSTROS, mais o macaco e o skinwalker)
 const BESTIARIO = [
@@ -53,7 +54,8 @@ export const sistemaDiario = {
   },
 
   // limites (em blocos) da área onde o herói está: o mundo normal ou o mundo roxo
-  limitesArea(){ return this.area === 'roxa' ? [ROXA_X0, MW] : [0, MUNDO_W]; },
+  // (no mundo normal, só da montanha para leste: a praia do começo fica de fora)
+  limitesArea(){ return this.area === 'roxa' ? [ROXA_X0, MW] : [MONTANHA_X, MUNDO_W]; },
 
   // pontos de interesse: { x, y (em pixels do mundo), cor, forma }
   marcadores(){
@@ -94,7 +96,7 @@ export const sistemaDiario = {
 
   // ---------- minimapa ----------
   atualizarMinimapa(dt){
-    const mostrar = this.estado === 'jogando' || this.estado === 'dialogo';
+    const mostrar = (this.estado === 'jogando' || this.estado === 'dialogo') && !(this.area === 'mundo' && this.p.x/T < MONTANHA_X) && !this.boxe;
     this.hud('minimapa', 'c', mostrar ? 'on' : '');
     if (!mostrar) return;
     this._mmT -= dt; if (this._mmT > 0) return; this._mmT = .2;

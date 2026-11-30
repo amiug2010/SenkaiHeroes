@@ -34,6 +34,8 @@ export const CONQUISTAS = [
   { id: 'grimorio',    c: 7, l: 6, pai: 'portal', icone: '📕', nome: 'Livro velho', desc: 'Encontre o grimório no laboratório.' },
   { id: 'skinwalker',  c: 7, l: 5, pai: 'portal', icone: '👁️', nome: 'Pele trocada', desc: 'Derrote o Skinwalker.' },
   { id: 'revanche',    c: 8, l: 5, pai: 'skinwalker', icone: '⚔️', nome: 'Revanche', desc: 'Vença um chefe de novo, no pilar.' },
+  { id: 'grupo',       c: 8, l: 6, pai: 'skinwalker', icone: '🤜', nome: 'Somos um grupo', desc: 'Conheça os outros viajantes na vila.' },
+  { id: 'festival',    c: 9, l: 6, pai: 'grupo', icone: '🎪', nome: 'Campeão do festival', desc: 'Fique em primeiro lugar na sua atração do festival.' },
 ];
 const POR_ID = Object.fromEntries(CONQUISTAS.map(c => [c.id, c]));
 

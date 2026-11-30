@@ -13,7 +13,7 @@ export const ITENS = {
   pata:       { id: 'pata', nome: 'Pata do Lobo Gigante', icone: 'assets/itens/pata.png', prova: true },
   grimorio:      { id: 'grimorio', nome: 'Livro velho', icone: 'assets/itens/grimorio.png' },
   grimorioAceso: { id: 'grimorioAceso', nome: 'Grimório (brilhando)', icone: 'assets/itens/grimorioAceso.png' },
-  // frasco de água de Senkai (presente do Erik): beber recupera todo o Senkai, até no estado crítico; enche na fonte da vila
+  // frasco de água de Senkai (presente do Robson): beber recupera todo o Senkai, até no estado crítico; enche na fonte da vila
   frasco:      { id: 'frasco', nome: 'Frasco de água de Senkai', icone: 'assets/itens/frasco.png', consumivel: true, senkai: true },
   frascoVazio: { id: 'frascoVazio', nome: 'Frasco vazio', icone: 'assets/itens/frascoVazio.png', consumivel: true, vazio: true },
   cookie:     { id: 'cookie', nome: 'Cookie', icone: 'assets/itens/cookie.png', consumivel: true, cura: 50 },
@@ -25,6 +25,11 @@ export const ITENS = {
   torta:    { id: 'torta', nome: 'Torta de frutas', icone: 'assets/itens/torta.png', consumivel: true, cura: 90, desc: 'Recupera 90 de vida' },
   bandagem: { id: 'bandagem', nome: 'Bandagem', icone: 'assets/itens/bandagem.png', consumivel: true, cura: 35, antidoto: true, desc: 'Recupera 35 de vida e tira o veneno' },
   tonico:   { id: 'tonico', nome: 'Tônico de Senkai', icone: 'assets/itens/tonico.png', consumivel: true, meioSenkai: true, desc: 'Recupera metade do Senkai (não tira do crítico)' },
+  superball: { id: 'superball', nome: 'Superball', icone: 'assets/itens/superball.png', arma: true, bola: true, bonusDano: 4, desc: 'Lance ao atacar: volta como bumerangue e derruba árvores' },
+  // prêmios do festival da vila (src/sistemas/festival.js)
+  pedraTeleporte: { id: 'pedraTeleporte', nome: 'Pedra de teleporte', icone: 'assets/itens/pedraTeleporte.png', prova: true, desc: 'Guardada para uma situação especial' },
+  ingressos:  { id: 'ingressos', nome: '2 ingressos do museu', icone: 'assets/itens/ingressos.png', prova: true, desc: 'Exposição no museu do Reino Toad' },
+  marretaYone: { id: 'marretaYone', nome: 'Marreta', icone: 'assets/itens/marretaYone.png', arma: true, machado: true, bonusDano: 10, desc: '+10 de dano, derruba árvores' },
   brinquedo: { id: 'brinquedo', nome: 'Pião de madeira', icone: 'assets/itens/brinquedo.png', prova: true },
 };
 ITENS.cookie.desc = 'Recupera 50 de vida'; ITENS.frascoVazio.desc = 'Encha na fonte da vila: recupera todo o Senkai';
@@ -42,7 +47,12 @@ export const sistemaMissoes = {
 
   // Decide o que o Robson fala, conforme o andamento da missão.
   falasRobson(npc){
-    if (this.recompensaDada) return { falas: ['Graças a você a floresta está mais tranquila. Volte sempre, herói!'] };
+    if (this.recompensaDada) {
+      if (this.armasDadas && !this.grupoFormado) return { falas: ['Já falou com os viajantes que chegaram pelo túnel? Eles estão perto da estalagem.'] };
+      if (this.festival === 'preparando') return { falas: ['O festival começa amanhã! Descanse na fogueira e aproveite.'] };
+      if (this.festival === 'ativo') return { falas: [this.festivalRes ? 'Mandou bem no festival! A vila inteira está falando de você.' : 'Aproveite o festival! Cada um tem a sua atração: vá lá tentar a sua.'] };
+      return { falas: ['Graças a você a floresta está mais tranquila. Volte sempre, herói!'] };
+    }
     const entrega = { quem: this.h.nome, texto: '(Você entrega a pata do Lobo Gigante.)' };
     const premio = 'Tome essas moedas e meu machadinho de ferro. E leve um cookie, que a Lavradora assou hoje.';
     if (this.temPata) return {
@@ -53,13 +63,13 @@ export const sistemaMissoes = {
     };
     if (this.missaoLobo === 'nenhuma' && !this.vilaConcluida()) {   // o lobisomem é a última missão do capítulo
       const feitas = this.missoesVilaFeitas();
-      return { falas: [...(feitas ? [] : npc.falas),
+      return { falas: [
         feitas ? `Você já ajudou ${feitas} de 3 moradores. Continue assim!` : 'Você parece forte. A vila anda precisando de uma mão, sabia?',
         'O Pescador, a Lavradora e a Criança estão com problemas. Ajude os três primeiro.',
         'Depois a gente conversa sobre um assunto mais perigoso... lá da clareira a leste. Não chegue perto de lá ainda: as pedras bloqueiam o caminho.'] };
     }
     if (this.missaoLobo === 'nenhuma') return {
-      falas: [...npc.falas,
+      falas: [
         'Olha, tem um lobisomem enorme vivendo na clareira a leste da vila. Ele já atacou nossos lenhadores.',
         'Eu iria lá eu mesmo, mas não posso deixar a vila desprotegida. Derrote ele e me traga uma prova, que eu te pago bem. Combinado?',
         'Vou mandar baixar as pedras da clareira. Quando ele acordar, não tem volta.'],
@@ -142,7 +152,7 @@ export const sistemaMissoes = {
     this.desenharItens(); return true;
   },
 
-  itemEquipado(){ return this.slot === null ? null : this.itens[this.slot]; },
+  itemEquipado(){ return this.slot === null || this.boxe ? null : this.itens[this.slot]; },   // no boxe, só os punhos
 
   desenharItens(){
     document.querySelectorAll('#itens .slot').forEach((el, i) => {

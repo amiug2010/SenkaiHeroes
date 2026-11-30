@@ -1,20 +1,20 @@
 import Phaser from 'phaser';
 import { $ } from '../util.js';
 import { T, BA, ROXA, PORTAL_NORTE, VC } from '../mundo/constantes.js';
-import { FALAS_ERIK } from '../dados/npcs.js';
+import { FALAS_TREINO } from '../dados/npcs.js';
 import { TECNICAS } from './tecnicas.js';
 import { ITENS } from './missoes.js';
 import { ARMADURAS } from './equipamentos.js';
 import { som } from '../audio/efeitos.js';
 
 // Depois do skinwalker: o portal permanente entre a vila e o mundo roxo, os pilares que chamam os chefes de novo
-// (revanche sem XP), as armas que o Erik entrega e o menu de treino do Erik (minigames).
+// (revanche sem XP), os presentes do Robson e os treinos com ele (minigames).
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
 
-// O que o Erik dá para cada herói depois da conversa com o Robson.
-export const PRESENTE_DO_ERIK = { xeno: 'adagaVenenosa', lucas: 'espadaEnferrujada', gatovei: 'botasAgilidade', yone: 'lancaFerro', kaiser: 'duasEspadas' };
+// O que o Robson dá para cada herói depois da luta contra o skinwalker.
+export const PRESENTE_DO_ROBSON = { xeno: 'adagaVenenosa', lucas: 'espadaEnferrujada', gatovei: 'superball', yone: 'lancaFerro', kaiser: 'duasEspadas' };
 
-export const PRECO_TECNICA = 10;   // moedas para aprender a técnica especial com o Erik
+export const PRECO_TECNICA = 10;   // moedas para aprender a técnica especial com o Robson
 const PORTAL_VOLTA = { x: ROXA.chegada.x - 2, y: ROXA.chegada.y };   // no mundo roxo, logo atrás de onde se chega
 
 export const sistemaPortais = {
@@ -61,11 +61,11 @@ export const sistemaPortais = {
     this.salvar();
   },
 
-  // Erik entrega o frasco e explica a fonte (também para quem já tinha ganhado a arma antes do frasco existir).
+  // Robson entrega o frasco e explica a fonte (também para quem já tinha ganhado a arma antes do frasco existir).
   async falasFrasco(c){
-    await c.fala('Erik', 'Mais uma coisa: está vendo a fonte no meio da vila? Dela sai água de Senkai.');
-    await c.fala('Erik', 'Tome este frasco, já cheio. Beba quando o Senkai acabar: ele volta inteiro, até no estado crítico.');
-    await c.fala('Erik', 'Quando esvaziar, é só voltar à vila e encher de novo na fonte.');
+    await c.fala('Robson', 'Mais uma coisa: está vendo a fonte no meio da vila? Dela sai água de Senkai.');
+    await c.fala('Robson', 'Tome este frasco, já cheio. Beba quando o Senkai acabar: ele volta inteiro, até no estado crítico.');
+    await c.fala('Robson', 'Quando esvaziar, é só voltar à vila e encher de novo na fonte.');
     const onde = this.receberItem('frasco', true); this.frascoDado = true;
     this.particulas.setParticleTint(0x50dcff); this.particulas.explode(18, this.p.x, this.p.y - 26);
     this.faixa(onde === 'mochila' ? 'Você recebeu um Frasco de água de Senkai! (está na mochila: tecla R)' : 'Você recebeu um Frasco de água de Senkai! Selecione e ataque para beber.', 5000);
@@ -101,7 +101,7 @@ export const sistemaPortais = {
       cam.centerOn(p.x, p.y); cam.fadeIn(700, 0, 0, 0);
       await c.espera(400);
       this.salvar(roxa ? 'dr' : 'vila');
-      if (!roxa && !this.armasDadas) this.cenaArmasErik();
+      if (!roxa && !this.armasDadas) this.depoisDoSW();
     });
   },
 
@@ -173,38 +173,38 @@ export const sistemaPortais = {
     this.time.delayedCall(1500, () => this.subirPilar(qual));
   },
 
-  // ---------- presentes do Erik (depois da conversa com o Robson) ----------
-  cenaArmasErik(){
-    const erik = this.npcs.find(n => n.id === 'erik'); if (!erik || this.armasDadas) return;
-    const p = this.p, nome = this.h.nome, id = PRESENTE_DO_ERIK[this.heroiId];
+  // ---------- presentes do Robson (logo depois da luta contra o skinwalker) ----------
+  cenaPresenteRobson(){
+    const rb = this.npcs.find(n => n.id === 'robson'); if (!rb || this.armasDadas) return;
+    const p = this.p, nome = this.h.nome, id = PRESENTE_DO_ROBSON[this.heroiId];
     this.rodarCena(async c => {
-      erik.fixo = true;
-      await c.andarNpc(erik, p.x - 48, p.y + 6, 110);
-      erik.ang = Math.atan2(p.y - erik.y, p.x - erik.x); p.ang = erik.ang + Math.PI;
+      rb.fixo = true; rb.dentro = false; rb.b.c.setVisible(true);
+      await c.andarNpc(rb, p.x + 50, p.y + 4, 110);
+      rb.ang = Math.atan2(p.y - rb.y, p.x - rb.x); p.ang = rb.ang + Math.PI;
       this.boneco.atualizar(0, { anda: false, ang: p.ang, golpe: -1 });
-      await c.fala('Erik', 'Garoto! O Robson me contou tudo. Encarar um skinwalker de mãos vazias... você é corajoso ou maluco.');
-      await c.fala('Erik', 'Do jeito que as coisas andam, você vai precisar de equipamento de verdade.');
+      await c.fala('Robson', 'Encarar um skinwalker de mãos vazias... você é corajoso ou maluco, garoto.');
+      await c.fala('Robson', 'Do jeito que as coisas andam, você vai precisar de equipamento de verdade.');
       if (this.heroiId === 'lucas') {
-        await c.fala('Erik', 'Deixa eu ver o que eu tenho no depósito pra você... uma lança, um machado, talvez...');
-        // a espada sai voando de trás do Erik e para na mão do Lucas
-        const esp = this.add.image(erik.x - 160, erik.y - 120, 'espadaEnferrujada').setDepth(90002).setScale(1.6);
-        this.tweens.add({ targets: esp, x: p.x + 8, y: p.y - 16, angle: 1080, duration: 750, ease: 'Quad.easeIn' });
+        await c.fala('Robson', 'Deixa eu ver o que eu tenho no depósito pra você... uma lança, um machado, talvez...');
+        // a espada sai voando de trás do Robson e para na mão do Lucas
+        const esp = this.add.image(rb.x + 160, rb.y - 120, 'espadaEnferrujada').setDepth(90002).setScale(1.6);
+        this.tweens.add({ targets: esp, x: p.x + 8, y: p.y - 16, angle: -1080, duration: 750, ease: 'Quad.easeIn' });
         await c.espera(780);
         esp.destroy(); this.cameras.main.shake(250, .01);
         this.particulas.setParticleTint(0xc98a5a); this.particulas.explode(14, p.x + 8, p.y - 16);
         await c.fala(nome, 'Eita! Essa espada veio voando direto pra minha mão!');
-        await c.fala('Erik', 'Eu nem tinha escolhido ainda... Parece que ela escolheu você. Não se discute com uma espada dessas.');
-        await c.fala('Erik', 'É uma espada enferrujada, mas ainda corta muito bem. Fica com ela.');
+        await c.fala('Robson', 'Eu nem tinha escolhido ainda... Parece que ela escolheu você. Não se discute com uma espada dessas.');
+        await c.fala('Robson', 'É uma espada enferrujada, mas ainda corta muito bem. Fica com ela.');
       } else {
         const fala = {
           xeno: 'Pra você, uma adaga venenosa. Cada corte deixa o veneno agindo no inimigo por um tempo.',
-          gatovei: 'Pra você, botas de agilidade. Com elas você fica mais rápido e cansa menos no dash. Calce pela mochila (tecla R).',
+          gatovei: 'Pra você, uma bola vermelha. Ela volta pra mão como um bumerangue e é dura o bastante pra derrubar árvore.',
           yone: 'Pra você, uma lança de ferro. Ela alcança bem mais longe que os seus punhos.',
           kaiser: 'Pra você, duas espadas, uma pra cada mão. O dobro de lâmina, o dobro de estrago.',
         }[this.heroiId];
-        const icone = this.add.image(erik.x, erik.y - 30, id).setDepth(90002).setScale(1.4);
+        const icone = this.add.image(rb.x, rb.y - 30, id).setDepth(90002).setScale(1.4);
         this.tweens.add({ targets: icone, x: p.x, y: p.y - 30, duration: 500, ease: 'Sine.easeInOut' });
-        await c.fala('Erik', fala);
+        await c.fala('Robson', fala);
         icone.destroy();
       }
       // entrega
@@ -213,19 +213,20 @@ export const sistemaPortais = {
       this.armasDadas = true;
       const nomeItem = (ITENS[id] || ARMADURAS[id]).nome;
       this.particulas.setParticleTint(0xffe066); this.particulas.explode(18, p.x, p.y - 26);
-      this.faixa(onde === 'armadura' ? `Você recebeu: ${nomeItem}! Vista pela mochila (tecla R).`
-        : onde === 'mochila' ? `Você recebeu: ${nomeItem}! A barra estava cheia: está na mochila (tecla R).`
+      this.faixa(onde === 'mochila' ? `Você recebeu: ${nomeItem}! A barra estava cheia: está na mochila (tecla R).`
         : `Você recebeu: ${nomeItem}! Aperte o número do slot para segurar.`, 5000);
-      await this.falasFrasco(c);
-      await c.fala('Erik', 'E quando quiser aprender umas técnicas novas, é só vir falar comigo.');
-      erik.fixo = false; erik.cx = erik.x; erik.cy = erik.y;
+      if (!this.frascoDado) await this.falasFrasco(c);
+      // os outros viajantes
+      await c.fala('Robson', 'Ah, quase esqueci: hoje cedo chegou mais gente pelo túnel da montanha. Quatro pessoas.');
+      await c.fala('Robson', 'Estão perdidas como você estava. Vai lá falar com eles, perto da estalagem.');
+      rb.fixo = false; rb.cx = rb.x; rb.cy = rb.y;
+      this.surgirGrupo();
       this.salvar();
     });
   },
 
-  // ---------- treino com o Erik ----------
-  // Depois do tutorial, o Erik oferece os treinos que ainda faltam: o dash cortante (depois do dash)
-  // e a técnica especial do herói (depois de derrotar o Lobo Gigante).
+  // ---------- conversa com o Robson: tutorial, treinos, missões, grupo e festival ----------
+  // Treinos: o dash cortante (depois do dash) e a técnica especial do herói (depois de derrotar o Lobo Gigante).
   treinosDisponiveis(){
     const T = TECNICAS[this.heroiId], lista = [];
     if (this.dash && !this.dashCortante) lista.push({ tipo: 'dash', nome: 'Treinar o dash cortante' });
@@ -233,26 +234,33 @@ export const sistemaPortais = {
     return lista;
   },
 
-  conversarErik(npc){
-    if (this.armasDadas && !this.frascoDado) { this.rodarCena(async c => { await this.falasFrasco(c); this.salvar(); }); return; }
-    const lista = this.treinosDisponiveis();
-    if (!lista.length) {
-      const falas = this.tecnica && this.dashCortante ? ['Você já aprendeu tudo o que eu sei ensinar. Agora é treinar na prática!'] : FALAS_ERIK[3];
-      this.falar(npc, falas); return;
+  conversarRobson(npc){
+    // tutorial (Senkai, dash e cura)
+    if (this.tutorial < 3) {
+      let falas = FALAS_TREINO[this.tutorial], aoFim = null;
+      if (this.tutorial === 0) { falas = [...npc.falas, ...falas]; aoFim = () => this.liberarSenkai(); }
+      if (this.tutorial === 2) aoFim = () => this.liberarCura();
+      this.falar(npc, falas, aoFim); return;
     }
+    if (this.armasDadas && !this.frascoDado) { this.rodarCena(async c => { await this.falasFrasco(c); this.salvar(); }); return; }
+    const conversa = () => { const r = this.falasRobson(npc); this.falar(npc, r.falas, r.aoFim); };
+    const lista = this.treinosDisponiveis();
+    if (!lista.length) { conversa(); return; }
+    let depois = null;
     this.rodarCena(async c => {
-      const r = await c.escolha('Erik', 'Quer treinar alguma coisa, garoto?', [...lista.map(l => l.nome), 'Agora não']);
-      if (r >= lista.length) { await c.fala('Erik', 'Tudo bem. Quando quiser, estou aqui.'); return; }
+      const r = await c.escolha('Robson', 'E aí, garoto? Quer treinar alguma coisa?', [...lista.map(l => l.nome), 'Só conversar', 'Agora não']);
+      if (r === lista.length) { depois = conversa; return; }
+      if (r > lista.length) return;
       const t = lista[r], T = TECNICAS[this.heroiId];
       if (t.tipo !== 'dash' && this.ouro < PRECO_TECNICA) {   // a técnica custa moedas (o dash cortante é de graça)
-        await c.fala('Erik', `Ensinar uma técnica dá trabalho, garoto: são ${PRECO_TECNICA} moedas. Você tem ${this.ouro}. Volte quando juntar o resto.`);
+        await c.fala('Robson', `Ensinar uma técnica dá trabalho, garoto: são ${PRECO_TECNICA} moedas. Você tem ${this.ouro}. Volte quando juntar o resto.`);
         return;
       }
-      await c.fala('Erik', t.tipo === 'dash'
+      await c.fala('Robson', t.tipo === 'dash'
         ? 'O dash cortante é tudo questão de tempo: o golpe tem que sair no meio do dash. Mostre o que sabe.'
         : `Essa é a sua técnica: ${T.nome}. ${T.desc} Vamos ver se você pega o jeito.`);
       const venceu = await this.abrirMinigame(t.tipo);
-      if (!venceu) { await c.fala('Erik', 'Não desanime. Volte quando quiser tentar de novo.'); return; }
+      if (!venceu) { await c.fala('Robson', 'Não desanime. Volte quando quiser tentar de novo.'); return; }
       if (t.tipo === 'dash') {
         this.dashCortante = true; this.conquistar('dashCortante');
         this.faixa('Dash cortante aprendido! Ataque até 0,3 s antes do dash (ou até 0,1 s depois): 50% de chance (75% com arma ou Senkai nas mãos). Gasta 1 sk.', 6000);
@@ -261,8 +269,8 @@ export const sistemaPortais = {
         this.faixa(`Técnica aprendida: ${T.nome}! Aperte Z para usar. ${T.desc}`, 7000);
       }
       this.particulas.setParticleTint(this.corSenkai); this.particulas.explode(30, this.p.x, this.p.y - 20);
-      await c.fala('Erik', 'Isso aí! Agora é com você.');
+      await c.fala('Robson', 'Isso aí! Agora é com você.');
       this.salvar();
-    });
+    }).then(() => { if (depois) depois(); });
   },
 };

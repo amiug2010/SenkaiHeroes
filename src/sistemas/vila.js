@@ -170,6 +170,11 @@ export const sistemaVila = {
     const lobo = this.recompensaDada ? 'concluida' : this.missaoLobo === 'aceita' || this.temPata ? 'aceita' : this.vilaConcluida() ? 'disponivel' : 'bloqueada';
     L.push({ titulo: 'O Lobo Gigante (último do capítulo)', quem: 'Robson', estado: lobo,
              progresso: lobo === 'bloqueada' ? `Ajude a vila primeiro (${this.missoesVilaFeitas()}/3)` : lobo === 'disponivel' ? 'Fale com o Robson' : '' });
+    if (this.festival && this.festival !== 'nenhum') {
+      const res = this.festivalRes;
+      L.push({ titulo: 'Festival da vila', quem: 'Vila de Robson', estado: res ? 'concluida' : this.festival === 'ativo' ? 'aceita' : 'bloqueada',
+               progresso: res ? `Você ficou em ${res}º lugar` : this.festival === 'ativo' ? 'Vá até a sua atração' : !this.grupoFormado ? 'Conheça os viajantes perto da estalagem' : 'Começa amanhã: descanse na fogueira' });
+    }
     return L;
   },
 };

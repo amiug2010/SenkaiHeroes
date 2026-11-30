@@ -3,7 +3,7 @@ import { TECNICAS } from './tecnicas.js';
 import { tocarMusica } from '../audio/musica.js';
 import { paraToque } from '../ui/toque.js';
 
-// Minigames de treino com o Erik: é assim que o herói aprende o dash cortante e a técnica especial dele (tecla Z).
+// Minigames de treino com o Robson: é assim que o herói aprende o dash cortante e a técnica especial dele (tecla Z).
 // A Inteligência deixa cada desafio mais fácil (janelas maiores, coisas mais lentas, mais tempo).
 // O jogo fica pausado enquanto o minigame roda numa tela por cima dele (#minigame, no index.html).
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
@@ -50,9 +50,9 @@ const JOGOS = {
     titulo: 'Treino: reflexão de ataques',
     instrucoes: 'Esferas de energia vêm de todos os lados. Aperte Z quando uma delas estiver dentro do anel azul para devolvê-la. Reflita 8; se levar 3, o treino acaba.',
     criar(f, cor){
-      const j = { tiros: [], t: .8, refletidos: 0, vidas: 3, flash: 0, anelIn: 34, anelOut: 34 + 22 + 28*f };
+      const j = { tiros: [], t: .8, refletidos: 0, vidas: 3, flash: 0, espera: 0, anelIn: 40, anelOut: 40 + 14 + 8*f };   // anel fino
       j.atualizar = dt => {
-        j.t -= dt; j.flash -= dt;
+        j.t -= dt; j.flash -= dt; j.espera -= dt;
         if (j.t <= 0) { j.t = 1.35 - .4*f - .03*j.refletidos; const a = Math.random()*Math.PI*2; j.tiros.push({ a, r: 340, vel: (150 - 45*f)*(1 + .05*j.refletidos), volta: false }); }
         for (let i = j.tiros.length - 1; i >= 0; i--) {
           const s = j.tiros[i]; s.r += (s.volta ? 1.6 : -1)*s.vel*dt;
@@ -61,15 +61,19 @@ const JOGOS = {
         }
       };
       j.tecla = k => {
-        if (k !== 'z') return;
-        const s = j.tiros.find(s => !s.volta && s.r >= j.anelIn && s.r <= j.anelOut);
+        if (k !== 'z' || j.espera > 0) return;
+        // a esfera mais perto do centro que estiver dentro do anel
+        const s = j.tiros.filter(s => !s.volta && s.r >= j.anelIn - 6 && s.r <= j.anelOut + 6).sort((a, b) => a.r - b.r)[0];
         if (s) { s.volta = true; j.refletidos++; if (j.refletidos >= 8) j.fim = 'venceu'; }
+        else j.espera = .4;   // apertou fora da hora: fica 0,4 s sem conseguir refletir (não dá para ficar apertando sem parar)
       };
       j.clique = () => j.tecla('z');   // no celular: tocar na tela = Z
       j.desenhar = ctx => {
         const cx = W/2, cy = H/2 + 10;
-        ctx.fillStyle = hex(cor) + '33'; ctx.beginPath(); ctx.arc(cx, cy, j.anelOut, 0, 7); ctx.arc(cx, cy, j.anelIn, 0, 7, true); ctx.fill();
-        ctx.strokeStyle = hex(cor); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, j.anelOut, 0, 7); ctx.stroke();
+        const meio = (j.anelIn + j.anelOut)/2, largura = j.anelOut - j.anelIn, PI2 = Math.PI*2;
+        ctx.strokeStyle = hex(cor) + (j.espera > 0 ? '22' : '55'); ctx.lineWidth = largura; ctx.beginPath(); ctx.arc(cx, cy, meio, 0, PI2); ctx.stroke();
+        ctx.strokeStyle = hex(cor); ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, cy, j.anelOut, 0, PI2); ctx.stroke(); ctx.beginPath(); ctx.arc(cx, cy, j.anelIn, 0, PI2); ctx.stroke();
         ctx.fillStyle = j.flash > 0 ? '#ff4d6d' : '#e8f4ff'; ctx.beginPath(); ctx.arc(cx, cy, 18, 0, 7); ctx.fill();
         for (const s of j.tiros) { ctx.fillStyle = s.volta ? hex(cor) : '#ff7a4d'; ctx.beginPath(); ctx.arc(cx + Math.cos(s.a)*s.r, cy + Math.sin(s.a)*s.r, 8, 0, 7); ctx.fill(); }
       };
@@ -113,9 +117,9 @@ const JOGOS = {
     },
   },
 
-  superball: {
-    titulo: 'Treino: superball',
-    instrucoes: 'Clique onde quer jogar a bola de Senkai: ela explode lá e acerta todos os alvos em volta. Destrua 7 alvos com 8 bolas.',
+  arremessoPreciso: {
+    titulo: 'Treino: arremesso preciso',
+    instrucoes: 'Clique onde quer arremessar a bola: ela estoura lá e acerta todos os alvos em volta. Acerte 7 alvos com 8 bolas.',
     criar(f, cor){
       const j = { alvos: [], bolas: 8, voando: null, explosoes: [], destruidos: 0 };
       const raioAlvo = 11 + 5*f, raioExp = 24 + 14*f, vel = 175 - 50*f;
@@ -198,19 +202,134 @@ const JOGOS = {
       return j;
     },
   },
+  // ---------- festival da vila (3 rodadas; r = rodada, de 1 a 3) ----------
+  bebida: {
+    titulo: 'Festival: competição de bebidas',
+    instrucoes: 'Beba sem cair! O copo balança cada vez mais: segure o marcador dentro da faixa verde com A e D (ou tocando nos lados da tela) até o tempo acabar.',
+    criar(f, cor, r = 1){
+      const j = { pos: .5, vel: 0, t: 7 + r*2, fora: 0, limiteFora: 2.2 - r*.4, larg: .36 - r*.06, empurra: 0, tEmp: 0, esq: false, dir: false };
+      j.atualizar = dt => {
+        j.t -= dt; j.tEmp -= dt;
+        if (j.tEmp <= 0) { j.tEmp = .5 + Math.random()*.6; j.empurra = (Math.random() - .5)*(1.1 + r*.55); }   // o "porre" empurra para um lado
+        const controle = (j.dir ? 1 : 0) - (j.esq ? 1 : 0);
+        j.vel += (j.empurra + controle*1.6)*dt; j.vel *= Math.pow(.15, dt); j.pos += j.vel*dt;
+        if (j.pos < 0) { j.pos = 0; j.vel = 0; } if (j.pos > 1) { j.pos = 1; j.vel = 0; }
+        if (Math.abs(j.pos - .5) > j.larg/2) { j.fora += dt; if (j.fora >= j.limiteFora) j.fim = 'perdeu'; }
+        else j.fora = Math.max(0, j.fora - dt*.35);   // dentro da faixa, a tontura passa devagar
+        if (j.t <= 0 && !j.fim) j.fim = 'venceu';
+      };
+      j.tecla = (k, solta) => { if (k === 'a' || k === 'ArrowLeft') j.esq = !solta; if (k === 'd' || k === 'ArrowRight') j.dir = !solta; };
+      j.solta = k => j.tecla(k, true);
+      j.clique = x => { if (x < W/2) { j.esq = true; j.dir = false; } else { j.dir = true; j.esq = false; } setTimeout(() => { j.esq = j.dir = false; }, 160); };
+      j.desenhar = ctx => {
+        const x0 = 70, L = 500, y = 200, balanco = Math.sin(performance.now()/200)*r*2;
+        ctx.save(); ctx.translate(W/2, y); ctx.rotate((j.pos - .5)*.25); ctx.translate(-W/2, -y);
+        ctx.fillStyle = '#0a1a21'; ctx.fillRect(x0, y - 16, L, 32);
+        ctx.fillStyle = '#4dff7c55'; ctx.fillRect(x0 + (.5 - j.larg/2)*L, y - 16, j.larg*L, 32);
+        ctx.restore();
+        // caneca no marcador
+        const mx = x0 + j.pos*L;
+        ctx.fillStyle = '#d9a25c'; ctx.fillRect(mx - 14, y - 60 + balanco, 28, 34); ctx.fillStyle = '#fff8e8'; ctx.fillRect(mx - 14, y - 64 + balanco, 28, 8);
+        ctx.strokeStyle = '#b07a3a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(mx + 16, y - 44 + balanco, 8, -1.4, 1.4); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.fillRect(mx - 2, y - 24, 4, 48);
+        ctx.fillStyle = '#0a1a21'; ctx.fillRect(x0, y + 40, L, 8); ctx.fillStyle = '#ff9a3c'; ctx.fillRect(x0, y + 40, L*Math.min(1, j.fora/j.limiteFora), 8);
+        ctx.fillStyle = '#c9d4d8'; ctx.font = '14px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('tontura', W/2, y + 66);
+      };
+      j.placar = () => `Rodada ${r} de 3 · Tempo ${Math.ceil(Math.max(0, j.t))} s`;
+      return j;
+    },
+  },
+
+  tiro: {
+    titulo: 'Festival: tiro ao alvo',
+    instrucoes: 'Um alvo aparece na tela: clique (ou toque) nele o mais rápido que puder, antes que ele suma. Errar o clique ou deixar o alvo sumir conta como erro; 3 erros e você perde.',
+    criar(f, cor, r = 1){
+      const meta = 6 + r*2, vida = 1.25 - r*.22, raio = 30 - r*5;
+      const j = { acertos: 0, erros: 0, alvo: null, espera: .5, flash: 0, corFlash: '' };
+      const novo = () => { j.alvo = { x: 60 + Math.random()*(W - 120), y: 60 + Math.random()*(H - 120), t: vida }; };
+      const errar = () => { j.erros++; j.flash = .25; j.corFlash = '#ff4d6d'; if (j.erros >= 3) j.fim = 'perdeu'; };
+      j.atualizar = dt => {
+        j.flash -= dt;
+        if (!j.alvo) { j.espera -= dt; if (j.espera <= 0) novo(); return; }
+        j.alvo.t -= dt;
+        if (j.alvo.t <= 0) { j.alvo = null; j.espera = .3; errar(); }
+      };
+      j.clique = (x, y) => {
+        if (!j.alvo) return;
+        if (Math.hypot(x - j.alvo.x, y - j.alvo.y) <= raio) {
+          j.acertos++; j.alvo = null; j.espera = .15 + Math.random()*.35; j.flash = .12; j.corFlash = '#4dff7c';
+          if (j.acertos >= meta) j.fim = 'venceu';
+        } else errar();
+      };
+      j.tecla = () => {};
+      j.desenhar = ctx => {
+        if (j.flash > 0) { ctx.strokeStyle = j.corFlash; ctx.lineWidth = 6; ctx.strokeRect(3, 3, W - 6, H - 6); }
+        const a = j.alvo; if (!a) return;
+        const k = Math.max(.35, a.t/vida);
+        for (const [rr, c] of [[1, '#f0f0f0'], [.72, '#dc3232'], [.46, '#f0f0f0'], [.22, '#dc3232']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(a.x, a.y, raio*rr, 0, Math.PI*2); ctx.fill(); }
+        ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(a.x, a.y, raio + 6, -Math.PI/2, -Math.PI/2 + Math.PI*2*k); ctx.stroke();
+      };
+      j.placar = () => `Rodada ${r} de 3 · Acertos ${j.acertos}/${meta} · Erros ${j.erros}/3`;
+      return j;
+    },
+  },
+
+  martelo: {
+    titulo: 'Festival: martelo de força',
+    instrucoes: 'O ponteiro corre pelo arco colorido. Aperte Espaço (ou clique) quando ele estiver no meio, na faixa verde: a pancada manda o peso até o sino. Acerte 2 de 3 marteladas.',
+    criar(f, cor, r = 1){
+      const larg = .2 - r*.045, vel = 1.1 + r*.45;
+      const j = { ang: 0, dir: 1, batidas: 0, acertos: 0, subida: 0, alvoSub: 0, mostra: 0, msg: '' };
+      j.atualizar = dt => {
+        j.ang += j.dir*vel*dt; if (j.ang > 1) { j.ang = 1; j.dir = -1; } if (j.ang < 0) { j.ang = 0; j.dir = 1; }
+        j.subida += (j.alvoSub - j.subida)*Math.min(1, dt*6); j.mostra -= dt;
+        if (j.mostra <= 0) j.alvoSub = 0;
+      };
+      j.tecla = k => {
+        if ((k !== ' ' && k !== 'clique') || j.mostra > 0) return;
+        const erro = Math.abs(j.ang - .5);
+        const forca = Math.max(.1, 1 - erro*2.2);
+        j.batidas++; j.alvoSub = erro <= larg/2 ? 1 : forca*.8; j.mostra = .9;
+        if (erro <= larg/2) { j.acertos++; j.msg = 'DING!'; } else j.msg = erro < .2 ? 'Quase!' : 'Fraco...';
+        if (j.acertos >= 2) setTimeout(() => { j.fim = 'venceu'; }, 700);
+        else if (j.batidas - j.acertos >= 2) setTimeout(() => { j.fim = 'perdeu'; }, 700);
+      };
+      j.clique = () => j.tecla('clique');
+      j.desenhar = ctx => {
+        // torre com o peso subindo até o sino
+        const tx = 90, base = 330, topo = 60;
+        ctx.fillStyle = '#f0ece0'; ctx.fillRect(tx - 6, topo, 12, base - topo);
+        ['#4dc85a', '#96dc50', '#f0dc3c', '#fa9a32', '#f04646'].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(tx - 4, base - (i + 1)*(base - topo)/5, 8, (base - topo)/5 - 2); });
+        ctx.fillStyle = j.subida > .97 ? '#fff6a0' : '#e8c547'; ctx.beginPath(); ctx.arc(tx, topo - 10, 14, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#3c3c46'; ctx.fillRect(tx - 10, base - 10 - j.subida*(base - topo - 10), 20, 12);
+        // arco colorido (semicírculo) com o ponteiro
+        const cx = 390, cy = 270, R = 150;
+        const faixas = [[0, .3, '#f04646'], [.3, .5 - larg/2, '#f0dc3c'], [.5 - larg/2, .5 + larg/2, '#4dc85a'], [.5 + larg/2, .7, '#f0dc3c'], [.7, 1, '#f04646']];
+        for (const [a0, a1, c] of faixas) { ctx.strokeStyle = c; ctx.lineWidth = 34; ctx.beginPath(); ctx.arc(cx, cy, R, Math.PI + a0*Math.PI, Math.PI + a1*Math.PI); ctx.stroke(); }
+        const a = Math.PI + j.ang*Math.PI;
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a)*(R + 22), cy + Math.sin(a)*(R + 22)); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 12, 0, Math.PI*2); ctx.fill();
+        if (j.mostra > 0) { ctx.fillStyle = j.msg === 'DING!' ? '#4dff7c' : '#ffd34d'; ctx.font = '700 30px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(j.msg, cx, cy - R - 30); }
+      };
+      j.placar = () => `Rodada ${r} de 3 · Acertos ${j.acertos}/2 · Marteladas ${j.batidas}/3`;
+      return j;
+    },
+  },
 };
 
 export const sistemaMinigames = {
   // Abre o minigame e devolve uma Promise: true se o herói aprendeu, false se desistiu.
-  abrirMinigame(tipo){
-    const def = JOGOS[tipo], I = this.h.I, f = facilidade(I), cor = this.corSenkai;
+  // opcoes.rodada: festival (1 a 3). Aí não tem "tentar de novo": devolve true (venceu), false (perdeu) ou null (desistiu antes de jogar).
+  abrirMinigame(tipo, opcoes = {}){
+    const def = JOGOS[tipo], I = this.h.I, f = facilidade(I), cor = this.corSenkai, rodada = opcoes.rodada;
     const cv = $('mgCanvas'), ctx = cv.getContext('2d');
     this.minigameAberto = true; this.inicioMenu = performance.now();
     this.scene.pause();
     $('mgTitulo').textContent = def.titulo;
     $('mgTexto').textContent = this.modoCelular ? paraToque(def.instrucoes) : def.instrucoes;
-    $('mgInt').textContent = `Inteligência ${I}: ${f >= .7 ? 'treino fácil' : f >= .4 ? 'treino médio' : 'treino difícil'}`;
+    $('mgInt').textContent = rodada ? `Rodada ${rodada} de 3` : `Inteligência ${I}: ${f >= .7 ? 'treino fácil' : f >= .4 ? 'treino médio' : 'treino difícil'}`;
     $('minigame').classList.add('on'); tocarMusica('treino');
+    $('mgFechar').textContent = rodada ? 'Desistir' : 'Sair do treino';
     return new Promise(ok => {
       let jogo = null, ultimo = 0, raf = 0, resultado = null;
       const mostrar = (titulo, botoes) => {
@@ -218,25 +337,28 @@ export const sistemaMinigames = {
         for (const [txt, fn] of botoes) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = txt; b.onclick = fn; $('mgBotoes').appendChild(b); }
         $('mgPainel').classList.add('on');
       };
-      const comecar = () => { $('mgPainel').classList.remove('on'); jogo = def.criar(f, cor); ultimo = performance.now(); resultado = null; };
+      let jogou = false;
+      const comecar = () => { $('mgPainel').classList.remove('on'); jogo = def.criar(f, cor, rodada); ultimo = performance.now(); resultado = null; jogou = true; };
       const fechar = venceu => {
-        cancelAnimationFrame(raf); window.removeEventListener('keydown', teclado, true); cv.onpointerdown = null;
+        cancelAnimationFrame(raf); window.removeEventListener('keydown', teclado, true); window.removeEventListener('keyup', soltar, true); cv.onpointerdown = null;
         $('minigame').classList.remove('on'); this.minigameAberto = false; this.fecharMinigame = null;
         const pausa = (performance.now() - this.inicioMenu)/1000;
         this.p.ultimoCombate += pausa; this.p.ultimoDano += pausa;
         this.input.keyboard.resetKeys(); this.scene.resume();
-        ok(venceu);
+        ok(rodada && !jogou ? null : venceu);
       };
       this.fecharMinigame = () => fechar(false);
+      const soltar = ev => { if (jogo && jogo.solta && !jogo.fim) { const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key; jogo.solta(k); } };
       const teclado = ev => {
         if (ev.key === 'Escape') return;   // o Esc é tratado pela página (main.js) e fecha o minigame
         ev.preventDefault(); ev.stopPropagation();
         const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
         if (jogo && jogo.fim === 'venceu') { if (k === ' ' || k === 'Enter') fechar(true); return; }
+        if (jogo && jogo.fim && rodada) { if (k === ' ' || k === 'Enter') fechar(jogo.fim === 'venceu'); return; }   // festival: segue para a próxima rodada
         if (!jogo || jogo.fim === 'perdeu') { if (k === ' ' || k === 'Enter') comecar(); return; }   // começar, ou tentar de novo
         if (!ev.repeat && !jogo.fim) jogo.tecla(k);
       };
-      window.addEventListener('keydown', teclado, true);
+      window.addEventListener('keydown', teclado, true); window.addEventListener('keyup', soltar, true);
       cv.onpointerdown = ev => {
         if (!jogo || jogo.fim) return;
         const r = cv.getBoundingClientRect(); jogo.clique((ev.clientX - r.left)/r.width*W, (ev.clientY - r.top)/r.height*H);
@@ -251,7 +373,8 @@ export const sistemaMinigames = {
         ctx.fillStyle = '#e8f4ff'; ctx.font = '700 16px "Chakra Petch", sans-serif'; ctx.textAlign = 'left'; ctx.fillText(jogo.placar(), 14, 24);
         if (jogo.fim && !resultado) {
           resultado = jogo.fim;
-          if (resultado === 'venceu') mostrar('Você conseguiu!', [['Continuar', () => fechar(true)]]);
+          if (rodada) mostrar(resultado === 'venceu' ? `Rodada ${rodada} vencida!` : `Você perdeu na rodada ${rodada}.`, [['Continuar (Espaço)', () => fechar(resultado === 'venceu')]]);
+          else if (resultado === 'venceu') mostrar('Você conseguiu!', [['Continuar', () => fechar(true)]]);
           else mostrar('Não foi dessa vez...', [['Tentar de novo (Espaço)', comecar], ['Sair', () => fechar(false)]]);
           jogo.fim = resultado;
         }
@@ -262,6 +385,6 @@ export const sistemaMinigames = {
     });
   },
 
-  // Nome do treino da técnica do herói (para o menu do Erik).
+  // Nome do treino da técnica do herói (para o menu do Robson).
   nomeTecnica(){ return TECNICAS[this.heroiId].nome; },
 };

@@ -11,6 +11,7 @@ import { som } from '../audio/efeitos.js';
 export const sistemaInimigos = {
   naZona(x, y, zona){
     if (zona === 'praia') return x < (m0(y/T) - 3)*T && x > (praia(y/T) + 1)*T;
+    if (zona === 'boxe') return this.dentroRingue(x, y, 0);
     if (zona === 'arena') return Math.hypot(x/T - BA.x, y/T - BA.y) < 8.3; // dentro da parede da arena
     const L = ROXA.lab;
     if (zona === 'laboratorio') return x > (L.x0 + .5)*T && x < (ROXA.paredeB - .6)*T && y > (L.y0 + .5)*T && y < (L.y1 + .5)*T;   // pátio e salão central
@@ -42,6 +43,7 @@ export const sistemaInimigos = {
   },
 
   matar(e){
+    if (e.tipo === 'boxeador') { e.vida = 1; this.fimRodadaBoxe(true); return; }   // nocaute no festival
     if (e.tipo === 'skinwalker') { this.derrotarSW(e); return; }
     if (e.tipo === 'chefe' && e.revanche) {   // revanche no pilar: sem XP, sem moedas e sem pata
       this.particulas.setParticleTint(0xff3b3b); this.particulas.explode(30, e.x, e.y - 20);
@@ -76,6 +78,33 @@ export const sistemaInimigos = {
       this.atualizarInimigo(e, dt);
       if (this.estado !== 'jogando') return;
     }
+    this.separarCorpos();
+  },
+
+  // Colisão entre corpos: monstros não entram uns nos outros nem no herói; no contato, um empurra o outro.
+  // Quem tem menos peso (M.peso baixo, como o Lobo Gigante) quase não sai do lugar: quem é empurrado é o outro.
+  separarCorpos(){
+    const p = this.p, PESO_HEROI = .5;
+    const ativo = e => e.s.visible && !['dormindo', 'pulando', 'transformando', 'mirandoPulo'].includes(e.fase) && !e.morto && Math.abs(e.x - p.x) < 900 && Math.abs(e.y - p.y) < 700;
+    const L = this.inimigos.filter(ativo);
+    const empurrar = (a, b, pa, pb) => {
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.r + b.r;
+      if (d >= min) return;
+      const nx = d > .01 ? dx/d : 1, ny = d > .01 ? dy/d : 0, sobra = min - d, total = pa + pb || 1;
+      this.mover(a, -nx*sobra*pa/total, -ny*sobra*pa/total);
+      this.mover(b, nx*sobra*pb/total, ny*sobra*pb/total);
+    };
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const a = L[i], b = L[j];
+      if (Math.abs(a.x - b.x) > 80 || Math.abs(a.y - b.y) > 80) continue;
+      empurrar(a, b, a.M.peso ?? 1, b.M.peso ?? 1);
+    }
+    if (p.dashT > 0 || this.estado !== 'jogando') return;   // no dash (e no dash cortante) o herói atravessa
+    for (const e of L) {
+      if (Math.abs(e.x - p.x) > 80 || Math.abs(e.y - p.y) > 80) continue;
+      if (e.fase === 'investindo' || e.fase === 'rolando' || e.fase === 'dashSW' || e.fase === 'bote') continue;   // ataques em movimento passam por cima (e acertam)
+      empurrar(p, e, PESO_HEROI, e.M.peso ?? 1);
+    }
   },
 
   // Persegue ou passeia, respeita a própria região, causa dano por contato e desenha a barra de vida.
@@ -85,6 +114,7 @@ export const sistemaInimigos = {
     let vx = 0, vy = 0;
     if (e.tipo === 'chefe') [vx, vy] = this.movimentoChefe(e, dt, dx, dy, d);
     else if (e.tipo === 'skinwalker' && this.movimentoSW(e, dt, dx, dy, d)) [vx, vy] = e.vSW;
+    else if (e.tipo === 'boxeador' && this.movimentoBoxe(e, dt, dx, dy, d)) [vx, vy] = e.vBox;   // festival (src/sistemas/festival.js)
     else if (e.M.alcanceBote && this.boteCobra(e, dt, dx, dy, d)) [vx, vy] = e.vBote;   // cobra e aranha dão bote
     else if (d < e.M.alcance * (p.agachado ? REGRA.alcanceAgachado : 1)) { const v = e.M.vel*(e.berserk > 0 ? COPIA_SW.berserkVel : 1); vx = dx/d*v; vy = dy/d*v; }   // berserk (cópia do Yone): mais rápido
     else { e.tAlvo -= dt; if (e.tAlvo <= 0 || !e.alvo) { e.alvo = { x: e.x + (Math.random() - .5)*160, y: e.y + (Math.random() - .5)*160 }; e.tAlvo = 2 + Math.random()*2; }
@@ -101,7 +131,7 @@ export const sistemaInimigos = {
     if (e.fase === 'rolando' && tentou > 1 && Math.hypot(e.x - ax0, e.y - ay0) < tentou*.3) this.rolagemBateu(e);   // golem do skinwalker
     const forma = e.forma || e.tipo;   // o skinwalker se comporta como a forma atual
     if (vx && forma !== 'copia') e.s.setFlipX(['lobo', 'loboAlfa', 'cobra', 'rato', 'aranha', 'chefe', 'lobisomem'].includes(forma) ? vx < 0 : false);
-    if (d < p.r + e.r + 4 + (e.corteRapido > 0 ? COPIA_SW.alcanceCorte : 0) && e.fase !== 'dormindo' && e.fase !== 'pulando' && e.fase !== 'atordoado' && e.fase !== 'transformando' && !(e.tStun > 0)) {
+    if (d < p.r + e.r + 4 + (e.corteRapido > 0 ? COPIA_SW.alcanceCorte : 0) + (e.alcanceArmaSW || 0) && e.fase !== 'dormindo' && e.fase !== 'pulando' && e.fase !== 'atordoado' && e.fase !== 'transformando' && !(e.tStun > 0) && !e.semContato) {
       const bruto = e.fase === 'investindo' ? e.M.danoInvestida : e.fase === 'bote' ? e.M.danoBote : e.fase === 'rolando' ? e.M.dano*2 : e.M.dano;
       const acertou = this.tomarDano(Math.round(danoChefe(e, bruto)*(e.berserk > 0 ? COPIA_SW.berserkDano : 1)), e);
       if (acertou && e.fase === 'dashSW') this.atordoarHeroi(COPIA_SW.atordoaDash);   // dash cortante da cópia: atordoa o herói
@@ -113,7 +143,7 @@ export const sistemaInimigos = {
     e.flash -= dt;
     if (e.flash > 0) { e.s.setTintFill(0xffffff); e.piscando = true; }
     else if (e.tipo === 'skinwalker') { if (e.piscando) { e.piscando = false; e.s.clearTint(); } }
-    else if (e.tipo !== 'chefe' && forma !== 'lobisomem') { if (e.fase !== 'preparandoBote') e.s.clearTint(); } else if (!['preparando', 'preparandoGarra', 'dormindo', 'atordoado'].includes(e.fase)) e.s.clearTint();
+    else if (e.tipo !== 'chefe' && forma !== 'lobisomem') { if (e.fase !== 'preparandoBote' && e.fase !== 'preparandoSoco') e.s.clearTint(); } else if (!['preparando', 'preparandoGarra', 'dormindo', 'atordoado'].includes(e.fase)) e.s.clearTint();
     if (e.veneno > 0 && e.flash <= 0) e.s.setTint(0xa6ff8a);   // envenenado (adaga do Xeno): esverdeado
     if (e.tStun > 0 && e.flash <= 0) {
       e.s.setTint(0xa8b4d0);
@@ -132,7 +162,8 @@ export const sistemaInimigos = {
     if (e.fase === 'preparandoBote') {
       e.tFase -= dt; e.vBote = [0, 0]; e.s.setFlipX(dx < 0);
       e.s.setTint(Math.floor(e.tFase*12) % 2 ? 0xffe066 : 0xffffff);
-      if (e.tFase <= 0) { e.fase = 'bote'; e.tFase = .3; e.dir = Math.atan2(dy, dx); e.s.clearTint(); }
+      if (e.tFase <= 0) { e.fase = 'bote'; e.tFase = .6;   // o bote vai o dobro de longe
+        e.dir = Math.atan2(dy, dx); e.s.clearTint(); }
       return true;
     }
     if (e.fase === 'bote') {

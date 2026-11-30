@@ -1,5 +1,5 @@
 import { T, BA, ROXA } from '../mundo/constantes.js';
-import { PRESENTE_DO_ERIK } from './portais.js';
+import { PRESENTE_DO_ROBSON } from './portais.js';
 import { ARMADURAS } from './equipamentos.js';
 
 // Opções de desenvolvedor (painel "Desenvolvedor" no lobby): começar direto numa luta de chefe ou num minigame,
@@ -15,7 +15,7 @@ export const sistemaDev = {
     if (dev.liberar) {
       this.senkai = this.dash = this.cura = this.dashCortante = this.tecnica = true; this.tutorial = 3;
       h.sk += 5; p.sk = h.sk;
-      const id = PRESENTE_DO_ERIK[this.heroiId];
+      const id = PRESENTE_DO_ROBSON[this.heroiId];
       if (ARMADURAS[id]) { this.ganharArmadura(id); this.vestido[ARMADURAS[id].parte] = id; } else this.receberItem(id, true);
       this.receberItem('machadinho', true); this.receberItem('cookie', true); this.receberItem('frasco', true); this.frascoDado = true; this.armasDadas = true;
     }
@@ -31,6 +31,10 @@ export const sistemaDev = {
       this.erguerPilar('lobo'); this.erguerPilar('sw'); this.abrirPortaisFixos(false);
       if (acao === 'revancheLobo') ir(BA.x, BA.y + 2); else { roxa(); ir(ROXA.sw.centro.x, ROXA.sw.centro.y + 1); }
       this.faixa('Modo desenvolvedor: aperte E no pilar para começar a revanche.', 4000);
+    } else if (acao === 'festival') {   // festival já começado, com o grupo formado
+      this.chefeDerrotado = true; this.recompensaDada = true; this.drConcluida = true; this.armasDadas = true; this.grupoFormado = true; this.festival = 'ativo';
+      this.missaoLobo = 'concluida'; this.removerChefeDormindo(); this.desabou = true;
+      ir(93, 25);
     } else if (acao === 'minigame') {
       this.abrirMinigame(dev.mg).then(() => this.scene.restart({ tela: 'lobby' }));
       return;

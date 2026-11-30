@@ -6,6 +6,7 @@ import { VISUAL, HEROIS, COR_SENKAI, SENKAI_DE } from '../dados/herois.js';
 import { REGRA } from '../regras.js';
 import { CHECKPOINTS } from './save.js';
 import { HeroiSprite } from '../entidades/HeroiSprite.js';
+import { ITENS } from './missoes.js';
 
 // Laboratório do mundo roxo: o baú com o grimório, o homem quase morto e o chefe da dimensão, o skinwalker.
 // O skinwalker copia o herói e se transforma em qualquer criatura que já apareceu no jogo,
@@ -19,7 +20,10 @@ const SW = {
   formas: ['copia', 'lobo', 'loboAlfa', 'golem', 'cobra', 'macaco', 'rato', 'aranha', 'lobisomem', 'xeno', 'gatovei', 'kaiser', 'lucas', 'yone'],
   quimeraEm: .2,           // abaixo de 20% da vida: vira a quimera
   multVel: .64,            // ele é 36% mais lento que a criatura copiada (20% dele + 20% de todos os chefes): andar, bote, investida, rolagem
-  transformacao: 1.6,      // segundos flutuando no centro da arena durante a transformação
+  transformacao: .8,       // segundos flutuando durante a transformação
+  lentos: { cobra: 1.9, rato: 1.6, aranha: 1.7 },   // formas lentas andam mais rápido (compensa o multVel)
+  // arma de cada herói copiado (a mesma que o Robson dá); a cópia do jogador usa a arma que ele tiver na mão
+  armas: { xeno: 'adagaVenenosa', lucas: 'espadaEnferrujada', gatovei: 'superball', yone: 'lancaFerro', kaiser: 'duasEspadas' },
   regenAbaixo: .5, regenAte: .7, regenPorSeg: .05,
   // técnicas das cópias de heróis: mais fracas que as do jogador (senão a luta fica impossível)
   copia: { intervaloTecnica: [10, 14], intervaloDash: [5.5, 7.5], atordoaDash: .5,
@@ -189,6 +193,8 @@ export const sistemaSkinwalker = {
     if (heroi) {                        // cópia de um herói: dano 1,5x o dele, mesma velocidade
       const H = HEROIS[heroi];
       e.M = { nome: H.nome, dano: Math.round(REGRA.danoBase(H.F)*(H.multDano || 1)*1.5), vel: REGRA.velocidade(H.V)*(H.multVel || 1), raio: 11, alcance: 9999, peso: .6 };
+      const naMao = forma === 'copia' && this.itemEquipado() && this.itemEquipado().arma ? this.itemEquipado().id : null;
+      this.armarCopia(e, forma === 'copia' ? naMao : SW.armas[heroi]);
     } else if (forma === 'macaco') e.M = { nome: 'Macaco', dano: 2, vel: 0, raio: 12, alcance: 9999, peso: .5 };
     else if (forma === 'lobisomem') e.M = { ...MONSTROS.chefe };
     else if (forma === 'quimera') e.M = { ...MONSTROS.chefe, nome: 'Quimera', dano: 18, danoInvestida: 28, veneno: 6, venenoDps: 3 };
@@ -196,7 +202,8 @@ export const sistemaSkinwalker = {
       const B = MONSTROS[forma];
       e.M = { ...B, alcance: 9999 };
       if (forma === 'lobo' || forma === 'loboAlfa') e.M.vel = B.vel*1.5;                                   // +50% de velocidade
-      if (B.alcanceBote) { e.M.alcanceBote = B.alcanceBote*2; e.M.velBote = B.velBote*1.5; }               // bote: 2x distância, +50% velocidade
+      if (B.alcanceBote) e.M.velBote = B.velBote*1.5;                                                       // bote: +50% velocidade
+      if (SW.lentos[forma]) e.M.vel = B.vel*SW.lentos[forma];                                              // formas lentas: mais rápidas
       if (forma === 'rato') { e.M.veneno = B.veneno*1.5; e.M.venenoDps = 3; }                             // veneno mais forte
     }
     e.M.vel *= SW.multVel; if (e.M.velBote) e.M.velBote *= SW.multVel; if (e.M.velInvestida) e.M.velInvestida *= SW.multVel;
@@ -212,6 +219,7 @@ export const sistemaSkinwalker = {
     else if (forma === 'macaco') s.setTexture('macaco', 0).setOrigin(.5, .8);
     else s.setTexture(MONSTROS[forma].tex, 0).setOrigin(.5, .88);
     e.maos.setVisible(!!heroi);
+    if (!heroi) this.armarCopia(e, null);
     if (!silencioso) {
       this.particulas.setParticleTint(0x2a0f3a); this.particulas.explode(26, e.x, e.y - 20);
       this.cameras.main.shake(200, .006);
@@ -284,8 +292,16 @@ export const sistemaSkinwalker = {
   // Transformação: some numa fumaça, reaparece no centro da arena (perto do livro) e troca de forma flutuando.
   iniciarTransformacao(e, nova){
     this.particulas.setParticleTint(0x2a0f3a); this.particulas.explode(22, e.x, e.y - 20);
-    const C = ROXA.sw.centro;
-    e.x = C.x*T + 16; e.y = C.y*T + 16; e.kx = e.ky = 0; e.alt = 0;
+    // o macaco e a quimera vão para o centro (o macaco de lá alcança a arena toda);
+    // as outras formas só se afastam da parede (1 bloco e meio), para não ficarem presas nela
+    const C = ROXA.sw.centro, S = ROXA.sw, m = 1.6*T;
+    if (nova === 'macaco' || nova === 'quimera') { e.x = C.x*T + 16; e.y = C.y*T + 16; }
+    else {
+      e.x = Math.max((ROXA.paredeB + .6)*T + m, Math.min((S.x1 + 1)*T - m, e.x));
+      e.y = Math.max(S.y0*T + m + 16, Math.min((S.y1 + 1)*T - m, e.y));
+      if (this.bloqueado(e.x, e.y, 14)) { e.x = C.x*T + 16; e.y = C.y*T + 16; }
+    }
+    e.kx = e.ky = 0; e.alt = 0;
     if (e.forma === 'lobisomem' || e.forma === 'quimera') { this.marcaPulo.clear(); this.estrelas.clear(); }
     this.particulas.setParticleTint(0xd896ff); this.particulas.explode(22, e.x, e.y - 20);
     e.fase = 'transformando'; e.tFase = SW.transformacao; e.novaForma = nova; e.trocou = false; e.flutuar = 0;
@@ -334,19 +350,23 @@ export const sistemaSkinwalker = {
   // Golem do skinwalker: em vez de correr, se encolhe e sai rolando (como a investida do lobisomem, com dano em dobro).
   rolagemGolem(e, dt, dx, dy, d){
     if (e.fase === 'atordoado') { e.tFase -= dt; e.s.setTint(0xa8b4d0); if (e.tFase <= 0) { e.fase = null; e.s.clearTint(); } e.vSW = [0, 0]; return true; }
+    const velRolar = 680*SW.multVel, durRolar = .7;
     if (e.fase === 'preparandoRolar') {
       e.tFase -= dt; e.s.setTint(Math.floor(e.tFase*10) % 2 ? 0xff8a3d : 0xffffff); e.dir = Math.atan2(dy, dx);
-      if (e.tFase <= 0) { e.fase = 'rolando'; e.tFase = .7; e.s.clearTint(); }
+      // linha vermelha no chão mostrando por onde ele vai rolar (como a investida do lobisomem)
+      const L = velRolar*durRolar, a = .25 + .2*Math.abs(Math.sin(this.agora*12));
+      this.marcaPulo.clear().lineStyle(e.r*1.6, 0xff3b3b, a).lineBetween(e.x, e.y, e.x + Math.cos(e.dir)*L, e.y + Math.sin(e.dir)*L);
+      if (e.tFase <= 0) { e.fase = 'rolando'; e.tFase = durRolar; e.s.clearTint(); this.marcaPulo.clear(); }
       e.vSW = [0, 0]; return true;
     }
     if (e.fase === 'rolando') {
-      e.tFase -= dt; e.s.angle += (Math.cos(e.dir) >= 0 ? 1 : -1)*900*dt;
-      e.vSW = [Math.cos(e.dir)*460*SW.multVel, Math.sin(e.dir)*460*SW.multVel];
+      e.tFase -= dt; e.s.angle += (Math.cos(e.dir) >= 0 ? 1 : -1)*1200*dt;
+      e.vSW = [Math.cos(e.dir)*velRolar, Math.sin(e.dir)*velRolar];
       if (e.tFase <= 0) { e.fase = null; e.s.setAngle(0); e.tRolar = 2.5 + Math.random(); }
       return true;
     }
     e.tRolar -= dt;
-    if (e.tRolar <= 0 && d < 420) { e.fase = 'preparandoRolar'; e.tFase = .6; e.vSW = [0, 0]; return true; }
+    if (e.tRolar <= 0 && d < 420) { e.fase = 'preparandoRolar'; e.tFase = .5; e.vSW = [0, 0]; return true; }
     return false;
   },
 
@@ -376,20 +396,24 @@ export const sistemaSkinwalker = {
     }
     e.tDashSW -= dt; e.tTecSW -= dt;
     const C = SW.copia;
+    if (e.armaSW === 'superball') {   // cópia do Gatovei: lança a bola de tempos em tempos
+      e.tBolaSW = (e.tBolaSW ?? 1.5) - dt;
+      if (e.tBolaSW <= 0 && !e.bolaFora && d < 340 && d > 60) { e.tBolaSW = 2.2 + Math.random(); this.lancarBolaSW(e); }
+    }
     if (e.tTecSW <= 0 && d < 420) { e.tTecSW = C.intervaloTecnica[0] + Math.random()*(C.intervaloTecnica[1] - C.intervaloTecnica[0]); this.tecnicaSW(e, cor); }
     if (e.tDashSW <= 0 && d < 280 && d > 70) { e.tDashSW = C.intervaloDash[0] + Math.random()*(C.intervaloDash[1] - C.intervaloDash[0]); e.fase = 'preparandoDash'; e.tFase = .4; e.vSW = [0, 0]; return true; }
     return false;
   },
 
   tecnicaSW(e, cor){
-    const nome = { xeno: 'Reflexão!', kaiser: 'Barreira!', gatovei: 'Superball!', lucas: 'Corte rápido!', yone: 'BERSERK!' }[e.heroi];
+    const nome = { xeno: 'Reflexão!', kaiser: 'Barreira!', gatovei: 'Arremesso preciso!', lucas: 'Corte rápido!', yone: 'BERSERK!' }[e.heroi];
     this.texto(e.x, e.y - 70, nome, '#d896ff');
     this.particulas.setParticleTint(cor); this.particulas.explode(14, e.x, e.y - 20);
     const C = SW.copia;
     if (e.heroi === 'xeno') e.refletir = C.refletir;
     else if (e.heroi === 'lucas') e.corteRapido = C.corteRapido;
     else if (e.heroi === 'yone') { e.berserk = C.berserk; this.cameras.main.shake(250, .008); }
-    else if (e.heroi === 'gatovei') this.superballSW(e, cor);
+    else if (e.heroi === 'gatovei') { if (!e.bolaFora) { this.lancarBolaSW(e, true); } }
     else if (e.heroi === 'kaiser') this.barreiraSW(e, cor);
   },
 
@@ -437,6 +461,21 @@ export const sistemaSkinwalker = {
     this.cameras.main.shake(300, .012); this.texto(e.x, e.y - 70, 'BAM!', '#ffd34d');
   },
 
+  // Arma na mão da cópia de herói: o mesmo efeito da arma do jogador, um pouco mais fraco.
+  armarCopia(e, id){
+    if (e.armaSpr) { e.armaSpr.forEach(s => s.destroy()); e.armaSpr = null; }
+    if (e.alcanceArmaSW) e.alcanceArmaSW = 0;
+    e.armaSW = id;
+    if (!id) return;
+    const it = ITENS[id]; if (!it) return;
+    const tex = it.mao || it.id, bola = !!it.bola;
+    e.armaSpr = (it.duas ? [0, 1] : [0]).map(() => this.add.image(e.x, e.y, tex).setOrigin(bola ? .5 : .19, bola ? .5 : .88).setScale(bola ? .7 : 1));
+    if (it.bonusDano) e.M.dano += Math.round(it.bonusDano*.8);
+    if (it.multDanoArma) e.M.dano = Math.round(e.M.dano*1.4);           // duas espadas: +40% (o jogador ganha o dobro)
+    if (it.veneno) { e.M.veneno = it.veneno.s*.7; e.M.venenoDps = Math.max(2, it.veneno.dps - 2); }
+    if (it.alcance) e.alcanceArmaSW = 26;                                // lança: alcança mais longe
+  },
+
   // Animação das cópias de herói (corpo + mãos) e do macaco.
   animarSW(e, vx, vy){
     const mov = Math.hypot(vx, vy) > 1;
@@ -446,6 +485,11 @@ export const sistemaSkinwalker = {
       if (e.s.anims.currentAnim?.key !== chave) e.s.play(chave, true);
       if (mov && dir === 'lado') e.s.setFlipX(vx < 0);
       e.maos.setPosition(e.x, e.y).setDepth(e.y + 1).setFrame(e.s.frame.name).setFlipX(e.s.flipX);
+      if (e.armaSpr) {
+        const lado = e.s.flipX ? -1 : 1, golpe = e.fase === 'dashSW' ? 60 : 0;
+        e.armaSpr.forEach((a, i) => a.setVisible(!(e.armaSW === 'superball' && e.bolaFora) && e.s.visible)
+          .setPosition(e.x + lado*(i ? -5 : 8), e.y - 13 - (e.flutuar || 0)).setFlipX(e.s.flipX).setAngle(lado*(-10 + golpe + i*35)).setDepth(e.y + 2).setAlpha(e.s.alpha));
+      }
     }
     if (e.forma === 'macaco') { e.tPose = (e.tPose || 0) - 1/60; e.s.setFrame(e.tPose > 0 ? 1 : 0); }
   },
@@ -454,7 +498,7 @@ export const sistemaSkinwalker = {
   cenaResgate(){
     this.resgate = true;
     const e = this.chefe, p = this.p, cam = this.cameras.main, nome = this.h.nome;
-    const rb = this.npcs.find(n => n.id === 'robson');
+    const rb = this.npcs.find(n => n.id === 'robson'); this.trazerNpc(rb);
     this.rodarCena(async c => {
       e.fase = 'dormindo'; e.s.clearTint(); this.marcaPulo.clear(); this.desfazerBarreiraSW(e); e.refletir = e.berserk = e.corteRapido = 0;
       p.empurrao = null; p.tAtordoado = 0;
@@ -515,7 +559,7 @@ export const sistemaSkinwalker = {
       this.abrirPortaisFixos(true); this.erguerPilar('sw');
       this.faixa('Um portal para o mundo roxo ficou aberto ao norte da vila.', 4000);
       this.salvar('vila');
-      this.cenaArmasErik();   // em seguida, o Erik aparece com um presente
+      this.cenaDecoracao();   // os moradores decoram a vila para o festival; depois, o presente do Robson
     });
   },
 
@@ -532,7 +576,7 @@ export const sistemaSkinwalker = {
   },
 
   derrotarSW(e, revanche){
-    if (e.morto) return; e.morto = true; this.desfazerBarreiraSW(e);
+    if (e.morto) return; e.morto = true; this.desfazerBarreiraSW(e); this.armarCopia(e, null);
     this.fimTesteDev();   // teste de desenvolvedor: volta ao lobby
     this.swDerrotado = true; this.chefe = null; $('chefe').classList.remove('on', 'furia');
     if (!revanche) { this.ganharXp(40); this.conquistar('skinwalker'); }

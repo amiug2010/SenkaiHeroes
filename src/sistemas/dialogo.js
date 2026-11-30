@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { FALAS_ERIK, NPCS } from '../dados/npcs.js';
+import { NPCS } from '../dados/npcs.js';
 import { HEROIS, VISUAL } from '../dados/herois.js';
 import { $ } from '../util.js';
 import { paraToque } from '../ui/toque.js';
@@ -39,9 +39,9 @@ export const sistemaDialogo = {
   },
 
   falar(npc, falas, aoFim = null){
-    if (npc.id === 'erik' && !falas && this.tutorial >= 3) { this.conversarErik(npc); return; }   // menu de treinos (src/sistemas/portais.js)
-    if (!falas && npc.id === 'erik') { falas = FALAS_ERIK[this.tutorial]; if (this.tutorial === 0) aoFim = () => this.liberarSenkai(); if (this.tutorial === 2) aoFim = () => this.liberarCura(); }
-    if (!falas && npc.id === 'robson') ({ falas, aoFim } = this.falasRobson(npc));
+    if (!falas && npc.id === 'robson') { this.conversarRobson(npc); return; }
+    if (npc.atracao && !falas) { this.conversarAtracao(npc); return; }   // festival (src/sistemas/festival.js)
+    if (npc.heroiGrupo && !falas) { this.conversarGrupo(npc); return; }   // os outros viajantes
     if (npc.id === 'encapuzado') { this.conversarEncapuzado(npc); return; }
     if (!falas) {   // missões da vila (src/sistemas/vila.js) e lojas (src/sistemas/lojas.js)
       const m = this.falasMissaoVila(npc), loja = LOJAS[npc.id];
@@ -69,6 +69,7 @@ export const sistemaDialogo = {
 
   atualizarNpcs(dt){
     for (const n of this.npcs) {
+      if (this.cuidarCasa(n, dt)) continue;   // à noite, os moradores entram em casa (src/sistemas/vilaMapa.js)
       const falando = this.conversa && this.conversa.npc === n, perto = Math.hypot(this.p.x - n.x, this.p.y - n.y) < 70;
       if (!falando && !perto && !n.fixo) {
         n.tAlvo -= dt;
@@ -88,9 +89,11 @@ export const sistemaDialogo = {
     const p = this.p;
     let alvo = null, melhor = Infinity;
     for (const it of this.interativos) {
+      if (it.npc && (it.npc.dentro || it.npc.voltando || !it.npc.b.c.visible)) continue;   // morador dentro de casa
       const ix = it.npc ? it.npc.x : it.x, iy = it.npc ? it.npc.y : it.y, d = Math.hypot(p.x - ix, p.y - iy);
       if (d < it.raio && d < melhor) { melhor = d; alvo = it; }
     }
+    if (this.boxe) alvo = null;   // no ringue não dá para interagir com nada
     const acao = { fogo: 'descansar na fogueira', bau: 'abrir o baú', portal: 'entrar no portal', pilar: 'tocar no pilar', piao: 'pegar o pião' };
     const txt = alvo ? (alvo.tipo === 'fonte' ? this.textoFonte() : acao[alvo.tipo] || (LOJAS[alvo.npc.id] && !this.falasMissaoVila(alvo.npc) ? 'ver a loja de ' : 'conversar com ') + alvo.npc.nome) : '';
     this.hud('aviso', 'h', alvo ? '<span class="tecla">E</span> ' + txt : ''); this.hud('aviso', 'd', alvo && !this.modoCelular ? 'block' : 'none');

@@ -57,6 +57,22 @@ MORADORES = {
                         roupa=(90, 90, 104), detalhe=(120, 80, 50), calca=(70, 60, 56), sapato=(42, 29, 23)),
     'mascate': dict(pele=(224, 176, 136), cabelo=(60, 44, 30), cab='chapeu', barba=True,
                     roupa=(150, 60, 90), detalhe=(232, 197, 71), calca=(70, 64, 58), sapato=(58, 42, 30)),
+    # festival da vila: quem cuida de cada atração
+    'taverneiro': dict(pele=(224, 176, 136), cabelo=(90, 60, 40), cab='curto', barba=True, largo=True,
+                       roupa=(240, 236, 224), detalhe=(150, 96, 52), calca=(80, 60, 44), sapato=(42, 29, 23)),
+    'atiradora': dict(pele=(241, 201, 160), cabelo=(220, 170, 70), cab='coque',
+                      roupa=(60, 120, 80), detalhe=(232, 197, 71), calca=(70, 64, 58), sapato=(42, 29, 23)),
+    'marreteiro': dict(pele=(201, 140, 96), cabelo=(40, 30, 24), cab='faixa', largo=True,
+                       roupa=(200, 80, 60), detalhe=(240, 236, 224), calca=(60, 64, 76), sapato=(42, 29, 23)),
+    'juiz': dict(pele=(150, 98, 64), cabelo=(30, 24, 22), cab='bone', bone_cor=(30, 30, 30),
+                 roupa=(240, 240, 240), detalhe=(30, 30, 30), calca=(30, 30, 36), sapato=(20, 20, 24)),
+    # lutadores de boxe (adversários do Lucas no festival)
+    'boxeador1': dict(pele=(224, 176, 136), cabelo=(110, 68, 40), cab='curto',
+                      roupa=(60, 110, 200), detalhe=(240, 240, 240), calca=(60, 110, 200), sapato=(240, 240, 240)),
+    'boxeador2': dict(pele=(201, 150, 110), cabelo=(24, 20, 22), cab='espetado', largo=True,
+                      roupa=(220, 60, 60), detalhe=(250, 220, 90), calca=(220, 60, 60), sapato=(30, 30, 30)),
+    'boxeador3': dict(pele=(150, 98, 64), cabelo=(20, 18, 18), cab='faixa', largo=2, th=13, oy=-2,
+                      roupa=(30, 30, 36), detalhe=(232, 197, 71), calca=(30, 30, 36), sapato=(232, 197, 71)),
 }
 TODOS = {**HEROIS, **MORADORES}
 
