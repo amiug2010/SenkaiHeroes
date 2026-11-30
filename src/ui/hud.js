@@ -1,7 +1,10 @@
 import { REGRA } from '../regras.js';
 import { $, fmt } from '../util.js';
 import { xpParaSubir } from '../sistemas/progresso.js';
-import { TECNICAS } from '../sistemas/tecnicas.js';
+import { TECNICAS, RECARGA_TECNICA } from '../sistemas/tecnicas.js';
+
+const NOME_CURTO = { refletir: 'Reflexão', barreira: 'Barreira', arremessoPreciso: 'Arremesso', corteRapido: 'Corte rápido', berserk: 'Berserk' };
+const ICONE_TECNICA = { refletir: '⟲', barreira: '⛨', arremessoPreciso: '◎', corteRapido: '⚔', berserk: '✊' };
 import { paraToque } from './toque.js';
 
 // Interface: textos flutuantes, faixas de aviso e o painel de vida, Senkai e stamina.
@@ -21,18 +24,49 @@ export const sistemaHud = {
 
   faixa(msg, ms){ if (this.modoCelular) msg = paraToque(msg); const f = $('faixa'); f.textContent = msg; f.style.display = 'block'; clearTimeout(this._fx); this._fx = setTimeout(() => { f.style.display = 'none'; }, ms); },
 
-  // Canto inferior esquerdo: as habilidades já aprendidas e as teclas de cada uma.
+  // Canto inferior esquerdo: atalhos que não são botões de habilidade (mochila, mapa, dash cortante).
   atualizarAtalhos(){
-    const T = TECNICAS[this.heroiId], l = [];
+    const l = [];
     const linha = (tecla, txt) => l.push(`<span><span class="tecla">${tecla}</span>${txt}</span>`);
-    if (this.tecnica) linha('Z', `<b>${T.nome}</b> (${T.custo} sk)` + (this.recargaTecnica > 0 ? ` · recarga ${Math.ceil(this.recargaTecnica)} s` : ''));
-    if (this.senkai) linha('Espaço', 'Senkai nas mãos (2 sk)');
-    if (this.cura) linha('Q', 'segurar: cura de Senkai');
-    if (this.dash) linha('Botão dir.', 'dash');
+    this.atualizarHabilidades();
     if (this.dashCortante) linha('Ataque + dash', 'dash cortante (1 sk)');
     if (!this.modoCelular) { linha('R', 'mochila'); linha('M', 'mapa e diário'); }
     const html = l.join('');
     if (html !== this._atalhos) { this._atalhos = html; $('atalhos').innerHTML = html; }
+  },
+
+  // Canto inferior direito (estilo Blox Fruits): um botão por habilidade aprendida, com a tecla, o custo,
+  // a recarga (sombra girando + número grande no meio) e o tempo que a técnica ainda fica ativa.
+  atualizarHabilidades(){
+    const p = this.p, T = TECNICAS[this.heroiId], cor = '#' + (this.corSenkai ?? 0x4da3ff).toString(16).padStart(6, '0');
+    const sk = p.reservaAtiva ? p.reserva : p.sk, lista = [];
+    if (this.tecnica) {
+      const ativo = { refletir: p.refletir, barreira: this.barreiraK ? 1 : 0, corteRapido: p.corteRapido, berserk: p.berserk, arremessoPreciso: p.preciso > 0 ? (p.tPreciso || 5) : 0 }[T.id] || 0;
+      lista.push({ id: 'tec', tecla: 'Z', nome: NOME_CURTO[T.id] || T.nome, icone: ICONE_TECNICA[T.id] || '✦', custo: `${T.custo} sk`,
+        recarga: this.recargaTecnica, total: RECARGA_TECNICA, ativo, falta: sk < T.custo, destaque: true });
+    }
+    if (this.senkai) lista.push({ id: 'sk', tecla: 'Espaço', nome: 'Senkai', icone: '✋', custo: '2 sk', falta: sk < 2, ativo: p.energizado ? 1 : 0 });
+    if (this.cura) lista.push({ id: 'cura', tecla: 'Q', nome: 'Cura', icone: '✚', custo: '', falta: sk <= .1, ativo: p.curaT > 0 ? 1 : 0 });
+    if (this.dash) lista.push({ id: 'dash', tecla: 'Mouse D', nome: 'Dash', icone: '»', custo: `${this.custoDash()} st`,
+      recarga: p.dashCd > 0 ? p.dashCd : 0, total: .35, falta: p.st < this.custoDash() });
+    const chave = lista.map(h => h.id).join(',') + cor;
+    const box = $('habilidades');
+    if (chave !== this._habChave) {
+      this._habChave = chave;
+      box.innerHTML = lista.map(h => `<div class="hab ${h.destaque ? 'grande' : ''}" id="hab_${h.id}" style="--cor:${cor}">
+        <span class="habIcone">${h.icone}</span><span class="habTecla">${h.tecla}</span>${h.destaque ? `<span class="habCusto">${h.custo}</span>` : ''}
+        <span class="habNome">${h.destaque ? h.nome : h.nome + (h.custo ? ` <i>${h.custo}</i>` : '')}</span><span class="habSombra"></span><span class="habNum"></span></div>`).join('');
+    }
+    for (const h of lista) {
+      const el = $('hab_' + h.id); if (!el) continue;
+      const rec = h.recarga > 0, frac = rec ? Math.min(1, h.recarga/h.total) : 0;
+      const estado = (rec ? 'recarga ' : '') + (h.ativo ? 'ativo ' : '') + (h.falta && !rec && !h.ativo ? 'falta' : '');
+      if (el._e !== estado) { el._e = estado; el.className = `hab ${h.destaque ? 'grande' : ''} ${estado}`; }
+      const sombra = rec ? `conic-gradient(#000b ${frac*360}deg, transparent 0)` : '';
+      if (el._s !== sombra) { el._s = sombra; el.querySelector('.habSombra').style.background = sombra; }
+      const num = h.ativo && h.ativo !== 1 ? Math.ceil(h.ativo) + 's' : rec ? (h.recarga < 1 ? h.recarga.toFixed(1) : Math.ceil(h.recarga)) : '';   // ativa: tempo que falta; recarregando: segundos
+      if (el._n !== num) { el._n = num; el.querySelector('.habNum').textContent = num; }
+    }
   },
 
   // Escreve no HTML só quando o valor muda (mexer no HTML a cada quadro pesa, principalmente no celular).

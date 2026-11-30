@@ -147,10 +147,10 @@ export class Jogo extends Phaser.Scene {
     this.arco = this.add.graphics().setDepth(90000);
     this.barras = this.add.graphics().setDepth(90001);
     this.particulas = this.add.particles(0, 0, 'faisca', { speed: { min: 60, max: 180 }, lifespan: 450, scale: { start: 1, end: 0 }, emitting: false }).setDepth(90002);
-    ['toque', 'atalhos', 'lobby', 'escolha', 'fim', 'equipamentos', 'minigame', 'dialogo', 'hud', 'escuro', 'vinheta', 'chefe', 'itens', 'estado', 'pausa', 'atributos', 'loja', 'diario', 'minimapa', 'noite'].forEach(id => $(id).classList.remove('on'));
+    ['toque', 'atalhos', 'habilidades', 'lobby', 'escolha', 'fim', 'equipamentos', 'minigame', 'dialogo', 'hud', 'escuro', 'vinheta', 'chefe', 'itens', 'estado', 'pausa', 'atributos', 'loja', 'diario', 'minimapa', 'noite'].forEach(id => $(id).classList.remove('on'));
     $('faixa').style.display = 'none'; $('aviso').style.display = 'none'; $('chefe').classList.remove('furia');
     if (this.estado === 'escolha') { mostrarContinuarSave(); this.mostrarTela(this.telaInicial); cam.centerOn(this.inicio.x + 300, this.inicio.y); return; }
-    $('hud').classList.add('on'); $('estado').classList.add('on'); $('atalhos').classList.add('on');
+    $('hud').classList.add('on'); $('estado').classList.add('on'); $('atalhos').classList.add('on'); $('habilidades').classList.add('on');
     this.modoCelular = celularLigado(); $('palco').classList.toggle('celular', this.modoCelular); $('toque').classList.add('on');
 
     // cópia dos dados do herói: o que mudar na partida (ex.: Senkai máximo) não altera os dados originais
