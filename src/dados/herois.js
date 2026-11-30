@@ -10,8 +10,8 @@ export const HEROIS = {
   yone:    { nome:'Yone',    papel:'Tanque',                     cor:0x4fbf8f, F:8, I:5, V:4, C:3,  R:20, sk:30,  vida:120, multDano:1.2, multVel:.75 }
 };
 export const ORDEM = ['xeno','gatovei','kaiser','lucas','yone'];
-export const COR_SENKAI = { azul: 0x4da3ff, vermelho: 0xff4d4d, amarelo: 0xffd34d };
-export const SENKAI_DE = { xeno: 'azul', gatovei: 'azul', yone: 'vermelho', kaiser: 'amarelo', lucas: 'amarelo' };
+export const COR_SENKAI = { azul: 0x4da3ff, laranja: 0xff9a3c, violeta: 0xb36bff, verde: 0x4dff7c };
+export const SENKAI_DE = { xeno: 'azul', gatovei: 'azul', lucas: 'laranja', yone: 'violeta', kaiser: 'verde' };
 // aparência dos bonecos (designs originais, simples, estilo chibi)
 export const VISUAL = {
   xeno:      { pele:0xf1c9a0, cabelo:0xd9dde6, roupa:0x2f4b8f, roupa2:0x8fb0ff, calca:0x3a3f4f, sapato:0x1f2230, cab:'curto', oculos:true },
