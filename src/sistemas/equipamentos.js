@@ -108,9 +108,9 @@ export const sistemaEquipamentos = {
     const barra = this.itens.map((it, i) => `<button class="equipSlot" data-slot="${i}" title="${it ? it.nome + ' (clique para guardar na mochila)' : 'Vazio'}"><small>${i + 1}</small>${it ? icone(it) : ''}</button>`).join('');
     const cap = this.capMochila(), M = MOCHILAS[this.tipoMochila] || MOCHILAS.bolsa;
     const mochila = this.mochila.map((id, i) => `<button class="equipSlot" data-mochila="${i}" title="${ITENS[id].nome} (clique para pôr na barra)">${icone(ITENS[id])}</button>`).join('')
-      + Array.from({ length: Math.max(0, cap - this.mochila.length) }, () => '<span class="equipSlot livre"></span>').join('');
-    $('equipConteudo').innerHTML = `<h3>Armadura</h3>${partes}<h3>Barra de itens <small>(clique para guardar)</small></h3><div class="equipLinha">${barra}</div>
-      <h3>${M.nome} <small>${this.mochila.length}/${cap} · clique para pôr na barra</small></h3><div class="equipLinha">${mochila}</div>`;
+      + Array.from({ length: Math.max(0, cap - this.mochila.length) }, () => '<span class="equipSlot livre" data-mochilavazia="1"></span>').join('');
+    $('equipConteudo').innerHTML = `<h3>Armadura</h3>${partes}<h3>Barra de itens <small>(clique para guardar · arraste para mudar de lugar)</small></h3><div class="equipLinha">${barra}</div>
+      <h3>${M.nome} <small>${this.mochila.length}/${cap} · clique para pôr na barra · arraste para organizar</small></h3><div class="equipLinha">${mochila}</div>`;
     // dica com o nome e a descrição do item, ao passar o mouse
     const dica = $('dicaItem');
     const itemDe = el => el.dataset.slot !== undefined ? this.itens[+el.dataset.slot] : el.dataset.mochila !== undefined ? ITENS[this.mochila[+el.dataset.mochila]] : ARMADURAS[el.dataset.armadura];
@@ -125,17 +125,72 @@ export const sistemaEquipamentos = {
       const a = ARMADURAS[b.dataset.armadura];
       this.vestido[a.parte] = this.vestido[a.parte] === a.id ? null : a.id; this.desenharEquipamentos();
     }));
+    this.ativarArrastar();
     document.querySelectorAll('#equipConteudo [data-slot]').forEach(b => b.addEventListener('click', () => {
+      if (this._arrastou) return;
       const i = +b.dataset.slot, it = this.itens[i]; if (!it) return;
       if (this.mochila.length >= this.capMochila()) { b.classList.add('cheio'); setTimeout(() => b.classList.remove('cheio'), 400); this.faixa('A mochila está cheia.', 1800); return; }
       this.mochila.push(it.id); this.itens[i] = null; if (this.slot === i) this.slot = null;
       this.desenharItens(); this.desenharEquipamentos();
     }));
     document.querySelectorAll('#equipConteudo [data-mochila]').forEach(b => b.addEventListener('click', () => {
+      if (this._arrastou) return;
       const i = +b.dataset.mochila, livre = this.itens.indexOf(null);
       if (livre < 0) { b.classList.add('cheio'); setTimeout(() => b.classList.remove('cheio'), 400); return; }   // barra cheia
       this.itens[livre] = ITENS[this.mochila[i]]; this.mochila.splice(i, 1);
       $('itens').classList.add('on'); this.desenharItens(); this.desenharEquipamentos();
     }));
+  },
+
+  // Arrastar itens: entre os espaços da barra, dentro da mochila e de uma para a outra.
+  // Soltar em cima de outro item troca os dois de lugar.
+  ativarArrastar(){
+    const lugarDe = el => !el ? null : el.dataset.slot !== undefined ? { tipo: 'barra', i: +el.dataset.slot }
+      : el.dataset.mochila !== undefined ? { tipo: 'mochila', i: +el.dataset.mochila } : el.dataset.mochilavazia ? { tipo: 'mochila', i: this.mochila.length } : null;
+    const itemEm = l => l.tipo === 'barra' ? this.itens[l.i] : (this.mochila[l.i] ? ITENS[this.mochila[l.i]] : null);
+    document.querySelectorAll('#equipConteudo [data-slot], #equipConteudo [data-mochila]').forEach(el => el.addEventListener('pointerdown', ev => {
+      if (ev.button !== 0) return;
+      const de = lugarDe(el), it = itemEm(de); if (!it) return;
+      const x0 = ev.clientX, y0 = ev.clientY; let fantasma = null, alvoEl = null;
+      this._arrastou = false;
+      const mover = e => {
+        if (!fantasma && Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return;
+        if (!fantasma) {
+          this._arrastou = true; el.classList.add('arrastando'); $('dicaItem').classList.remove('on');
+          fantasma = document.createElement('img'); fantasma.src = it.icone; fantasma.className = 'itemFantasma'; document.body.appendChild(fantasma);
+        }
+        fantasma.style.left = e.clientX + 'px'; fantasma.style.top = e.clientY + 'px';
+        const sob = document.elementFromPoint(e.clientX, e.clientY), novo = sob && sob.closest('#equipConteudo [data-slot], #equipConteudo [data-mochila], #equipConteudo [data-mochilavazia]');
+        if (novo !== alvoEl) { if (alvoEl) alvoEl.classList.remove('alvoSoltar'); alvoEl = novo; if (alvoEl && alvoEl !== el) alvoEl.classList.add('alvoSoltar'); }
+      };
+      const soltar = () => {
+        window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar);
+        el.classList.remove('arrastando'); if (alvoEl) alvoEl.classList.remove('alvoSoltar');
+        if (fantasma) { fantasma.remove(); const para = lugarDe(alvoEl); if (para) this.moverItem(de, para); }
+        setTimeout(() => { this._arrastou = false; }, 0);   // o clique que vem logo depois do arrasto é ignorado
+      };
+      window.addEventListener('pointermove', mover); window.addEventListener('pointerup', soltar);
+    }));
+  },
+
+  moverItem(de, para){
+    if (de.tipo === para.tipo && de.i === para.i) return;
+    const pegar = l => l.tipo === 'barra' ? (this.itens[l.i] ? this.itens[l.i].id : null) : (this.mochila[l.i] ?? null);
+    const a = pegar(de), b = pegar(para); if (!a) return;
+    const equipado = this.slot !== null ? this.itens[this.slot] : null;
+    // mochila sem espaço livre não recebe item da barra sem dar outro em troca
+    if (de.tipo === 'barra' && para.tipo === 'mochila' && !b && this.mochila.length >= this.capMochila()) { this.faixa('A mochila está cheia.', 1800); return; }
+    const por = (l, id) => {
+      if (l.tipo === 'barra') this.itens[l.i] = id ? ITENS[id] : null;
+      else if (id) { if (l.i >= this.mochila.length) this.mochila.push(id); else this.mochila[l.i] = id; }
+      else this.mochila[l.i] = undefined;
+    };
+    if (de.tipo === 'mochila' && para.tipo === 'mochila' && !b) { this.mochila.splice(de.i, 1); this.mochila.push(a); }   // para o fim da mochila
+    else { por(para, a); por(de, b); }
+    this.mochila = this.mochila.filter(id => id);
+    // o item que estava na mão continua na mão, mesmo mudando de espaço
+    const novo = equipado ? this.itens.indexOf(equipado) : -1;
+    this.slot = novo >= 0 ? novo : null;
+    som('equipar'); this.desenharItens(); this.desenharEquipamentos();
   },
 };

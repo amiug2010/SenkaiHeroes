@@ -38,10 +38,18 @@ const SW = {
 
 export const COPIA_SW = SW.copia;
 
+// O que está escrito no grimório (dá para ler depois de derrotar o skinwalker).
+const PAGINAS_GRIMORIO = [
+  'Dia 1. O portal roxo se abriu de novo. Do outro lado, uma criatura que copia a forma de quem olha para ela.',
+  'Dia 9. Chamamos de skinwalker. Ele vira lobo, macaco, cobra, até golem... e vira a gente. Copia até a arma que seguramos.',
+  'Dia 14. Descobri que este livro guarda Senkai. Quando o skinwalker chega perto, as páginas brilham e devolvem a força a quem o segura.',
+  'Dia 20. Ele pegou os outros. Se alguém achar este livro: não lute sozinho. E não acredite em ninguém que tenha o seu rosto.',
+];
+
 export const sistemaSkinwalker = {
   iniciarLaboratorio(){
     this.temGrimorio = false; this.bauAberto = false; this.moribundoVisto = false;
-    this.swIniciado = false; this.swDerrotado = false; this.livro = null; this.avisoGrimorio = false;
+    this.swIniciado = false; this.swDerrotado = false; this.livro = null; this.avisoGrimorio = false; this.livroLido = false;
     this.lutaSW = false; this.resgate = false; this.semMorte = false;
     // o homem quase morto, caído no salão central
     const M = ROXA.moribundo, x = M.x*T + 16, y = M.y*T + 16;
@@ -149,6 +157,28 @@ export const sistemaSkinwalker = {
     const brilho = this.add.particles(x, y - 6, 'faisca', { speedY: { min: -50, max: -20 }, speedX: { min: -10, max: 10 }, lifespan: 1100, frequency: 120,
       scale: { start: .4, end: 0 }, tint: [0xffe066, 0xfff4b0] }).setDepth(y + 1);
     this.livro = { x, y, spr, luz, brilho, pego: false };
+  },
+
+  // Usar o grimório (segurar e atacar). Antes do skinwalker, as páginas estão em branco.
+  // Se o livro ainda brilha (o herói não o pegou na luta), dá o Senkai extra; depois disso, dá para ler as páginas.
+  lerLivro(i){
+    const p = this.p, it = this.itens[i], nome = this.h.nome;
+    if (!this.swDerrotado && !this.drConcluida) { this.texto(p.x, p.y - 56, 'As páginas estão em branco... por enquanto', '#c9d4d8'); return; }
+    if (it.id === 'grimorioAceso' && !this.livroLido) {
+      this.livroLido = true; this.itens[i] = ITENS.grimorio; this.desenharItens();
+      const ganho = Math.round(this.h.sk*.5*10)/10;
+      this.h.sk += ganho; p.sk = Math.min(this.h.sk, p.sk + ganho); this.livroLido = true;
+      this.receberItem('grimorio', true);   // o livro volta para o herói (dá para ler depois do skinwalker)
+      this.cameras.main.flash(250, 255, 230, 120); this.particulas.setParticleTint(0xffe066); this.particulas.explode(24, p.x, p.y - 20); som('nivel');
+      this.faixa(`O livro parou de brilhar. Você ganhou mais ${fmt(ganho)} de Senkai máximo!`, 4000);
+      this.salvar(); return;
+    }
+    som('menu');
+    this.rodarCena(async c => {
+      await c.fala(nome, 'Deixa eu ver o que tem escrito nesse livro...');
+      for (const pag of PAGINAS_GRIMORIO) await c.fala('Grimório', pag);
+      await c.fala(nome, 'Então era isso que estava naquele laboratório...');
+    });
   },
 
   // Pisar no livro: o herói flutua com ele e ganha 50% a mais de Senkai máximo.
@@ -581,6 +611,10 @@ export const sistemaSkinwalker = {
     this.fimTesteDev();   // teste de desenvolvedor: volta ao lobby
     this.swDerrotado = true; this.chefe = null; $('chefe').classList.remove('on', 'furia');
     if (!revanche) { this.ganharXp(40); this.conquistar('skinwalker'); }
+    if (!revanche && this.livro && !this.livro.pego) {   // o herói não pegou o livro na luta: ele vai brilhando para a mochila
+      const L = this.livro; L.pego = true; L.spr.destroy(); L.luz.destroy(); L.brilho.destroy(); this.livro = null;
+      this.receberItem('grimorioAceso', true);
+    }
     this.registrarAbate('skinwalker');
     this.marcaPulo.clear(); this.estrelas.clear();
     for (let i = 0; i < 4; i++) this.time.delayedCall(i*160, () => { this.particulas.setParticleTint([0x2a0f3a, 0xd896ff, 0xff4d6d][i % 3]); this.particulas.explode(28, e.x + (Math.random() - .5)*50, e.y - 20); });

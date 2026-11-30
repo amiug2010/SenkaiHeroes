@@ -39,8 +39,8 @@ Object.assign(ITENS.espadaEnferrujada, { desc: '+6 de dano. Enferrujada, mas ain
 Object.assign(ITENS.lancaFerro, { desc: '+4 de dano. Alcança 50% mais longe' });
 Object.assign(ITENS.duasEspadas, { desc: 'Uma em cada mão: o dobro de dano (+2)' });
 Object.assign(ITENS.pata, { desc: 'Prova de que o Lobo Gigante foi derrotado' });
-Object.assign(ITENS.grimorio, { desc: 'Um livro muito antigo, achado no laboratório' });
-Object.assign(ITENS.grimorioAceso, { desc: 'O livro brilha com uma energia estranha' });
+Object.assign(ITENS.grimorio, { desc: 'Um livro muito antigo, achado no laboratório. Segure e ataque para ler', consumivel: true, livro: true });
+Object.assign(ITENS.grimorioAceso, { desc: 'O livro brilha com uma energia estranha. Segure e ataque para usar', consumivel: true, livro: true });
 Object.assign(ITENS.frasco, { desc: 'Beba para recuperar todo o Senkai, até no estado crítico' });
 Object.assign(ITENS.brinquedo, { desc: 'O pião que a Criança perdeu' });
 // texto da dica de um item (inventário e barra)
@@ -125,7 +125,8 @@ export const sistemaMissoes = {
   },
 
   tirarItem(id){
-    const i = this.itens.findIndex(it => it && it.id === id); if (i < 0) return;
+    const i = this.itens.findIndex(it => it && it.id === id);
+    if (i < 0) { const m = this.mochila.indexOf(id); if (m >= 0) this.mochila.splice(m, 1); return; }   // também procura na mochila
     this.itens[i] = null; if (this.slot === i) this.slot = null; this.desenharItens();
   },
 
@@ -153,6 +154,7 @@ export const sistemaMissoes = {
 
   usarItem(i){
     const it = this.itens[i], p = this.p;
+    if (it.livro) { this.lerLivro(i); return true; }   // grimório (src/sistemas/skinwalker.js)
     if (it.vazio) { this.texto(p.x, p.y - 56, 'O frasco está vazio. Encha na fonte da vila.', '#9fb8bf'); return false; }
     if (it.senkai) {   // água de Senkai: o Senkai volta inteiro, mesmo no estado crítico; o frasco fica vazio
       if (!p.reservaAtiva && p.sk >= this.h.sk - 1e-6) { this.texto(p.x, p.y - 56, 'Senkai cheio', '#9fb8bf'); return false; }
