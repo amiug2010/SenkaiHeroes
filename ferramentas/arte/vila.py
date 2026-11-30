@@ -194,6 +194,14 @@ def placaFestival():
     return contornar(img)
 
 
+def setaJogador():
+    """Seta em forma de chevron (como um ^) que aponta para o outro jogador na tela dividida.
+    Branca com contorno preto: o jogo pinta de azul (vivo), vermelho (crítico) ou preto (túmulo)."""
+    img, d = nova(30, 22)
+    d.polygon([(15, 1), (22, 7), (28, 13), (29, 19), (27, 20), (22, 15), (17, 10), (15, 8), (13, 10), (8, 15), (3, 20), (1, 19), (2, 13), (8, 7)], fill=(255, 255, 255))
+    return contornar(img)
+
+
 if __name__ == '__main__':
     random.seed(3)
     o = 'public/assets/objetos'
@@ -209,3 +217,4 @@ if __name__ == '__main__':
     praca().save(f'{o}/praca.png'); bandeirolas().save(f'{o}/bandeirolas.png')
     mesaBebidas().save(f'{o}/mesaBebidas.png'); alvoTiro().save(f'{o}/alvoTiro.png'); marteloForca().save(f'{o}/marteloForca.png')
     placaFestival().save(f'{o}/placaFestival.png')
+    setaJogador().save(f'{o}/setaJogador.png')

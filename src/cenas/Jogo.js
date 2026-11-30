@@ -44,7 +44,7 @@ import { ITENS } from '../sistemas/missoes.js';
 import { ARMADURAS, MOCHILAS } from '../sistemas/equipamentos.js';
 
 // todos os bonecos (heróis, moradores, festival e lutadores de boxe)
-const OBJ_VILA = ['casaA', 'casaB', 'casaC', 'estalagem', 'barraca_armas', 'barraca_armaduras', 'barraca_mascate', 'barraca_quitanda', 'lampiao', 'canteiro', 'cerca', 'caixote', 'praca', 'bandeirolas', 'mesaBebidas', 'alvoTiro', 'marteloForca', 'placaFestival'];
+const OBJ_VILA = ['casaA', 'casaB', 'casaC', 'estalagem', 'barraca_armas', 'barraca_armaduras', 'barraca_mascate', 'barraca_quitanda', 'lampiao', 'canteiro', 'cerca', 'caixote', 'praca', 'bandeirolas', 'mesaBebidas', 'alvoTiro', 'marteloForca', 'placaFestival', 'setaJogador'];
 const PERSONAGENS = [...ORDEM, ...NPCS.map(n => n.id), ...NPCS_FESTIVAL.map(n => n.id), 'boxeador1', 'boxeador2', 'boxeador3', 'encapuzado', 'cientista'];
 
 // Cena principal do jogo. Aqui fica só a ordem das coisas (criar e atualizar).
@@ -235,7 +235,7 @@ export class Jogo extends Phaser.Scene {
     this.agora = this.time.now / 1000;
     this.atualizarNpcs(dt);
     this.atualizarMinimapa(dt);
-    if (this.jogadores) this.atualizarCameraCoop();
+    if (this.jogadores) { this.atualizarCameraCoop(); this.atualizarSetasCoop(); }
     if (this.estado === 'cena') { this.atualizarHud(); this.atualizarHudJ2(); this.fimQuadroCoop(); return; }
     if (!this.p.morto) this.atualizarJogador(dt);
     if (this.estado !== 'jogando') { this.fimQuadroCoop(); return; }

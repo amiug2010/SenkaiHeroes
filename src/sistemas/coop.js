@@ -57,6 +57,10 @@ export const sistemaCoop = {
     this.p.ehJogador = true; this.p.idx = 0;
     $('hud2').classList.add('on'); $('palco').classList.add('coop');
     this.alvoCam = this.add.zone(this.p.x, this.p.y, 1, 1);
+    // setas que apontam para o outro jogador: a A aparece na câmera principal; a B, na metade do Jogador 2
+    this.setaA = this.add.image(0, 0, 'setaJogador').setDepth(95000).setScale(1.6).setVisible(false);
+    this.setaB = this.add.image(0, 0, 'setaJogador').setDepth(95000).setScale(1.6).setVisible(false);
+    this.cameras.main.ignore(this.setaB);
   },
 
   // Depois do save (ou do jogo novo) do Jogador 1: monta o Jogador 2 ao lado dele.
@@ -166,6 +170,7 @@ export const sistemaCoop = {
       cam.setViewport(0, 0, Math.floor(W/2), H);
       cam.startFollow(this.dadosJogador(0).boneco.c, true, .12, .12);
       this.cam2 = this.cameras.add(Math.ceil(W/2), 0, Math.floor(W/2), H).setZoom(cam.zoom).setBackgroundColor('#0a141a');
+      this.cam2.ignore(this.setaA);
       if (cam._bounds) this.cam2.setBounds(cam._bounds.x, cam._bounds.y, cam._bounds.width, cam._bounds.height);
       this.cam2.startFollow(this.dadosJogador(1).boneco.c, true, .12, .12);
       this.cam2.centerOn(this.dadosJogador(1).p.x, this.dadosJogador(1).p.y);
@@ -174,6 +179,35 @@ export const sistemaCoop = {
       cam.setViewport(0, 0, W, H);
       cam.startFollow(this.alvoCam, true, .12, .12);
     }
+  },
+
+  // Setas na borda da tela apontando para o outro jogador:
+  //   tela dividida: em cada metade, uma seta para o parceiro (azul = vivo, vermelho = estado crítico);
+  //   tela inteira (um caiu): uma seta preta para o túmulo, quando ele está fora da tela.
+  atualizarSetasCoop(){
+    if (!this.jogadores) return;
+    const a = this.dadosJogador(0).p, b = this.dadosJogador(1).p, cor = q => q.reservaAtiva || q.vida < REGRA.vidaCritica ? 0xff4646 : 0x4da3ff;
+    const mostrar = this.estado === 'jogando' || this.estado === 'dialogo';
+    if (this.telaDividida && mostrar) {
+      this.posicionarSeta(this.setaA, this.cameras.main, b, cor(b));
+      this.posicionarSeta(this.setaB, this.cam2, a, cor(a));
+      return;
+    }
+    this.setaB.setVisible(false);
+    const t = this.tumulos.find(t => true);
+    if (t && mostrar) this.posicionarSeta(this.setaA, this.cameras.main, t, 0x34343c); else this.setaA.setVisible(false);
+  },
+
+  // Põe a seta na borda da câmera, na direção do alvo (some se o alvo já aparece na tela).
+  posicionarSeta(seta, cam, alvo, cor){
+    if (!cam) { seta.setVisible(false); return; }
+    const v = cam.worldView, cx = v.centerX, cy = v.centerY, m = 34/cam.zoom;
+    const dentro = alvo.x > v.x + m && alvo.x < v.right - m && alvo.y - 20 > v.y + m && alvo.y < v.bottom - m;
+    if (dentro) { seta.setVisible(false); return; }
+    const dx = alvo.x - cx, dy = alvo.y - 16 - cy, hw = v.width/2 - m, hh = v.height/2 - m;
+    const k = Math.min(Math.abs(dx) > 1e-6 ? hw/Math.abs(dx) : Infinity, Math.abs(dy) > 1e-6 ? hh/Math.abs(dy) : Infinity);
+    const pulso = 1 + Math.sin(this.agora*6)*.08;
+    seta.setVisible(true).setTint(cor).setPosition(cx + dx*k, cy + dy*k).setRotation(Math.atan2(dy, dx) + Math.PI/2).setScale(1.6/cam.zoom*pulso);
   },
 
   // A tela mudou de tamanho: refaz a divisão.
