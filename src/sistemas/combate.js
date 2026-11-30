@@ -12,7 +12,7 @@ export const sistemaCombate = {
     if (e.refletir > 0) {   // cópia do Xeno com a reflexão pronta: o golpe volta para o herói
       e.refletir = 0; this.texto(e.x, e.y - e.r*2 - 8, 'Refletido!', '#8fd0ff');
       this.particulas.setParticleTint(0x4da3ff); this.particulas.explode(14, e.x, e.y - 20);
-      this.tomarDano(dano, e); return;
+      this.tomarDano(Math.max(1, Math.round(dano*.5)), e); return;   // devolve metade do golpe
     }
     e.vida -= dano; e.flash = .12;
     if (empurra) { e.kx = dx/d*260*e.M.peso; e.ky = dy/d*260*e.M.peso; }

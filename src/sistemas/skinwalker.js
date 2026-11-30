@@ -20,9 +20,18 @@ const SW = {
   quimeraEm: .2,           // abaixo de 20% da vida: vira a quimera
   multVel: .64,            // ele é 36% mais lento que a criatura copiada (20% dele + 20% de todos os chefes): andar, bote, investida, rolagem
   transformacao: 1.6,      // segundos flutuando no centro da arena durante a transformação
-  regenAbaixo: .5, regenAte: .7, regenPorSeg: .05,   // só na quimera: abaixo de 50%, recupera 5% por segundo até 70%
+  regenAbaixo: .5, regenAte: .7, regenPorSeg: .05,
+  // técnicas das cópias de heróis: mais fracas que as do jogador (senão a luta fica impossível)
+  copia: { intervaloTecnica: [10, 14], intervaloDash: [5.5, 7.5], atordoaDash: .5,
+           refletir: 1.2, refletirPct: .5,                 // Xeno: reflete metade do golpe, e por menos tempo
+           barreira: 3, prendeBarreira: .8,                  // Kaiser: barreira de 3 s; prende o herói por 0,8 s
+           bolaVel: 280, bolaDano: .8,                       // Gatovei: superball mais lenta (dá para desviar) e mais fraca
+           corteRapido: 3, alcanceCorte: 16,                 // Lucas: alcance um pouco maior por 3 s
+           berserk: 4, berserkVel: 1.35, berserkDano: 1.3 }, // Yone: +35% de velocidade e +30% de dano por 4 s   // só na quimera: abaixo de 50%, recupera 5% por segundo até 70%
   nomes: { copia: 'você', lobo: 'Lobo', loboAlfa: 'Lobo alfa', golem: 'Golem', cobra: 'Cobra', macaco: 'Macaco', rato: 'Rato radioativo', aranha: 'Aranha', lobisomem: 'Lobo Gigante' },
 };
+
+export const COPIA_SW = SW.copia;
 
 export const sistemaSkinwalker = {
   iniciarLaboratorio(){
@@ -366,8 +375,9 @@ export const sistemaSkinwalker = {
       return true;
     }
     e.tDashSW -= dt; e.tTecSW -= dt;
-    if (e.tTecSW <= 0 && d < 420) { e.tTecSW = 7 + Math.random()*3; this.tecnicaSW(e, cor); }
-    if (e.tDashSW <= 0 && d < 280 && d > 70) { e.tDashSW = 3.5 + Math.random()*2; e.fase = 'preparandoDash'; e.tFase = .4; e.vSW = [0, 0]; return true; }
+    const C = SW.copia;
+    if (e.tTecSW <= 0 && d < 420) { e.tTecSW = C.intervaloTecnica[0] + Math.random()*(C.intervaloTecnica[1] - C.intervaloTecnica[0]); this.tecnicaSW(e, cor); }
+    if (e.tDashSW <= 0 && d < 280 && d > 70) { e.tDashSW = C.intervaloDash[0] + Math.random()*(C.intervaloDash[1] - C.intervaloDash[0]); e.fase = 'preparandoDash'; e.tFase = .4; e.vSW = [0, 0]; return true; }
     return false;
   },
 
@@ -375,9 +385,10 @@ export const sistemaSkinwalker = {
     const nome = { xeno: 'Reflexão!', kaiser: 'Barreira!', gatovei: 'Superball!', lucas: 'Corte rápido!', yone: 'BERSERK!' }[e.heroi];
     this.texto(e.x, e.y - 70, nome, '#d896ff');
     this.particulas.setParticleTint(cor); this.particulas.explode(14, e.x, e.y - 20);
-    if (e.heroi === 'xeno') e.refletir = 2;
-    else if (e.heroi === 'lucas') e.corteRapido = 5;
-    else if (e.heroi === 'yone') { e.berserk = 5; this.cameras.main.shake(250, .008); }
+    const C = SW.copia;
+    if (e.heroi === 'xeno') e.refletir = C.refletir;
+    else if (e.heroi === 'lucas') e.corteRapido = C.corteRapido;
+    else if (e.heroi === 'yone') { e.berserk = C.berserk; this.cameras.main.shake(250, .008); }
     else if (e.heroi === 'gatovei') this.superballSW(e, cor);
     else if (e.heroi === 'kaiser') this.barreiraSW(e, cor);
   },
@@ -388,12 +399,12 @@ export const sistemaSkinwalker = {
     const spr = this.add.image(x, y, 'bolaSenkai').setTint(cor).setBlendMode(Phaser.BlendModes.ADD).setScale(1.2).setDepth(90001);
     const rastro = this.add.particles(0, 0, 'faisca', { speed: { min: 5, max: 30 }, lifespan: 380, frequency: 18, scale: { start: .8, end: 0 }, alpha: { start: .8, end: 0 }, tint: cor }).setDepth(90000);
     rastro.startFollow(spr);
-    this.bolas.push({ x, y, vx: Math.cos(a)*380, vy: Math.sin(a)*380, t: 1.3, spr, rastro, inimiga: true, dono: e, cor, dano: Math.round(e.M.dano*1.5) });
+    this.bolas.push({ x, y, vx: Math.cos(a)*SW.copia.bolaVel, vy: Math.sin(a)*SW.copia.bolaVel, t: 1.6, spr, rastro, inimiga: true, dono: e, cor, dano: Math.round(e.M.dano*SW.copia.bolaDano) });
   },
 
-  // Barreira da cópia do Kaiser: anel de tijolos em volta dele; se o herói encostar, fica preso (até 2 s).
+  // Barreira da cópia do Kaiser: anel de tijolos em volta dele; se o herói encostar, fica preso por um instante.
   barreiraSW(e, cor){
-    const R = 78, b = e.barreira = { x: e.x, y: e.y, t: 5, R, tijolos: [], prendeu: false, cor };
+    const R = 78, b = e.barreira = { x: e.x, y: e.y, t: SW.copia.barreira, R, tijolos: [], prendeu: false, cor };
     const n = Math.round(2*Math.PI*R/13);
     for (let fila = 0; fila < 3; fila++) for (let i = 0; i < n; i++) {
       const a = (i + (fila % 2)*.5)/n*Math.PI*2, x = b.x + Math.cos(a)*R, y = b.y + Math.sin(a)*R*.8;
@@ -405,7 +416,7 @@ export const sistemaSkinwalker = {
     const b = e.barreira, p = this.p; b.t -= dt;
     for (const t of b.tijolos) t.setTint(Math.sin(this.agora*6 + t.x*.05) > .6 ? b.cor : 0x6a2a8a).setAlpha(b.t < 1 && Math.floor(b.t*10) % 2 === 0 ? .25 : .9);
     if (!b.prendeu && Math.abs(Math.hypot(p.x - b.x, (p.y - b.y)/.8) - b.R) < p.r + 6) {
-      b.prendeu = true; this.atordoarHeroi(Math.min(2, b.t)); this.texto(p.x, p.y - 74, 'Preso na barreira!', '#d896ff');
+      b.prendeu = true; this.atordoarHeroi(Math.min(SW.copia.prendeBarreira, b.t)); this.texto(p.x, p.y - 74, 'Preso na barreira!', '#d896ff');
     }
     if (b.t <= 0) this.desfazerBarreiraSW(e);
   },
