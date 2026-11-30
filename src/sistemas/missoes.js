@@ -12,6 +12,9 @@ export const ITENS = {
   pata:       { id: 'pata', nome: 'Pata do Lobo Gigante', icone: 'assets/itens/pata.png', prova: true },
   grimorio:      { id: 'grimorio', nome: 'Livro velho', icone: 'assets/itens/grimorio.png' },
   grimorioAceso: { id: 'grimorioAceso', nome: 'Grimório (brilhando)', icone: 'assets/itens/grimorioAceso.png' },
+  // frasco de água de Senkai (presente do Erik): beber recupera todo o Senkai, até no estado crítico; enche na fonte da vila
+  frasco:      { id: 'frasco', nome: 'Frasco de água de Senkai', icone: 'assets/itens/frasco.png', consumivel: true, senkai: true },
+  frascoVazio: { id: 'frascoVazio', nome: 'Frasco vazio', icone: 'assets/itens/frascoVazio.png', consumivel: true, vazio: true },
   cookie:     { id: 'cookie', nome: 'Cookie', icone: 'assets/itens/cookie.png', consumivel: true, cura: 50 },
 };
 
@@ -93,6 +96,14 @@ export const sistemaMissoes = {
 
   usarItem(i){
     const it = this.itens[i], p = this.p;
+    if (it.vazio) { this.texto(p.x, p.y - 56, 'O frasco está vazio. Encha na fonte da vila.', '#9fb8bf'); return false; }
+    if (it.senkai) {   // água de Senkai: o Senkai volta inteiro, mesmo no estado crítico; o frasco fica vazio
+      if (!p.reservaAtiva && p.sk >= this.h.sk - 1e-6) { this.texto(p.x, p.y - 56, 'Senkai cheio', '#9fb8bf'); return false; }
+      p.reservaAtiva = false; p.reserva = 0; p.tCritSk = 0; p.sk = this.h.sk;
+      this.texto(p.x, p.y - 60, 'Senkai totalmente recuperado!', '#8ff0ff');
+      this.particulas.setParticleTint(0x50dcff); this.particulas.explode(24, p.x, p.y - 20); this.piscarTela('#50dcff');
+      this.itens[i] = ITENS.frascoVazio; this.desenharItens(); return true;
+    }
     if (it.cura) {
       if (p.vida >= this.h.vida) { this.texto(p.x, p.y - 56, 'Vida cheia', '#9fb8bf'); return false; }
       const ganho = Math.min(it.cura, this.h.vida - p.vida); p.vida += ganho;

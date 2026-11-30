@@ -9,6 +9,7 @@ import { entrar, sair, aoMudarConta, baixarSaveNuvem, enviarSaveNuvem } from './
 import { gravarSaveLocal } from './sistemas/save.js';
 import { mostrarContinuarSave, escolherHeroi } from './cenas/Jogo.js';
 import { atualizarCartasSave } from './ui/cartas.js';
+import { esquecerAbertura } from './sistemas/cenas.js';
 import { montarToque, celularLigado, ligarCelular } from './ui/toque.js';
 
 montarCartas();
@@ -24,7 +25,7 @@ document.querySelectorAll('.carta').forEach(b => b.addEventListener('click', ev 
   const c = jogo.scene.getScene('Jogo'); if (!c) return;
   if (ev.target.classList.contains('recomecar')) {
     if (!confirm(`Apagar o save de ${b.querySelector('h3').textContent.replace(/^\d+\.\s*/, '')} e começar do zero?`)) return;
-    apagarSave(b.dataset.id); escolherHeroi(c, b.dataset.id, true); return;
+    apagarSave(b.dataset.id); esquecerAbertura(b.dataset.id); escolherHeroi(c, b.dataset.id, true); return;
   }
   escolherHeroi(c, b.dataset.id);
 }));

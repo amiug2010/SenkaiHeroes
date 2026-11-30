@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { $ } from '../util.js';
-import { T, BA, ROXA, PORTAL_NORTE } from '../mundo/constantes.js';
+import { T, BA, ROXA, PORTAL_NORTE, VC } from '../mundo/constantes.js';
 import { FALAS_ERIK } from '../dados/npcs.js';
 import { TECNICAS } from './tecnicas.js';
 import { ITENS } from './missoes.js';
@@ -13,10 +13,55 @@ import { ARMADURAS } from './equipamentos.js';
 // O que o Erik dá para cada herói depois da conversa com o Robson.
 export const PRESENTE_DO_ERIK = { xeno: 'adagaVenenosa', lucas: 'espadaEnferrujada', gatovei: 'botasAgilidade', yone: 'lancaFerro', kaiser: 'duasEspadas' };
 
+export const PRECO_TECNICA = 10;   // moedas para aprender a técnica especial com o Erik
 const PORTAL_VOLTA = { x: ROXA.chegada.x - 2, y: ROXA.chegada.y };   // no mundo roxo, logo atrás de onde se chega
 
 export const sistemaPortais = {
-  iniciarPortais(){ this.portaisFixos = []; this.pilares = {}; this.armasDadas = false; },
+  iniciarPortais(){ this.portaisFixos = []; this.pilares = {}; this.armasDadas = false; this.frascoDado = false; this.montarFonte(); },
+
+  // ---------- fonte de Senkai (o poço no meio da vila) ----------
+  montarFonte(){
+    const x = VC.x*T, y = VC.y*T + 16;
+    const luz = this.add.image(x, y - 12, 'luz').setBlendMode(Phaser.BlendModes.ADD).setTint(0x50dcff).setDepth(y + 1).setScale(.55).setAlpha(.45);
+    this.tweens.add({ targets: luz, alpha: .2, scale: .65, duration: 1400, yoyo: true, repeat: -1 });
+    this.add.particles(x, y - 18, 'faisca', { speedY: { min: -40, max: -15 }, speedX: { min: -8, max: 8 }, lifespan: 1200, frequency: 260,
+      scale: { start: .35, end: 0 }, alpha: { start: .9, end: 0 }, tint: [0x50dcff, 0xb8f4ff] }).setDepth(y + 2);
+    this.interativos.push({ tipo: 'fonte', x, y, raio: 62 });
+  },
+
+  // onde está o frasco (barra ou mochila): { lugar, i, id }
+  acharFrasco(){
+    let i = this.itens.findIndex(it => it && (it.id === 'frasco' || it.id === 'frascoVazio'));
+    if (i >= 0) return { lugar: 'barra', i, id: this.itens[i].id };
+    i = this.mochila.findIndex(id => id === 'frasco' || id === 'frascoVazio');
+    return i >= 0 ? { lugar: 'mochila', i, id: this.mochila[i] } : null;
+  },
+
+  textoFonte(){
+    const f = this.acharFrasco();
+    return !f ? 'olhar a fonte de Senkai' : f.id === 'frascoVazio' ? 'encher o frasco na fonte' : 'fonte de Senkai (seu frasco está cheio)';
+  },
+
+  usarFonte(){
+    const p = this.p, f = this.acharFrasco();
+    if (!f) { this.texto(p.x, p.y - 60, 'A água da fonte brilha com Senkai...', '#8ff0ff'); return; }
+    if (f.id === 'frasco') { this.texto(p.x, p.y - 60, 'Seu frasco já está cheio', '#9fb8bf'); return; }
+    if (f.lugar === 'barra') this.itens[f.i] = ITENS.frasco; else this.mochila[f.i] = 'frasco';
+    this.desenharItens();
+    this.particulas.setParticleTint(0x50dcff); this.particulas.explode(18, p.x, p.y - 20);
+    this.texto(p.x, p.y - 60, 'Frasco cheio de água de Senkai!', '#8ff0ff');
+    this.salvar();
+  },
+
+  // Erik entrega o frasco e explica a fonte (também para quem já tinha ganhado a arma antes do frasco existir).
+  async falasFrasco(c){
+    await c.fala('Erik', 'Mais uma coisa: está vendo a fonte no meio da vila? Dela sai água de Senkai.');
+    await c.fala('Erik', 'Tome este frasco, já cheio. Beba quando o Senkai acabar: ele volta inteiro, até no estado crítico.');
+    await c.fala('Erik', 'Quando esvaziar, é só voltar à vila e encher de novo na fonte.');
+    const onde = this.receberItem('frasco'); this.frascoDado = true;
+    this.particulas.setParticleTint(0x50dcff); this.particulas.explode(18, this.p.x, this.p.y - 26);
+    this.faixa(onde === 'mochila' ? 'Você recebeu um Frasco de água de Senkai! (está na mochila: Esc > Equipamentos)' : 'Você recebeu um Frasco de água de Senkai! Selecione e ataque para beber.', 5000);
+  },
 
   // ---------- portal permanente ----------
   abrirPortaisFixos(animado){
@@ -163,6 +208,7 @@ export const sistemaPortais = {
       this.faixa(onde === 'armadura' ? `Você recebeu: ${nomeItem}! Vista pelo menu de pausa (Esc > Equipamentos).`
         : onde === 'mochila' ? `Você recebeu: ${nomeItem}! A barra estava cheia: está na mochila (Esc > Equipamentos).`
         : `Você recebeu: ${nomeItem}! Aperte o número do slot para segurar.`, 5000);
+      await this.falasFrasco(c);
       await c.fala('Erik', 'E quando quiser aprender umas técnicas novas, é só vir falar comigo.');
       erik.fixo = false; erik.cx = erik.x; erik.cy = erik.y;
       this.salvar();
@@ -175,11 +221,12 @@ export const sistemaPortais = {
   treinosDisponiveis(){
     const T = TECNICAS[this.heroiId], lista = [];
     if (this.dash && !this.dashCortante) lista.push({ tipo: 'dash', nome: 'Treinar o dash cortante' });
-    if (this.chefeDerrotado && !this.tecnica) lista.push({ tipo: T.id, nome: `Aprender: ${T.nome}` });
+    if (this.chefeDerrotado && !this.tecnica) lista.push({ tipo: T.id, nome: `Aprender: ${T.nome} (${PRECO_TECNICA} moedas)` });
     return lista;
   },
 
   conversarErik(npc){
+    if (this.armasDadas && !this.frascoDado) { this.rodarCena(async c => { await this.falasFrasco(c); this.salvar(); }); return; }
     const lista = this.treinosDisponiveis();
     if (!lista.length) {
       const falas = this.tecnica && this.dashCortante ? ['Você já aprendeu tudo o que eu sei ensinar. Agora é treinar na prática!'] : FALAS_ERIK[3];
@@ -189,6 +236,10 @@ export const sistemaPortais = {
       const r = await c.escolha('Erik', 'Quer treinar alguma coisa, garoto?', [...lista.map(l => l.nome), 'Agora não']);
       if (r >= lista.length) { await c.fala('Erik', 'Tudo bem. Quando quiser, estou aqui.'); return; }
       const t = lista[r], T = TECNICAS[this.heroiId];
+      if (t.tipo !== 'dash' && this.ouro < PRECO_TECNICA) {   // a técnica custa moedas (o dash cortante é de graça)
+        await c.fala('Erik', `Ensinar uma técnica dá trabalho, garoto: são ${PRECO_TECNICA} moedas. Você tem ${this.ouro}. Volte quando juntar o resto.`);
+        return;
+      }
       await c.fala('Erik', t.tipo === 'dash'
         ? 'O dash cortante é tudo questão de tempo: o golpe tem que sair no meio do dash. Mostre o que sabe.'
         : `Essa é a sua técnica: ${T.nome}. ${T.desc} Vamos ver se você pega o jeito.`);
@@ -198,7 +249,7 @@ export const sistemaPortais = {
         this.dashCortante = true;
         this.faixa('Dash cortante aprendido! Ataque até 0,3 s antes do dash (ou até 0,1 s depois): 50% de chance (75% com arma ou Senkai nas mãos). Gasta 1 sk.', 6000);
       } else {
-        this.tecnica = true;
+        this.tecnica = true; this.ouro -= PRECO_TECNICA; this.desenharItens();   // paga só quando aprende
         this.faixa(`Técnica aprendida: ${T.nome}! Aperte R para usar. ${T.desc}`, 7000);
       }
       this.particulas.setParticleTint(this.corSenkai); this.particulas.explode(30, this.p.x, this.p.y - 20);

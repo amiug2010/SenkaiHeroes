@@ -55,13 +55,13 @@ export const sistemaDialogo = {
       if (d < it.raio && d < melhor) { melhor = d; alvo = it; }
     }
     const acao = { fogo: 'descansar na fogueira', bau: 'abrir o baú', portal: 'entrar no portal', pilar: 'tocar no pilar' };
-    const txt = alvo ? (acao[alvo.tipo] || 'conversar com ' + alvo.npc.nome) : '';
+    const txt = alvo ? (alvo.tipo === 'fonte' ? this.textoFonte() : acao[alvo.tipo] || 'conversar com ' + alvo.npc.nome) : '';
     this.hud('aviso', 'h', alvo ? '<span class="tecla">E</span> ' + txt : ''); this.hud('aviso', 'd', alvo && !this.modoCelular ? 'block' : 'none');
     this.atualizarBotoesToque(alvo ? txt.charAt(0).toUpperCase() + txt.slice(1) : null);
     const tocou = this.toqueInteragir; this.toqueInteragir = false;
     if (alvo && (J(k.E) || tocou)) {
       if (alvo.tipo === 'fogo') this.descansar(alvo); else if (alvo.tipo === 'bau') this.abrirBau(alvo);
-      else if (alvo.tipo === 'portal') this.viajarPortal(alvo); else if (alvo.tipo === 'pilar') this.usarPilar(alvo);
+      else if (alvo.tipo === 'portal') this.viajarPortal(alvo); else if (alvo.tipo === 'fonte') this.usarFonte(); else if (alvo.tipo === 'pilar') this.usarPilar(alvo);
       else this.falar(alvo.npc);
     }
   }

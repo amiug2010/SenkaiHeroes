@@ -35,7 +35,7 @@ import { sistemaToque, celularLigado } from '../ui/toque.js';
 // Cena principal do jogo. Aqui fica só a ordem das coisas (criar e atualizar).
 // Cada sistema (mapa, herói, Senkai, combate, monstros, chefe, diálogo, interface) mora no seu arquivo.
 // Mostra (ou esconde) o botão "Continuar" da tela de escolha, conforme existir um save.
-const ARTE_EQUIP = ['adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'espadaKaiser', 'botasAgilidade'];
+const ARTE_EQUIP = ['adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'espadaKaiser', 'botasAgilidade', 'frasco', 'frascoVazio'];
 
 // Escolher um herói: continua o save dele, se houver; senão, começa um jogo novo.
 export function escolherHeroi(cena, id, novo){

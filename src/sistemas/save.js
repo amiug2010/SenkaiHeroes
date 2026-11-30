@@ -21,7 +21,7 @@ export const CHECKPOINTS = {
 };
 // o que é salvo da partida (fora isso: herói, posição pelo checkpoint, nível, atributos, ouro e itens)
 const FLAGS = ['senkai', 'dash', 'cura', 'tutorial', 'missaoLobo', 'chefeDerrotado', 'recompensaDada', 'temPata', 'encapuzadoSeguido',
-               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas'];
+               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas', 'frascoDado'];
 
 export function lerSave(heroi){ try { return JSON.parse(localStorage.getItem(chave(heroi))); } catch { return null; } }
 // todos os saves: { xeno: {...}, lucas: {...} } (só os heróis que têm save)
@@ -51,7 +51,7 @@ export const sistemaSave = {
 
   // Aplica um save numa partida recém-criada (o mundo já está montado).
   carregarSave(d){
-    marcarAberturaVista();
+    marcarAberturaVista(this.heroiId);   // quem já tem save já viu a abertura
     const h = this.h, p = this.p;
     this.idPartida = d.partida; this.checkpoint = d.checkpoint;
     Object.assign(h, d.atrib); h.sk = d.skMax;

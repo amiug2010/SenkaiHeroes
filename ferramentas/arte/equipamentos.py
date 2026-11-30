@@ -98,6 +98,21 @@ def botasAgilidade():
     return contornar(img)
 
 
+def frasco(cheio=True):
+    """Frasco de água de Senkai (16x18): vidro com rolha; cheio, o líquido brilha em ciano."""
+    img, d = nova(16, 18)
+    vidro, borda = (200, 230, 240, 120), (150, 190, 210)
+    d.rectangle([6, 1, 9, 4], fill=(150, 104, 60)); d.rectangle([6, 1, 9, 1], fill=(190, 140, 90))      # rolha
+    d.rectangle([5, 5, 10, 7], fill=vidro)                                                               # gargalo
+    d.ellipse([1, 6, 14, 17], fill=vidro)                                                                # corpo
+    if cheio:
+        d.chord([2, 7, 13, 16], 0, 180, fill=(80, 220, 255)); d.rectangle([2, 11, 13, 12], fill=(80, 220, 255))
+        d.point((5, 13), fill=(220, 255, 255)); d.point((9, 14), fill=(220, 255, 255)); d.point((7, 12), fill=(255, 255, 255))
+    d.line([(3, 9), (3, 13)], fill=(255, 255, 255, 200))                                                 # reflexo
+    d.arc([1, 6, 14, 17], 0, 360, fill=borda)
+    return contornar(img)
+
+
 def pilar():
     """Pilar de pedra com runas brilhantes (34x60). Tocar nele chama o chefe de novo."""
     img, d = nova(34, 60)
@@ -115,6 +130,7 @@ def pilar():
 if __name__ == '__main__':
     itens = 'public/assets/itens'
     for nome, f in [('adagaVenenosa', adagaVenenosa), ('espadaEnferrujada', espadaEnferrujada), ('espadaKaiser', espadaKaiser),
-                    ('duasEspadas', duasEspadas), ('lancaFerro', lancaFerro), ('botasAgilidade', botasAgilidade)]:
+                    ('duasEspadas', duasEspadas), ('lancaFerro', lancaFerro), ('botasAgilidade', botasAgilidade),
+                    ('frasco', frasco), ('frascoVazio', lambda: frasco(False))]:
         f().save(f'{itens}/{nome}.png')
     pilar().save('public/assets/objetos/pilar.png')

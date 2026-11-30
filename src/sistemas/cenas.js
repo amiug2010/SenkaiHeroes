@@ -8,8 +8,12 @@ import { paraToque } from '../ui/toque.js';
 // Também moram aqui o encapuzado (que leva o herói ao portal) e a viagem para o mundo roxo.
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
 
-let aberturaVista = false;   // a abertura só passa uma vez por sessão (trocar de herói ou tentar de novo não repete)
-export function marcarAberturaVista(){ aberturaVista = true; }
+// A abertura (acordar na praia) passa na primeira vez de cada herói. Fica guardado no navegador;
+// "Recomeçar do zero" apaga o save e faz a abertura passar de novo.
+const chaveAbertura = h => 'senkaiHeroes.abertura.' + h;
+export function aberturaVista(h){ try { return localStorage.getItem(chaveAbertura(h)) === '1'; } catch { return false; } }
+export function marcarAberturaVista(h){ try { localStorage.setItem(chaveAbertura(h), '1'); } catch {} }
+export function esquecerAbertura(h){ try { localStorage.removeItem(chaveAbertura(h)); } catch {} }
 
 export const sistemaCenas = {
   // ---------- motor das cutscenes ----------
@@ -72,8 +76,8 @@ export const sistemaCenas = {
 
   // ---------- abertura: o herói acorda na praia, sem memória ----------
   cenaAbertura(){
-    if (aberturaVista) return;
-    aberturaVista = true;
+    if (aberturaVista(this.heroiId)) return;
+    marcarAberturaVista(this.heroiId);
     const p = this.p, b = this.boneco, cam = this.cameras.main, nome = this.h.nome;
     this.rodarCena(async c => {
       b.c.setAngle(-90).setPosition(p.x, p.y);           // deitado na areia

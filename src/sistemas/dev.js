@@ -1,5 +1,4 @@
 import { T, BA, ROXA } from '../mundo/constantes.js';
-import { marcarAberturaVista } from './cenas.js';
 import { PRESENTE_DO_ERIK } from './portais.js';
 import { ARMADURAS } from './equipamentos.js';
 
@@ -10,7 +9,6 @@ import { ARMADURAS } from './equipamentos.js';
 
 export const sistemaDev = {
   iniciarDev(dev){
-    marcarAberturaVista();
     this.modoDev = true; this.devInvencivel = !!dev.invencivel;
     const p = this.p, h = this.h;
     this.desabar(true);
@@ -19,7 +17,7 @@ export const sistemaDev = {
       h.sk += 5; p.sk = h.sk;
       const id = PRESENTE_DO_ERIK[this.heroiId];
       if (ARMADURAS[id]) { this.ganharArmadura(id); this.vestido[ARMADURAS[id].parte] = id; } else this.receberItem(id);
-      this.receberItem('machadinho'); this.receberItem('cookie');
+      this.receberItem('machadinho'); this.receberItem('cookie'); this.receberItem('frasco'); this.frascoDado = true; this.armasDadas = true;
     }
     const ir = (tx, ty) => { p.x = tx*T + 16; p.y = ty*T + 16; this.boneco.c.setPosition(p.x, p.y); this.cameras.main.centerOn(p.x, p.y); };
     const roxa = () => { this.area = 'roxa'; this.ajustarCamera(); this.biomas = 2; };
