@@ -92,7 +92,7 @@ export const sistemaMissoes = {
 
   darRecompensa(){
     this.recompensaDada = true; this.missaoLobo = 'concluida'; $('missao').textContent = '';
-    this.ouro += 15; this.conquistar('capitulo1'); this.registrarFimCapitulo();
+    this.ganharOuro(15); this.conquistar('capitulo1'); this.registrarFimCapitulo();
     const i = this.itens.findIndex(it => it && it.id === 'pata');   // a pata fica com o Robson
     if (i >= 0) { this.itens[i] = null; if (this.slot === i) this.slot = null; } this.temPata = false;
     this.receberItem('machadinho', true); this.receberItem('cookie', true);
@@ -122,6 +122,16 @@ export const sistemaMissoes = {
     const item = this.itemEquipado();
     if (item) this.texto(this.p.x, this.p.y - 56, item.consumivel ? `${item.nome} (clique ou J para usar)` : item.nome, '#ffe9a8');
     this.desenharItens();
+  },
+
+  // Roda do mouse: passa para o próximo item da barra (pula os espaços vazios).
+  // Passando do último (ou de antes do primeiro), a mão fica vazia.
+  trocarSlotRoda(dir){
+    if (this.estado !== 'jogando' || !this.itens.some(Boolean)) return;
+    let i = this.slot === null ? (dir > 0 ? -1 : this.itens.length) : this.slot;
+    do { i += dir; } while (i >= 0 && i < this.itens.length && !this.itens[i]);
+    if (i < 0 || i >= this.itens.length) { if (this.slot !== null) this.selecionarSlot(this.slot); return; }   // mão vazia
+    if (i !== this.slot) this.selecionarSlot(i);
   },
 
   usarItem(i){
@@ -155,6 +165,7 @@ export const sistemaMissoes = {
   itemEquipado(){ return this.slot === null || this.boxe ? null : this.itens[this.slot]; },   // no boxe, só os punhos
 
   desenharItens(){
+    if (this.jogadores && this.jogAtivo === 1) { this.desenharItensJ2(); return; }   // 2 jogadores: a barra do Jogador 2 fica no painel dele
     document.querySelectorAll('#itens .slot').forEach((el, i) => {
       const it = this.itens[i];
       el.classList.toggle('sel', this.slot === i && !!it);

@@ -177,7 +177,7 @@ export const sistemaSkinwalker = {
   // ---------- o skinwalker ----------
   criarSkinwalker(x, y){
     const e = this.adicionarInimigo('lobo', 'sw', x, y);
-    e.tipo = 'skinwalker'; e.vida = e.max = SW.vida; e.fase = 'dormindo';
+    e.tipo = 'skinwalker'; e.multGrupo = this.coop ? 2 : 1; e.vida = e.max = SW.vida*e.multGrupo; e.fase = 'dormindo';   // 2 jogadores: o dobro
     e.maos = this.add.sprite(x, y, this.heroiId + '_maos').setOrigin(.5, .96);
     this.mudarForma(e, 'copia', true);
     return e;

@@ -207,7 +207,7 @@ export const sistemaFestival = {
         e.s.setTexture(B.id, 0).setOrigin(.5, .96); e.sb.setScale(.8);
         e.maos = this.add.sprite(e.x, e.y, B.id + '_maos', 0).setOrigin(.5, .96).setTint(0xd23c3c);   // luvas vermelhas
         $('nomeChefe').textContent = `${B.nome} (rodada ${rodada})`; $('chefe').classList.add('on');
-        this.boxe = { e, rodada, ok, fim: false };
+        this.boxe = { e, rodada, ok, fim: false, p };
         this.estado = 'jogando';   // a luta acontece no meio da cutscene do festival: o jogador controla o herói
         this.faixa(`Rodada ${rodada}: ${B.nome}! Só vale soco.`, 2500);
       });

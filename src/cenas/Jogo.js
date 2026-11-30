@@ -3,6 +3,7 @@ import { HEROIS, ORDEM, COR_SENKAI, SENKAI_DE } from '../dados/herois.js';
 import { NPCS, NPCS_FESTIVAL } from '../dados/npcs.js';
 import { sistemaVilaMapa } from '../sistemas/vilaMapa.js';
 import { sistemaFestival } from '../sistemas/festival.js';
+import { sistemaCoop } from '../sistemas/coop.js';
 import { ZONAS } from '../dados/monstros.js';
 import { REGRA } from '../regras.js';
 import { T } from '../mundo/constantes.js';
@@ -53,7 +54,28 @@ const PERSONAGENS = [...ORDEM, ...NPCS.map(n => n.id), ...NPCS_FESTIVAL.map(n =>
 const ARTE_EQUIP = [...new Set(['espadaKaiser', ...[...Object.values(ITENS), ...Object.values(ARMADURAS), ...Object.values(MOCHILAS)].filter(i => i.icone).map(i => i.id)])];
 
 // Escolher um herói: continua o save dele, se houver; senão, começa um jogo novo.
+// Com 2 jogadores, a primeira carta é do Jogador 1 (o save é dele) e a segunda, do Jogador 2.
+let escolhaCoop = null;   // null = 1 jogador; { j1: id do herói do Jogador 1 (ou null) }
+export function modoEscolhaCoop(sim){
+  escolhaCoop = sim ? { j1: null } : null;
+  $('textoCoop').style.display = sim ? '' : 'none';
+  $('textoCoop').textContent = 'Jogador 1 (W A S D): escolha o seu herói. O save é dele.';
+  document.querySelectorAll('.carta').forEach(c => c.classList.remove('j1'));
+}
 export function escolherHeroi(cena, id, novo){
+  if (escolhaCoop) {
+    if (!escolhaCoop.j1) {
+      escolhaCoop.j1 = id; escolhaCoop.novo = novo;
+      document.querySelector(`.carta[data-id="${id}"]`)?.classList.add('j1');
+      $('textoCoop').textContent = `Jogador 1: ${HEROIS[id].nome}. Agora o Jogador 2 (setas e mouse) escolhe outro herói.`;
+      return;
+    }
+    if (id === escolhaCoop.j1) return;   // não pode ser o mesmo herói
+    const j1 = escolhaCoop.j1, s = !escolhaCoop.novo && lerSave(j1);
+    modoEscolhaCoop(false);
+    cena.scene.restart(s ? { heroi: j1, heroi2: id, carregar: true, partida: s.partida } : { heroi: j1, heroi2: id });
+    return;
+  }
   const s = !novo && lerSave(id);
   cena.scene.restart(s ? { heroi: id, carregar: true, partida: s.partida } : { heroi: id });
 }
@@ -69,7 +91,7 @@ export class Jogo extends Phaser.Scene {
 
   // d.heroi: herói escolhido; d.carregar: continuar do save; d.partida: identifica a partida (para o "tentar de novo")
   init(d){
-    this.heroiId = d && d.heroi; this.estado = this.heroiId ? 'jogando' : 'escolha'; this.pausado = false; this.equipDireto = false; this.lojaAberta = null; this.diarioAberto = false;
+    this.heroiId = d && d.heroi; this.estado = this.heroiId ? 'jogando' : 'escolha'; this.pausado = false; this.equipDireto = false; this.heroi2 = (d && d.heroi2) || null; this.telaDividida = false; this.cam2 = null; this.lojaAberta = null; this.diarioAberto = false;
     this.dadosSave = d && d.carregar ? lerSave(d.heroi) : null;
     this.idPartida = (d && d.partida) || Date.now().toString(36);
     this.telaInicial = (d && d.tela) || 'lobby';
@@ -117,7 +139,7 @@ export class Jogo extends Phaser.Scene {
     // Em telas pequenas (celular), a câmera se afasta para mostrar mais do mapa ao redor do herói.
     // (a câmera também acompanha o tamanho da tela: o Phaser cria a câmera com o tamanho inicial da página)
     this.ajustarZoom = () => { cam.setSize(this.scale.width, this.scale.height); this.zoomBase = Math.max(.55, Math.min(1, this.scale.height/600)); if (!this.descansandoFogo) cam.setZoom(this.zoomBase); };
-    this.ajustarZoom(); this.scale.off('resize', this._aoRedimensionar); this._aoRedimensionar = () => this.ajustarZoom(); this.scale.on('resize', this._aoRedimensionar);
+    this.ajustarZoom(); this.scale.off('resize', this._aoRedimensionar); this._aoRedimensionar = () => { this.ajustarZoom(); if (this.refazerDivisao) this.refazerDivisao(); }; this.scale.on('resize', this._aoRedimensionar);
     this.area = 'mundo'; this.ajustarCamera();
     this.teclas = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,J,Q,E,F,SPACE,R,Z,X,C,M,SHIFT,ONE,TWO,THREE,FOUR,FIVE');
     this.input.mouse.disableContextMenu();
@@ -139,6 +161,8 @@ export class Jogo extends Phaser.Scene {
     this.corSenkai = COR_SENKAI[SENKAI_DE[this.heroiId]];
     this.boneco = new HeroiSprite(this, this.heroiId, p0.x, p0.y, this.corSenkai);
     this.seta = this.add.image(0, 0, 'seta').setOrigin(.5).setAlpha(.7);
+    this.p.ehJogador = true; this.p.idx = 0;
+    this.iniciarCoop(this.modoCelular ? null : this.heroi2);   // 2 jogadores no mesmo computador (src/sistemas/coop.js)
     cam.startFollow(this.boneco.c, true, .12, .12);
     this.inimigos = [];
     for (const zona in ZONAS) for (const tipo in ZONAS[zona]) for (let i = 0; i < ZONAS[zona][tipo]; i++) this.criarInimigo(tipo, zona);
@@ -156,11 +180,17 @@ export class Jogo extends Phaser.Scene {
       if (this.estado === 'dialogo') { this.avancarDialogo(); return; }
       if (this.estado === 'cena') { this.avancarCena(); return; }
       if (this.estado !== 'jogando' || this.modoCelular) return;   // no celular, tocar na tela não ataca (há botões)
-      this.mouseAtivo = true; this.mirar();
-      if (ptr.button === 2) { this.iniciarDash(); return; }   // botão direito: dash
-      if (this.p.descanso !== null) { this.p.descanso = null; this.texto(this.p.x, this.p.y - 56, 'Descanso interrompido', '#9fb8bf'); }
-      this.atacar();
+      this.mouseAtivo = true;
+      this.comJogador(this.coop ? 1 : 0, () => {   // com 2 jogadores, o mouse é do Jogador 2
+        if (this.p.morto) return;
+        this.mirar();
+        if (ptr.button === 2) { this.iniciarDash(); return; }   // botão direito: dash
+        if (this.p.descanso !== null) { this.p.descanso = null; this.texto(this.p.x, this.p.y - 56, 'Descanso interrompido', '#9fb8bf'); }
+        this.atacar();
+      });
     });
+    // roda do mouse: troca o item da mão (com 2 jogadores, do Jogador 2)
+    this.input.on('wheel', (ptr, objs, dx, dy) => { if (this.estado === 'jogando' && dy) this.comJogador(this.coop ? 1 : 0, () => this.trocarSlotRoda(dy > 0 ? 1 : -1)); });
     $('hNome').textContent = h.nome;
     this.agora = this.time.now / 1000;
     this.atualizarHud();
@@ -169,6 +199,7 @@ export class Jogo extends Phaser.Scene {
     else this.cenaAbertura();   // só na primeira partida da sessão
     this.atualizarTrancaArena(); this.atualizarTextoVila(); this.montarEstadoFestival();   // arena do lobisomem trancada até a última missão (src/sistemas/vila.js)
     this.conquistar('acordar'); this.registrarHeroiJogado();
+    if (this.coop) this.criarJogador2(this.heroi2, this.dadosSave && this.dadosSave.grupo);
   }
 
   // Antes do jogo: a tela inicial (lobby) ou a escolha de herói.
@@ -192,31 +223,43 @@ export class Jogo extends Phaser.Scene {
   update(_, delta){
     tocarMusica(this.temaMusica());
     if (this.modoCelular) this.hud('toque', 'c', this.estado === 'jogando' ? 'on' : 'on parado');   // controles de toque somem em conversas e cenas
-    if (this.lerAtalhos()) return;
+    if (this.jogadores) {   // 2 jogadores: quem "manda" agora (quem abriu a conversa ou o menu; senão, o Jogador 1)
+      if (this.estado === 'jogando') this.contextoPadrao = 0;
+      this.usar(this.contextoPadrao);
+    }
+    const parar = this.lerAtalhos();
+    if (this.jogadores) this.usar(0);
+    if (parar) return;
     const dt = Math.min(delta, 50) / 1000;
     this.agora = this.time.now / 1000;
     this.atualizarNpcs(dt);
     this.atualizarMinimapa(dt);
-    if (this.estado === 'cena') { this.atualizarHud(); return; }
-    this.atualizarJogador(dt);
-    if (this.estado !== 'jogando') return;
-    this.atualizarSenkai(dt);
+    if (this.jogadores) this.atualizarCameraCoop();
+    if (this.estado === 'cena') { this.atualizarHud(); this.atualizarHudJ2(); this.fimQuadroCoop(); return; }
+    if (!this.p.morto) this.atualizarJogador(dt);
+    if (this.estado !== 'jogando') { this.fimQuadroCoop(); return; }
+    if (!this.p.morto) { this.atualizarSenkai(dt); this.atualizarTecnicas(dt); }
+    if (this.jogadores) { this.atualizarJogador2(dt); if (this.estado !== 'jogando' || this.scene.isPaused()) { this.fimQuadroCoop(); return; } this.atualizarTumulos(dt); this.juntarJogadores(); }
     this.atualizarMundo(dt);
-    this.atualizarTecnicas(dt);
+    this.atualizarSuperball(dt); this.atualizarBolas(dt);
     this.atualizarInimigos(dt);
     if (this.estado === 'jogando') { this.atualizarMacacos(dt); this.atualizarGuia(dt); this.atualizarMundoRoxo(); this.atualizarMoedas(); this.verificarCheckpoints(); }
-    if (this.estado !== 'jogando') return;
-    this.desenharJogador(dt);
+    if (this.estado !== 'jogando') { this.fimQuadroCoop(); return; }
+    if (!this.p.morto) this.desenharJogador(dt);
     if (this.verificarTunel()) return;
-    this.atualizarInteracao();
-    this.atualizarHud();
+    if (!this.p.morto) this.atualizarInteracao(0);
+    this.atualizarHud(); this.atualizarHudJ2();
+    this.fimQuadroCoop();
   }
+
+  // 2 jogadores: no fim do quadro, fica ativo quem abriu a conversa ou o menu (senão, o Jogador 1).
+  fimQuadroCoop(){ if (this.jogadores) this.usar(this.contextoPadrao); }
 
   // Game over: volta ao último checkpoint desta partida (ou começa de novo, se ainda não houver um).
   tentarDeNovo(){
     if (this.dev) { this.scene.restart({ heroi: this.heroiId, dev: this.dev }); return; }   // teste de desenvolvedor: recomeça o mesmo teste
     const s = lerSave(this.heroiId), temCp = s && s.partida === this.idPartida;
-    this.scene.restart({ heroi: this.heroiId, carregar: temCp, partida: this.idPartida });
+    this.scene.restart({ heroi: this.heroiId, heroi2: this.heroi2 || undefined, carregar: temCp, partida: this.idPartida });
   }
 
   // Teclas que valem em qualquer situação. Devolve true quando o quadro deve parar aqui.
@@ -233,12 +276,14 @@ export class Jogo extends Phaser.Scene {
       else if (J(k.E) || J(k.SPACE) || J(k.J)) this.avancarCena();
       return false;
     }
+    if (this.estado === 'jogando' && this.p.morto) return false;   // 2 jogadores: caído não usa atalhos
     if (this.estado === 'jogando') ['ONE','TWO','THREE'].forEach((n, i) => { if (J(k[n])) this.selecionarSlot(i); });
     if (this.estado === 'jogando' && J(k.Z)) this.usarTecnica();   // Z: técnica especial do herói
     if (this.estado === 'jogando' && (J(k.X) || J(k.C))) this.faixa('Nenhuma técnica nesse atalho ainda.', 1800);   // X e C: futuras técnicas
     if (this.estado === 'jogando' && J(k.R)) { this.abrirInventario(); return true; }   // R: mochila e equipamentos
     if (this.estado === 'jogando' && J(k.M)) { this.abrirDiario('mapa'); return true; }   // M: mapa, missões e bestiário
     if (this.estado === 'jogando' && J(k.F)) this.descansarAqui();   // F: descansar onde estiver
+    if (this.estado === 'jogando' && k.DASH && J(k.DASH)) this.iniciarDash();   // 2 jogadores: B é o dash do Jogador 1
     return false;
   }
 
@@ -251,4 +296,4 @@ export class Jogo extends Phaser.Scene {
 
 Object.assign(Jogo.prototype,
   sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave,
-  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaVilaMapa, sistemaFestival);
+  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaVilaMapa, sistemaFestival, sistemaCoop);

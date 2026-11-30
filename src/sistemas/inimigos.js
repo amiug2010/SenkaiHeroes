@@ -38,7 +38,9 @@ export const sistemaInimigos = {
     const s = this.add.sprite(x, y, M.tex).setOrigin(.5, .88);
     const sb = this.add.image(x, y, 'sombra').setScale(M.raio/14);
     if (tipo !== 'chefe' && zona !== 'sw') this.tweens.add({ targets: s, scaleY: tipo === 'golem' ? .97 : .95, scaleX: 1.02, duration: 380 + Math.random()*120, yoyo: true, repeat: -1 });
-    const e = { tipo, zona, M, x, y, r: M.raio, vida: M.vida, max: M.vida, s, sb, kx: 0, ky: 0, alvo: null, tAlvo: 0, flash: 0 };
+    // 2 jogadores: monstros +50% de vida e de força; os chefes, o dobro (N vezes, com N jogadores)
+    const mult = !this.coop ? 1 : tipo === 'chefe' ? 2 : tipo === 'boxeador' ? 1 : 1.5;
+    const e = { tipo, zona, M, x, y, r: M.raio, vida: M.vida*mult, max: M.vida*mult, multGrupo: mult, s, sb, kx: 0, ky: 0, alvo: null, tAlvo: 0, flash: 0 };
     this.inimigos.push(e); return e;
   },
 
@@ -74,18 +76,32 @@ export const sistemaInimigos = {
     for (const e of this.inimigos) {
       if (!e.s.visible) continue;
       // longe da tela, os monstros comuns ficam parados (economiza processamento; ninguém vê)
-      if (e.tipo !== 'chefe' && e.tipo !== 'skinwalker' && (Math.abs(e.x - p.x) > 1100 || Math.abs(e.y - p.y) > 800)) continue;
+      if (e.tipo !== 'chefe' && e.tipo !== 'skinwalker' && !this.pertoDeAlguem(e)) continue;
+      if (this.jogadores) this.usar(this.alvoInimigo(e));   // 2 jogadores: o monstro persegue o herói mais perto
       this.atualizarInimigo(e, dt);
-      if (this.estado !== 'jogando') return;
+      if (this.estado !== 'jogando') { if (this.jogadores) this.usar(0); return; }
     }
+    if (this.jogadores) this.usar(0);
     this.separarCorpos();
+  },
+
+  // herói vivo mais perto do monstro (no boxe, o lutador só enxerga quem está no ringue)
+  alvoInimigo(e){
+    if (e.tipo === 'boxeador' && this.boxe) return this.boxe.p.idx || 0;
+    let melhor = 0, dm = Infinity;
+    for (const i of this.heroisVivos()) { const q = this.dadosJogador(i).p, d = Math.hypot(q.x - e.x, q.y - e.y); if (d < dm) { dm = d; melhor = i; } }
+    return melhor;
+  },
+  pertoDeAlguem(e){
+    for (const i of this.heroisVivos()) { const q = this.dadosJogador(i).p; if (Math.abs(e.x - q.x) < 1100 && Math.abs(e.y - q.y) < 800) return true; }
+    return false;
   },
 
   // Colisão entre corpos: monstros não entram uns nos outros nem no herói; no contato, um empurra o outro.
   // Quem tem menos peso (M.peso baixo, como o Lobo Gigante) quase não sai do lugar: quem é empurrado é o outro.
   separarCorpos(){
     const p = this.p, PESO_HEROI = .5;
-    const ativo = e => e.s.visible && !['dormindo', 'pulando', 'transformando', 'mirandoPulo'].includes(e.fase) && !e.morto && Math.abs(e.x - p.x) < 900 && Math.abs(e.y - p.y) < 700;
+    const ativo = e => e.s.visible && !['dormindo', 'pulando', 'transformando', 'mirandoPulo'].includes(e.fase) && !e.morto && this.pertoDeAlguem(e);
     const L = this.inimigos.filter(ativo);
     const empurrar = (a, b, pa, pb) => {
       const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.r + b.r;
@@ -99,7 +115,12 @@ export const sistemaInimigos = {
       if (Math.abs(a.x - b.x) > 80 || Math.abs(a.y - b.y) > 80) continue;
       empurrar(a, b, a.M.peso ?? 1, b.M.peso ?? 1);
     }
-    if (p.dashT > 0 || this.estado !== 'jogando') return;   // no dash (e no dash cortante) o herói atravessa
+    for (const i of this.heroisVivos()) this.comJogador(i, () => this.separarHeroi(L, empurrar, PESO_HEROI));
+  },
+
+  separarHeroi(L, empurrar, PESO_HEROI){
+    const p = this.p;
+    if (p.dashT > 0 || this.estado !== 'jogando' || p.morto) return;   // no dash (e no dash cortante) o herói atravessa
     for (const e of L) {
       if (Math.abs(e.x - p.x) > 80 || Math.abs(e.y - p.y) > 80) continue;
       if (e.fase === 'investindo' || e.fase === 'rolando' || e.fase === 'dashSW' || e.fase === 'bote') continue;   // ataques em movimento passam por cima (e acertam)

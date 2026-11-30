@@ -66,7 +66,7 @@ export const sistemaVila = {
 
   // Com a arena trancada, ninguém (nem o herói) atravessa o círculo de pedras.
   bloqueioTranca(e, x, y){
-    if (!this.arenaTrancada || e !== this.p) return false;
+    if (!this.arenaTrancada || !e.ehJogador) return false;
     return Math.hypot(x - this.arenaC.x, y - this.arenaC.y) < this.arenaR + 30;
   },
 
@@ -93,7 +93,7 @@ export const sistemaVila = {
     const M = MISSOES_VILA[k], s = this.missoesVila[k];
     s.estado = 'concluida';
     if (M.busca) this.tirarDeTudo(M.busca);
-    this.ouro += M.moedas; $('linhaOuro').style.display = '';
+    this.ganharOuro(M.moedas); $('linhaOuro').style.display = '';   // com 2 jogadores, para os dois
     let msg = `Missão concluída: ${M.titulo}! +${M.moedas} moedas`;
     if (M.extra) { const onde = this.receberItem(M.extra, true); msg += ` e ${ITENS[M.extra].nome}` + (onde === 'mochila' ? ' (na mochila)' : ''); }
     this.desenharItens(); this.ganharXp(M.xp); som('missao');

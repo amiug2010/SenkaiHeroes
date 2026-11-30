@@ -201,10 +201,10 @@ export const sistemaMapa = {
   // Move sem atravessar obstáculos. Com a arena do chefe fechada, o jogador não sai do círculo.
   mover(e, dx, dy){
     const livre = (x, y) => !this.bloqueado(x, y, e.r) &&
-      !(e === this.p && this.arenaFechada && Math.hypot(x - this.arenaC.x, y - this.arenaC.y) > this.arenaR - e.r) &&
-      !(e === this.p && this.lutaSW && !this.dentroSalaoSW(x, y, e.r)) &&
+      !(e.ehJogador && this.arenaFechada && Math.hypot(x - this.arenaC.x, y - this.arenaC.y) > this.arenaR - e.r) &&
+      !(e.ehJogador && this.lutaSW && !this.dentroSalaoSW(x, y, e.r)) &&
       !this.bloqueioTranca(e, x, y) &&
-      !(this.boxe && (e === this.p || e.tipo === 'boxeador') && !this.dentroRingue(x, y, e.r));   // luta de boxe: dentro das cordas   // arena do lobisomem trancada (src/sistemas/vila.js)
+      !(this.boxe && (e === this.boxe.p || e.tipo === 'boxeador') && !this.dentroRingue(x, y, e.r));   // luta de boxe: dentro das cordas   // arena do lobisomem trancada (src/sistemas/vila.js)
     if (livre(e.x + dx, e.y)) e.x += dx;
     if (livre(e.x, e.y + dy)) e.y += dy;
   },
@@ -282,8 +282,9 @@ export const sistemaMapa = {
   },
 
   verificarTunel(){
-    const p = this.p;
-    if (!this.desabou && p.x > (this.tunFim + 2)*T && Math.abs(p.y/T - 24.5) < 4) { this.desabar(); return true; }
+    // (com 2 jogadores, o túnel só desaba depois que os dois passaram)
+    const passou = i => { const p = this.dadosJogador(i).p; return p.x > (this.tunFim + 2)*T && Math.abs(p.y/T - 24.5) < 4; };
+    if (!this.desabou && this.heroisVivos().every(passou)) { this.desabar(); return true; }
     return false;
   }
 };

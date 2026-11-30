@@ -58,11 +58,12 @@ export const sistemaProgresso = {
   },
 
   atualizarMoedas(){
-    const p = this.p;
     for (let i = this.moedasChao.length - 1; i >= 0; i--) {
       const m = this.moedasChao[i];
-      if (Math.hypot(m.x - p.x, m.y - p.y) > 28) continue;
-      this.ouro++; m.spr.destroy(); this.moedasChao.splice(i, 1);
+      const quem = this.heroisVivos().find(j => { const q = this.dadosJogador(j).p; return Math.hypot(m.x - q.x, m.y - q.y) <= 28; });
+      if (quem === undefined) continue;
+      const p = this.dadosJogador(quem).p;
+      this.ganharOuro(1); m.spr.destroy(); this.moedasChao.splice(i, 1);   // com 2 jogadores, a moeda vai para os dois
       $('linhaOuro').style.display = ''; this.desenharItens();
       this.texto(p.x, p.y - 64, '+1 moeda', '#ffd34d'); som('moeda'); this.verificarMoedas();
     }

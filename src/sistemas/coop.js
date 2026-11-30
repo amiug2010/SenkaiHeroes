@@ -1,0 +1,273 @@
+import Phaser from 'phaser';
+import { $ } from '../util.js';
+import { REGRA } from '../regras.js';
+import { HEROIS, COR_SENKAI, SENKAI_DE } from '../dados/herois.js';
+import { HeroiSprite } from '../entidades/HeroiSprite.js';
+import { ITENS } from './missoes.js';
+import { som } from '../audio/efeitos.js';
+
+// Modo de 2 jogadores no mesmo computador (presencial).
+// O jogo inteiro foi escrito para um herói (this.p, this.h, this.itens...). Em vez de reescrever tudo,
+// cada jogador guarda o seu "pacote" de dados e a cena troca o pacote ativo (usar(i)) antes de rodar
+// o que é daquele jogador: movimento, ataques, Senkai, técnicas, menus. Os monstros usam o pacote
+// do herói que estão perseguindo. Quando nada está acontecendo, o pacote ativo é o do jogador que
+// abriu a conversa ou o menu (contextoPadrao); no resto do tempo, o do Jogador 1.
+//
+// Controles:
+//   Jogador 1: W A S D anda · V ataca · B dash · Espaço Senkai · Q cura · E interage · R mochila · F descansa · Z X C técnicas · 1 2 3 itens
+//              (mira para onde anda)
+//   Jogador 2: setas andam · mouse mira, ataca (esquerdo) e dá dash (direito) · O Senkai · I cura · U interage · P mochila · J descansa
+//              · K L Ç técnicas · 8 9 0 itens (ou a roda do mouse)
+// Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
+
+// o que é de cada jogador (o resto da cena, como as missões e a história, é do grupo)
+const CHAVES = ['p', 'h', 'boneco', 'seta', 'heroiId', 'corSenkai', 'itens', 'slot', 'mochila', 'tipoMochila', 'armaduras', 'vestido',
+  'tecnica', 'dashCortante', 'recargaTecnica', 'barreiraK', 'bolaFora', 'nivel', 'xp', 'pontos', 'ouro', '_anda', '_vel', 'teclas', 'gTec', 'arco', 'tFaiscaTec'];
+// o que vai para o save, por herói do Jogador 2
+const CHAVES_SAVE = ['nivel', 'xp', 'pontos', 'ouro', 'mochila', 'tipoMochila', 'armaduras', 'vestido', 'tecnica', 'dashCortante'];
+export const REVIVER = { tempo: 10, tempoKaiser: 5, raio: 34, vidaVolta: .5 };
+
+const falsa = () => ({ isDown: false, _justDown: false });   // tecla que nunca é apertada
+
+export const sistemaCoop = {
+  iniciarCoop(heroi2){
+    this.coop = !!heroi2; this.jogAtivo = 0; this.contextoPadrao = 0; this.jogadores = null; this.tumulos = [];
+    $('hud2').classList.remove('on'); $('palco').classList.remove('coop'); $('divisorTela').classList.remove('on');
+    if (!this.coop) return;
+    if (!this.textures.exists('tumulo')) {   // túmulo de pedra com uma cruz
+      const g = this.make.graphics({}, false);
+      g.fillStyle(0x5a5a68, 1).fillRoundedRect(4, 4, 24, 30, { tl: 10, tr: 10, bl: 0, br: 0 });
+      g.fillStyle(0x8a8a9a, 1).fillRoundedRect(6, 6, 20, 26, { tl: 9, tr: 9, bl: 0, br: 0 });
+      g.fillStyle(0x5a5a68, 1).fillRect(14, 10, 4, 14).fillRect(10, 14, 12, 4);
+      g.fillStyle(0x4a7a3a, 1).fillRect(0, 32, 32, 4);
+      g.generateTexture('tumulo', 32, 36); g.destroy();
+    }
+    const K = this.input.keyboard, k = c => K.addKey(c);
+    const KC = Phaser.Input.Keyboard.KeyCodes;
+    const t = this.teclas;
+    // Jogador 1: WASD + V (ataque) e B (dash); as setas e o J ficam com o Jogador 2
+    this.teclasJ1 = { ...t, UP: falsa(), DOWN: falsa(), LEFT: falsa(), RIGHT: falsa(), J: k(KC.V), DASH: k(KC.B) };
+    // Jogador 2: setas; ataque e dash pelo mouse
+    this.teclasJ2 = {
+      W: t.UP, A: t.LEFT, S: t.DOWN, D: t.RIGHT, UP: falsa(), DOWN: falsa(), LEFT: falsa(), RIGHT: falsa(),
+      J: falsa(), SPACE: k(KC.O), Q: k(KC.I), E: k(KC.U), R: k(KC.P), F: t.J, Z: k(KC.K), X: k(KC.L), C: k(186),   // 186 = Ç no teclado brasileiro
+      ONE: k(KC.EIGHT), TWO: k(KC.NINE), THREE: k(KC.ZERO), M: falsa(), SHIFT: falsa(), FOUR: falsa(), FIVE: falsa(),
+    };
+    this.teclas = this.teclasJ1;
+    this.p.ehJogador = true; this.p.idx = 0;
+    $('hud2').classList.add('on'); $('palco').classList.add('coop');
+    this.alvoCam = this.add.zone(this.p.x, this.p.y, 1, 1);
+  },
+
+  // Depois do save (ou do jogo novo) do Jogador 1: monta o Jogador 2 ao lado dele.
+  criarJogador2(heroi2, dadosGrupo){
+    if (!this.coop) return;
+    const p1 = this.p, salvo = dadosGrupo && dadosGrupo[heroi2];
+    this.jogadores = [this.pacote(), null];
+    // dados novos do Jogador 2
+    const h = { ...HEROIS[heroi2] };
+    if (salvo && salvo.atrib) Object.assign(h, salvo.atrib);
+    if (salvo && salvo.skMax) h.sk = salvo.skMax;
+    const p = { ...p1, x: p1.x + 36, y: p1.y + 6, vida: h.vida, sk: h.sk, reserva: 0, reservaAtiva: false, st: REGRA.staminaMax, descanso: null,
+      empurrao: null, tAtordoado: 0, cortante: null, energizado: false, carga: 0, curaT: 0, veneno: 0, refletir: 0, corteRapido: 0, berserk: 0, preciso: 0, idx: 1, ehJogador: true };
+    const cor = COR_SENKAI[SENKAI_DE[heroi2]];
+    this.jogadores[1] = {
+      p, h, heroiId: heroi2, corSenkai: cor, boneco: new HeroiSprite(this, heroi2, p.x, p.y, cor), seta: this.add.image(0, 0, 'seta').setOrigin(.5).setAlpha(.7).setTint(0xffd34d),
+      itens: salvo ? (salvo.itens || []).map(id => id ? ITENS[id] : null) : [null, null, null], slot: null,
+      mochila: [], tipoMochila: 'bolsa', armaduras: [], vestido: {}, tecnica: false, dashCortante: false, recargaTecnica: 0, barreiraK: null, bolaFora: null,
+      nivel: 1, xp: 0, pontos: 0, ouro: p1 ? this.ouro : 0, _anda: false, _vel: 0, teclas: this.teclasJ2,
+      gTec: this.add.graphics().setDepth(90000), arco: this.add.graphics().setDepth(90000), tFaiscaTec: 0,
+    };
+    if (salvo) for (const c of CHAVES_SAVE) if (salvo[c] !== undefined) this.jogadores[1][c] = salvo[c];
+    while (this.jogadores[1].itens.length < 3) this.jogadores[1].itens.push(null);
+    $('h2Nome').textContent = h.nome;
+    this.desenharItensJ2();
+  },
+
+  // pacote com os dados do jogador ativo agora
+  pacote(){ const o = {}; for (const c of CHAVES) o[c] = this[c]; return o; },
+
+  // Troca o jogador ativo (todo this.p, this.h, this.itens... passam a ser os dele).
+  usar(i){
+    if (!this.jogadores || this.jogAtivo === i || !this.jogadores[i]) return;
+    const atual = this.jogadores[this.jogAtivo];
+    for (const c of CHAVES) atual[c] = this[c];
+    const novo = this.jogadores[i];
+    for (const c of CHAVES) this[c] = novo[c];
+    this.jogAtivo = i;
+  },
+  // dados de um jogador (atualizados), sem trocar o ativo
+  dadosJogador(i){ if (!this.jogadores) return i === 0 ? this : null; return i === this.jogAtivo ? this : this.jogadores[i]; },
+  heroisVivos(){ if (!this.jogadores) return [0]; return [0, 1].filter(i => !this.dadosJogador(i).p.morto); },
+
+  // O mouse é do Jogador 2 no modo de 2 jogadores; o Jogador 1 mira para onde anda.
+  usaMouse(){ return this.mouseAtivo && !(this.coop && this.jogAtivo === 0); },
+
+  // Roda um trecho com o jogador i ativo e volta para o anterior.
+  comJogador(i, fn){ const antes = this.jogAtivo; this.usar(i); try { return fn(); } finally { this.usar(antes); } },
+
+  // Moedas que vêm do mundo (do chão, de missões) vão para os dois jogadores.
+  ganharOuro(n){
+    if (!this.jogadores) { this.ouro += n; return; }
+    for (const i of [0, 1]) this.dadosJogador(i).ouro += n;
+    this.desenharItensJ2();
+  },
+
+  // ---------- quadro a quadro ----------
+  // Jogador 2: movimento, ações e desenho. (O Jogador 1 roda no fluxo normal da cena.)
+  atualizarJogador2(dt){
+    if (!this.jogadores) return;
+    this.usar(1);
+    const p = this.p;
+    if (!p.morto) {
+      this.lerAcoesJogador(); this.atualizarJogador(dt); this.atualizarSenkai(dt); this.atualizarTecnicas(dt);
+      this.desenharJogador(dt); this.atualizarInteracao(1);
+    }
+    // se o Jogador 2 abriu uma conversa, um menu ou um treino, ele continua ativo até aquilo acabar
+    if (this.estado !== 'jogando' || this.scene.isPaused()) this.contextoPadrao = 1; else this.usar(0);
+  },
+
+  // atalhos de cada jogador (itens, técnica, mochila, descanso)
+  lerAcoesJogador(){
+    const k = this.teclas, J = Phaser.Input.Keyboard.JustDown;
+    if (this.estado !== 'jogando') return;
+    ['ONE', 'TWO', 'THREE'].forEach((n, i) => { if (J(k[n])) this.selecionarSlot(i); });
+    if (J(k.Z)) this.usarTecnica();
+    if (J(k.X) || J(k.C)) this.faixa('Nenhuma técnica nesse atalho ainda.', 1800);
+    if (J(k.F)) this.descansarAqui();
+    if (k.DASH && J(k.DASH)) this.iniciarDash();
+    if (J(k.R)) { this.contextoPadrao = this.jogAtivo; this.abrirInventario(); }
+  },
+
+  // Câmera: com os dois perto, uma câmera só, no meio deles. Quando se afastam, a tela se divide ao meio
+  // (estilo jogos da Lego): a metade esquerda segue o Jogador 1 e a direita, o Jogador 2.
+  atualizarCameraCoop(){
+    if (!this.jogadores) return;
+    const cam = this.cameras.main, a = this.dadosJogador(0).p, b = this.dadosJogador(1).p;
+    const umSo = a.morto || b.morto || this.estado !== 'jogando' || this.descansandoFogo;
+    const W = this.scale.width, H = this.scale.height, z = this.zoomBase;
+    const dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
+    // divide quando um deles chegaria perto da borda; junta de novo com folga (para não ficar piscando)
+    const longe = dx > W/z*.62 || dy > H/z*.62, perto = dx < W/z*.45 && dy < H/z*.45;
+    if (!this.telaDividida && longe && !umSo) this.dividirTela(true);
+    else if (this.telaDividida && (perto || umSo)) this.dividirTela(false);
+    if (this.telaDividida) return;
+    const vivos = [a, b].filter(p => !p.morto), ps = vivos.length ? vivos : [a];
+    const xs = ps.map(p => p.x), ys = ps.map(p => p.y);
+    this.alvoCam.setPosition((Math.min(...xs) + Math.max(...xs))/2, (Math.min(...ys) + Math.max(...ys))/2);
+    if (this.estado === 'jogando' && cam._follow !== this.alvoCam) cam.startFollow(this.alvoCam, true, .12, .12);
+  },
+
+  dividirTela(sim){
+    const cam = this.cameras.main, W = this.scale.width, H = this.scale.height;
+    this.telaDividida = sim;
+    $('divisorTela').classList.toggle('on', sim);
+    if (sim) {
+      cam.setViewport(0, 0, Math.floor(W/2), H);
+      cam.startFollow(this.dadosJogador(0).boneco.c, true, .12, .12);
+      this.cam2 = this.cameras.add(Math.ceil(W/2), 0, Math.floor(W/2), H).setZoom(cam.zoom).setBackgroundColor('#0a141a');
+      if (cam._bounds) this.cam2.setBounds(cam._bounds.x, cam._bounds.y, cam._bounds.width, cam._bounds.height);
+      this.cam2.startFollow(this.dadosJogador(1).boneco.c, true, .12, .12);
+      this.cam2.centerOn(this.dadosJogador(1).p.x, this.dadosJogador(1).p.y);
+    } else {
+      if (this.cam2) { this.cameras.remove(this.cam2); this.cam2 = null; }
+      cam.setViewport(0, 0, W, H);
+      cam.startFollow(this.alvoCam, true, .12, .12);
+    }
+  },
+
+  // A tela mudou de tamanho: refaz a divisão.
+  refazerDivisao(){ if (this.telaDividida) { this.dividirTela(false); this.dividirTela(true); } },
+
+  // Câmera de quem está jogando agora (para a mira do mouse do Jogador 2 na tela dividida).
+  cameraDoJogador(){ return this.telaDividida && this.jogAtivo === 1 && this.cam2 ? this.cam2 : this.cameras.main; },
+
+  // Se um herói foi levado para outro lugar (cutscene, portal, checkpoint), o outro vai junto.
+  juntarJogadores(forcar){
+    if (!this.jogadores) return;
+    const a = this.dadosJogador(0).p, b = this.dadosJogador(1).p;
+    const outraArea = (a.x >= 150*32) !== (b.x >= 150*32);
+    if (!forcar && !outraArea && Math.hypot(a.x - b.x, a.y - b.y) < 2400) return;
+    b.x = a.x + 36; b.y = a.y + 6; b.kx = b.ky = 0;
+    if (this.bloqueado(b.x, b.y, b.r)) { b.x = a.x; b.y = a.y; }
+    this.dadosJogador(1).boneco.c.setPosition(b.x, b.y);
+  },
+
+  // ---------- túmulo e reviver ----------
+  // O herói caiu, mas o outro ainda está de pé: vira um túmulo até alguém reviver (segurando interagir em cima dele).
+  cairJogador(motivo){
+    const p = this.p;
+    p.morto = true; p.vida = 0; p.descanso = null; p.carga = 0; p.curaT = 0; p.dashT = 0; p.empurrao = null;
+    const perda = this.ouro > 0 ? Math.ceil(this.ouro*.2) : 0;   // perde moedas a cada morte (itens só quando o grupo todo cai)
+    this.ouro -= perda;
+    this.boneco.c.setVisible(false); this.seta.setVisible(false); this.arco.clear(); this.gTec.clear();
+    const t = this.add.image(p.x, p.y + 2, 'tumulo').setOrigin(.5, 1).setDepth(p.y);
+    this.tumulos.push({ idx: this.jogAtivo, x: p.x, y: p.y, spr: t, progresso: 0 });
+    this.particulas.setParticleTint(0x9aa0b0); this.particulas.explode(16, p.x, p.y - 10);
+    this.faixa(`${this.h.nome} caiu! ${motivo} ${perda ? `(-${perda} moedas) ` : ''}Fique em cima do túmulo segurando o botão de interagir para reviver.`, 5000);
+    som('morte'); this.desenharItensJ2();
+  },
+
+  // Um herói vivo em cima do túmulo, segurando interagir, revive o outro (10 s; o Kaiser leva 5 s).
+  atualizarTumulos(dt){
+    if (!this.tumulos || !this.tumulos.length) return;
+    for (let k = this.tumulos.length - 1; k >= 0; k--) {
+      const t = this.tumulos[k];
+      let ajudando = null;
+      for (const i of this.heroisVivos()) {
+        const d = this.dadosJogador(i);
+        if (Math.hypot(d.p.x - t.x, d.p.y - t.y) < REVIVER.raio && d.teclas.E.isDown) ajudando = d;
+      }
+      const g = this.dadosJogador(t.idx === 0 ? 1 : 0)?.arco;
+      if (!ajudando) { t.progresso = Math.max(0, t.progresso - dt); continue; }
+      const total = ajudando.heroiId === 'kaiser' ? REVIVER.tempoKaiser : REVIVER.tempo;
+      t.progresso += dt;
+      if (g) { g.lineStyle(5, 0x0b141a, .8).strokeCircle(t.x, t.y - 46, 12); g.lineStyle(4, 0x8dff9a, 1).beginPath().arc(t.x, t.y - 46, 12, -Math.PI/2, -Math.PI/2 + t.progresso/total*Math.PI*2).strokePath(); }
+      if (t.progresso >= total) { this.reviver(t); this.tumulos.splice(k, 1); }
+    }
+  },
+
+  reviver(t){
+    const d = this.dadosJogador(t.idx), p = d.p;
+    p.morto = false; p.vida = Math.round(d.h.vida*REVIVER.vidaVolta); p.sk = Math.max(p.sk, d.h.sk*.5); p.reservaAtiva = false; p.reserva = 0;
+    p.invul = 2; p.x = t.x; p.y = t.y;
+    t.spr.destroy();
+    d.boneco.c.setVisible(true).setPosition(p.x, p.y); d.seta.setVisible(true);
+    this.particulas.setParticleTint(0x8dff9a); this.particulas.explode(24, p.x, p.y - 20); som('cura');
+    this.faixa(`${d.h.nome} voltou para a luta!`, 2500);
+  },
+
+  // ---------- HUD do Jogador 2 ----------
+  atualizarHudJ2(){
+    if (!this.jogadores) return;
+    const d = this.dadosJogador(1), p = d.p, h = d.h;
+    this.hud('b2Vida', 'w', Math.max(0, p.vida/h.vida*100));
+    this.hud('t2Vida', 't', p.morto ? 'caiu' : `${Math.ceil(p.vida)}/${h.vida}`);
+    const sk = p.reservaAtiva ? p.reserva : p.sk;
+    this.hud('b2Sk', 'w', Math.max(0, sk/h.sk*100)); this.hud('t2Sk', 't', `${Math.round(sk*10)/10}/${h.sk}`);
+    this.hud('b2St', 'w', p.st/REGRA.staminaMax*100);
+    this.hud('l2Nivel', 't', `Nível ${d.nivel}`); this.hud('t2Ouro', 't', d.ouro);
+    this.hud('linha2Sk', 'd', this.senkai ? '' : 'none');
+  },
+
+  desenharItensJ2(){
+    if (!this.jogadores) return;
+    const d = this.dadosJogador(1);
+    document.querySelectorAll('#itens2 .slot').forEach((el, i) => {
+      const it = d.itens[i];
+      el.classList.toggle('sel', d.slot === i && !!it);
+      const img = el.querySelector('img'); img.src = it ? it.icone : ''; img.style.visibility = it ? 'visible' : 'hidden';
+    });
+    $('t2Ouro').textContent = d.ouro;
+  },
+
+  // ---------- save ----------
+  // O save é do Jogador 1. O Jogador 2 fica guardado dentro dele, por herói (assim dá para trocar de herói da próxima vez).
+  dadosSaveJ2(){
+    if (!this.jogadores) return null;
+    const d = this.dadosJogador(1), o = {};
+    for (const c of CHAVES_SAVE) o[c] = d[c];
+    o.itens = d.itens.map(it => it && it.id); o.atrib = { F: d.h.F, I: d.h.I, V: d.h.V, C: d.h.C }; o.skMax = d.h.sk;
+    return { heroi: d.heroiId, dados: o };
+  },
+};

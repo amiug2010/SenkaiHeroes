@@ -7,7 +7,7 @@ import { lerSaves, ultimoSave, apagarSave } from './sistemas/save.js';
 import { volumeMusica, mudarVolume, tocarMusica } from './audio/musica.js';
 import { entrar, sair, aoMudarConta, baixarSaveNuvem, enviarSaveNuvem } from './nuvem/conta.js';
 import { gravarSaveLocal } from './sistemas/save.js';
-import { mostrarContinuarSave, escolherHeroi } from './cenas/Jogo.js';
+import { mostrarContinuarSave, escolherHeroi, modoEscolhaCoop } from './cenas/Jogo.js';
 import { atualizarCartasSave } from './ui/cartas.js';
 import { esquecerAbertura } from './sistemas/cenas.js';
 import { montarToque, celularLigado, ligarCelular } from './ui/toque.js';
@@ -45,7 +45,7 @@ $('dialogo').addEventListener('click', () => { const c = jogo.scene.getScene('Jo
 const cena = () => jogo.scene.getScene('Jogo');
 $('controlesPausa').innerHTML = document.querySelector('.fonteControles').innerHTML;   // a lista de controles também aparece na pausa
 window.addEventListener('keydown', ev => {
-  if ((ev.key === 'r' || ev.key === 'R') && !ev.repeat) { const c = cena(); if (c && c.menuEquip && c.equipDireto) c.fecharEquipamentos(); return; }   // R fecha a mochila
+  if (['r', 'R', 'p', 'P'].includes(ev.key) && !ev.repeat) { const c = cena(); if (c && c.menuEquip && c.equipDireto && (/r/i.test(ev.key) || c.coop)) c.fecharEquipamentos(); return; }   // R (ou P, do Jogador 2) fecha a mochila
   if ((ev.key === 'm' || ev.key === 'M') && !ev.repeat) { const c = cena(); if (c && c.diarioAberto) c.fecharDiario(); return; }   // M fecha o diário
   if (ev.key !== 'Escape' || ev.repeat) return;
   const c = cena(); if (!c) return;
@@ -86,8 +86,9 @@ $('bFecharConquistas').addEventListener('click', () => fecharConquistas());
 $('bTrocarPausa').addEventListener('click', () => { const c = cena(); c.continuar(); c.scene.restart({ tela: 'escolha' }); });
 
 // ---------- lobby (tela inicial) ----------
-$('bNovoJogo').addEventListener('click', () => cena().mostrarTela('escolha'));
-$('bVoltarEscolha').addEventListener('click', () => cena().mostrarTela('lobby'));
+$('bNovoJogo').addEventListener('click', () => { modoEscolhaCoop(false); cena().mostrarTela('escolha'); });
+$('bDoisJogadores').addEventListener('click', () => { modoEscolhaCoop(true); cena().mostrarTela('escolha'); });
+$('bVoltarEscolha').addEventListener('click', () => { modoEscolhaCoop(false); cena().mostrarTela('lobby'); });
 $('bOpcoes').addEventListener('click', () => { $('lobby').className = 'camada on opcoes'; });
 $('bComoJogar').addEventListener('click', () => { $('lobby').className = 'camada on como'; });
 // versão para celular (joystick e botões na tela)

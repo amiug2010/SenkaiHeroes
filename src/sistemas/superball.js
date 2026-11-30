@@ -22,10 +22,10 @@ export const sistemaSuperball = {
   lancarBola(){
     const p = this.p;
     if (this.bolaFora) return;
-    if (this.mouseAtivo) this.mirar();
+    if (this.usaMouse()) this.mirar();
     const a = p.ang, x = p.x + Math.cos(a)*14, y = p.y - 16 + Math.sin(a)*10;
     const b = { x, y, vx: Math.cos(a)*BOLA.vel, vy: Math.sin(a)*BOLA.vel, vel: BOLA.vel, volta: BOLA.volta, alcance: BOLA.alcance, andou: 0, t: 0,
-                fase: 'ida', atingidos: new Set(), heroi: true, dano: Math.round(this.danoGolpe(false)*BOLA.multDano),
+                fase: 'ida', atingidos: new Set(), heroi: true, jog: this.jogAtivo || 0, dano: Math.round(this.danoGolpe(false)*BOLA.multDano),
                 spr: this.add.image(x, y, 'superball').setScale(1.3).setDepth(90001) };
     if (p.preciso > 0) {   // arremesso preciso: escolhe o inimigo mais perto na frente do herói
       p.preciso--; b.preciso = true; b.alvo = this.alvoPreciso(a);
@@ -62,7 +62,8 @@ export const sistemaSuperball = {
     const p = this.p;
     for (let i = this.bumerangues.length - 1; i >= 0; i--) {
       const b = this.bumerangues[i]; b.t += dt;
-      const dono = b.heroi ? { x: p.x, y: p.y - 16 } : b.dono && b.dono.s.visible && !b.dono.morto ? { x: b.dono.x, y: b.dono.y - 16 } : null;
+      const pj = b.heroi ? this.dadosJogador(b.jog || 0).p : null;
+      const dono = b.heroi ? { x: pj.x, y: pj.y - 16 } : b.dono && b.dono.s.visible && !b.dono.morto ? { x: b.dono.x, y: b.dono.y - 16 } : null;
       if (b.fase === 'ida') {
         const mira = !b.preciso ? null : b.heroi ? (b.alvo && b.alvo.s.visible ? { x: b.alvo.x, y: b.alvo.y - 14 } : null) : { x: p.x, y: p.y - 16 };
         if (mira) {   // arremesso preciso: curva atrás do alvo (a cópia do Gatovei curva menos, para dar para desviar)
@@ -81,7 +82,7 @@ export const sistemaSuperball = {
       }
       b.spr.setPosition(b.x, b.y).setDepth(b.y + 30); b.spr.rotation += dt*16;
       if (b.t > 5) { if (b.heroi) this.pegarBola(b, i); else this.sumirBola(b, i); continue; }
-      if (b.heroi) this.bolaAcertaMundo(b); else this.bolaAcertaHeroi(b);
+      if (b.heroi) this.comJogador(b.jog || 0, () => this.bolaAcertaMundo(b)); else this.bolaAcertaHeroi(b);
     }
   },
 
@@ -116,7 +117,7 @@ export const sistemaSuperball = {
   pegarBola(b, i){
     b.spr.destroy(); if (b.rastro) b.rastro.destroy();
     this.bumerangues.splice(i, 1);
-    if (b.heroi) this.bolaFora = null; else if (b.dono) b.dono.bolaFora = false;
+    if (b.heroi) this.dadosJogador(b.jog || 0).bolaFora = null; else if (b.dono) b.dono.bolaFora = false;
   },
   sumirBola(b, i){ this.particulas.setParticleTint(0xd22e2e); this.particulas.explode(6, b.x, b.y); this.pegarBola(b, i); },
 

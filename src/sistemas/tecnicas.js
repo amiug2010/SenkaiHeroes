@@ -62,7 +62,7 @@ export const sistemaTecnicas = {
   atualizarTecnicas(dt){
     const p = this.p, g = this.gTec; g.clear();
     if (this.recargaTecnica > 0) this.recargaTecnica = Math.max(0, this.recargaTecnica - dt);
-    this.atualizarArremessoPreciso(dt); this.atualizarSuperball(dt);
+    this.atualizarArremessoPreciso(dt);
     for (const k of ['refletir', 'corteRapido', 'berserk']) if (p[k] > 0) { p[k] -= dt; if (p[k] <= 0) { p[k] = 0; if (k !== 'refletir') this.texto(p.x, p.y - 60, k === 'berserk' ? 'O berserk passou' : 'O corte rápido acabou', '#9fb8bf'); } }
     // Xeno: a palma da mão brilha na cor do Senkai enquanto a reflexão está pronta
     if (p.refletir > 0) {
@@ -81,7 +81,6 @@ export const sistemaTecnicas = {
       }
     }
     if (this.barreiraK) this.atualizarBarreira(dt);
-    this.atualizarBolas(dt);
   },
 
   // ---------- Xeno: reflexão ----------

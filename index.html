@@ -159,10 +159,10 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 #linhaOuro{grid-template-columns:1fr auto}
 .trilho{height:13px;background:#06111699;border-radius:7px;overflow:hidden;border:1px solid #2c5568}
 .trilho i{display:block;height:100%;width:100%;transition:width .12s}
-#bVida{background:linear-gradient(#ff8f8f,var(--vida))}
-#bSk{background:linear-gradient(#c4f6ff,var(--sk))}
+#bVida,#b2Vida{background:linear-gradient(#ff8f8f,var(--vida))}
+#bSk,#b2Sk{background:linear-gradient(#c4f6ff,var(--sk))}
 #bSk.reserva{background:repeating-linear-gradient(45deg,#ff4d6d 0 6px,#b3123a 6px 12px)}
-#bSt{background:linear-gradient(#e6f7b0,var(--st))}
+#bSt,#b2St{background:linear-gradient(#e6f7b0,var(--st))}
 .barra b{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
 #estado{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:min(640px,80%);background:#0d1b23c4;border-radius:10px;padding:5px 14px;font-size:14px;color:var(--suave);text-align:center;display:none;pointer-events:none}
 #estado.on{display:flex;flex-direction:column;gap:2px}
@@ -188,6 +188,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 .camada p{margin:0 0 14px;color:var(--suave);text-align:center}
 #cartas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;width:min(1040px,100%)}
 .carta{background:var(--painel);border:2px solid #2c5568;border-radius:14px;padding:12px;color:var(--ink);text-align:left;font:inherit;cursor:pointer;transition:transform .12s,border-color .12s}
+.carta.j1{border-color:#ffd34d;box-shadow:0 0 0 3px #ffd34d66}
 .carta:hover,.carta:focus-visible{transform:translateY(-3px);border-color:var(--c);outline:none}
 .carta .retrato{display:block;width:64px;height:96px;image-rendering:pixelated;margin:-4px 0 4px;filter:drop-shadow(0 3px 0 #0004)}
 .carta h3{margin:0 0 8px;font:700 19px "Chakra Petch",sans-serif}
@@ -209,6 +210,16 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 @media(prefers-reduced-motion:reduce){#vinheta.on{animation:none}.carta{transition:none}}
 
 /* ---------- noite, minimapa, conquistas, lojas, diário ---------- */
+/* 2 jogadores: painel do Jogador 2 (canto superior esquerdo) e a linha da tela dividida */
+#hud2{position:absolute;right:14px;top:14px;width:170px;background:#0d1b23d9;border:2px solid #b08a2c;border-radius:14px;padding:7px 10px 8px;display:none;pointer-events:none;zoom:var(--esc,1);z-index:4}
+#hud2.on{display:block}#hud2 .nome{font-size:15px;color:#ffd34d}#hud2 .barra{margin-top:3px}
+#hud2 .linha2{display:flex;justify-content:space-between;font-size:12px;margin-top:4px;color:var(--suave)}#hud2 .ouro img{width:12px;vertical-align:middle;margin-right:3px}
+#itens2{display:flex;gap:5px;margin-top:6px}#itens2 .slot{position:relative;width:40px;height:40px;border-radius:8px;background:#0006;border:2px solid #ffffff2e;display:grid;place-items:center}
+#itens2 .slot.sel{border-color:#ffd34d}#itens2 .slot img{width:26px;height:26px;image-rendering:pixelated}#itens2 .slot small{position:absolute;left:3px;top:0;font-size:10px;color:#ffffffb3}
+#palco.coop #hud{right:auto;left:14px}#palco.coop #minimapa{left:auto;right:14px;top:auto;bottom:60px}#palco.coop #itens{top:auto;bottom:190px;transform:none;flex-direction:row}
+#divisorTela{position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:#0b141a;box-shadow:0 0 0 1px #2c5568;display:none;pointer-events:none;z-index:3}
+#divisorTela.on{display:block}
+.coopEscolha{color:#ffd34d;font-weight:800}
 #noite{position:absolute;inset:0;pointer-events:none;background:#0a1440;mix-blend-mode:multiply;opacity:0}#noite:not(.on){display:none}
 #minimapa{position:absolute;left:14px;top:14px;display:none;flex-direction:column;align-items:flex-start;gap:2px;zoom:var(--esc,1);cursor:pointer;z-index:4}
 #minimapa.on{display:flex}
@@ -274,6 +285,15 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
     <div id="minimapa" title="Mapa (M)"><canvas id="mmCanvas" width="150" height="100"></canvas><span id="mmHora"></span></div>
     <div id="conquistaAviso"></div>
     <div id="atalhos"></div>
+    <div id="divisorTela"></div>
+    <div id="hud2">
+      <div class="nome" id="h2Nome">Jogador 2</div>
+      <div class="barra"><span>Vida</span><b id="t2Vida"></b><div class="trilho"><i id="b2Vida"></i></div></div>
+      <div class="barra" id="linha2Sk"><span>Senkai</span><b id="t2Sk"></b><div class="trilho"><i id="b2Sk"></i></div></div>
+      <div class="barra"><span>Stamina</span><b></b><div class="trilho"><i id="b2St"></i></div></div>
+      <div class="linha2"><span id="l2Nivel">Nível 1</span><span class="ouro"><img src="assets/itens/moeda.png" alt=""><b id="t2Ouro">0</b></span></div>
+      <div id="itens2"><div class="slot"><small>8</small><img alt=""></div><div class="slot"><small>9</small><img alt=""></div><div class="slot"><small>0</small><img alt=""></div></div>
+    </div>
     <div id="toque">
       <button class="bt bPausaToque" data-acao="pausa" aria-label="Pausar">II</button>
       <div id="joy"><div id="joyBola"></div></div>
@@ -305,6 +325,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
           <div id="contaInfo"><span id="contaNome"></span> <button class="link" id="bSair">Sair</button></div>
           <small id="contaStatus">Entre para guardar o save na nuvem e jogar em qualquer computador.</small></div>
         <button class="btn grande" id="bNovoJogo">Jogar</button>
+        <button class="btn" id="bDoisJogadores">2 jogadores (mesmo teclado)</button>
         <button class="btn grande continuar" id="bContinuarSave" style="display:none"></button>
         <div class="linhaLobby">
           <button class="btn" id="bOpcoes">Opções</button>
@@ -359,7 +380,8 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
     </div>
     <div class="camada" id="escolha">
       <h2>Escolha seu herói</h2>
-      <p>Cada herói tem o seu save: a carta continua de onde você parou. Clique numa carta ou aperte <span class="tecla">1</span> a <span class="tecla">5</span> · <button class="link" id="bVoltarEscolha">Voltar ao início</button></p>
+      <p id="textoEscolha">Cada herói tem o seu save: a carta continua de onde você parou. Clique numa carta ou aperte <span class="tecla">1</span> a <span class="tecla">5</span> · <button class="link" id="bVoltarEscolha">Voltar ao início</button></p>
+      <p id="textoCoop" class="coopEscolha" style="display:none"></p>
       <div id="cartas"></div>
     </div>
     <div class="camada" id="atributos">
@@ -448,6 +470,8 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
   <span><span class="tecla">Espaço</span>: concentrar o Senkai nas mãos (depois do treino com o Robson)</span>
   <span><span class="tecla">E</span>: conversar ou descansar</span>
   <span><span class="tecla">1 2 3</span>: escolher item</span>
+  <span>Roda do mouse: trocar o item da mão (passando do último, a mão fica vazia)</span>
+  <span><b>2 jogadores:</b> J1 anda com <span class="tecla">W A S D</span>, ataca no <span class="tecla">V</span> e dá dash no <span class="tecla">B</span> (o resto igual); J2 anda com as setas, mira e ataca com o mouse, <span class="tecla">O</span> Senkai, <span class="tecla">I</span> cura, <span class="tecla">U</span> interage, <span class="tecla">P</span> mochila, <span class="tecla">J</span> descansa, <span class="tecla">K L Ç</span> técnicas, <span class="tecla">8 9 0</span> itens</span>
   <span><span class="tecla">Esc</span>: pausar (tela cheia e troca de herói ficam no menu)</span>
 </div>
 

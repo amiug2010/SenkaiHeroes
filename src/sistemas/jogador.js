@@ -8,7 +8,7 @@ import { som } from '../audio/efeitos.js';
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
 export const sistemaJogador = {
   mirar(){
-    const ptr = this.input.activePointer, w = this.cameras.main.getWorldPoint(ptr.x, ptr.y);
+    const ptr = this.input.activePointer, w = this.cameraDoJogador().getWorldPoint(ptr.x, ptr.y);
     this.p.ang = Math.atan2(w.y - (this.p.y - 12), w.x - this.p.x);
   },
 
@@ -25,7 +25,7 @@ export const sistemaJogador = {
     p.agachado = k.SHIFT.isDown && p.dashT <= 0;
     p.tSt += dt; if (p.tSt >= REGRA.esperaStamina) p.st = Math.min(REGRA.staminaMax, p.st + REGRA.recStamina*dt);
     p.dashCd -= dt;
-    if (this.mouseAtivo) this.mirar(); else if (anda) p.ang = Math.atan2(my, mx);
+    if (this.usaMouse()) this.mirar(); else if (anda) p.ang = Math.atan2(my, mx);
     this._anda = false;
     if (p.empurrao) {                                   // arremessado: voa até bater em algo ou o empurrão acabar
       const e = p.empurrao, ax0 = p.x, ay0 = p.y;
@@ -118,7 +118,7 @@ export const sistemaJogador = {
     if (p.dashT > 0 || p.dashCd > 0 || p.descanso !== null || p.carga > 0 || p.curaT > 0) return;
     const custo = this.custoDash();
     if (p.st < custo) { this.texto(p.x, p.y - 48, 'Sem stamina', '#9fb8bf'); return; }
-    if (this.mouseAtivo) this.mirar();   // sem mouse, vale a direção em que o herói está virado
+    if (this.usaMouse()) this.mirar();   // sem mouse, vale a direção em que o herói está virado
     const a = p.ang;
     p.dvx = Math.cos(a)*REGRA.velDash; p.dvy = Math.sin(a)*REGRA.velDash;
     som('dash'); p.dashT = REGRA.duracaoDash; p.dashCd = .35; p.st -= custo; p.tSt = 0; p.invul = Math.max(p.invul, REGRA.duracaoDash);
@@ -226,7 +226,7 @@ export const sistemaJogador = {
     p.tCritSk = 0;   // o crítico por falta de Senkai só acaba depois de 10 s SEM levar dano
     // no estado crítico por falta de Senkai, o herói leva o dobro de dano
     const mult = p.reservaAtiva ? REGRA.multDanoCritico : 1;
-    let dano = Math.max(1, Math.round(bruto * mult * this.multDanoRecebido(de) * (1 - this.resistencia()*REGRA.reducaoPorR)));   // dificuldade e noite (src/sistemas/mundo.js)
+    let dano = Math.max(1, Math.round(bruto * mult * ((de && de.multGrupo) || 1) * this.multDanoRecebido(de) * (1 - this.resistencia()*REGRA.reducaoPorR)));   // dificuldade e noite (src/sistemas/mundo.js)
     if (this.semMorte || this.boxe) dano = Math.min(dano, p.vida - 1);   // no boxe ninguém morre: com 1 de vida, perdeu a rodada   // depois que o skinwalker vira quimera, o herói fica com 1 de vida, no mínimo
     if (p.descanso !== null) { p.descanso = null; this.texto(p.x, p.y - 70, 'Descanso interrompido!', '#ff8fa3'); }
     if (p.carga > 0) { p.carga = 0; this.texto(p.x, p.y - 70, 'Concentração interrompida', '#8fa7ad'); }
@@ -294,6 +294,9 @@ export const sistemaJogador = {
 
   fimDeJogo(motivo){
     if (this.estado === 'fim') return;
+    // 2 jogadores: se o outro ainda está de pé, este vira um túmulo (src/sistemas/coop.js)
+    if (this.jogadores && this.heroisVivos().filter(i => i !== this.jogAtivo).length) { this.cairJogador(motivo); return; }
+    if (this.jogadores) this.usar(0);
     this.estado = 'fim'; $('fimMotivo').textContent = motivo; $('fim').classList.add('on'); som('morte'); this.conquistar('morrer');
     const perda = this.punirMorte();   // perde moedas e, às vezes, um item (src/sistemas/save.js)
     if (perda) $('fimMotivo').textContent = motivo + ' ' + perda;

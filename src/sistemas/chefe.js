@@ -62,9 +62,11 @@ export const sistemaChefe = {
       this.tweens.add({ targets: b, y, alpha: 1, duration: 380, delay: i*12, ease: 'Back.easeOut' });
       this.barreiras.push(b);
     }
-    // se o jogador estiver fora do círculo, é puxado para dentro
-    const p = this.p, d = Math.hypot(p.x - cx, p.y - cy);
-    if (d > RAIO_ARENA - p.r) { p.x = cx + (p.x - cx)/d*(RAIO_ARENA - 30); p.y = cy + (p.y - cy)/d*(RAIO_ARENA - 30); }
+    // quem estiver fora do círculo é puxado para dentro (com 2 jogadores, os dois)
+    for (const i of this.heroisVivos()) {
+      const p = this.dadosJogador(i).p, d = Math.hypot(p.x - cx, p.y - cy);
+      if (d > RAIO_ARENA - p.r) { p.x = cx + (p.x - cx)/d*(RAIO_ARENA - 30); p.y = cy + (p.y - cy)/d*(RAIO_ARENA - 30); }
+    }
   },
 
   abrirArena(){
