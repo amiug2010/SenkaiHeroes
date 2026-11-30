@@ -206,7 +206,8 @@ export const sistemaBots = {
         if (d > IA.voltarEm) p.andandoFila = true;
         if (p.andandoFila) { ir(ox, oy, IA.pararEm); if (d <= IA.pararEm) p.andandoFila = false; }
         if (!p.andandoFila && Math.hypot(humano.x - p.x, humano.y - p.y) > 16) p.ang = humano.ang;   // parado: olha para o mesmo lado do líder
-        if (!vx && !vy && this.cura && p.vida < h.vida*IA.curarAbaixo && (p.reservaAtiva ? p.reserva : p.sk) > 1.5) { k.Q.isDown = true; if (!(p.curaT > 0)) k.Q._justDown = true; }
+        const kaiserCura = this.aliadosFeridos().some(d => d.p.vida < d.h.vida*(p.curaT > 0 ? .95 : IA.curarAbaixo));   // o Kaiser cura o grupo em volta
+        if (!vx && !vy && this.cura && (p.vida < h.vida*IA.curarAbaixo || kaiserCura) && (p.reservaAtiva ? p.reserva : p.sk) > 1.5) { k.Q.isDown = true; if (!(p.curaT > 0)) k.Q._justDown = true; }
       }
     }
     // a direção vira as teclas de mentira (o resto do movimento é o mesmo dos jogadores)

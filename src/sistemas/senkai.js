@@ -4,6 +4,9 @@ import { toque } from '../ui/toque.js';
 
 // Regras do Senkai: estado crítico, tolerância, gasto, recuperação e concentração nas mãos.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
+// Kaiser cura quem estiver até essa distância dele
+export const CURA_KAISER = { raio: 130 };
+
 export const sistemaSenkai = {
   critico(){ return this.p.reservaAtiva || this.p.vida < REGRA.vidaCritica; },
 
@@ -105,7 +108,7 @@ export const sistemaSenkai = {
     if (p.curaT > 0 || p.carga > 0 || p.descanso !== null || this.heroiPreso()) return;
     if (this.boxe) { this.texto(p.x, p.y - 56, 'No boxe só vale soco!', '#9fb8bf'); return; }
     if (!this.cura) { this.texto(p.x, p.y - 56, 'Você ainda não sabe usar isso', '#9fb8bf'); return; }
-    if (p.vida >= this.h.vida) { this.texto(p.x, p.y - 56, 'Vida cheia', '#9fb8bf'); return; }
+    if (p.vida >= this.h.vida && !this.aliadosFeridos().length) { this.texto(p.x, p.y - 56, 'Vida cheia', '#9fb8bf'); return; }   // o Kaiser cura os aliados mesmo de vida cheia
     if (!this.podeCurar()) { this.texto(p.x, p.y - 56, 'Senkai insuficiente', '#9fb8bf'); return; }
     p.curaT = 1; p.curado = 0; p.tFagulha = 0;
   },
@@ -116,6 +119,18 @@ export const sistemaSenkai = {
     p.curaT = 0;
     if (msg) this.texto(p.x, p.y - 84, msg, cor);
     if (p.curado >= 1) this.texto(p.x, p.y - 60, '+' + Math.round(p.curado) + ' de vida', '#8dff9a');
+  },
+
+  // Kaiser: aliados vivos e machucados perto dele (a cura dele também os alcança).
+  aliadosFeridos(){
+    if (this.heroiId !== 'kaiser' || !this.jogadores) return [];
+    const p = this.p, l = [];
+    for (let i = 0; i < this.jogadores.length; i++) {
+      if (i === this.jogAtivo) continue;
+      const d = this.dadosJogador(i), q = d.p;
+      if (!q.morto && q.vida < d.h.vida && Math.hypot(q.x - p.x, q.y - p.y) < CURA_KAISER.raio) l.push(d);
+    }
+    return l;
   },
 
   interromperCura(msg){ this.pararCura(msg || 'Cura interrompida!'); },
@@ -131,11 +146,20 @@ export const sistemaSenkai = {
     if (custo <= 1e-6) { this.pararCura('O Senkai acabou'); return; }
     this.gastarSenkai(custo);
     if (this.estado === 'fim') return;
+    const cheio = p.vida >= this.h.vida;
     const ganho = Math.min(custo*REGRA.vidaPorSk, this.h.vida - p.vida);
     p.vida += ganho; p.curado += ganho;
+    // Kaiser: os aliados perto também se curam — na metade do ritmo, ou no ritmo normal se ele já está de vida cheia
+    const aliados = this.aliadosFeridos();
+    for (const d of aliados) {
+      const q = d.p, g = Math.min(custo*REGRA.vidaPorSk*(cheio ? 1 : .5), d.h.vida - q.vida);
+      q.vida += g; q.curadoKaiser = (q.curadoKaiser || 0) + g;
+      if (Math.random() < dt*8) { this.particulas.setParticleTint(0x8dff9a); this.particulas.explode(2, q.x + (Math.random() - .5)*20, q.y - 10 - Math.random()*20); }
+      if (q.curadoKaiser >= 5) { this.texto(q.x, q.y - 60, '+' + Math.round(q.curadoKaiser), '#8dff9a'); q.curadoKaiser = 0; }
+    }
     p.tFagulha -= dt;
     if (p.tFagulha <= 0) { p.tFagulha = .12; this.particulas.setParticleTint(0x8dff9a); this.particulas.explode(3, p.x + (Math.random() - .5)*20, p.y - 10 - Math.random()*20); }
-    if (p.vida >= this.h.vida) this.pararCura('Vida cheia', '#8dff9a');
+    if (p.vida >= this.h.vida && !this.aliadosFeridos().length) this.pararCura(aliados.length ? 'Grupo curado' : 'Vida cheia', '#8dff9a');
     else if (!this.podeCurar()) this.pararCura('O Senkai acabou');
   }
 };
