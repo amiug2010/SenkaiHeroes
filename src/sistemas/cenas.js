@@ -106,8 +106,9 @@ export const sistemaCenas = {
 
   // ---------- abertura: o herói acorda na praia, sem memória ----------
   cenaAbertura(){
-    if (aberturaVista(this.heroiId)) return;
-    marcarAberturaVista(this.heroiId);
+    // A abertura passa sempre que o herói começa sem save (o jogo só chama esta cena nesse caso).
+    // Só não passa de novo no "Tentar de novo" de uma partida que ainda não salvou.
+    if (this.retentativa) return;
     const p = this.p, b = this.boneco, cam = this.cameras.main, nome = this.h.nome;
     this.rodarCena(async c => {
       b.c.setAngle(-90).setPosition(p.x, p.y);           // deitado na areia
@@ -133,6 +134,7 @@ export const sistemaCenas = {
   cenaAberturaGrupo(){
     const g = this.jogadores ? [0, 1].map(i => { const d = this.dadosJogador(i); return { id: d.heroiId, nome: d.h.nome, b: d.boneco, p: d.p }; }) : [];
     if (g.length < 2) { this.cenaAbertura(); return; }
+    if (this.retentativa) return;
     const cam = this.cameras.main, n = g.length, [lider, ...outros] = g;
     this.rodarCena(async c => {
       for (const h of g) { h.b.c.setAngle(-90).setPosition(h.p.x, h.p.y); h.b.atualizar(0, { anda: false, ang: Math.PI/2, golpe: -1 }); }   // todos deitados

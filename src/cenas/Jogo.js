@@ -91,7 +91,7 @@ export class Jogo extends Phaser.Scene {
 
   // d.heroi: herói escolhido; d.carregar: continuar do save; d.partida: identifica a partida (para o "tentar de novo")
   init(d){
-    this.heroiId = d && d.heroi; this.estado = this.heroiId ? 'jogando' : 'escolha'; this.pausado = false; this.equipDireto = false; this.heroi2 = (d && d.heroi2) || null; this.telaDividida = false; this.cam2 = null; this.lojaAberta = null; this.diarioAberto = false;
+    this.heroiId = d && d.heroi; this.estado = this.heroiId ? 'jogando' : 'escolha'; this.pausado = false; this.equipDireto = false; this.heroi2 = (d && d.heroi2) || null; this.retentativa = !!(d && d.partida && !d.carregar); this.telaDividida = false; this.cam2 = null; this.lojaAberta = null; this.diarioAberto = false;   // retentativa: "tentar de novo" sem save
     this.dadosSave = d && d.carregar ? lerSave(d.heroi) : null;
     this.idPartida = (d && d.partida) || Date.now().toString(36);
     this.telaInicial = (d && d.tela) || 'lobby';
