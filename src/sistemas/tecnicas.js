@@ -198,7 +198,11 @@ export const sistemaTecnicas = {
     this.cameras.main.shake(220, .012);
     const dano = Math.round((4 + this.h.F*2)*BOLA.mult*(this.h.multDano || 1));
     for (const e of [...this.inimigos]) if (e.s.visible && e.fase !== 'pulando' && Math.hypot(e.x - cx, e.y - cy) < BOLA.raio + e.r) this.ferirInimigo(e, dano, String(dano), hex(cor), true);
-    for (const o of this.obstaculos) if (o.quebravel && o.ativo !== false && Math.hypot(o.x - cx, o.y - cy) < BOLA.raio) this.quebrarObjeto(o);
+    for (const o of this.obstaculosPerto(cx - BOLA.raio, cy - BOLA.raio, cx + BOLA.raio, cy + BOLA.raio)) {
+      if (o.ativo === false || Math.hypot(o.x - cx, o.y - cy) >= BOLA.raio + (o.r || 0)) continue;
+      if (o.quebravel) this.quebrarObjeto(o);
+      else if (o.arvore || o.roxa) this.derrubarArvore(o, o.x - cx || 1);   // a explosão derruba árvores (e os macacos caem junto)
+    }
   },
 };
 
