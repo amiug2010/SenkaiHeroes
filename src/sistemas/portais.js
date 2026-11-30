@@ -230,7 +230,7 @@ export const sistemaPortais = {
   treinosDisponiveis(){
     const T = TECNICAS[this.heroiId], lista = [];
     if (this.dash && !this.dashCortante) lista.push({ tipo: 'dash', nome: 'Treinar o dash cortante' });
-    if (this.chefeDerrotado && !this.tecnica) lista.push({ tipo: T.id, nome: `Aprender: ${T.nome} (${PRECO_TECNICA} moedas)` });
+    if (this.chefeDerrotado && !this.temPata && !this.tecnica) lista.push({ tipo: T.id, nome: `Aprender: ${T.nome} (${PRECO_TECNICA} moedas)` });
     return lista;
   },
 
@@ -244,6 +244,7 @@ export const sistemaPortais = {
     }
     if (this.armasDadas && !this.frascoDado) { this.rodarCena(async c => { await this.falasFrasco(c); this.salvar(); }); return; }
     const conversa = () => { const r = this.falasRobson(npc); this.falar(npc, r.falas, r.aoFim); };
+    if (this.temPata) { conversa(); return; }   // primeiro o Robson recebe a prova da missão; só depois vêm os treinos
     const lista = this.treinosDisponiveis();
     if (!lista.length) { conversa(); return; }
     let depois = null;

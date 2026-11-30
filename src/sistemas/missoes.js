@@ -71,10 +71,11 @@ export const sistemaMissoes = {
     }
     const entrega = { quem: this.h.nome, texto: '(Você entrega a pata do Lobo Gigante.)' };
     const premio = 'Tome essas moedas e meu machadinho de ferro. E leve um cookie, que a Lavradora assou hoje.';
+    const tecnica = this.tecnica ? [] : ['E agora que você provou do que é capaz, eu posso te ensinar a sua técnica especial. Fale comigo quando quiser treinar.'];
     if (this.temPata) return {
       falas: this.missaoLobo === 'aceita'
-        ? ['Você voltou! E então, e o lobisomem?', 'Palavra não basta, viu? Me mostre uma prova.', entrega, 'Por todos os... é a pata dele mesmo! Você conseguiu!', 'Promessa é promessa. ' + premio]
-        : ['Que pata enorme é essa aí?!', entrega, 'É a pata do lobisomem da clareira! Você derrotou ele sem eu nem pedir?', 'Você merece uma recompensa. ' + premio],
+        ? ['Você voltou! E então, e o lobisomem?', 'Palavra não basta, viu? Me mostre uma prova.', entrega, 'Por todos os... é a pata dele mesmo! Você conseguiu!', 'Promessa é promessa. ' + premio, ...tecnica]
+        : ['Que pata enorme é essa aí?!', entrega, 'É a pata do lobisomem da clareira! Você derrotou ele sem eu nem pedir?', 'Você merece uma recompensa. ' + premio, ...tecnica],
       aoFim: () => this.darRecompensa(),
     };
     if (this.missaoLobo === 'nenhuma' && !this.vilaConcluida()) {   // o lobisomem é a última missão do capítulo
