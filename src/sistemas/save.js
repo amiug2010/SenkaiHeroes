@@ -37,7 +37,7 @@ export const CHECKPOINTS = {
 };
 // o que é salvo da partida (fora isso: herói, posição pelo checkpoint, nível, atributos, ouro e itens)
 const FLAGS = ['senkai', 'dash', 'cura', 'tutorial', 'missaoLobo', 'chefeDerrotado', 'recompensaDada', 'temPata', 'encapuzadoSeguido',
-               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas', 'frascoDado', 'missoesVila', 'abates', 'festival', 'grupoFormado', 'festivalRes', 'festivalPremio', 'festivalTerceiro'];
+               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas', 'frascoDado', 'missoesVila', 'abates', 'festival', 'grupoFormado', 'festivalRes', 'festivalPremio', 'festivalTerceiro', 'grupoSegue'];
 
 export function lerSave(heroi){ try { return JSON.parse(localStorage.getItem(chave(heroi))); } catch { return null; } }
 // todos os saves: { xeno: {...}, lucas: {...} } (só os heróis que têm save)

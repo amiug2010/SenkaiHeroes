@@ -55,8 +55,39 @@ const EFEITOS = {
   morte:    (c, t) => { tom(c, t, 330, 55, .9, 'sawtooth', .22); },
   inimigoMorre: (c, t) => { tom(c, t, 300, 70, .22, 'square', .14); chiado(c, t, .18, 600, .15); },
   bloqueado:(c, t) => tom(c, t, 140, 120, .12, 'square', .12),
+  // --- novos ---
+  tecnica:  (c, t) => { tom(c, t, 200, 1200, .22, 'sawtooth', .12); tom(c, t + .05, 400, 1600, .2, 'triangle', .1); chiado(c, t, .25, 4000, .1); },
+  concentrar:(c, t) => tom(c, t, 440, 660, .12, 'sine', .14),
+  falhou:   (c, t) => { tom(c, t, 300, 150, .16, 'square', .12); tom(c, t + .14, 200, 90, .22, 'square', .12); },
+  certo:    (c, t) => { tom(c, t, 880, 880, .06, 'triangle', .16); tom(c, t + .06, 1175, 1175, .12, 'triangle', .16); },
+  portal:   (c, t) => { tom(c, t, 120, 600, .8, 'sine', .2); tom(c, t, 180, 900, .8, 'triangle', .08); chiado(c, t, .8, 2500, .1); },
+  uivo:     (c, t) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(260, t); o.frequency.linearRampToValueAtTime(520, t + .35); o.frequency.linearRampToValueAtTime(380, t + 1.1);
+                        g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(.16, t + .2); g.gain.exponentialRampToValueAtTime(.001, t + 1.2); o.connect(g); g.connect(saida); o.start(t); o.stop(t + 1.25); },
+  impacto:  (c, t) => { tom(c, t, 120, 35, .35, 'sine', .4); chiado(c, t, .3, 300, .3, 'lowpass'); },
+  aviso:    (c, t) => { tom(c, t, 880, 880, .08, 'square', .1); tom(c, t + .12, 880, 880, .08, 'square', .1); },
+  menu:     (c, t) => tom(c, t, 700, 900, .05, 'triangle', .1),
+  fechar:   (c, t) => tom(c, t, 800, 550, .06, 'triangle', .1),
+  fala:     (c, t) => tom(c, t, 520 + Math.random()*160, 480, .035, 'square', .05),
+  bau:      (c, t) => { chiado(c, t, .2, 500, .18); [523, 659, 784, 1047, 1319].forEach((f, i) => tom(c, t + .15 + i*.06, f, f, .2, 'triangle', .14)); },
+  reviver:  (c, t) => [392, 494, 587, 784].forEach((f, i) => tom(c, t + i*.08, f, f*1.01, .3, 'sine', .18)),
+  pegarBola:(c, t) => { tom(c, t, 300, 500, .06, 'square', .12); chiado(c, t, .05, 2500, .1); },
+  lancar:   (c, t) => chiado(c, t, .12, 2500, .15, 'highpass'),
+  agua:     (c, t) => { chiado(c, t, .25, 900, .14, 'lowpass'); tom(c, t + .05, 600, 300, .1, 'sine', .08); },
+  passo:    (c, t) => chiado(c, t, .04, 700, .05, 'lowpass'),
+  arvore:   (c, t) => { tom(c, t, 140, 80, .15, 'square', .14); chiado(c, t, .12, 1200, .12); },
+  explosao: (c, t) => { chiado(c, t, .6, 400, .35, 'lowpass'); tom(c, t, 90, 30, .5, 'sawtooth', .2); },
+  vento:    (c, t) => chiado(c, t, .5, 600, .12, 'bandpass'),
+  sino:     (c, t) => [1047, 1568].forEach((f, i) => tom(c, t + i*.02, f, f, 1, 'sine', .14)),
+  martelada:(c, t) => { tom(c, t, 180, 50, .2, 'square', .25); chiado(c, t, .1, 800, .2); },
+  torcida:  (c, t) => { for (let i = 0; i < 6; i++) chiado(c, t + i*.06, .3, 1200 + Math.random()*1500, .07); },
+  transformar:(c, t) => { tom(c, t, 800, 100, .5, 'sawtooth', .12); tom(c, t + .1, 100, 700, .45, 'square', .08); },
+  rugido:   (c, t) => { tom(c, t, 110, 70, .7, 'sawtooth', .25); chiado(c, t, .6, 350, .2, 'lowpass'); },
+  tumulo:   (c, t) => [392, 330, 262].forEach((f, i) => tom(c, t + i*.15, f, f, .35, 'triangle', .14)),
+  equipar:  (c, t) => { chiado(c, t, .05, 3000, .1); tom(c, t + .03, 1400, 1100, .06, 'square', .06); },
+  noite:    (c, t) => [523, 392, 330].forEach((f, i) => tom(c, t + i*.25, f, f, .6, 'sine', .1)),
+  manha:    (c, t) => [330, 392, 523, 659].forEach((f, i) => tom(c, t + i*.18, f, f, .5, 'sine', .1)),
 };
-const INTERVALO = { golpe: .05, acerto: .04, dano: .12, moeda: .05 };
+const INTERVALO = { golpe: .05, acerto: .04, dano: .12, moeda: .05, fala: .06, passo: .25, menu: .05, aviso: .3 };
 
 export function som(nome){
   const ctx = preparar(), f = EFEITOS[nome]; if (!ctx || !f || volume <= 0) return;

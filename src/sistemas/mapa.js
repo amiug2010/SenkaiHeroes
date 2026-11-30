@@ -1,3 +1,4 @@
+import { som } from '../audio/efeitos.js';
 import Phaser from 'phaser';
 import { REGRA } from '../regras.js';
 import { BA, T, MW, MH, TUN, VC, BLOQ, praia, m0, m1, semente, MUNDO_W, ROXA_X0, ROXA, PORTAL_SUL } from '../mundo/constantes.js';
@@ -251,7 +252,7 @@ export const sistemaMapa = {
   // silencioso: ao carregar um save, as pedras já aparecem no lugar, sem cena.
   desabar(silencioso){
     this.desabou = true;
-    if (!silencioso) { this.estado = 'cena'; this.cameras.main.shake(1100, .012); }
+    if (!silencioso) { this.estado = 'cena'; this.cameras.main.shake(1100, .012); som('explosao'); }
     const xs = [this.tunFim - 2, this.tunFim - 1, this.tunFim];
     for (const ty of TUN) for (const tx of xs) {
       if (this.mapa[ty][tx] !== 5) continue;

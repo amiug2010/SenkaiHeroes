@@ -1,3 +1,4 @@
+import { som } from '../audio/efeitos.js';
 import Phaser from 'phaser';
 import { hex } from '../util.js';
 
@@ -50,7 +51,7 @@ export const sistemaTecnicas = {
     if (T.id === 'corteRapido' && !(arma && arma.arma)) { this.texto(p.x, p.y - 56, 'Segure uma arma para usar o corte rápido', '#9fb8bf'); return; }
     if (!this.podeUsar(T.custo)) { this.texto(p.x, p.y - 56, 'Senkai insuficiente', '#9fb8bf'); return; }
     this.gastarSenkai(T.custo); if (this.estado !== 'jogando') return;
-    this.recargaTecnica = RECARGA_TECNICA;
+    this.recargaTecnica = RECARGA_TECNICA; som('tecnica');
     this.particulas.setParticleTint(this.corSenkai); this.particulas.explode(14, p.x, p.y - 20);
     if (T.id === 'refletir') { p.refletir = T.dur; this.texto(p.x, p.y - 60, 'Reflexão!', cor); }
     else if (T.id === 'barreira') this.erguerBarreira();

@@ -1,3 +1,4 @@
+import { som } from '../audio/efeitos.js';
 import Phaser from 'phaser';
 import { NPCS } from '../dados/npcs.js';
 import { HEROIS, VISUAL } from '../dados/herois.js';
@@ -62,7 +63,7 @@ export const sistemaDialogo = {
   },
 
   avancarDialogo(){
-    const c = this.conversa; if (!c) return; c.i++;
+    const c = this.conversa; if (!c) return; c.i++; som('fala');
     if (c.i >= c.falas.length) { $('dialogo').classList.remove('on'); this.conversa = null; this.estado = 'jogando'; if (c.aoFim) c.aoFim(); }
     else this.mostrarFala();
   },

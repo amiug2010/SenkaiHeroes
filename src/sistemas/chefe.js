@@ -1,3 +1,4 @@
+import { som } from '../audio/efeitos.js';
 import Phaser from 'phaser';
 import { BA, T, ROXA } from '../mundo/constantes.js';
 import { $ } from '../util.js';
@@ -47,7 +48,7 @@ export const sistemaChefe = {
   acordarChefe(e){
     if (e.fase !== 'dormindo' || this.arenaTrancada) return;   // trancada: dorme até o Robson pedir a missão
     e.fase = 'acordando'; e.tFase = 1.2; e.s.clearTint(); this.zzz.destroy();
-    this.cameras.main.shake(700, .01); this.texto(e.x, e.y - 120, 'GRRRAAAU!', '#ff8fa3');
+    this.cameras.main.shake(700, .01); this.texto(e.x, e.y - 120, 'GRRRAAAU!', '#ff8fa3'); som('rugido');
     this.faixa('O Lobo Gigante despertou! Não há como fugir.', 3000); $('chefe').classList.add('on');
     this.fecharArena();
   },
@@ -98,7 +99,7 @@ export const sistemaChefe = {
       return [0, 0];
     }
     if (!e.uivou && e.vida < e.max/2 && e.fase === 'cacando') {
-      e.uivou = true; e.fase = 'uivando'; e.tFase = 1.3; this.texto(e.x, e.y - 120, 'AUUUUU!', '#ffd34d'); this.cameras.main.shake(500, .008);
+      e.uivou = true; e.fase = 'uivando'; e.tFase = 1.3; this.texto(e.x, e.y - 120, 'AUUUUU!', '#ffd34d'); som('uivo'); this.cameras.main.shake(500, .008);
       for (let i = 0; i < 3; i++) { const a = i*2.1, c = this.arenaC, l = this.adicionarInimigo('loboAlfa', 'arena', c.x + Math.cos(a)*50, c.y + Math.sin(a)*50); l.semXp = !!e.revanche; }   // 3 lobos alfa, no meio da arena
       return [0, 0];
     }
@@ -147,7 +148,7 @@ export const sistemaChefe = {
     e.fase = 'enfurecendo'; e.tFase = 1.4; e.kx = e.ky = 0; e.alt = 0;
     e.s.anims.stop(); e.s.setTexture('loboGiganteFuria', 6).clearTint();
     this.marcaPulo.clear(); this.estrelas.clear();
-    this.cameras.main.shake(900, .016); this.cameras.main.flash(250, 160, 20, 20);
+    this.cameras.main.shake(900, .016); this.cameras.main.flash(250, 160, 20, 20); som('rugido'); som('uivo');
     this.texto(e.x, e.y - 130, 'GRRRRAAAAAAU!', '#ff5a5a');
     this.particulas.setParticleTint(0xff3b3b); this.particulas.explode(36, e.x, e.y - 50);
     this.faixa('O Lobo Gigante ficou DESCONTROLADO!', 3500);
@@ -165,7 +166,7 @@ export const sistemaChefe = {
   baterNaParede(e){
     e.fase = 'atordoado'; e.tFase = e.furia ? ATAQUE.atordoado.duracaoFuria : ATAQUE.atordoado.duracao; e.kx = e.ky = 0;
     const bx = e.x + Math.cos(e.dir)*e.r, by = e.y + Math.sin(e.dir)*e.r;
-    this.cameras.main.shake(400, .014);
+    this.cameras.main.shake(400, .014); som('impacto');
     this.particulas.setParticleTint(0xb8a890); this.particulas.explode(24, bx, by - 10);
     this.texto(e.x, e.y - 120, 'BAM! Atordoado!', '#ffd34d');
   },
@@ -183,7 +184,7 @@ export const sistemaChefe = {
   aterrissar(e){
     const j = e.pulo; e.x = j.ax; e.y = j.ay; e.alt = 0;
     e.fase = 'aterrissando'; e.tFase = tempo(e, .45);
-    this.marcaPulo.clear(); this.cameras.main.shake(350, .015);
+    this.marcaPulo.clear(); this.cameras.main.shake(350, .015); som('impacto');
     this.particulas.setParticleTint(0xb8a890); this.particulas.explode(28, e.x, e.y);
     if (Math.hypot(this.p.x - e.x, this.p.y - e.y) < ATAQUE.pulo.raio + this.p.r) this.tomarDano(danoChefe(e, ATAQUE.pulo.dano), e);
   },

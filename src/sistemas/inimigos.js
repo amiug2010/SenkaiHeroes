@@ -21,6 +21,7 @@ export const sistemaInimigos = {
   },
 
   criarInimigo(tipo, zona){
+    if (this.boxe && zona !== 'boxe') { this.time.delayedCall(3000, () => this.criarInimigo(tipo, zona)); return; }   // luta de boxe: espera acabar
     const M = MONSTROS[tipo], L = ROXA.lab; let x, y, n = 0;
     // retângulo onde procurar um lugar livre, e em que chão o monstro pode nascer
     const [xi, xf, yi, yf] = zona === 'praia' ? [(praia(24) + 5)*T, 42*T, 60, MH*T - 60]
@@ -29,7 +30,7 @@ export const sistemaInimigos = {
       : [(m1(24) + 4)*T, (MUNDO_W - 3)*T, 60, MH*T - 60];
     const chao = zona === 'laboratorio' ? [11] : zona === 'roxa' ? [8, 9] : [2, 3];
     do { x = xi + Math.random()*(xf - xi); y = yi + Math.random()*(yf - yi); n++; }
-    while (n < 400 && (!chao.includes(this.tile(x, y)) || this.bloqueado(x, y, M.raio) || !this.naZona(x, y, zona) || Math.hypot(x - this.p.x, y - this.p.y) < 300));
+    while (n < 400 && (!chao.includes(this.tile(x, y)) || this.bloqueado(x, y, M.raio) || !this.naZona(x, y, zona) || Math.hypot(x - this.p.x, y - this.p.y) < 300 || (this.decorFestival && this.dentroRingue(x, y, -60))));
     return this.adicionarInimigo(tipo, zona, x, y);
   },
 
@@ -88,6 +89,8 @@ export const sistemaInimigos = {
   // herói vivo mais perto do monstro (no boxe, o lutador só enxerga quem está no ringue)
   alvoInimigo(e){
     if (e.tipo === 'boxeador' && this.boxe) return this.boxe.p.idx || 0;
+    const foco = this.focoDoChefe ? this.focoDoChefe(e) : null;   // chefes às vezes atrapalham quem está revivendo (src/sistemas/bots.js)
+    if (foco !== null && foco !== undefined) return foco;
     let melhor = 0, dm = Infinity;
     for (const i of this.heroisVivos()) { const q = this.dadosJogador(i).p, d = Math.hypot(q.x - e.x, q.y - e.y); if (d < dm) { dm = d; melhor = i; } }
     return melhor;

@@ -90,7 +90,7 @@ export const sistemaPortais = {
     const p = this.p, cam = this.cameras.main;
     this.rodarCena(async c => {
       await c.andarHeroi(it.x, it.y - 2, 90);
-      this.tweens.add({ targets: this.boneco.c, scale: 0, duration: 400 });
+      this.tweens.add({ targets: this.boneco.c, scale: 0, duration: 400 }); som('portal');
       cam.fadeOut(600, 0, 0, 0);
       await c.espera(750);
       const roxa = it.destino === 'roxa', L = roxa ? ROXA.chegada : PORTAL_NORTE;
@@ -102,6 +102,7 @@ export const sistemaPortais = {
       await c.espera(400);
       this.salvar(roxa ? 'dr' : 'vila');
       if (!roxa && !this.armasDadas) this.depoisDoSW();
+      if (roxa) this.fecharFestival(true);   // enquanto ele está na outra dimensão, a vila desmonta o festival
     });
   },
 
@@ -123,7 +124,7 @@ export const sistemaPortais = {
     const P = this.pilares[qual]; if (!P || !P.ativo) return;
     P.ativo = false; P.obst.ativo = false; this.interativos = this.interativos.filter(i => i !== P.inter);
     this.tweens.add({ targets: [P.spr, P.luz], y: '+=40', alpha: 0, duration: 600, ease: 'Quad.easeIn' });
-    this.cameras.main.shake(500, .008);
+    this.cameras.main.shake(500, .008); som('impacto');
   },
 
   subirPilar(qual){
@@ -190,7 +191,7 @@ export const sistemaPortais = {
         const esp = this.add.image(rb.x + 160, rb.y - 120, 'espadaEnferrujada').setDepth(90002).setScale(1.6);
         this.tweens.add({ targets: esp, x: p.x + 8, y: p.y - 16, angle: -1080, duration: 750, ease: 'Quad.easeIn' });
         await c.espera(780);
-        esp.destroy(); this.cameras.main.shake(250, .01);
+        esp.destroy(); this.cameras.main.shake(250, .01); som('equipar');
         this.particulas.setParticleTint(0xc98a5a); this.particulas.explode(14, p.x + 8, p.y - 16);
         await c.fala(nome, 'Eita! Essa espada veio voando direto pra minha mão!');
         await c.fala('Robson', 'Eu nem tinha escolhido ainda... Parece que ela escolheu você. Não se discute com uma espada dessas.');

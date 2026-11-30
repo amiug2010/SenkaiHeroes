@@ -1,3 +1,4 @@
+import { som } from '../audio/efeitos.js';
 import { $ } from '../util.js';
 import { T, MW, MH, MUNDO_W, ROXA_X0 } from '../mundo/constantes.js';
 import { MONSTROS } from '../dados/monstros.js';
@@ -119,7 +120,7 @@ export const sistemaDiario = {
   abrirDiario(aba = 'mapa'){
     if (this.estado !== 'jogando' || this.pausado || this.diarioAberto) return;
     this.diarioAberto = true; this.inicioMenu = performance.now(); this.scene.pause();
-    $('diario').classList.add('on'); this.abaDiario(aba);
+    $('diario').classList.add('on'); this.abaDiario(aba); som('menu');
   },
 
   fecharDiario(){

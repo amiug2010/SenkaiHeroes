@@ -35,7 +35,7 @@ export const sistemaLojas = {
   abrirLoja(npc){
     const L = LOJAS[npc.id]; if (!L) return;
     this.lojaAberta = { npc, L, aba: 'comprar' }; this.inicioMenu = performance.now();
-    this.scene.pause(); $('loja').classList.add('on');
+    this.scene.pause(); $('loja').classList.add('on'); som('menu');
     this.desenharLoja();
   },
 

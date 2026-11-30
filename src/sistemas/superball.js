@@ -33,7 +33,7 @@ export const sistemaSuperball = {
       b.rastro.startFollow(b.spr);
       p.tPreciso = p.preciso > 0 ? 5 : 0;   // o segundo lançamento também tem 5 s
     }
-    this.bolaFora = b; this.bumerangues.push(b); som('golpe');
+    this.bolaFora = b; this.bumerangues.push(b); som('lancar');
   },
 
   alvoPreciso(a){
@@ -115,7 +115,7 @@ export const sistemaSuperball = {
   },
 
   pegarBola(b, i){
-    b.spr.destroy(); if (b.rastro) b.rastro.destroy();
+    b.spr.destroy(); if (b.rastro) b.rastro.destroy(); som('pegarBola');
     this.bumerangues.splice(i, 1);
     if (b.heroi) this.dadosJogador(b.jog || 0).bolaFora = null; else if (b.dono) b.dono.bolaFora = false;
   },

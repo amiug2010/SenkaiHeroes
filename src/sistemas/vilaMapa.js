@@ -27,7 +27,7 @@ const CERCAS = [[68, 22.6], [69, 22.6], [74, 22.6], [69, 31.6], [75, 31.6], [94,
 // Festival: enfeites e atrações (em blocos)
 export const FESTIVAL = {
   bebida: { x: 95, y: 27.4 }, tiro: { x: 98.5, y: 27.4 }, martelo: { x: 101.5, y: 27.6 },
-  ringue: { x: 100, y: 31.6, meio: 2.4 },   // centro e meia-largura do ringue de boxe
+  ringue: { x: 101, y: 32.6, meio: 3.4 },   // centro e meia-largura do ringue de boxe
 };
 
 export const sistemaVilaMapa = {
@@ -97,6 +97,7 @@ export const sistemaVilaMapa = {
   // ---------- enfeites do festival ----------
   montarFestival(){
     if (this.decorFestival) return;
+    const nObst = this.obstaculos.length;   // os obstáculos do festival são marcados para sair quando ele acabar
     const d = this.decorFestival = [], img = (tex, x, y, prof) => { const s = this.add.image(x*T, y*T, tex).setOrigin(.5, 1).setDepth(prof ?? y*T); d.push(s); return s; };
     // bandeirolas por cima da praça e do campo do festival
     for (const [x, y] of [[80, 20.6], [88, 20.6], [80, 27.6], [88, 27.6], [96, 24.6], [101, 24.6]]) img('bandeirolas', x, y, 80000).setAlpha(.95);
@@ -122,5 +123,6 @@ export const sistemaVilaMapa = {
       (py > 0 ? frente : tras).fillStyle(0x4a4a58, 1).fillRect(x - 3, y - 34, 6, 34);
       this.obstaculos.push({ x, y, r: 6 });
     }
+    this.obstaculos.slice(nObst).forEach(o => { o.festival = true; });
   },
 };

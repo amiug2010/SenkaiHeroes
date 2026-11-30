@@ -1,3 +1,4 @@
+import { som } from '../audio/efeitos.js';
 import { $, hex } from '../util.js';
 import { TECNICAS } from './tecnicas.js';
 import { tocarMusica } from '../audio/musica.js';
@@ -211,15 +212,15 @@ const JOGOS = {
     titulo: 'Festival: competição de bebidas',
     instrucoes: 'Beba sem cair! O copo balança cada vez mais: segure o marcador dentro da faixa verde com A e D (ou tocando nos lados da tela) até o tempo acabar.',
     criar(f, cor, r = 1){
-      const j = { pos: .5, vel: 0, t: 7 + r*2, fora: 0, limiteFora: 2.2 - r*.4, larg: .36 - r*.06, empurra: 0, tEmp: 0, esq: false, dir: false };
+      const j = { pos: .5, vel: 0, t: 6 + r*2, fora: 0, limiteFora: 3 - r*.4, larg: .42 - r*.05, empurra: 0, tEmp: 0, esq: false, dir: false };
       j.atualizar = dt => {
         j.t -= dt; j.tEmp -= dt;
-        if (j.tEmp <= 0) { j.tEmp = .5 + Math.random()*.6; j.empurra = (Math.random() - .5)*(1.1 + r*.55); }   // o "porre" empurra para um lado
+        if (j.tEmp <= 0) { j.tEmp = .5 + Math.random()*.6; j.empurra = (Math.random() - .5)*(.7 + r*.35); }   // o "porre" empurra para um lado
         const controle = (j.dir ? 1 : 0) - (j.esq ? 1 : 0);
-        j.vel += (j.empurra + controle*1.6)*dt; j.vel *= Math.pow(.15, dt); j.pos += j.vel*dt;
+        j.vel += (j.empurra + controle*2.2)*dt; j.vel *= Math.pow(.15, dt); j.pos += j.vel*dt;
         if (j.pos < 0) { j.pos = 0; j.vel = 0; } if (j.pos > 1) { j.pos = 1; j.vel = 0; }
         if (Math.abs(j.pos - .5) > j.larg/2) { j.fora += dt; if (j.fora >= j.limiteFora) j.fim = 'perdeu'; }
-        else j.fora = Math.max(0, j.fora - dt*.35);   // dentro da faixa, a tontura passa devagar
+        else j.fora = Math.max(0, j.fora - dt*.6);   // dentro da faixa, a tontura passa devagar
         if (j.t <= 0 && !j.fim) j.fim = 'venceu';
       };
       j.tecla = (k, solta) => { if (k === 'a' || k === 'ArrowLeft') j.esq = !solta; if (k === 'd' || k === 'ArrowRight') j.dir = !solta; };
@@ -282,7 +283,7 @@ const JOGOS = {
     titulo: 'Festival: martelo de força',
     instrucoes: 'O ponteiro corre pelo arco colorido. Aperte Espaço (ou clique) quando ele estiver no meio, na faixa verde: a pancada manda o peso até o sino. Acerte 2 de 3 marteladas.',
     criar(f, cor, r = 1){
-      const larg = .2 - r*.045, vel = 1.1 + r*.45;
+      const larg = .13 - r*.025, vel = 1.45 + r*.5;   // faixa verde mais estreita e ponteiro mais rápido a cada rodada
       const j = { ang: 0, dir: 1, batidas: 0, acertos: 0, subida: 0, alvoSub: 0, mostra: 0, msg: '' };
       j.atualizar = dt => {
         j.ang += j.dir*vel*dt; if (j.ang > 1) { j.ang = 1; j.dir = -1; } if (j.ang < 0) { j.ang = 0; j.dir = 1; }
@@ -294,7 +295,7 @@ const JOGOS = {
         const erro = Math.abs(j.ang - .5);
         const forca = Math.max(.1, 1 - erro*2.2);
         j.batidas++; j.alvoSub = erro <= larg/2 ? 1 : forca*.8; j.mostra = .9;
-        if (erro <= larg/2) { j.acertos++; j.msg = 'DING!'; } else j.msg = erro < .2 ? 'Quase!' : 'Fraco...';
+        som('martelada'); if (erro <= larg/2) { j.acertos++; j.msg = 'DING!'; setTimeout(() => som('sino'), 250); } else j.msg = erro < .2 ? 'Quase!' : 'Fraco...';
         if (j.acertos >= 2) setTimeout(() => { j.fim = 'venceu'; }, 700);
         else if (j.batidas - j.acertos >= 2) setTimeout(() => { j.fim = 'perdeu'; }, 700);
       };
@@ -376,7 +377,7 @@ export const sistemaMinigames = {
         jogo.desenhar(ctx);
         ctx.fillStyle = '#e8f4ff'; ctx.font = '700 16px "Chakra Petch", sans-serif'; ctx.textAlign = 'left'; ctx.fillText(jogo.placar(), 14, 24);
         if (jogo.fim && !resultado) {
-          resultado = jogo.fim;
+          resultado = jogo.fim; som(resultado === 'venceu' ? 'certo' : 'falhou');
           if (rodada) mostrar(resultado === 'venceu' ? `Rodada ${rodada} vencida!` : `Você perdeu na rodada ${rodada}.`, [['Continuar (Espaço)', () => fechar(resultado === 'venceu')]]);
           else if (resultado === 'venceu') mostrar('Você conseguiu!', [['Continuar', () => fechar(true)]]);
           else mostrar('Não foi dessa vez...', [['Tentar de novo (Espaço)', comecar], ['Sair', () => fechar(false)]]);

@@ -15,6 +15,9 @@ export const sistemaCombate = {
       this.particulas.setParticleTint(0x4da3ff); this.particulas.explode(14, e.x, e.y - 20);
       this.tomarDano(Math.max(1, Math.round(dano*.5)), e); return;   // devolve metade do golpe
     }
+    if (e.tipo === 'boxeador' && e.B && Math.random() < e.B.esquiva) {   // lutador de boxe: às vezes esquiva e pula para o lado
+      this.texto(e.x, e.y - e.r*2 - 8, 'Esquivou!', '#c9d4d8'); const a = Math.atan2(dy, dx) + (Math.random() < .5 ? 1.4 : -1.4); e.kx = Math.cos(a)*300; e.ky = Math.sin(a)*300; return;
+    }
     e.vida -= dano; e.flash = .12; som('acerto');
     if (empurra) { e.kx = dx/d*260*e.M.peso; e.ky = dy/d*260*e.M.peso; }
     this.texto(e.x, e.y - e.r*2 - 8, txt, cor);

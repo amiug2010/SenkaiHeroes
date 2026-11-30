@@ -32,8 +32,9 @@ const falsa = () => ({ isDown: false, _justDown: false });   // tecla que nunca 
 export const sistemaCoop = {
   iniciarCoop(heroi2){
     this.coop = !!heroi2; this.jogAtivo = 0; this.contextoPadrao = 0; this.jogadores = null; this.tumulos = [];
+    this.idxMouse = this.coop ? 1 : 0;   // quem usa o mouse: o Jogador 2 (com 2 jogadores) ou o único jogador
+    this.gTumulo = this.add.graphics().setDepth(90001);
     $('hud2').classList.remove('on'); $('palco').classList.remove('coop'); $('divisorTela').classList.remove('on');
-    if (!this.coop) return;
     if (!this.textures.exists('tumulo')) {   // túmulo de pedra com uma cruz
       const g = this.make.graphics({}, false);
       g.fillStyle(0x5a5a68, 1).fillRoundedRect(4, 4, 24, 30, { tl: 10, tr: 10, bl: 0, br: 0 });
@@ -42,6 +43,7 @@ export const sistemaCoop = {
       g.fillStyle(0x4a7a3a, 1).fillRect(0, 32, 32, 4);
       g.generateTexture('tumulo', 32, 36); g.destroy();
     }
+    if (!this.coop) return;
     const K = this.input.keyboard, k = c => K.addKey(c);
     const KC = Phaser.Input.Keyboard.KeyCodes;
     const t = this.teclas;
@@ -67,7 +69,7 @@ export const sistemaCoop = {
   criarJogador2(heroi2, dadosGrupo){
     if (!this.coop) return;
     const p1 = this.p, salvo = dadosGrupo && dadosGrupo[heroi2];
-    this.jogadores = [this.pacote(), null];
+    this.garantirJogadores();
     // dados novos do Jogador 2
     const h = { ...HEROIS[heroi2] };
     if (salvo && salvo.atrib) Object.assign(h, salvo.atrib);
@@ -75,7 +77,7 @@ export const sistemaCoop = {
     const p = { ...p1, x: p1.x + 36, y: p1.y + 6, vida: h.vida, sk: h.sk, reserva: 0, reservaAtiva: false, st: REGRA.staminaMax, descanso: null,
       empurrao: null, tAtordoado: 0, cortante: null, energizado: false, carga: 0, curaT: 0, veneno: 0, refletir: 0, corteRapido: 0, berserk: 0, preciso: 0, idx: 1, ehJogador: true };
     const cor = COR_SENKAI[SENKAI_DE[heroi2]];
-    this.jogadores[1] = {
+    this.jogadores[1] = { humano: true,
       p, h, heroiId: heroi2, corSenkai: cor, boneco: new HeroiSprite(this, heroi2, p.x, p.y, cor), seta: this.add.image(0, 0, 'seta').setOrigin(.5).setAlpha(.7).setTint(0xffd34d),
       itens: salvo ? (salvo.itens || []).map(id => id ? ITENS[id] : null) : [null, null, null], slot: null,
       mochila: [], tipoMochila: 'bolsa', armaduras: [], vestido: {}, tecnica: false, dashCortante: false, recargaTecnica: 0, barreiraK: null, bolaFora: null,
@@ -87,6 +89,8 @@ export const sistemaCoop = {
     $('h2Nome').textContent = h.nome;
     this.desenharItensJ2();
   },
+
+  garantirJogadores(){ if (!this.jogadores) { this.jogadores = [this.pacote()]; this.jogadores[0].humano = true; this.p.ehJogador = true; this.p.idx = 0; } },
 
   // pacote com os dados do jogador ativo agora
   pacote(){ const o = {}; for (const c of CHAVES) o[c] = this[c]; return o; },
@@ -102,10 +106,12 @@ export const sistemaCoop = {
   },
   // dados de um jogador (atualizados), sem trocar o ativo
   dadosJogador(i){ if (!this.jogadores) return i === 0 ? this : null; return i === this.jogAtivo ? this : this.jogadores[i]; },
-  heroisVivos(){ if (!this.jogadores) return [0]; return [0, 1].filter(i => !this.dadosJogador(i).p.morto); },
+  heroisVivos(){ if (!this.jogadores) return [0]; return this.jogadores.map((_, i) => i).filter(i => !this.dadosJogador(i).p.morto); },
+  humanos(){ return this.jogadores ? this.jogadores.map((j, i) => i).filter(i => !this.jogadores[i].bot) : [0]; },
+  ehBot(i = this.jogAtivo){ return !!(this.jogadores && this.jogadores[i] && this.jogadores[i].bot); },
 
-  // O mouse é do Jogador 2 no modo de 2 jogadores; o Jogador 1 mira para onde anda.
-  usaMouse(){ return this.mouseAtivo && !(this.coop && this.jogAtivo === 0); },
+  // O mouse é do Jogador 2 no modo de 2 jogadores (o Jogador 1 mira para onde anda); os aliados do computador não usam.
+  usaMouse(){ return this.mouseAtivo && this.jogAtivo === (this.idxMouse || 0); },
 
   // Roda um trecho com o jogador i ativo e volta para o anterior.
   comJogador(i, fn){ const antes = this.jogAtivo; this.usar(i); try { return fn(); } finally { this.usar(antes); } },
@@ -113,7 +119,7 @@ export const sistemaCoop = {
   // Moedas que vêm do mundo (do chão, de missões) vão para os dois jogadores.
   ganharOuro(n){
     if (!this.jogadores) { this.ouro += n; return; }
-    for (const i of [0, 1]) this.dadosJogador(i).ouro += n;
+    for (const i of this.humanos()) this.dadosJogador(i).ouro += n;
     this.desenharItensJ2();
   },
 
@@ -121,14 +127,16 @@ export const sistemaCoop = {
   // Jogador 2: movimento, ações e desenho. (O Jogador 1 roda no fluxo normal da cena.)
   atualizarJogador2(dt){
     if (!this.jogadores) return;
-    this.usar(1);
-    const p = this.p;
-    if (!p.morto) {
+    for (let i = 1; i < this.jogadores.length; i++) {
+      this.usar(i);
+      if (this.p.morto) continue;
+      if (this.jogadores[i].bot) { this.atualizarBot(dt); continue; }   // aliado do computador (src/sistemas/bots.js)
       this.lerAcoesJogador(); this.atualizarJogador(dt); this.atualizarSenkai(dt); this.atualizarTecnicas(dt);
-      this.desenharJogador(dt); this.atualizarInteracao(1);
+      this.desenharJogador(dt); this.atualizarInteracao(i);
+      // se o Jogador 2 abriu uma conversa, um menu ou um treino, ele continua ativo até aquilo acabar
+      if (this.estado !== 'jogando' || this.scene.isPaused()) { this.contextoPadrao = i; return; }
     }
-    // se o Jogador 2 abriu uma conversa, um menu ou um treino, ele continua ativo até aquilo acabar
-    if (this.estado !== 'jogando' || this.scene.isPaused()) this.contextoPadrao = 1; else this.usar(0);
+    this.usar(0);
   },
 
   // atalhos de cada jogador (itens, técnica, mochila, descanso)
@@ -146,7 +154,7 @@ export const sistemaCoop = {
   // Câmera: com os dois perto, uma câmera só, no meio deles. Quando se afastam, a tela se divide ao meio
   // (estilo jogos da Lego): a metade esquerda segue o Jogador 1 e a direita, o Jogador 2.
   atualizarCameraCoop(){
-    if (!this.jogadores) return;
+    if (!this.coop || !this.jogadores) return;
     const cam = this.cameras.main, a = this.dadosJogador(0).p, b = this.dadosJogador(1).p;
     const umSo = a.morto || b.morto || this.estado !== 'jogando' || this.descansandoFogo;
     const W = this.scale.width, H = this.scale.height, z = this.zoomBase;
@@ -185,7 +193,7 @@ export const sistemaCoop = {
   //   tela dividida: em cada metade, uma seta para o parceiro (azul = vivo, vermelho = estado crítico);
   //   tela inteira (um caiu): uma seta preta para o túmulo, quando ele está fora da tela.
   atualizarSetasCoop(){
-    if (!this.jogadores) return;
+    if (!this.coop || !this.jogadores) return;
     const a = this.dadosJogador(0).p, b = this.dadosJogador(1).p, cor = q => q.reservaAtiva || q.vida < REGRA.vidaCritica ? 0xff4646 : 0x4da3ff;
     const mostrar = this.estado === 'jogando' || this.estado === 'dialogo';
     if (this.telaDividida && mostrar) {
@@ -219,17 +227,22 @@ export const sistemaCoop = {
   // Se um herói foi levado para outro lugar (cutscene, portal, checkpoint), o outro vai junto.
   juntarJogadores(forcar){
     if (!this.jogadores) return;
-    const a = this.dadosJogador(0).p, b = this.dadosJogador(1).p;
-    const outraArea = (a.x >= 150*32) !== (b.x >= 150*32);
-    if (!forcar && !outraArea && Math.hypot(a.x - b.x, a.y - b.y) < 2400) return;
-    b.x = a.x + 36; b.y = a.y + 6; b.kx = b.ky = 0;
-    if (this.bloqueado(b.x, b.y, b.r)) { b.x = a.x; b.y = a.y; }
-    this.dadosJogador(1).boneco.c.setPosition(b.x, b.y);
+    const a = this.dadosJogador(0).p;
+    for (let i = 1; i < this.jogadores.length; i++) {
+      const d = this.dadosJogador(i), b = d.p; if (b.morto) continue;
+      const outraArea = (a.x >= 150*32) !== (b.x >= 150*32), limite = d.bot ? 1100 : 2400;
+      if (!forcar && !outraArea && Math.hypot(a.x - b.x, a.y - b.y) < limite) continue;
+      const ang = i*1.3; b.x = a.x + Math.cos(ang)*40; b.y = a.y + Math.sin(ang)*24; b.kx = b.ky = 0;
+      if (this.bloqueado(b.x, b.y, b.r)) { b.x = a.x; b.y = a.y; }
+      d.boneco.c.setPosition(b.x, b.y);
+    }
   },
 
   // Fogueira: se o outro herói está perto do fogo quando um descansa, ele descansa junto.
   descansarParceiro(fx, fy){
-    const outro = this.dadosJogador(this.jogAtivo === 0 ? 1 : 0); if (!outro) return;
+    for (let i = 0; i < this.jogadores.length; i++) if (i !== this.jogAtivo) this.descansarUm(this.dadosJogador(i), fx, fy);
+  },
+  descansarUm(outro, fx, fy){
     const q = outro.p;
     if (q.morto || Math.hypot(q.x - fx, q.y - fy) > 150) return;
     q.vida = outro.h.vida; q.sk = outro.h.sk; q.reservaAtiva = false; q.reserva = 0; q.tCritSk = 0; q.st = REGRA.staminaMax; q.descanso = null; q.veneno = 0;
@@ -240,28 +253,29 @@ export const sistemaCoop = {
   // O herói caiu, mas o outro ainda está de pé: vira um túmulo até alguém reviver (segurando interagir em cima dele).
   cairJogador(motivo){
     const p = this.p;
-    p.morto = true; p.vida = 0; p.descanso = null; p.carga = 0; p.curaT = 0; p.dashT = 0; p.empurrao = null;
-    const perda = this.ouro > 0 ? Math.ceil(this.ouro*.2) : 0;   // perde moedas a cada morte (itens só quando o grupo todo cai)
+    som('tumulo'); p.morto = true; p.vida = 0; p.descanso = null; p.carga = 0; p.curaT = 0; p.dashT = 0; p.empurrao = null;
+    const bot = this.ehBot(), perda = !bot && this.ouro > 0 ? Math.ceil(this.ouro*.2) : 0;   // perde moedas a cada morte (itens só quando o grupo todo cai)
     this.ouro -= perda;
     this.boneco.c.setVisible(false); this.seta.setVisible(false); this.arco.clear(); this.gTec.clear();
     const t = this.add.image(p.x, p.y + 2, 'tumulo').setOrigin(.5, 1).setDepth(p.y);
     this.tumulos.push({ idx: this.jogAtivo, x: p.x, y: p.y, spr: t, progresso: 0 });
     this.particulas.setParticleTint(0x9aa0b0); this.particulas.explode(16, p.x, p.y - 10);
-    this.faixa(`${this.h.nome} caiu! ${motivo} ${perda ? `(-${perda} moedas) ` : ''}Fique em cima do túmulo segurando o botão de interagir para reviver.`, 5000);
+    this.faixa(bot ? `${this.h.nome} caiu! ${this.heroiId === 'kaiser' ? 'Alguém do grupo vai levantar ele.' : 'O Kaiser vai levantar ele.'}`
+      : `${this.h.nome} caiu! ${motivo} ${perda ? `(-${perda} moedas) ` : ''}Fique em cima do túmulo segurando o botão de interagir para reviver.`, 5000);
     som('morte'); this.desenharItensJ2();
   },
 
   // Um herói vivo em cima do túmulo, segurando interagir, revive o outro (10 s; o Kaiser leva 5 s).
   atualizarTumulos(dt){
+    const g = this.gTumulo; if (g) g.clear();
     if (!this.tumulos || !this.tumulos.length) return;
     for (let k = this.tumulos.length - 1; k >= 0; k--) {
       const t = this.tumulos[k];
       let ajudando = null;
-      for (const i of this.heroisVivos()) {
+      for (const i of this.heroisVivos()) {   // jogador segurando interagir, ou aliado do computador revivendo
         const d = this.dadosJogador(i);
-        if (Math.hypot(d.p.x - t.x, d.p.y - t.y) < REVIVER.raio && d.teclas.E.isDown) ajudando = d;
+        if (Math.hypot(d.p.x - t.x, d.p.y - t.y) < REVIVER.raio && (d.bot ? d.p.revivendo === t : d.teclas.E.isDown)) ajudando = d;
       }
-      const g = this.dadosJogador(t.idx === 0 ? 1 : 0)?.arco;
       if (!ajudando) { t.progresso = Math.max(0, t.progresso - dt); continue; }
       const total = ajudando.heroiId === 'kaiser' ? REVIVER.tempoKaiser : REVIVER.tempo;
       t.progresso += dt;
@@ -273,7 +287,7 @@ export const sistemaCoop = {
   reviver(t){
     const d = this.dadosJogador(t.idx), p = d.p;
     p.morto = false; p.vida = Math.round(d.h.vida*REVIVER.vidaVolta); p.sk = Math.max(p.sk, d.h.sk*.5); p.reservaAtiva = false; p.reserva = 0;
-    p.invul = 2; p.x = t.x; p.y = t.y;
+    p.invul = 2; p.x = t.x; p.y = t.y; som('reviver');
     t.spr.destroy();
     d.boneco.c.setVisible(true).setPosition(p.x, p.y); d.seta.setVisible(true);
     this.particulas.setParticleTint(0x8dff9a); this.particulas.explode(24, p.x, p.y - 20); som('cura');
@@ -282,7 +296,7 @@ export const sistemaCoop = {
 
   // ---------- HUD do Jogador 2 ----------
   atualizarHudJ2(){
-    if (!this.jogadores) return;
+    if (!this.coop || !this.jogadores) return;
     const d = this.dadosJogador(1), p = d.p, h = d.h;
     this.hud('b2Vida', 'w', Math.max(0, p.vida/h.vida*100));
     this.hud('t2Vida', 't', p.morto ? 'caiu' : `${Math.ceil(p.vida)}/${h.vida}`);
@@ -294,7 +308,7 @@ export const sistemaCoop = {
   },
 
   desenharItensJ2(){
-    if (!this.jogadores) return;
+    if (!this.coop || !this.jogadores || !this.jogadores[1]) return;
     const d = this.dadosJogador(1);
     document.querySelectorAll('#itens2 .slot').forEach((el, i) => {
       const it = d.itens[i];
@@ -307,7 +321,7 @@ export const sistemaCoop = {
   // ---------- save ----------
   // O save é do Jogador 1. O Jogador 2 fica guardado dentro dele, por herói (assim dá para trocar de herói da próxima vez).
   dadosSaveJ2(){
-    if (!this.jogadores) return null;
+    if (!this.coop || !this.jogadores || !this.jogadores[1]) return null;
     const d = this.dadosJogador(1), o = {};
     for (const c of CHAVES_SAVE) o[c] = d[c];
     o.itens = d.itens.map(it => it && it.id); o.atrib = { F: d.h.F, I: d.h.I, V: d.h.V, C: d.h.C }; o.skMax = d.h.sk;

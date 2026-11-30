@@ -66,7 +66,7 @@ export const sistemaMissoes = {
     if (this.recompensaDada) {
       if (this.armasDadas && !this.grupoFormado) return { falas: ['Já falou com os viajantes que chegaram pelo túnel? Eles estão perto da estalagem.'] };
       if (this.festival === 'preparando') return { falas: ['O festival começa amanhã! Descanse na fogueira e aproveite.'] };
-      if (this.festival === 'ativo') return { falas: [this.festivalRes ? 'Mandou bem no festival! A vila inteira está falando de você.' : 'Aproveite o festival! Cada um tem a sua atração: vá lá tentar a sua.'] };
+      if (this.festival === 'ativo' || this.festival === 'fim') return { falas: [this.festivalRes ? 'Mandou bem no festival! A vila inteira está falando de você.' : 'Aproveite o festival! Cada um tem a sua atração: vá lá tentar a sua.'] };
       return { falas: ['Graças a você a floresta está mais tranquila. Volte sempre, herói!'] };
     }
     const entrega = { quem: this.h.nome, texto: '(Você entrega a pata do Lobo Gigante.)' };
@@ -135,7 +135,7 @@ export const sistemaMissoes = {
     if (this.estado !== 'jogando' || !this.itens.some(Boolean)) return;
     const it = this.itens[i], p = this.p;
     if (it && it.arma && this.slot !== i && (p.energizado || p.carga > 0)) { this.texto(p.x, p.y - 56, 'Suas mãos estão com Senkai', '#9fb8bf'); return; }
-    this.slot = this.slot === i ? null : i;
+    this.slot = this.slot === i ? null : i; som('equipar');
     const item = this.itemEquipado();
     if (item) this.texto(this.p.x, this.p.y - 56, item.consumivel ? `${item.nome} (clique ou J para usar)` : item.nome, '#ffe9a8');
     this.desenharItens();
@@ -182,7 +182,7 @@ export const sistemaMissoes = {
   itemEquipado(){ return this.slot === null || this.boxe ? null : this.itens[this.slot]; },   // no boxe, só os punhos
 
   desenharItens(){
-    if (this.jogadores && this.jogAtivo === 1) { this.desenharItensJ2(); return; }   // 2 jogadores: a barra do Jogador 2 fica no painel dele
+    if (this.jogadores && this.jogAtivo !== 0) { if (this.coop && this.jogAtivo === 1) this.desenharItensJ2(); return; }   // Jogador 2: painel dele; aliados do computador: nada   // 2 jogadores: a barra do Jogador 2 fica no painel dele
     document.querySelectorAll('#itens .slot').forEach((el, i) => {
       const it = this.itens[i];
       el.classList.toggle('sel', this.slot === i && !!it);

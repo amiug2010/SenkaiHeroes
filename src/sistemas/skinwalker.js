@@ -1,3 +1,4 @@
+import { som } from '../audio/efeitos.js';
 import Phaser from 'phaser';
 import { $, fmt } from '../util.js';
 import { T, ROXA } from '../mundo/constantes.js';
@@ -55,7 +56,7 @@ export const sistemaSkinwalker = {
   // ---------- baú ----------
   abrirBau(it){
     this.interativos.splice(this.interativos.indexOf(it), 1);
-    this.bau.setFrame(1); this.bauAberto = true;
+    this.bau.setFrame(1); this.bauAberto = true; som('bau');
     this.rodarCena(async c => {
       await c.espera(300);
       await c.fala(this.h.nome, 'Só tem um livro velho aqui dentro... Parece muito antigo. Melhor levar.');
@@ -117,7 +118,7 @@ export const sistemaSkinwalker = {
       const boca = this.add.image(e.x, e.y - 34, 'bocaSW').setScale(0).setDepth(e.y + 5);   // no lugar do rosto
       this.tweens.add({ targets: boca, scale: .85, duration: 450, ease: 'Back.easeOut' });
       this.cameras.main.shake(700, .014); this.cameras.main.flash(200, 120, 0, 10);
-      this.texto(e.x, e.y - 80, 'GRAAAAAH!', '#ff4d6d');
+      this.texto(e.x, e.y - 80, 'GRAAAAAH!', '#ff4d6d'); som('rugido');
       await c.espera(1000);
       await c.fala(nome, 'Isso não é uma pessoa... É um skinwalker!');
       // o herói, por instinto, arremessa o livro velho
@@ -223,7 +224,7 @@ export const sistemaSkinwalker = {
     if (!silencioso) {
       this.particulas.setParticleTint(0x2a0f3a); this.particulas.explode(26, e.x, e.y - 20);
       this.cameras.main.shake(200, .006);
-      this.texto(e.x, e.y - 70, forma === 'copia' ? 'Ele virou VOCÊ de novo!' : `Virou: ${this.nomeForma(forma)}!`, '#d896ff');
+      som('transformar'); this.texto(e.x, e.y - 70, forma === 'copia' ? 'Ele virou VOCÊ de novo!' : `Virou: ${this.nomeForma(forma)}!`, '#d896ff');
       $('nomeChefe').textContent = `Skinwalker (forma: ${this.nomeForma(forma)})`;
     }
   },

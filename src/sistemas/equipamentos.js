@@ -1,3 +1,4 @@
+import { som } from '../audio/efeitos.js';
 import { $ } from '../util.js';
 import { REGRA } from '../regras.js';
 import { ITENS, dicaItem } from './missoes.js';
@@ -89,7 +90,7 @@ export const sistemaEquipamentos = {
   // Tecla R: abre a mochila e os equipamentos sem passar pelo menu de pausa.
   abrirInventario(){
     if (this.estado !== 'jogando' || this.pausado) return;
-    this.pausar(); $('pausa').classList.remove('on'); this.equipDireto = true; this.abrirEquipamentos();
+    this.pausar(); $('pausa').classList.remove('on'); this.equipDireto = true; this.abrirEquipamentos(); som('menu');
   },
 
   desenharEquipamentos(){

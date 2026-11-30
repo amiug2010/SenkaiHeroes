@@ -79,7 +79,7 @@ export const sistemaCenas = {
       andarNpc: (npc, x, y, vel = 70) => this.andarAte(npc.b, npc, x, y, vel),
     };
     this.estado = 'cena'; this.hud('aviso', 'd', 'none');
-    if (this.jogadores) { if (this.telaDividida) this.dividirTela(false); if (this.jogAtivo === 0 && !this.dadosJogador(1).p.morto) this.juntarJogadores(true); }   // 2 jogadores: o outro vem junto para a cena
+    if (this.jogadores) { if (this.telaDividida) this.dividirTela(false); if (this.jogAtivo === 0) this.juntarJogadores(true); }   // 2 jogadores: o outro vem junto para a cena
     if (this.boneco) this.boneco.c.setAlpha(1);   // o herói podia estar no meio do pisca-pisca de invulnerável
     return roteiro(c).catch(() => {}).finally(() => {
       if (!vivo()) return;

@@ -18,23 +18,24 @@ const LUGAR_ATRACAO = { bebida: 'na mesa do Taverneiro', tiro: 'no alvo da Atira
 export const PREMIO_LUGAR = { 1: 10, 2: 4, 3: 1, 4: 0 };
 // Lutadores de boxe do Lucas (um por rodada)
 const BOXE = [
-  { id: 'boxeador1', nome: 'Zé Pancada', vida: 45, dano: 6, vel: 92, preparo: .5, intervalo: [1.3, 1.9] },
-  { id: 'boxeador2', nome: 'Tonhão', vida: 75, dano: 9, vel: 110, preparo: .4, intervalo: [1, 1.5] },
-  { id: 'boxeador3', nome: 'Martelo de Ferro', vida: 110, dano: 12, vel: 128, preparo: .32, intervalo: [.8, 1.2] },
+  { id: 'boxeador1', nome: 'Zé Pancada', vida: 70, dano: 9, vel: 105, preparo: .42, intervalo: [1, 1.5], esquiva: .15 },
+  { id: 'boxeador2', nome: 'Tonhão', vida: 115, dano: 13, vel: 125, preparo: .34, intervalo: [.75, 1.15], esquiva: .25 },
+  { id: 'boxeador3', nome: 'Martelo de Ferro', vida: 165, dano: 17, vel: 145, preparo: .27, intervalo: [.55, .9], esquiva: .35 },
 ];
 
 export const sistemaFestival = {
   iniciarFestival(){
     this.festival = 'nenhum';   // 'nenhum' → 'preparando' (vila decorada) → 'ativo' (depois de uma noite)
-    this.grupoFormado = false; this.festivalRes = null; this.festivalPremio = false; this.festivalTerceiro = false;
+    this.grupoFormado = false; this.grupoSegue = false; this.festivalRes = null; this.festivalPremio = false; this.festivalTerceiro = false;
     this.npcsFestival = []; this.npcsGrupo = []; this.boxe = null;
   },
 
   // Depois de carregar o save (ou do modo desenvolvedor): monta o que já existe nesse ponto da história.
   montarEstadoFestival(){
     if (this.drConcluida && this.armasDadas && this.festival === 'nenhum') this.festival = 'preparando';   // saves de antes do festival
-    if (this.festival !== 'nenhum') { this.montarFestival(); this.criarNpcsFestival(); }
-    if (this.armasDadas && this.drConcluida) this.surgirGrupo(true);
+    if (this.festival === 'preparando' || this.festival === 'ativo') { this.montarFestival(); this.criarNpcsFestival(); }   // 'fim': já foi desmontado
+    if (this.grupoSegue) this.criarBotsDoGrupo();   // depois do festival, o grupo segue o jogador (src/sistemas/bots.js)
+    else if (this.armasDadas && this.drConcluida) this.surgirGrupo(true);
     this.textoMissaoFestival();
   },
 
@@ -79,7 +80,8 @@ export const sistemaFestival = {
   // ---------- os outros viajantes ----------
   surgirGrupo(silencioso){
     if (this.npcsGrupo.length) return;
-    const outros = ORDEM.filter(h => h !== this.heroiId);
+    const humanos = new Set(this.humanos ? this.humanos().map(i => this.dadosJogador(i).heroiId) : [this.heroiId]);
+    const outros = ORDEM.filter(h => !humanos.has(h) && h !== this.heroiId && h !== this.heroi2);
     this.npcsGrupo = outros.map((id, i) => {
       const n = this.criarNpc({ id, nome: HEROIS[id].nome, tx: 96 + i*1.6, ty: 22.4 + (i % 2)*.8, casa: 6, falas: [], heroiGrupo: true });
       this.npcs.push(n); return n;
@@ -89,6 +91,7 @@ export const sistemaFestival = {
 
   conversarGrupo(npc){
     if (!this.grupoFormado) { this.cenaGrupo(npc); return; }
+    if ((this.festivalRes === 1 || this.festivalRes === 2) && !this.grupoSegue) { this.cenaFestivalAmigos(npc); return; }   // fim do festival
     const atr = ATRACAO_DE[npc.id];
     const falas = this.festival === 'ativo'
       ? [`Eu vou tentar ${NOME_ATRACAO[atr]}! E você, já foi na sua?`]
@@ -123,11 +126,26 @@ export const sistemaFestival = {
 
   // Chamado depois de descansar na fogueira: a noite passou, o festival começa.
   verificarDiaFestival(){
+    if (this.fecharFestival()) return;
     if (this.festival !== 'preparando') return;
     if (!this.grupoFormado) { this.faixa('O festival começa depois que você conhecer os viajantes perto da estalagem.', 4000); return; }
-    this.festival = 'ativo'; som('missao');
+    this.festival = 'ativo'; som('missao'); som('sino');
     this.faixa(`O festival começou! Vá até ${NOME_ATRACAO[ATRACAO_DE[this.heroiId]]}.`, 5000);
     this.textoMissaoFestival(); this.salvar();
+  },
+
+  // Festival já disputado (1º ou 2º lugar) + uma noite de sono ou uma ida à dimensão roxa: a vila desmonta tudo.
+  fecharFestival(quieto){
+    if (this.festival !== 'ativo' || !(this.festivalRes === 1 || this.festivalRes === 2)) return false;
+    this.festival = 'fim'; this.desmontarFestival();
+    if (!quieto) this.faixa('O festival acabou: a vila desmontou as barracas e os enfeites.', 4000);
+    this.textoMissaoFestival(); this.salvar(); return true;
+  },
+
+  desmontarFestival(){
+    (this.decorFestival || []).forEach(s => s.destroy()); this.decorFestival = null;
+    this.obstaculos = this.obstaculos.filter(o => !o.festival);
+    (this.npcsFestival || []).forEach(n => this.removerNpc(n)); this.npcsFestival = [];
   },
 
   // ---------- atrações ----------
@@ -169,7 +187,7 @@ export const sistemaFestival = {
       await c.fala(npc.nome, `Você ficou em ${nomeLugar}.${ganha ? ' Tome 1 moeda pela participação.' : ''} Não desanime: tente de novo até ganhar!`);
       return;
     }
-    this.festivalRes = lugar; som('conquista');
+    this.festivalRes = lugar; som('conquista'); if (lugar <= 2) som('torcida');
     this.particulas.setParticleTint(0xffd34d); this.particulas.explode(30, p.x, p.y - 30); this.cameras.main.flash(250, 255, 240, 160);
     await c.fala(npc.nome, `Parabéns! ${nomeLugar.charAt(0).toUpperCase() + nomeLugar.slice(1)}! Aqui estão ${moedas} moedas.`);
     this.ouro += moedas; $('linhaOuro').style.display = '';
@@ -198,16 +216,16 @@ export const sistemaFestival = {
       cam.fadeOut(400, 0, 0, 0);
       this.time.delayedCall(450, () => {
         this.voltaBoxe = this.voltaBoxe || { x: p.x, y: p.y };
-        p.x = (R.x - 1.4)*T; p.y = R.y*T; p.vida = this.h.vida; p.kx = p.ky = 0; p.invul = 1; p.veneno = 0;
+        p.x = (R.x - R.meio*.55)*T; p.y = R.y*T; p.vida = this.h.vida; p.kx = p.ky = 0; p.invul = 1; p.veneno = 0;
         p.energizado = false; p.carga = 0; p.descanso = null;
         this.boneco.c.setPosition(p.x, p.y); cam.centerOn(p.x, p.y); cam.fadeIn(400, 0, 0, 0);
-        const e = this.adicionarInimigo('boxeador', 'boxe', (R.x + 1.4)*T, R.y*T);
+        const e = this.adicionarInimigo('boxeador', 'boxe', (R.x + R.meio*.55)*T, R.y*T);
         e.M = { ...MONSTROS.boxeador, nome: B.nome, vida: B.vida, dano: B.dano, vel: B.vel };
         e.vida = e.max = B.vida; e.heroi = B.id; e.B = B; e.tSoco = 1.2; e.semContato = true;
         e.s.setTexture(B.id, 0).setOrigin(.5, .96); e.sb.setScale(.8);
         e.maos = this.add.sprite(e.x, e.y, B.id + '_maos', 0).setOrigin(.5, .96).setTint(0xd23c3c);   // luvas vermelhas
         $('nomeChefe').textContent = `${B.nome} (rodada ${rodada})`; $('chefe').classList.add('on');
-        this.boxe = { e, rodada, ok, fim: false, p };
+        this.boxe = { e, rodada, ok, fim: false, p }; this.limparMonstrosBoxe();
         this.estado = 'jogando';   // a luta acontece no meio da cutscene do festival: o jogador controla o herói
         this.faixa(`Rodada ${rodada}: ${B.nome}! Só vale soco.`, 2500);
       });
@@ -221,7 +239,7 @@ export const sistemaFestival = {
       e.tFase -= dt; e.s.setTint(Math.floor(e.tFase*14) % 2 ? 0xffd34d : 0xffffff); e.vBox = [0, 0];
       if (e.tFase <= 0) {
         e.fase = null; e.s.clearTint(); e.tSoco = B.intervalo[0] + Math.random()*(B.intervalo[1] - B.intervalo[0]);
-        if (d < 62) { if (this.tomarDano(e.M.dano, e)) this.texto(this.p.x, this.p.y - 74, 'POW!', '#ff8f8f'); }
+        if (d < 66) { if (this.tomarDano(e.M.dano, e)) { this.texto(this.p.x, this.p.y - 74, 'POW!', '#ff8f8f'); som('acerto'); } }
         else this.texto(e.x, e.y - 60, 'Errou!', '#c9d4d8');
       }
       return true;
@@ -233,6 +251,16 @@ export const sistemaFestival = {
   },
 
   // Dentro do ringue, ninguém sai das cordas.
+  // Durante o boxe, nenhum monstro comum fica no mapa (eles poderiam nascer dentro do ringue).
+  // Os que somem voltam a nascer depois da luta (criarInimigo espera o boxe acabar).
+  limparMonstrosBoxe(){
+    for (const e of [...this.inimigos]) {
+      if (['boxeador', 'chefe', 'skinwalker'].includes(e.tipo) || !e.zona) continue;
+      e.s.destroy(); e.sb.destroy(); this.inimigos.splice(this.inimigos.indexOf(e), 1);
+      this.criarInimigo(e.tipo, e.zona);
+    }
+  },
+
   dentroRingue(x, y, r){
     const R = FESTIVAL.ringue, m = R.meio*T - 10 - r;
     return Math.abs(x - R.x*T) < m && Math.abs(y - R.y*T) < m;
