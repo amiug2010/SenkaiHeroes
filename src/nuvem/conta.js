@@ -34,16 +34,21 @@ export async function entrar(){
 }
 export function sair(){ return auth ? signOut(auth) : Promise.resolve(); }
 
-// Save na nuvem: guardado como texto (o mesmo JSON do localStorage) e a hora em que foi feito.
+// Saves na nuvem: os saves de todos os heróis, guardados como texto (o mesmo JSON do localStorage).
+// Devolve { heroi: save }. (O formato antigo, com um save só, vira o save do herói dele.)
 export async function baixarSaveNuvem(){
   if (!usuario || !db) return null;
   const s = await getDoc(doc(db, 'saves', usuario.uid));
   if (!s.exists()) return null;
-  try { return JSON.parse(s.data().save); } catch { return null; }
+  try {
+    const d = s.data();
+    if (d.saves) return JSON.parse(d.saves);
+    const um = JSON.parse(d.save); return um && um.heroi ? { [um.heroi]: um } : null;
+  } catch { return null; }
 }
 
 let pendente = null, enviando = false;
-// Envia o save (sem esperar). Se vários saves vierem em seguida, só o último é enviado.
+// Envia os saves { heroi: save } (sem esperar). Se vários envios vierem em seguida, só o último vai.
 export function enviarSaveNuvem(dados){
   if (!usuario || !db) return;
   pendente = dados;
@@ -52,7 +57,7 @@ export function enviarSaveNuvem(dados){
   (async () => {
     while (pendente) {
       const d = pendente; pendente = null;
-      try { await setDoc(doc(db, 'saves', usuario.uid), { save: JSON.stringify(d), quando: d.quando || Date.now(), heroi: d.heroi || '' }); }
+      try { await setDoc(doc(db, 'saves', usuario.uid), { saves: JSON.stringify(d), quando: Date.now() }); }
       catch (e) { console.warn('Não deu para salvar na nuvem:', e); }
     }
     enviando = false;

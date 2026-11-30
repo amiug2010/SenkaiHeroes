@@ -21,7 +21,8 @@ import { sistemaMacacos } from '../sistemas/macacos.js';
 import { sistemaCenas } from '../sistemas/cenas.js';
 import { sistemaSkinwalker } from '../sistemas/skinwalker.js';
 import { sistemaProgresso } from '../sistemas/progresso.js';
-import { sistemaSave, lerSave, CHECKPOINTS } from '../sistemas/save.js';
+import { sistemaSave, lerSave, ultimoSave, CHECKPOINTS } from '../sistemas/save.js';
+import { atualizarCartasSave } from '../ui/cartas.js';
 import { sistemaHud } from '../ui/hud.js';
 import { sistemaEquipamentos } from '../sistemas/equipamentos.js';
 import { sistemaTecnicas } from '../sistemas/tecnicas.js';
@@ -36,8 +37,14 @@ import { sistemaToque, celularLigado } from '../ui/toque.js';
 // Mostra (ou esconde) o botão "Continuar" da tela de escolha, conforme existir um save.
 const ARTE_EQUIP = ['adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'espadaKaiser', 'botasAgilidade'];
 
+// Escolher um herói: continua o save dele, se houver; senão, começa um jogo novo.
+export function escolherHeroi(cena, id, novo){
+  const s = !novo && lerSave(id);
+  cena.scene.restart(s ? { heroi: id, carregar: true, partida: s.partida } : { heroi: id });
+}
+
 export function mostrarContinuarSave(){
-  const s = lerSave(), b = $('bContinuarSave');
+  const s = ultimoSave(), b = $('bContinuarSave');
   if (!s) { b.style.display = 'none'; return; }
   b.style.display = ''; b.textContent = `Continuar (${HEROIS[s.heroi].nome}, nível ${s.nivel})`; b.title = CHECKPOINTS[s.checkpoint].nome;
 }
@@ -48,7 +55,7 @@ export class Jogo extends Phaser.Scene {
   // d.heroi: herói escolhido; d.carregar: continuar do save; d.partida: identifica a partida (para o "tentar de novo")
   init(d){
     this.heroiId = d && d.heroi; this.estado = this.heroiId ? 'jogando' : 'escolha'; this.pausado = false;
-    this.dadosSave = d && d.carregar ? lerSave() : null;
+    this.dadosSave = d && d.carregar ? lerSave(d.heroi) : null;
     this.idPartida = (d && d.partida) || Date.now().toString(36);
     this.telaInicial = (d && d.tela) || 'lobby';
     this.dev = d && d.dev; this.modoDev = false; this.devInvencivel = false; this.voltandoLobby = false;   // opções de desenvolvedor (src/sistemas/dev.js)   // sem herói: lobby (tela inicial) ou direto a escolha de herói
@@ -93,7 +100,8 @@ export class Jogo extends Phaser.Scene {
     this.gerarMapa();
     const cam = this.cameras.main;
     // Em telas pequenas (celular), a câmera se afasta para mostrar mais do mapa ao redor do herói.
-    this.ajustarZoom = () => { this.zoomBase = Math.max(.55, Math.min(1, this.scale.height/600)); if (!this.descansandoFogo) cam.setZoom(this.zoomBase); };
+    // (a câmera também acompanha o tamanho da tela: o Phaser cria a câmera com o tamanho inicial da página)
+    this.ajustarZoom = () => { cam.setSize(this.scale.width, this.scale.height); this.zoomBase = Math.max(.55, Math.min(1, this.scale.height/600)); if (!this.descansandoFogo) cam.setZoom(this.zoomBase); };
     this.ajustarZoom(); this.scale.off('resize', this._aoRedimensionar); this._aoRedimensionar = () => this.ajustarZoom(); this.scale.on('resize', this._aoRedimensionar);
     this.area = 'mundo'; this.ajustarCamera();
     this.teclas = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,J,Q,E,F,SPACE,R,SHIFT,ONE,TWO,THREE,FOUR,FIVE');
@@ -155,6 +163,7 @@ export class Jogo extends Phaser.Scene {
   mostrarTela(qual){
     $('lobby').className = qual === 'lobby' ? 'camada on' : 'camada';
     $('escolha').classList.toggle('on', qual === 'escolha');
+    if (qual === 'escolha') atualizarCartasSave();
   }
 
   // Música de cada momento: lobby, mundo normal, mundo roxo, laboratório e lutas contra chefes.
@@ -192,7 +201,7 @@ export class Jogo extends Phaser.Scene {
   // Game over: volta ao último checkpoint desta partida (ou começa de novo, se ainda não houver um).
   tentarDeNovo(){
     if (this.dev) { this.scene.restart({ heroi: this.heroiId, dev: this.dev }); return; }   // teste de desenvolvedor: recomeça o mesmo teste
-    const s = lerSave(), temCp = s && s.partida === this.idPartida;
+    const s = lerSave(this.heroiId), temCp = s && s.partida === this.idPartida;
     this.scene.restart({ heroi: this.heroiId, carregar: temCp, partida: this.idPartida });
   }
 
@@ -200,7 +209,7 @@ export class Jogo extends Phaser.Scene {
   lerAtalhos(){
     const k = this.teclas, J = Phaser.Input.Keyboard.JustDown;
     if (this.estado === 'escolha') {
-      if ($('escolha').classList.contains('on')) ['ONE','TWO','THREE','FOUR','FIVE'].forEach((n, i) => { if (J(k[n])) this.scene.restart({ heroi: ORDEM[i] }); });
+      if ($('escolha').classList.contains('on')) ['ONE','TWO','THREE','FOUR','FIVE'].forEach((n, i) => { if (J(k[n])) escolherHeroi(this, ORDEM[i]); });
       this.cameras.main.scrollX += Math.sin(this.time.now/4000)*.3; return true;
     }
     if (this.estado === 'fim') { if (J(k.R)) this.tentarDeNovo(); return true; }

@@ -7,7 +7,14 @@ import { enviarSaveNuvem } from '../nuvem/conta.js';
 // Save e checkpoints. O save fica no navegador (localStorage) e, com login, também na nuvem (src/nuvem/conta.js).
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
 
-const CHAVE = 'senkaiHeroes.save.v1';
+// Um save para cada herói (assim dá para zerar o jogo com todos). O save antigo, único, vira o save do herói dele.
+const CHAVE_ANTIGA = 'senkaiHeroes.save.v1', chave = heroi => 'senkaiHeroes.save.v2.' + heroi;
+const HEROIS_SAVE = ['xeno', 'gatovei', 'kaiser', 'lucas', 'yone'];
+try {
+  const velho = JSON.parse(localStorage.getItem(CHAVE_ANTIGA));
+  if (velho && velho.heroi && !localStorage.getItem(chave(velho.heroi))) localStorage.setItem(chave(velho.heroi), JSON.stringify(velho));
+  localStorage.removeItem(CHAVE_ANTIGA);
+} catch {}
 export const CHECKPOINTS = {
   vila: { nome: 'Vila de Robson', area: 'mundo', x: (VC.x + 2)*T + 16, y: (VC.y + 7)*T + 16 },
   dr:   { nome: 'Entrada da dimensão roxa', area: 'roxa', x: (ROXA.chegada.x + 2)*T + 16, y: ROXA.chegada.y*T + 16 },
@@ -16,9 +23,13 @@ export const CHECKPOINTS = {
 const FLAGS = ['senkai', 'dash', 'cura', 'tutorial', 'missaoLobo', 'chefeDerrotado', 'recompensaDada', 'temPata', 'encapuzadoSeguido',
                'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas'];
 
-export function lerSave(){ try { return JSON.parse(localStorage.getItem(CHAVE)); } catch { return null; } }
-export function apagarSave(){ try { localStorage.removeItem(CHAVE); } catch {} }
-export function gravarSaveLocal(d){ try { localStorage.setItem(CHAVE, JSON.stringify(d)); } catch {} }
+export function lerSave(heroi){ try { return JSON.parse(localStorage.getItem(chave(heroi))); } catch { return null; } }
+// todos os saves: { xeno: {...}, lucas: {...} } (só os heróis que têm save)
+export function lerSaves(){ const t = {}; for (const h of HEROIS_SAVE) { const s = lerSave(h); if (s) t[h] = s; } return t; }
+// o save jogado mais recentemente (para o botão "Continuar" do lobby)
+export function ultimoSave(){ return Object.values(lerSaves()).sort((a, b) => (b.quando || 0) - (a.quando || 0))[0] || null; }
+export function apagarSave(heroi){ try { localStorage.removeItem(chave(heroi)); } catch {} }
+export function gravarSaveLocal(d){ if (d && d.heroi) try { localStorage.setItem(chave(d.heroi), JSON.stringify(d)); } catch {} }
 
 export const sistemaSave = {
   // Salva o progresso. Com um checkpoint, ele passa a ser o ponto de volta.
@@ -33,8 +44,8 @@ export const sistemaSave = {
       itens: this.itens.map(it => it && it.id), mochila: this.mochila, armaduras: this.armaduras, vestido: this.vestido,
       flags: Object.fromEntries(FLAGS.map(k => [k, this[k]])),
     };
-    try { localStorage.setItem(CHAVE, JSON.stringify(dados)); } catch { return; }
-    enviarSaveNuvem(dados);   // com login, uma cópia vai para a nuvem
+    try { localStorage.setItem(chave(this.heroiId), JSON.stringify(dados)); } catch { return; }
+    enviarSaveNuvem(lerSaves());   // com login, uma cópia de todos os saves vai para a nuvem
     const t = $('salvo'); t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
   },
 

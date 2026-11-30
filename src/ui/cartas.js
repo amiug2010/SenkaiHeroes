@@ -1,5 +1,6 @@
 import { HEROIS, ORDEM, COR_SENKAI, SENKAI_DE, VISUAL } from '../dados/herois.js';
 import { $, fmt, hex } from '../util.js';
+import { lerSave, CHECKPOINTS } from '../sistemas/save.js';
 
 // Monta as cartas da tela de escolha de herói.
 export function montarCartas(){
@@ -9,6 +10,7 @@ $('cartas').innerHTML = ORDEM.map((id, i) => { const h = HEROIS[id]; return `
     <canvas class="retrato" data-id="${id}" width="32" height="48"></canvas><h3>${i+1}. ${h.nome}</h3>
     ${linha('F', h.F, 8)}${linha('I', h.I, 8)}${linha('V', h.V, 8)}${linha('C', h.C, 8)}${linha('R', h.R, 20)}
     <div class="extra"><span>Vida <b>${h.vida}</b></span><span>Senkai <b>${fmt(h.sk)} sk</b></span></div>
+    <div class="saveInfo" data-save="${id}"></div>
     <div class="extra"><span>Cor do Senkai</span><span><i class="pinta" style="background:${hex(COR_SENKAI[SENKAI_DE[id]])}"></i> <b>${SENKAI_DE[id]}</b></span></div>
   </button>`; }).join('');
 }
@@ -29,3 +31,11 @@ export async function desenharRetratos(){
   }
 }
 
+
+// Mostra em cada carta se o herói já tem um save (nível e lugar) e o link para recomeçar do zero.
+export function atualizarCartasSave(){
+  document.querySelectorAll('.saveInfo').forEach(el => {
+    const s = lerSave(el.dataset.save);
+    el.innerHTML = s ? `<b>Save: nível ${s.nivel}</b><span>${CHECKPOINTS[s.checkpoint] ? CHECKPOINTS[s.checkpoint].nome : ''}</span><span class="link recomecar" data-id="${el.dataset.save}">Recomeçar do zero</span>` : '<span>Sem save: jogo novo</span>';
+  });
+}

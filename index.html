@@ -51,7 +51,8 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 #copiaSW canvas{width:72px;height:72px;image-rendering:pixelated;background:#ffffff10;border-radius:10px}
 #copiaSW small{display:block;color:#d8b8ff;font-size:12px}#copiaSW b{font:700 22px "Chakra Petch",sans-serif;color:#fff}
 @keyframes copia{0%{opacity:0;transform:translate(-50%,-10px) scale(.9)}12%{opacity:1;transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0}}
-#lobby{background:radial-gradient(ellipse at 50% 40%,#0b1a22aa,#050c11ee);gap:10px}
+#lobby,#escolha{background:linear-gradient(#050c1166,#050c1100 30%,#050c1100 70%,#050c1188),url(assets/lobby.png) center bottom/cover no-repeat #0a1220;image-rendering:pixelated;gap:10px;justify-content:flex-start;padding-top:5%}
+#lobby>*{image-rendering:auto}
 .logo{font:700 clamp(36px,6vw,72px)/1 "Chakra Petch",sans-serif;letter-spacing:1px;text-shadow:0 4px 0 #0008,0 0 30px #7fe7ff55;animation:flutua 3s ease-in-out infinite}
 .logo span{color:var(--sk)}
 @keyframes flutua{50%{transform:translateY(-6px)}}
@@ -195,6 +196,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 .st .t i{display:block;height:100%;background:var(--c)}
 .st b{text-align:right;font-variant-numeric:tabular-nums}
 .extra{margin-top:8px;font-size:13px;display:flex;justify-content:space-between}
+.saveInfo{margin-top:8px;font-size:12px;display:flex;flex-direction:column;gap:1px;color:var(--suave);min-height:42px}.saveInfo b{color:#ffe066}.saveInfo .recomecar{font-size:12px;text-decoration:underline;color:var(--sk);cursor:pointer}
 .pinta{display:inline-block;width:10px;height:10px;border-radius:50%;box-shadow:0 0 6px currentColor;vertical-align:middle}
 .tecla{display:inline-block;min-width:24px;padding:1px 6px;border-radius:6px;background:#24485a;border-bottom:3px solid #12303d;font:700 13px "Chakra Petch",sans-serif;text-align:center;color:var(--ink)}
 .botoes{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
@@ -254,7 +256,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
         <div id="conta"><button class="btn google" id="bEntrar"><b>G</b> Entrar com Google</button>
           <div id="contaInfo"><span id="contaNome"></span> <button class="link" id="bSair">Sair</button></div>
           <small id="contaStatus">Entre para guardar o save na nuvem e jogar em qualquer computador.</small></div>
-        <button class="btn grande" id="bNovoJogo">Novo jogo</button>
+        <button class="btn grande" id="bNovoJogo">Jogar</button>
         <button class="btn grande continuar" id="bContinuarSave" style="display:none"></button>
         <div class="linhaLobby">
           <button class="btn" id="bOpcoes">Opções</button>
@@ -295,7 +297,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
     </div>
     <div class="camada" id="escolha">
       <h2>Escolha seu herói</h2>
-      <p>Clique numa carta ou aperte <span class="tecla">1</span> a <span class="tecla">5</span> · <button class="link" id="bVoltarEscolha">Voltar ao início</button></p>
+      <p>Cada herói tem o seu save: a carta continua de onde você parou. Clique numa carta ou aperte <span class="tecla">1</span> a <span class="tecla">5</span> · <button class="link" id="bVoltarEscolha">Voltar ao início</button></p>
       <div id="cartas"></div>
     </div>
     <div class="camada" id="atributos">

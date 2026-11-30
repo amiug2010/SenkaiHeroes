@@ -3,11 +3,12 @@ import { Jogo } from './cenas/Jogo.js';
 import { montarCartas, desenharRetratos } from './ui/cartas.js';
 import { $ } from './util.js';
 import { alternarTelaCheia, atualizarBotaoTelaCheia, telaCheiaAtiva } from './sistemas/pausa.js';
-import { lerSave } from './sistemas/save.js';
+import { lerSaves, ultimoSave, apagarSave } from './sistemas/save.js';
 import { volumeMusica, mudarVolume, tocarMusica } from './audio/musica.js';
 import { entrar, sair, aoMudarConta, baixarSaveNuvem, enviarSaveNuvem } from './nuvem/conta.js';
 import { gravarSaveLocal } from './sistemas/save.js';
-import { mostrarContinuarSave } from './cenas/Jogo.js';
+import { mostrarContinuarSave, escolherHeroi } from './cenas/Jogo.js';
+import { atualizarCartasSave } from './ui/cartas.js';
 import { montarToque, celularLigado, ligarCelular } from './ui/toque.js';
 
 montarCartas();
@@ -18,11 +19,18 @@ export const jogo = new Phaser.Game({
   scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
   scene: [Jogo]
 });
-function escolher(id){ const c = jogo.scene.getScene('Jogo'); if (c) c.scene.restart({ heroi: id }); }
-document.querySelectorAll('.carta').forEach(b => b.addEventListener('click', () => escolher(b.dataset.id)));
+// clicar numa carta continua o save daquele herói (ou começa um jogo novo); "Recomeçar do zero" apaga o save dele
+document.querySelectorAll('.carta').forEach(b => b.addEventListener('click', ev => {
+  const c = jogo.scene.getScene('Jogo'); if (!c) return;
+  if (ev.target.classList.contains('recomecar')) {
+    if (!confirm(`Apagar o save de ${b.querySelector('h3').textContent.replace(/^\d+\.\s*/, '')} e começar do zero?`)) return;
+    apagarSave(b.dataset.id); escolherHeroi(c, b.dataset.id, true); return;
+  }
+  escolherHeroi(c, b.dataset.id);
+}));
 $('bDeNovo').addEventListener('click', () => jogo.scene.getScene('Jogo').tentarDeNovo());
 
-$('bContinuarSave').addEventListener('click', () => { const s = lerSave(); if (s) jogo.scene.getScene('Jogo').scene.restart({ heroi: s.heroi, carregar: true, partida: s.partida }); });
+$('bContinuarSave').addEventListener('click', () => { const s = ultimoSave(); if (s) jogo.scene.getScene('Jogo').scene.restart({ heroi: s.heroi, carregar: true, partida: s.partida }); });
 $('bPronto').addEventListener('click', () => jogo.scene.getScene('Jogo').fecharAtributos());
 $('bTrocar').addEventListener('click', () => jogo.scene.getScene('Jogo').scene.restart({ tela: 'escolha' }));
 document.querySelectorAll('#itens .slot').forEach((el, i) => el.addEventListener('click', ev => { ev.stopPropagation(); jogo.scene.getScene('Jogo').selecionarSlot(i); }));
@@ -71,6 +79,13 @@ montarToque(() => cena());
 document.body.classList.toggle('celular', celularLigado());
 // Escala da interface: em telas pequenas (celular), menus, textos e botões diminuem junto com o jogo.
 new ResizeObserver(() => {
+  // o jogo acompanha o tamanho da área (inclusive ao entrar e sair da tela cheia); de novo um instante depois, quando o layout assenta
+  const ajustar = () => {   // o Phaser só se redimensiona sozinho quando a janela muda; aqui ele acompanha a área do jogo
+    window.dispatchEvent(new Event('resize'));
+    const w = jogo.scale.width, h = jogo.scale.height;
+    if (jogo.renderer && (jogo.renderer.width !== w || jogo.renderer.height !== h)) jogo.renderer.resize(w, h);
+  };
+  ajustar(); clearTimeout(window._refreshJogo); window._refreshJogo = setTimeout(ajustar, 120);
   const h = $('palco').clientHeight, w = $('palco').clientWidth, base = Math.min(h/620, w/1000);
   $('palco').style.setProperty('--esc', Math.max(.5, Math.min(1, base)).toFixed(3));
   $('palco').style.setProperty('--escToque', Math.max(.62, Math.min(1, Math.min(h/520, w/860))).toFixed(3));
@@ -96,10 +111,16 @@ async function sincronizarSave(){
   const st = $('contaStatus');
   try {
     st.textContent = 'Sincronizando o save...';
-    const nuvem = await baixarSaveNuvem(), local = lerSave();
-    if (nuvem && (!local || (nuvem.quando || 0) > (local.quando || 0))) { gravarSaveLocal(nuvem); st.textContent = 'Save da nuvem carregado.'; }
-    else if (local) { enviarSaveNuvem(local); st.textContent = 'Save guardado na nuvem.'; }
-    else st.textContent = 'Seu progresso vai ser salvo na nuvem.';
+    // herói por herói, vale o save mais recente (o da nuvem ou o deste navegador)
+    const nuvem = (await baixarSaveNuvem()) || {}, local = lerSaves();
+    let baixou = 0, sobe = false;
+    for (const h of new Set([...Object.keys(nuvem), ...Object.keys(local)])) {
+      const n = nuvem[h], l = local[h];
+      if (n && (!l || (n.quando || 0) > (l.quando || 0))) { gravarSaveLocal(n); baixou++; } else if (l) sobe = true;
+    }
+    if (sobe) enviarSaveNuvem(lerSaves());
+    st.textContent = baixou ? 'Saves da nuvem carregados.' : Object.keys(local).length ? 'Saves guardados na nuvem.' : 'Seu progresso vai ser salvo na nuvem.';
+    atualizarCartasSave();
     mostrarContinuarSave();
   } catch (e) { st.textContent = 'Não deu para acessar a nuvem agora. O save continua neste navegador.'; console.warn(e); }
 }
