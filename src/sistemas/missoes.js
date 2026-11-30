@@ -33,6 +33,22 @@ export const ITENS = {
   brinquedo: { id: 'brinquedo', nome: 'Pião de madeira', icone: 'assets/itens/brinquedo.png', prova: true },
 };
 ITENS.cookie.desc = 'Recupera 50 de vida'; ITENS.frascoVazio.desc = 'Encha na fonte da vila: recupera todo o Senkai';
+Object.assign(ITENS.machadinho, { desc: '+5 de dano. Derruba árvores com qualquer golpe' });
+Object.assign(ITENS.adagaVenenosa, { desc: '+3 de dano. Envenena: 5 de dano por segundo durante 6 s' });
+Object.assign(ITENS.espadaEnferrujada, { desc: '+6 de dano. Enferrujada, mas ainda corta muito bem' });
+Object.assign(ITENS.lancaFerro, { desc: '+4 de dano. Alcança 50% mais longe' });
+Object.assign(ITENS.duasEspadas, { desc: 'Uma em cada mão: o dobro de dano (+2)' });
+Object.assign(ITENS.pata, { desc: 'Prova de que o Lobo Gigante foi derrotado' });
+Object.assign(ITENS.grimorio, { desc: 'Um livro muito antigo, achado no laboratório' });
+Object.assign(ITENS.grimorioAceso, { desc: 'O livro brilha com uma energia estranha' });
+Object.assign(ITENS.frasco, { desc: 'Beba para recuperar todo o Senkai, até no estado crítico' });
+Object.assign(ITENS.brinquedo, { desc: 'O pião que a Criança perdeu' });
+// texto da dica de um item (inventário e barra)
+export function dicaItem(it){
+  if (!it) return '';
+  const tipo = it.arma ? 'Arma' : it.consumivel ? 'Consumível' : it.prova ? 'Item especial' : it.parte ? 'Armadura' : '';
+  return `<b>${it.nome}</b>${tipo ? `<small>${tipo}</small>` : ''}<span>${it.desc || it.efeito || ''}</span>`;
+}
 
 // Missão do Robson (derrotar o Lobo Gigante), ouro e barra de itens.
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
@@ -171,7 +187,7 @@ export const sistemaMissoes = {
       el.classList.toggle('sel', this.slot === i && !!it);
       el.querySelector('img').src = it ? it.icone : '';
       el.querySelector('img').style.visibility = it ? 'visible' : 'hidden';
-      el.title = it ? it.nome : 'Vazio';
+      el.title = it ? it.nome + (it.desc ? ' — ' + it.desc : '') : 'Vazio';
     });
     $('tOuro').textContent = this.ouro;
   },

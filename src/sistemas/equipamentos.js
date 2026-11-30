@@ -1,6 +1,6 @@
 import { $ } from '../util.js';
 import { REGRA } from '../regras.js';
-import { ITENS } from './missoes.js';
+import { ITENS, dicaItem } from './missoes.js';
 
 // Equipamentos: armas (vão na barra de itens), armaduras (vestidas pelo menu de pausa) e a mochila,
 // onde fica o que não cabe na barra. Também mora aqui o cálculo do golpe com arma (dano, alcance e veneno).
@@ -83,7 +83,7 @@ export const sistemaEquipamentos = {
   // ---------- menu de equipamentos (dentro da pausa) ----------
   abrirEquipamentos(){ this.menuEquip = true; this.desenharEquipamentos(); $('equipamentos').classList.add('on'); },
   fecharEquipamentos(){
-    this.menuEquip = false; $('equipamentos').classList.remove('on'); this.salvar();
+    this.menuEquip = false; $('equipamentos').classList.remove('on'); $('dicaItem').classList.remove('on'); this.salvar();
     if (this.equipDireto) { this.equipDireto = false; this.continuar(); }   // aberto pela tecla R: volta direto ao jogo
   },
   // Tecla R: abre a mochila e os equipamentos sem passar pelo menu de pausa.
@@ -93,6 +93,7 @@ export const sistemaEquipamentos = {
   },
 
   desenharEquipamentos(){
+    $('dicaItem').classList.remove('on');
     const icone = it => `<img src="${it.icone}" alt="">`;
     // armaduras
     const partes = Object.entries(PARTES).map(([parte, nome]) => {
@@ -109,6 +110,16 @@ export const sistemaEquipamentos = {
       + Array.from({ length: Math.max(0, cap - this.mochila.length) }, () => '<span class="equipSlot livre"></span>').join('');
     $('equipConteudo').innerHTML = `<h3>Armadura</h3>${partes}<h3>Barra de itens <small>(clique para guardar)</small></h3><div class="equipLinha">${barra}</div>
       <h3>${M.nome} <small>${this.mochila.length}/${cap} · clique para pôr na barra</small></h3><div class="equipLinha">${mochila}</div>`;
+    // dica com o nome e a descrição do item, ao passar o mouse
+    const dica = $('dicaItem');
+    const itemDe = el => el.dataset.slot !== undefined ? this.itens[+el.dataset.slot] : el.dataset.mochila !== undefined ? ITENS[this.mochila[+el.dataset.mochila]] : ARMADURAS[el.dataset.armadura];
+    document.querySelectorAll('#equipConteudo [data-slot], #equipConteudo [data-mochila], #equipConteudo [data-armadura]').forEach(el => {
+      el.removeAttribute('title');
+      el.addEventListener('mouseenter', () => { const it = itemDe(el); if (!it) return; dica.innerHTML = dicaItem(it); dica.classList.add('on'); });
+      el.addEventListener('mousemove', ev => { const r = $('palco').getBoundingClientRect(), z = parseFloat(getComputedStyle($('palco')).getPropertyValue('--esc')) || 1;
+        dica.style.left = (ev.clientX - r.left)/z + 14 + 'px'; dica.style.top = (ev.clientY - r.top)/z + 14 + 'px'; });
+      el.addEventListener('mouseleave', () => dica.classList.remove('on'));
+    });
     document.querySelectorAll('#equipConteudo [data-armadura]').forEach(b => b.addEventListener('click', () => {
       const a = ARMADURAS[b.dataset.armadura];
       this.vestido[a.parte] = this.vestido[a.parte] === a.id ? null : a.id; this.desenharEquipamentos();

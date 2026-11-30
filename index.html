@@ -210,6 +210,9 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 @media(prefers-reduced-motion:reduce){#vinheta.on{animation:none}.carta{transition:none}}
 
 /* ---------- noite, minimapa, conquistas, lojas, diário ---------- */
+/* dica de item (inventário) */
+#dicaItem{position:absolute;z-index:60;max-width:240px;background:#0d1b23f5;border:2px solid var(--areia);border-radius:10px;padding:6px 10px;pointer-events:none;display:none;zoom:var(--esc,1);font-size:13px}
+#dicaItem.on{display:block}#dicaItem b{display:block;color:var(--areia)}#dicaItem small{display:block;color:var(--suave);font-size:11px}#dicaItem span{display:block}
 /* 2 jogadores: painel do Jogador 2 (canto superior esquerdo) e a linha da tela dividida */
 #hud2{position:absolute;right:14px;top:14px;width:170px;background:#0d1b23d9;border:2px solid #b08a2c;border-radius:14px;padding:7px 10px 8px;display:none;pointer-events:none;zoom:var(--esc,1);z-index:4}
 #hud2.on{display:block}#hud2 .nome{font-size:15px;color:#ffd34d}#hud2 .barra{margin-top:3px}
@@ -286,6 +289,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
     <div id="conquistaAviso"></div>
     <div id="atalhos"></div>
     <div id="divisorTela"></div>
+    <div id="dicaItem"></div>
     <div id="hud2">
       <div class="nome" id="h2Nome">Jogador 2</div>
       <div class="barra"><span>Vida</span><b id="t2Vida"></b><div class="trilho"><i id="b2Vida"></i></div></div>

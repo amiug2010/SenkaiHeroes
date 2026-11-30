@@ -194,12 +194,13 @@ export class Jogo extends Phaser.Scene {
     $('hNome').textContent = h.nome;
     this.agora = this.time.now / 1000;
     this.atualizarHud();
+    const temSave = !this.dev && this.dadosSave && this.dadosSave.heroi === this.heroiId;
     if (this.dev) this.iniciarDev(this.dev);
-    else if (this.dadosSave && this.dadosSave.heroi === this.heroiId) this.carregarSave(this.dadosSave);
-    else this.cenaAbertura();   // só na primeira partida da sessão
+    else if (temSave) this.carregarSave(this.dadosSave);
+    if (this.coop) this.criarJogador2(this.heroi2, this.dadosSave && this.dadosSave.grupo);   // 2 jogadores (src/sistemas/coop.js)
+    if (!this.dev && !temSave) { if (this.coop) this.cenaAberturaGrupo(); else this.cenaAbertura(); }   // abertura: sozinho ou em grupo
     this.atualizarTrancaArena(); this.atualizarTextoVila(); this.montarEstadoFestival();   // arena do lobisomem trancada até a última missão (src/sistemas/vila.js)
     this.conquistar('acordar'); this.registrarHeroiJogado();
-    if (this.coop) this.criarJogador2(this.heroi2, this.dadosSave && this.dadosSave.grupo);
   }
 
   // Antes do jogo: a tela inicial (lobby) ou a escolha de herói.

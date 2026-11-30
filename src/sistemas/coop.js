@@ -193,6 +193,15 @@ export const sistemaCoop = {
     this.dadosJogador(1).boneco.c.setPosition(b.x, b.y);
   },
 
+  // Fogueira: se o outro herói está perto do fogo quando um descansa, ele descansa junto.
+  descansarParceiro(fx, fy){
+    const outro = this.dadosJogador(this.jogAtivo === 0 ? 1 : 0); if (!outro) return;
+    const q = outro.p;
+    if (q.morto || Math.hypot(q.x - fx, q.y - fy) > 150) return;
+    q.vida = outro.h.vida; q.sk = outro.h.sk; q.reservaAtiva = false; q.reserva = 0; q.tCritSk = 0; q.st = REGRA.staminaMax; q.descanso = null; q.veneno = 0;
+    this.time.delayedCall(1200, () => { this.texto(q.x, q.y - 56, 'Descansou junto!', '#ffd34d'); this.particulas.setParticleTint(0x8dff9a); this.particulas.explode(14, q.x, q.y - 20); });
+  },
+
   // ---------- túmulo e reviver ----------
   // O herói caiu, mas o outro ainda está de pé: vira um túmulo até alguém reviver (segurando interagir em cima dele).
   cairJogador(motivo){

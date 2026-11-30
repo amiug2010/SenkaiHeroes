@@ -276,6 +276,7 @@ export const sistemaJogador = {
       // recuperado (durante a tela escura)
       p.vida = this.h.vida; p.sk = this.h.sk; p.reservaAtiva = false; p.reserva = 0; p.tCritSk = 0; p.st = REGRA.staminaMax; p.descanso = null; p.veneno = 0;
       this.amanhecer();   // a noite passou junto à fogueira
+      if (this.jogadores) this.descansarParceiro(fx, fy);   // 2 jogadores: quem estiver perto da fogueira também descansa
       cam.fadeIn(1000, 26, 12, 4);
       cam.zoomTo(this.zoomBase, 1000, 'Sine.easeInOut');
       cam.pan(p.x, p.y, 1000, 'Sine.easeInOut');

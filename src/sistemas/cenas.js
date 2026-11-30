@@ -15,6 +15,35 @@ export function aberturaVista(h){ try { return localStorage.getItem(chaveAbertur
 export function marcarAberturaVista(h){ try { localStorage.setItem(chaveAbertura(h), '1'); } catch {} }
 export function esquecerAbertura(h){ try { localStorage.removeItem(chaveAbertura(h)); } catch {} }
 
+// falas da abertura em grupo, com o jeito de cada herói
+const ACORDAR = {
+  xeno: 'Hm... areia, maré subindo... Fiquei desacordado por horas.',
+  gatovei: 'Aaai... Alguém anotou a placa do que me atropelou?',
+  kaiser: 'Que indignidade... acordar jogado na areia desse jeito.',
+  lucas: 'Ugh! Quem me bateu? Aparece aqui!',
+  yone: '...',
+};
+const APRESENTAR = {
+  xeno: 'Xeno. E antes que pergunte: não, também não lembro de nada além do meu nome.',
+  gatovei: 'Gatovei! Prazer! Não lembro de nada, mas tô morrendo de fome, isso eu sei.',
+  kaiser: 'Kaiser. Só o nome me restou... o que é um absurdo.',
+  lucas: 'Lucas! Não lembro de nada, mas se tiver briga, pode contar comigo.',
+  yone: 'Yone. ...Não lembro de mais nada.',
+};
+const QUANTOS = {
+  2: 'Dois desconhecidos sem memória na mesma praia... isso não é coincidência.',
+  3: 'Três de nós, e ninguém lembra de nada? Isso é muito estranho.',
+  4: 'Quatro pessoas, a mesma praia, a mesma amnésia... alguém fez isso com a gente.',
+  5: 'Cinco! Somos cinco e ninguém sabe de nada. Tá ficando assustador.',
+};
+const FECHAR = {
+  xeno: 'Concordo. Em grupo, as chances são maiores.',
+  gatovei: 'Bora! E se acharem comida, me avisem.',
+  kaiser: 'Que seja. Mas eu vou na frente.',
+  lucas: 'Agora sim! Vamos nessa!',
+  yone: '...Vamos.',
+};
+
 export const sistemaCenas = {
   // ---------- motor das cutscenes ----------
   // As cutscenes entram numa fila: se uma começar enquanto outra roda, ela espera a primeira acabar.
@@ -95,6 +124,33 @@ export const sistemaCenas = {
       await c.fala(nome, 'Não consigo lembrar de nada. Nem de como vim parar aqui.');
       await c.fala(nome, 'Só sei o meu nome. O resto... é um vazio.');
       await c.fala(nome, 'Não adianta ficar parado. Preciso encontrar alguém.');
+      this.faixa('Explore o mapa.', 3000);
+    });
+  },
+
+  // ---------- abertura em grupo (2 ou mais jogadores): todos acordam juntos na praia ----------
+  // A conversa muda conforme quem está no grupo e quantos são (de 2 a 5; o online usa os mesmos textos).
+  cenaAberturaGrupo(){
+    const g = this.jogadores ? [0, 1].map(i => { const d = this.dadosJogador(i); return { id: d.heroiId, nome: d.h.nome, b: d.boneco, p: d.p }; }) : [];
+    if (g.length < 2) { this.cenaAbertura(); return; }
+    const cam = this.cameras.main, n = g.length, [lider, ...outros] = g;
+    this.rodarCena(async c => {
+      for (const h of g) { h.b.c.setAngle(-90).setPosition(h.p.x, h.p.y); h.b.atualizar(0, { anda: false, ang: Math.PI/2, golpe: -1 }); }   // todos deitados
+      cam.fadeIn(2600, 0, 0, 0);
+      await c.espera(2400);
+      const levantar = async h => { this.tweens.add({ targets: h.b.c, angle: 0, duration: 700, ease: 'Back.easeOut' }); await c.espera(750); };
+      await c.fala(lider.nome, 'Ugh... minha cabeça...');
+      await levantar(lider);
+      lider.b.atualizar(0, { anda: false, ang: Math.PI, golpe: -1 }); await c.espera(400);
+      lider.b.atualizar(0, { anda: false, ang: 0, golpe: -1 }); await c.espera(400);
+      await c.fala(lider.nome, n === 2 ? 'Tem mais alguém aqui!' : 'Tem mais gente aqui... Ei! Acordem!');
+      for (const h of outros) { await c.fala(h.nome, ACORDAR[h.id]); await levantar(h); h.b.atualizar(0, { anda: false, ang: Math.atan2(lider.p.y - h.p.y, lider.p.x - h.p.x), golpe: -1 }); }
+      await c.fala(lider.nome, n === 2 ? 'Quem é você? E que praia é essa?' : 'Quem são vocês? E que praia é essa?');
+      for (const h of outros) await c.fala(h.nome, APRESENTAR[h.id]);
+      await c.fala(lider.nome, APRESENTAR[lider.id]);
+      await c.fala(outros[outros.length - 1].nome, QUANTOS[n]);
+      await c.fala(lider.nome, n === 2 ? 'Não adianta ficar parado. Vamos procurar alguém... juntos.' : 'Não adianta ficar parado. Vamos procurar alguém... todos juntos.');
+      await c.fala(outros[0].nome, FECHAR[outros[0].id]);
       this.faixa('Explore o mapa.', 3000);
     });
   },
