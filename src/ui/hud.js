@@ -91,6 +91,9 @@ export const sistemaHud = {
     // escuridão dentro do túnel
     const dentro = this.tile(p.x, p.y) === 5 || this.tile(p.x, p.y) === 6;
     this.hud('escuro', 'c', dentro ? 'on' : '');
-    if (dentro) { const v = this.cameras.main.worldView; $('escuro').style.background = `radial-gradient(circle at ${p.x - v.x}px ${p.y - 14 - v.y}px, transparent 50px, rgba(4,3,2,.9) 190px)`; }
+    if (dentro) {   // o círculo de luz acompanha o herói na tela (contando o afastamento da câmera no celular)
+      const cam = this.cameras.main, v = cam.worldView, z = cam.zoom, x = Math.round((p.x - v.x)*z), y = Math.round((p.y - 14 - v.y)*z);
+      $('escuro').style.background = `radial-gradient(circle at ${x}px ${y}px, transparent ${Math.round(50*z)}px, rgba(4,3,2,.9) ${Math.round(190*z)}px)`;
+    }
   }
 };
