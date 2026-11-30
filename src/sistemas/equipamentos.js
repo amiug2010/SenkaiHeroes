@@ -51,7 +51,9 @@ export const sistemaEquipamentos = {
   // ---------- efeitos ----------
   armadurasVestidas(){ return Object.values(this.vestido).filter(Boolean).map(id => ARMADURAS[id]); },
   multVelEquip(){ return this.armadurasVestidas().reduce((m, a) => m*(a.multVel || 1), 1); },
-  custoDash(){ return REGRA.custoDash*this.armadurasVestidas().reduce((m, a) => m*(1 - (a.descontoDash || 0)), 1); },
+  // Velocidade: cada ponto acima de 5 deixa o dash 4% mais barato (abaixo de 5, mais caro) e a stamina volta 4% mais rápido.
+  fatorVelocidade(){ return Math.max(.6, Math.min(1.4, 1 - ((this.h.V || 5) - 5)*.04)); },
+  custoDash(){ return Math.round(REGRA.custoDash*this.fatorVelocidade()*this.armadurasVestidas().reduce((m, a) => m*(1 - (a.descontoDash || 0)), 1)); },
   resistencia(){ return this.h.R + this.armadurasVestidas().reduce((s, a) => s + (a.R || 0), 0); },
   danoArmadura(){ return this.armadurasVestidas().reduce((s, a) => s + (a.dano || 0), 0); },
 

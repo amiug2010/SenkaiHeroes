@@ -9,7 +9,7 @@ export const xpParaSubir = n => 10*(n + 1);        // do nível n para o n+1: 20
 export const ATRIBUTOS = [                         // a Resistência só sobe com armaduras, então fica de fora
   { k: 'F', nome: 'Força', efeito: 'dano dos golpes' },
   { k: 'I', nome: 'Inteligência', efeito: 'recarga da técnica (-4% por ponto)' },
-  { k: 'V', nome: 'Velocidade', efeito: 'velocidade de movimento e de ataque' },
+  { k: 'V', nome: 'Velocidade', efeito: 'movimento, ataque e dash (menos stamina por ponto)' },
   { k: 'C', nome: 'Carisma', efeito: 'desconto nas lojas (3% por ponto)' },
 ];
 const MAX_ATRIBUTO = 10;
