@@ -5,7 +5,7 @@ import { ARMADURAS } from './equipamentos.js';
 // Opções de desenvolvedor (painel "Desenvolvedor" no lobby): começar direto numa luta de chefe ou num minigame,
 // com tudo liberado e, se quiser, invencível. Nesse modo o jogo NÃO salva, para não estragar o save de verdade.
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
-// dev = { acao: 'lobo' | 'sw' | 'revancheLobo' | 'revancheSW' | 'minigame' | 'livre', mg: tipo do minigame, liberar, invencivel }
+// dev = { acao: 'lobo' | 'sw' | 'revancheLobo' | 'revancheSW' | 'minigame' | 'livre', mg: tipo do minigame, liberar, invencivel, bots }
 
 export const sistemaDev = {
   iniciarDev(dev){
@@ -39,7 +39,15 @@ export const sistemaDev = {
       this.abrirMinigame(dev.mg).then(() => this.scene.restart({ tela: 'lobby' }));
       return;
     }
+    if (dev.bots && ['lobo', 'sw', 'revancheLobo', 'revancheSW'].includes(acao)) this.botsDev();
     if (acao !== 'revancheLobo' && acao !== 'revancheSW') this.faixa('Modo desenvolvedor: o jogo não salva.', 3000);
+  },
+
+  // Os outros 4 heróis entram como aliados do computador (src/sistemas/bots.js), em volta do jogador.
+  botsDev(){
+    const p = this.p, outros = ['xeno', 'gatovei', 'kaiser', 'lucas', 'yone'].filter(id => id !== this.heroiId);
+    outros.forEach((id, i) => { const a = i*Math.PI/2 + Math.PI/4; this.adicionarBot(id, p.x + Math.cos(a)*50, p.y + Math.sin(a)*40); });
+    this.grupoFormado = true;
   },
 
   // Fim de uma luta de teste (o chefe foi derrotado): volta ao lobby depois de alguns segundos.
