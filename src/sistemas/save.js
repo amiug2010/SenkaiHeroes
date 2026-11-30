@@ -1,6 +1,7 @@
 import { $ } from '../util.js';
 import { T, VC, ROXA } from '../mundo/constantes.js';
 import { ITENS } from './missoes.js';
+import { REGRA } from '../regras.js';
 import { marcarAberturaVista } from './cenas.js';
 import { enviarSaveNuvem } from '../nuvem/conta.js';
 
@@ -31,7 +32,32 @@ export function ultimoSave(){ return Object.values(lerSaves()).sort((a, b) => (b
 export function apagarSave(heroi){ try { localStorage.removeItem(chave(heroi)); } catch {} }
 export function gravarSaveLocal(d){ if (d && d.heroi) try { localStorage.setItem(chave(d.heroi), JSON.stringify(d)); } catch {} }
 
+// Itens que nunca se perdem ao morrer: os presentes do Erik e os itens da história.
+const NUNCA_PERDE = new Set(['adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'botasAgilidade', 'frasco', 'frascoVazio', 'pata', 'grimorio', 'grimorioAceso']);
+
 export const sistemaSave = {
+  // Punição por morrer: perde 20% das moedas e, com 50% de chance, um item aleatório (menos os do Erik e os da história).
+  // Vale para o save (é dele que o herói volta), por isso muda o save guardado. Devolve o texto do que foi perdido.
+  punirMorte(){
+    const s = lerSave(this.heroiId);
+    if (!s || s.partida !== this.idPartida || this.modoDev) return '';
+    const perdas = [];
+    const moedas = s.ouro > 0 ? Math.ceil(s.ouro*REGRA.perdaMoedasMorte) : 0;
+    if (moedas) { s.ouro -= moedas; perdas.push(`${moedas} moeda${moedas > 1 ? 's' : ''}`); }
+    if (Math.random() < REGRA.chancePerderItem) {
+      const opcoes = [...s.itens.map((id, i) => ({ id, onde: 'itens', i })), ...(s.mochila || []).map((id, i) => ({ id, onde: 'mochila', i }))]
+        .filter(o => o.id && !NUNCA_PERDE.has(o.id));
+      if (opcoes.length) {
+        const o = opcoes[Math.floor(Math.random()*opcoes.length)];
+        if (o.onde === 'itens') s.itens[o.i] = null; else s.mochila.splice(o.i, 1);
+        perdas.push(ITENS[o.id] ? ITENS[o.id].nome : o.id);
+      }
+    }
+    if (!perdas.length) return '';
+    gravarSaveLocal(s); enviarSaveNuvem(lerSaves());
+    return 'Você perdeu: ' + perdas.join(' e ') + '.';
+  },
+
   // Salva o progresso. Com um checkpoint, ele passa a ser o ponto de volta.
   // Não salva no meio da luta contra o skinwalker nem depois do game over.
   salvar(checkpoint){

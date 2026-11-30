@@ -292,6 +292,8 @@ export const sistemaJogador = {
   fimDeJogo(motivo){
     if (this.estado === 'fim') return;
     this.estado = 'fim'; $('fimMotivo').textContent = motivo; $('fim').classList.add('on');
+    const perda = this.punirMorte();   // perde moedas e, às vezes, um item (src/sistemas/save.js)
+    if (perda) $('fimMotivo').textContent = motivo + ' ' + perda;
     if (this.modoDev) {   // teste de desenvolvedor: depois do game over, volta ao lobby sozinho
       $('fimMotivo').textContent = motivo + ' Voltando ao lobby...';
       const tok = this.cenaToken; setTimeout(() => { if (this.cenaToken === tok && this.estado === 'fim') this.scene.restart({ tela: 'lobby' }); }, 2500);

@@ -1,6 +1,7 @@
 // Regras do sistema de Senkai e de combate.
 export const REGRA = {
-  esperaRecuperacao: 5,                             // segundos sem atacar nem tomar dano até o Senkai voltar
+  esperaRecuperacao: 3.5,                           // segundos sem atacar nem tomar dano até o Senkai voltar (o Xeno tem a própria: 2 s)
+  perdaMoedasMorte: .2, chancePerderItem: .5,      // punição ao morrer: perde 20% das moedas e tem 50% de chance de perder um item
   intervaloRecuperacao: 1, intervaloCritico: 4,     // 1 sk por segundo; no estado crítico, 1 sk a cada 4 s
   custoSoco: 2,   // gasto ao concentrar o Senkai nas mãos (perdido se dissipar)
   custoFalha: 1, reservaPct: .10, tolerancia: .5,
