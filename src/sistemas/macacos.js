@@ -51,9 +51,15 @@ export const sistemaMacacos = {
   },
 
   atualizarMacacos(dt){
-    const p = this.p;
+    // alvo de cada macaco: o herói vivo mais perto (jogador ou aliado do computador)
+    const herois = this.jogadores ? this.heroisVivos().map(i => ({ i, p: this.dadosJogador(i).p })) : [{ i: 0, p: this.p }];
+    const pDe = i => this.jogadores ? this.dadosJogador(i).p : this.p;
     for (const m of this.macacos) {
       if (!m.vivo) continue;
+      let alvo = herois[0], dm = Infinity;
+      for (const h of herois) { const d = Math.hypot(h.p.x - m.x, h.p.y - m.y); if (d < dm) { dm = d; alvo = h; } }
+      if (!alvo) continue;
+      const p = alvo.p;
       m.spr.setFlipX(p.x < m.x);
       m.tPose -= dt; m.spr.setFrame(m.tPose > 0 ? 1 : 0);
       m.spr.y = m.y + Math.sin(this.agora*3 + m.x)*1.2;    // balança no galho
@@ -62,7 +68,7 @@ export const sistemaMacacos = {
       m.t -= dt;
       if (m.t <= 0) {
         m.t = MACACO.intervalo[0] + Math.random()*(MACACO.intervalo[1] - MACACO.intervalo[0]);
-        m.tPose = .3; this.jogarBanana(m);
+        m.tPose = .3; this.jogarBanana(m, false, null, alvo.i);
       }
     }
     // bananas voando
@@ -70,6 +76,7 @@ export const sistemaMacacos = {
       const b = this.bananas[i];
       // curva em direção ao jogador, com velocidade constante
       // refletida pelo Xeno: persegue quem jogou
+      const p = pDe(b.alvo || 0);
       const dono = b.refletida ? b.dono : null, mira = dono ? { x: dono.x, y: dono.y - (dono.arvore ? 0 : 20) } : { x: p.x, y: p.y - 16 };
       const alvo = Math.atan2(mira.y - b.y, mira.x - b.x), atual = Math.atan2(b.vy, b.vx);
       const giro = Math.max(-b.curva*dt, Math.min(b.curva*dt, Math.atan2(Math.sin(alvo - atual), Math.cos(alvo - atual))));
@@ -83,9 +90,15 @@ export const sistemaMacacos = {
           if (dono.arvore) { if (dono.vivo) this.derrubarMacaco(dono, b.vx); }                         // o macaco cai do galho
           else if (dono.s && dono.s.visible) this.ferirInimigo(dono, MACACO.danoBanana*4, 'Banana de volta! ' + MACACO.danoBanana*4, '#ffe066', false);
         }
-      } else if (Math.hypot(b.x - p.x, b.y - (p.y - 16)) < 16) {
-        if (p.refletir > 0 && p.invul <= 0) { this.refletirBanana(b); continue; }
-        acertou = true; this.tomarDano(MACACO.danoBanana, b);
+      } else if (!p.morto && Math.hypot(b.x - p.x, b.y - (p.y - 16)) < 16) {
+        const acertar = () => {
+          if (b.dono && b.dono.arvore) b.dono.hostil = this.agora;   // o grupo inteiro revida no macaco
+          if (p.refletir > 0 && p.invul <= 0) { this.refletirBanana(b); return 'refletiu'; }
+          this.tomarDano(MACACO.danoBanana, b); return 'acertou';
+        };
+        const r = this.jogadores ? this.comJogador(b.alvo || 0, acertar) : acertar();
+        if (r === 'refletiu') continue;
+        acertou = true;
       }
       const t = this.tile(b.x, b.y), parede = t === 4 || t === 6;
       if (acertou || parede || b.vida <= 0) {
@@ -96,11 +109,11 @@ export const sistemaMacacos = {
   },
 
   // forte: bananas do skinwalker (mais rápidas e mais teleguiadas)
-  jogarBanana(m, forte, dono){
-    const p = this.p, ax = p.x - m.x, ay = (p.y - 16) - m.y, d = Math.hypot(ax, ay) || 1;
+  jogarBanana(m, forte, dono, alvoIdx){
+    const p = alvoIdx !== undefined && this.jogadores ? this.dadosJogador(alvoIdx).p : this.p, ax = p.x - m.x, ay = (p.y - 16) - m.y, d = Math.hypot(ax, ay) || 1;
     const vel = MACACO.velBanana*(forte ? 1.5 : 1), curva = MACACO.curva*(forte ? 1.8 : 1);
     const b = { x: m.x, y: m.y - 6, vx: ax/d*vel, vy: ay/d*vel, vel, curva, vida: MACACO.vidaBanana,
-      spr: this.add.image(m.x, m.y - 6, 'banana'), dono: dono || m };   // dono: quem leva a banana de volta se ela for refletida
+      spr: this.add.image(m.x, m.y - 6, 'banana'), dono: dono || m, alvo: alvoIdx !== undefined ? alvoIdx : (this.jogAtivo || 0) };   // dono: quem leva a banana de volta se ela for refletida
     this.bananas.push(b);
   },
 
