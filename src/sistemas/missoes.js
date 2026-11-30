@@ -5,7 +5,7 @@ export const ITENS = {
   // arma: vai na mão (barra de itens). machado: derruba árvores. alcance: multiplica a distância do golpe.
   // veneno: envenena o inimigo atingido. multDanoArma: multiplica o dano do golpe.
   machadinho: { id: 'machadinho', nome: 'Machadinho de ferro', icone: 'assets/itens/machadinho.png', arma: true, machado: true, bonusDano: 5 },
-  adagaVenenosa:     { id: 'adagaVenenosa', nome: 'Adaga venenosa', icone: 'assets/itens/adagaVenenosa.png', arma: true, bonusDano: 3, veneno: { s: 4, dps: 2 } },
+  adagaVenenosa:     { id: 'adagaVenenosa', nome: 'Adaga venenosa', icone: 'assets/itens/adagaVenenosa.png', arma: true, bonusDano: 3, veneno: { s: 6, dps: 5 } },
   espadaEnferrujada: { id: 'espadaEnferrujada', nome: 'Espada enferrujada', icone: 'assets/itens/espadaEnferrujada.png', arma: true, bonusDano: 6 },
   lancaFerro:        { id: 'lancaFerro', nome: 'Lança de ferro', icone: 'assets/itens/lancaFerro.png', arma: true, bonusDano: 4, alcance: 1.5 },
   duasEspadas:       { id: 'duasEspadas', nome: 'Duas espadas', icone: 'assets/itens/duasEspadas.png', arma: true, bonusDano: 2, multDanoArma: 2, mao: 'espadaKaiser', duas: true },

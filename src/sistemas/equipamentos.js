@@ -37,13 +37,13 @@ export const sistemaEquipamentos = {
   danoGolpe(senkai){
     const arma = this.itemEquipado(), bonus = arma && arma.bonusDano ? arma.bonusDano : 0;
     return Math.round((REGRA.danoBase(this.h.F) + bonus) * (this.h.multDano || 1) * (senkai ? REGRA.multRevestido : 1)
-      * (arma && arma.multDanoArma ? arma.multDanoArma : 1) * (this.p.berserk > 0 ? 2 : 1));
+      * (arma && arma.multDanoArma ? arma.multDanoArma : 1) * (this.p.berserk > 0 ? 2 : 1) * (arma && arma.arma && this.p.corteRapido > 0 ? .6 : 1));   // corte rápido: acerta sempre, mas com 40% menos dano
   },
 
-  // Distância do golpe: a lança alcança 50% mais longe; o corte rápido do Lucas dobra o alcance das armas.
+  // Distância do golpe: a lança alcança 50% mais longe; o corte rápido do Lucas aumenta o alcance das armas em 50%.
   alcanceGolpe(){
     const arma = this.itemEquipado(), armado = !!(arma && arma.arma);
-    return 52 * (armado && arma.alcance ? arma.alcance : 1) * (armado && this.p.corteRapido > 0 ? 2 : 1);
+    return 52 * (armado && arma.alcance ? arma.alcance : 1) * (armado && this.p.corteRapido > 0 ? 1.5 : 1);
   },
 
   // ---------- veneno nos inimigos (adaga venenosa) ----------

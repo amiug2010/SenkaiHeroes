@@ -1,6 +1,7 @@
 import { $ } from '../util.js';
 import { T, PORTAL_SUL, ROXA, ROXA_X0, MUNDO_W, MW, MH } from '../mundo/constantes.js';
 import { HeroiSprite } from '../entidades/HeroiSprite.js';
+import { paraToque } from '../ui/toque.js';
 
 // Cutscenes: sequências de falas, movimentos de câmera e animações em que o jogador não controla o herói.
 // Cada cena é uma função async; os passos esperam o tempo passar (espera) ou o jogador avançar a fala (fala).
@@ -26,8 +27,8 @@ export const sistemaCenas = {
       espera: ms => new Promise((ok, falha) => this.time.delayedCall(ms, () => vivo() ? ok() : falha('cena antiga'))),
       fala: (quem, texto) => new Promise((ok, falha) => {
         if (!vivo()) return falha('cena antiga');
-        $('dQuem').textContent = quem; $('dFala').textContent = texto; $('dEscolhas').innerHTML = '';
-        $('dDica').style.display = ''; $('dialogo').classList.add('on');
+        $('dQuem').textContent = quem; $('dFala').textContent = this.modoCelular ? paraToque(texto) : texto; $('dEscolhas').innerHTML = '';
+        $('dDica').style.display = ''; $('dDica').textContent = this.modoCelular ? 'Toque para continuar' : 'E, Espaço ou clique para continuar'; $('dialogo').classList.add('on');
         this.cenaAvancar = () => { this.cenaAvancar = null; $('dialogo').classList.remove('on'); ok(); };
       }),
       escolha: (quem, texto, opcoes) => new Promise(ok => {
@@ -44,7 +45,7 @@ export const sistemaCenas = {
       andarHeroi: (x, y, vel = 90) => this.andarAte(this.boneco, this.p, x, y, vel),
       andarNpc: (npc, x, y, vel = 70) => this.andarAte(npc.b, npc, x, y, vel),
     };
-    this.estado = 'cena'; $('aviso').style.display = 'none';
+    this.estado = 'cena'; this.hud('aviso', 'd', 'none');
     if (this.boneco) this.boneco.c.setAlpha(1);   // o herói podia estar no meio do pisca-pisca de invulnerável
     return roteiro(c).catch(() => {}).finally(() => {
       if (!vivo()) return;

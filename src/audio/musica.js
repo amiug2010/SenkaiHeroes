@@ -64,7 +64,7 @@ export const TEMAS = {
 };
 
 const CHAVE_VOLUME = 'senkaiHeroes.volume';
-let ctx = null, mestre = null, ruido = null, relogio = 0;
+let ctx = null, mestre = null, ruido = null;
 let volume = (() => { try { const v = parseFloat(localStorage.getItem(CHAVE_VOLUME)); return isNaN(v) ? .5 : v; } catch { return .5; } })();
 let desejado = null, atual = null;   // atual: { nome, def, saida, passo, proximo }
 
@@ -75,7 +75,7 @@ function iniciarAudio(){
   mestre = ctx.createGain(); mestre.gain.value = volume; mestre.connect(ctx.destination);
   ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1;
-  relogio = setInterval(agendar, 25);
+  setInterval(agendar, 25);   // agenda as notas um pouco à frente do tempo
   if (desejado) trocar(desejado);
 }
 // o primeiro clique ou tecla destrava o som

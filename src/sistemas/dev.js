@@ -39,4 +39,12 @@ export const sistemaDev = {
     }
     if (acao !== 'revancheLobo' && acao !== 'revancheSW') this.faixa('Modo desenvolvedor: o jogo não salva.', 3000);
   },
+
+  // Fim de uma luta de teste (o chefe foi derrotado): volta ao lobby depois de alguns segundos.
+  fimTesteDev(){
+    if (!this.modoDev || this.voltandoLobby) return;
+    this.voltandoLobby = true;
+    this.time.delayedCall(1200, () => this.faixa('Teste concluído! Voltando ao lobby...', 3000));
+    this.time.delayedCall(4000, () => this.scene.restart({ tela: 'lobby' }));
+  },
 };

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { REGRA } from '../regras.js';
 import { $, hex } from '../util.js';
+import { toque } from '../ui/toque.js';
 
 // Herói: movimento, dash, agachar, descanso, dano recebido e game over.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
@@ -16,6 +17,7 @@ export const sistemaJogador = {
     const p = this.p;
     let mx = (k.D.isDown || k.RIGHT.isDown) - (k.A.isDown || k.LEFT.isDown);
     let my = (k.S.isDown || k.DOWN.isDown) - (k.W.isDown || k.UP.isDown);
+    if (this.modoCelular && (toque.mx || toque.my)) { mx = toque.mx; my = toque.my; }   // joystick do celular
     const anda = mx || my;
     if (anda) { const l = Math.hypot(mx, my); mx /= l; my /= l; }
     if (p.descanso !== null && (anda || k.J.isDown || k.SPACE.isDown)) { p.descanso = null; this.texto(p.x, p.y - 56, 'Descanso interrompido', '#9fb8bf'); }
@@ -241,7 +243,7 @@ export const sistemaJogador = {
     const p = this.p, cam = this.cameras.main;
     this.interromperCura('Cura interrompida pelo descanso');
     this.estado = 'cena'; this.descansandoFogo = true; p.descanso = null; p.carga = 0; p.energizado = false; p.dashT = 0; p.cortante = null;
-    $('aviso').style.display = 'none';
+    this.hud('aviso', 'd', 'none');
     const fx = fogo ? fogo.x : p.x, fy = fogo ? fogo.y : p.y;
     // senta virado para o fogo
     p.ang = Math.atan2(fy - p.y, fx - p.x);
@@ -251,7 +253,7 @@ export const sistemaJogador = {
     // câmera chega perto
     cam.stopFollow();
     cam.pan((p.x + fx)/2, (p.y + fy)/2 - 10, 900, 'Sine.easeInOut');
-    cam.zoomTo(1.7, 900, 'Sine.easeInOut');
+    cam.zoomTo(1.7*this.zoomBase, 900, 'Sine.easeInOut');
     // o fogo cresce e brasas sobem
     const brasas = this.add.particles(fx, fy - 8, 'faisca', {
       speedY: { min: -70, max: -30 }, speedX: { min: -18, max: 18 }, lifespan: 1500, frequency: 60,
@@ -272,7 +274,7 @@ export const sistemaJogador = {
       // recuperado (durante a tela escura)
       p.vida = this.h.vida; p.sk = this.h.sk; p.reservaAtiva = false; p.reserva = 0; p.tCritSk = 0; p.st = REGRA.staminaMax; p.descanso = null; p.veneno = 0;
       cam.fadeIn(1000, 26, 12, 4);
-      cam.zoomTo(1, 1000, 'Sine.easeInOut');
+      cam.zoomTo(this.zoomBase, 1000, 'Sine.easeInOut');
       cam.pan(p.x, p.y, 1000, 'Sine.easeInOut');
     });
     this.time.delayedCall(4600, () => {
@@ -290,6 +292,10 @@ export const sistemaJogador = {
   fimDeJogo(motivo){
     if (this.estado === 'fim') return;
     this.estado = 'fim'; $('fimMotivo').textContent = motivo; $('fim').classList.add('on');
+    if (this.modoDev) {   // teste de desenvolvedor: depois do game over, volta ao lobby sozinho
+      $('fimMotivo').textContent = motivo + ' Voltando ao lobby...';
+      const tok = this.cenaToken; setTimeout(() => { if (this.cenaToken === tok && this.estado === 'fim') this.scene.restart({ tela: 'lobby' }); }, 2500);
+    }
     this.tweens.add({ targets: this.boneco.c, angle: 90, alpha: .5, duration: 400 });
   }
 };

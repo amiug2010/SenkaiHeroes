@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BA, T } from '../mundo/constantes.js';
+import { BA, T, ROXA } from '../mundo/constantes.js';
 import { $ } from '../util.js';
 import { REGRA } from '../regras.js';
 
@@ -80,7 +80,9 @@ export const sistemaChefe = {
     // pulo: mira onde o jogador está agora (sem sair da arena)
     const { x: cx, y: cy } = this.arenaC, lim = RAIO_ARENA - 40;
     let ax = this.p.x, ay = this.p.y; const da = Math.hypot(ax - cx, ay - cy);
-    if (da > lim) { ax = cx + (ax - cx)/da*lim; ay = cy + (ay - cy)/da*lim; }
+    if (e.tipo === 'skinwalker') {   // o skinwalker pula para qualquer lugar do salão (que é retangular)
+      const S = ROXA.sw; ax = Math.max((ROXA.paredeB + 1.6)*T, Math.min((S.x1 + .3)*T, ax)); ay = Math.max((S.y0 + 1)*T, Math.min((S.y1 + .5)*T, ay));
+    } else if (da > lim) { ax = cx + (ax - cx)/da*lim; ay = cy + (ay - cy)/da*lim; }
     e.fase = 'mirandoPulo'; e.tFase = tempo(e, ATAQUE.pulo.preparo); e.pulo = { sx: e.x, sy: e.y, ax, ay };
   },
 
@@ -95,7 +97,7 @@ export const sistemaChefe = {
     }
     if (!e.uivou && e.vida < e.max/2 && e.fase === 'cacando') {
       e.uivou = true; e.fase = 'uivando'; e.tFase = 1.3; this.texto(e.x, e.y - 120, 'AUUUUU!', '#ffd34d'); this.cameras.main.shake(500, .008);
-      for (let i = 0; i < 3; i++) { const a = i*2.1, l = this.adicionarInimigo('lobo', 'arena', e.x + Math.cos(a)*90, e.y + Math.sin(a)*90); l.semXp = !!e.revanche; }
+      for (let i = 0; i < 3; i++) { const a = i*2.1, c = this.arenaC, l = this.adicionarInimigo('loboAlfa', 'arena', c.x + Math.cos(a)*50, c.y + Math.sin(a)*50); l.semXp = !!e.revanche; }   // 3 lobos alfa, no meio da arena
       return [0, 0];
     }
     // Cada ataque tem um aviso só dele: vermelho piscando = investida (sempre); amarelo = garra; marca no chão = pulo.

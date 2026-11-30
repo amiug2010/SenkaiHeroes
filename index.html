@@ -16,16 +16,27 @@
 :root{color-scheme:dark;--bg:#0f1d26;--painel:#16303d;--ink:#eef4f2;--suave:#9fb8bf;--sk:#7fe7ff;--vida:#ff6b6b;--st:#c6e86b;--areia:#e8d39a}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1d3a4a,var(--bg));color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
-.topo{max-width:1180px;margin:0 auto;padding:18px max(3vw,14px) 10px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
-h1{font:700 clamp(26px,3.4vw,38px)/1.05 "Chakra Petch",sans-serif;margin:0;letter-spacing:.5px}
+.topo{max-width:1180px;margin:0 auto;padding:10px max(3vw,14px) 8px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{font:700 clamp(22px,2.6vw,30px)/1.05 "Chakra Petch",sans-serif;margin:0;letter-spacing:.5px}
 h1 span{color:var(--sk)}
 .sub{color:var(--suave);font-size:15px}
-.moldura{max-width:1180px;margin:0 auto;padding:0 max(3vw,14px)}
-#palco{position:relative;width:100%;aspect-ratio:16/10;border-radius:18px;overflow:hidden;background:#0a141a;box-shadow:0 0 0 3px #24485a,0 18px 50px #0008;user-select:none}
+.moldura{max-width:1180px;margin:0 auto;padding:0 max(3vw,14px) 12px}
+/* o jogo ocupa a largura, mas sem passar da altura da janela (nada de rolar a página) */
+#palco{position:relative;width:min(100%,calc((100vh - 76px)*1.6));margin:0 auto;aspect-ratio:16/10;border-radius:18px;overflow:hidden;background:#0a141a;box-shadow:0 0 0 3px #24485a,0 18px 50px #0008;user-select:none}
 #palco:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0;box-shadow:none}
+body.telaCheia{overflow:hidden}
+body.telaCheia #palco{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;aspect-ratio:auto;border-radius:0;box-shadow:none;z-index:1000;margin:0}
+body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #palco{width:min(100%,calc((100vh - 8px)*1.6))}
+/* tudo o que fica por cima do jogo diminui junto com ele (--esc é calculado pela página, conforme o tamanho do jogo) */
+.camada>*,#dialogo,#faixa,#hud,#itens,#estado,#chefe,#copiaSW,#aviso,#salvo,#atalhos{zoom:var(--esc,1)}
+#toque>.bt,#joy,#botoesToque{zoom:var(--escToque,1)}
 #pausa{z-index:20;gap:6px}
 #pausa .botoes.coluna{display:flex;flex-direction:column;gap:8px;width:min(260px,80%);margin-bottom:14px}
-#pausa .controles{max-width:640px;justify-content:center;margin:0;opacity:.9}
+#pausa .controles{max-width:640px;justify-content:center;margin:0 0 10px;opacity:.95}
+.painelPausa{display:none;flex-direction:column;align-items:center}
+#pausa.controles .botoes.coluna,#pausa.controles h2,#pausa.controles>p{display:none}#pausa.controles #painelControles{display:flex}
+#atalhos{position:absolute;left:14px;bottom:14px;background:#0d1b23c4;border-radius:10px;padding:6px 10px;font-size:12px;color:var(--suave);display:none;flex-direction:column;gap:3px;pointer-events:none;max-width:260px}
+#atalhos.on{display:flex}#atalhos:empty{display:none}#atalhos .tecla{font-size:11px;min-width:18px;padding:0 5px;margin-right:4px}#atalhos b{color:var(--ink)}
 .link{background:none;border:0;padding:0;color:var(--sk);font:inherit;text-decoration:underline;cursor:pointer}
 #bXp{background:linear-gradient(#e6d0ff,#a66bff)}
 #hPontos{font-size:12px;color:#ffe066;margin-top:4px}#hPontos:empty{display:none}
@@ -47,6 +58,9 @@ h1 span{color:var(--sk)}
 .lema{margin:0 0 18px!important}
 #lobbyMenu{display:flex;flex-direction:column;gap:10px;width:min(320px,86%)}
 .btn.grande{min-height:54px;font-size:19px}
+#conta{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:6px;text-align:center}
+#conta small{font-size:12px;color:var(--suave)}#contaInfo{display:none;font-weight:800}#conta.logado #contaInfo{display:block}#conta.logado #bEntrar{display:none}
+.btn.google{width:100%;background:#fff;color:#1f1f1f;border-color:#fff}.btn.google:hover{background:#e8eef0}.btn.google b{color:#4285f4;margin-right:6px}
 .painelLobby{display:none;flex-direction:column;gap:10px;align-items:center;background:#0d1b23ee;border:2px solid #2c5568;border-radius:16px;padding:16px 20px;width:min(640px,92%);max-height:70%;overflow:auto}
 .painelLobby h3{font:700 22px "Chakra Petch",sans-serif;margin:0}
 .painelLobby .controles{padding:0;font-size:14px}
@@ -56,6 +70,42 @@ h1 span{color:var(--sk)}
 .devTitulo{font:700 15px "Chakra Petch",sans-serif;color:var(--areia)}.devBotoes .btn{min-height:38px;font-size:14px;padding:0 12px}
 .rodapeLobby{position:absolute;bottom:10px;font-size:13px;opacity:.7}
 .volume{display:flex;align-items:center;gap:10px;font-weight:800}.volume input{width:160px;accent-color:var(--sk)}.volume b{width:40px}
+/* ---------- versão para celular ---------- */
+#toque{display:none;position:absolute;inset:0;pointer-events:none;z-index:5;touch-action:none}
+#palco.celular #toque.on{display:block}
+#toque.parado #joy,#toque.parado #botoesToque,#toque.parado .bDescanso{opacity:0;pointer-events:none}   /* em conversas e cenas, só a pausa fica */
+#palco.celular #atalhos{display:none!important}
+#palco.celular #itens{top:10px;left:58px;transform:none;flex-direction:row}
+#palco.celular #itens .slot{width:46px;height:46px}#palco.celular #itens .slot img{width:30px;height:30px}
+#palco.celular #estado{max-width:38%;bottom:8px;font-size:12px}
+#palco.celular #hud{transform:scale(.72);transform-origin:top right}
+.fonteControles{display:none!important}
+/* telas baixas (celular deitado): sem título em cima, jogo usando a altura toda, lobby mais compacto */
+@media (max-height:520px){
+  .topo{display:none}.moldura{padding:4px}
+  #palco{width:min(100%,calc((100vh - 8px)*1.6))}
+  .logo{font-size:40px}.lema{display:none}#lobby{gap:4px}#lobbyMenu{gap:6px}.btn{min-height:36px}.btn.grande{min-height:42px;font-size:16px}
+  #conta small,.rodapeLobby{display:none}
+  #escolha #cartas{grid-template-columns:repeat(5,minmax(0,1fr))}
+  #palco.celular #botoesToque{transform:scale(.82);transform-origin:bottom right}
+  #palco.celular #joy{transform:scale(.85);transform-origin:bottom left}
+}
+#palco{touch-action:none}
+.bt{pointer-events:auto;position:absolute;border-radius:50%;border:2px solid #ffffff66;background:#0d1b23b3;color:#fff;font:700 13px "Chakra Petch",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;user-select:none;-webkit-user-select:none;touch-action:none;padding:0}
+.bt small{font:600 9px Nunito,sans-serif;opacity:.8}
+.bt.apertado{background:#7fe7ff55;border-color:#7fe7ff}
+.bPausaToque{left:10px;top:10px;width:40px;height:40px;font-size:15px}
+#joy{pointer-events:auto;position:absolute;left:22px;bottom:22px;width:132px;height:132px;border-radius:50%;background:#ffffff1a;border:2px solid #ffffff44;touch-action:none}
+#joyBola{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:#ffffff66;border:2px solid #fff9}
+#botoesToque{position:absolute;right:0;bottom:0;width:260px;height:250px}
+.bAtaque{right:22px;bottom:26px;width:86px;height:86px;font-size:16px;background:#5a1a24cc;border-color:#ff8f8f}
+.bDash{right:118px;bottom:20px;width:66px;height:66px}
+.bTecnica{right:30px;bottom:122px;width:66px;height:66px;border-color:#ffd34d}
+.bSenkai{right:104px;bottom:96px;width:58px;height:58px;border-color:#7fe7ff}
+.bCura{right:180px;bottom:84px;width:56px;height:56px;border-color:#8dff9a}
+#toque .bDescanso{right:auto;left:34px;bottom:168px;width:54px;height:54px;font-size:11px}
+.bInteragir{right:22px;bottom:200px;width:auto;height:44px;border-radius:12px;padding:0 14px;flex-direction:row;gap:6px;border-color:var(--areia);color:var(--areia)}
+.bInteragir b{background:var(--areia);color:#0d1b23;border-radius:6px;padding:0 6px}
 #equipamentos{z-index:22;justify-content:flex-start;padding-top:28px;background:#071017f7}
 #equipConteudo{width:min(560px,94%);display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
 #equipConteudo h3{font:700 16px "Chakra Petch",sans-serif;margin:8px 0 2px;color:var(--areia)}#equipConteudo h3 small{color:var(--suave);font:12px Nunito,sans-serif}
@@ -157,7 +207,7 @@ h1 span{color:var(--sk)}
 </style>
 </head>
 <body>
-<header class="topo"><h1>Senkai <span>Heroes</span></h1><div class="sub">versão de desenvolvimento</div></header>
+<header class="topo"><h1>Senkai <span>Heroes</span></h1></header>
 <div class="moldura">
   <div id="palco">
     <div id="jogo"></div>
@@ -173,6 +223,20 @@ h1 span{color:var(--sk)}
       <div class="barra" id="linhaOuro"><span>Ouro</span><div class="ouro"><img src="assets/itens/moeda.png" alt=""><b id="tOuro">0</b></div></div>
     </div>
     <div id="estado"><span id="tEstado"></span><span id="missao"></span></div>
+    <div id="atalhos"></div>
+    <div id="toque">
+      <button class="bt bPausaToque" data-acao="pausa" aria-label="Pausar">II</button>
+      <div id="joy"><div id="joyBola"></div></div>
+      <button class="bt bDescanso" data-acao="descanso">Descansar</button>
+      <div id="botoesToque">
+        <button class="bt bInteragir" id="bt_interagir" data-acao="interagir"><b>E</b> <span id="bt_interagirTxt">Interagir</span></button>
+        <button class="bt bAtaque" data-acao="ataque">Atacar</button>
+        <button class="bt bDash" id="bt_dash" data-acao="dash">Dash</button>
+        <button class="bt bTecnica" id="bt_tecnica" data-acao="tecnica">Técnica</button>
+        <button class="bt bSenkai" id="bt_senkai" data-acao="senkai">Senkai</button>
+        <button class="bt bCura" id="bt_cura" data-acao="cura">Cura<small>segure</small></button>
+      </div>
+    </div>
     <div id="itens">
       <div class="slot"><small>1</small><img alt=""></div>
       <div class="slot"><small>2</small><img alt=""></div>
@@ -186,9 +250,13 @@ h1 span{color:var(--sk)}
       <div class="logo">Senkai <span>Heroes</span></div>
       <p class="lema">Um RPG de ação nascido de uma mesa de RPG entre amigos</p>
       <div class="botoes coluna" id="lobbyMenu">
+        <div id="conta"><button class="btn google" id="bEntrar"><b>G</b> Entrar com Google</button>
+          <div id="contaInfo"><span id="contaNome"></span> <button class="link" id="bSair">Sair</button></div>
+          <small id="contaStatus">Entre para guardar o save na nuvem e jogar em qualquer computador.</small></div>
         <button class="btn grande" id="bNovoJogo">Novo jogo</button>
         <button class="btn grande continuar" id="bContinuarSave" style="display:none"></button>
         <button class="btn" id="bOpcoes">Opções</button>
+        <button class="btn" id="bCelular">Versão para celular: desligada</button>
         <button class="btn" id="bComoJogar">Como jogar</button>
         <button class="btn" id="bDev">Desenvolvedor</button>
       </div>
@@ -243,9 +311,14 @@ h1 span{color:var(--sk)}
         <button class="btn" id="bEquip">Equipamentos</button>
         <label class="volume">Música <input type="range" min="0" max="100" class="volMusica"><b class="volValor"></b></label>
         <button class="btn bTelaCheia">Tela cheia</button>
+        <button class="btn" id="bControles">Controles</button>
         <button class="btn" id="bTrocarPausa">Trocar herói</button>
+        <button class="btn" id="bLobbyPausa">Voltar ao lobby</button>
       </div>
-      <div class="controles" id="controlesPausa"></div>
+      <div class="painelPausa" id="painelControles">
+        <div class="controles" id="controlesPausa"></div>
+        <button class="btn" id="bFecharControles">Voltar</button>
+      </div>
     </div>
     <div class="camada" id="equipamentos">
       <h2>Equipamentos</h2>
@@ -258,6 +331,7 @@ h1 span{color:var(--sk)}
       <div class="mgCaixa"><canvas id="mgCanvas" width="640" height="360"></canvas>
         <div id="mgPainel"><div id="mgMsg"></div><div class="botoes" id="mgBotoes"></div></div></div>
       <p id="mgInt" class="mgInt"></p>
+      <button class="link" id="mgFechar">Sair do treino</button>
     </div>
     <div id="flashTela"></div>
     <div class="camada" id="fim">
@@ -267,7 +341,7 @@ h1 span{color:var(--sk)}
     </div>
   </div>
 </div>
-<div class="controles">
+<div class="controles fonteControles" hidden>
   <span><span class="tecla">W A S D</span> ou setas: andar</span>
   <span><span class="tecla">Shift</span>: agachar</span>
   <span><span class="tecla">Botão direito</span>: dash na direção do cursor (depois do treino com Erik)</span>
@@ -281,7 +355,6 @@ h1 span{color:var(--sk)}
   <span><span class="tecla">1 2 3</span>: escolher item</span>
   <span><span class="tecla">Esc</span>: pausar (tela cheia e troca de herói ficam no menu)</span>
 </div>
-<p class="nota">Ataque normal acerta 50% das vezes; 5% dos golpes que acertam são críticos (dano em dobro). Concentrar o Senkai dá certo 50% das vezes; se escapar, gasta 1 sk. Com as mãos brilhando (por 3 s), o próximo golpe é um soco de Senkai, que sempre acerta e derruba árvores. Os 2 sk saem na hora em que o Senkai é concentrado e se perdem se ele se dissipar. Inimigos de teste, falas e números provisórios. As regras de Senkai, vida e atributos seguem o documento de design. O ataque mira na direção do mouse.</p>
 
 <script type="module" src="/src/main.js"></script>
 </body>

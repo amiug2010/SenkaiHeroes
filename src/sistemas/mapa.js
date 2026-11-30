@@ -161,10 +161,31 @@ export const sistemaMapa = {
 
   tile(x, y){ const tx = Math.floor(x/T), ty = Math.floor(y/T); return (tx < 0 || ty < 0 || tx >= MW || ty >= MH) ? 4 : this.mapa[ty][tx]; },
 
+  // Grade de obstáculos (células de 128 px): cada consulta olha só os obstáculos perto do ponto,
+  // em vez de todos os ~800 do mapa. Ela é refeita sozinha quando a lista de obstáculos muda de tamanho.
+  obstaculosPerto(x1, y1, x2, y2){
+    const C = 128;
+    if (!this._grade || this._gradeN !== this.obstaculos.length) {
+      const g = this._grade = new Map(); this._gradeN = this.obstaculos.length;
+      for (const o of this.obstaculos) {
+        const [a, b, c, d] = o.ret ? [o.x1, o.y1, o.x2, o.y2] : [o.x - o.r, o.y - o.r, o.x + o.r, o.y + o.r];
+        for (let cx = Math.floor(a/C); cx <= Math.floor(c/C); cx++) for (let cy = Math.floor(b/C); cy <= Math.floor(d/C); cy++) {
+          const k = cx*1000 + cy; let l = g.get(k); if (!l) g.set(k, l = []); l.push(o);
+        }
+      }
+    }
+    const res = [], marca = this._marca = (this._marca || 0) + 1;
+    for (let cx = Math.floor(x1/C); cx <= Math.floor(x2/C); cx++) for (let cy = Math.floor(y1/C); cy <= Math.floor(y2/C); cy++) {
+      const l = this._grade.get(cx*1000 + cy); if (!l) continue;
+      for (const o of l) if (o._marca !== marca) { o._marca = marca; res.push(o); }
+    }
+    return res;
+  },
+
   bloqueado(x, y, r){
     if (x < r || y < r || x > MW*T - r || y > MH*T - r) return true;
     for (const [dx, dy] of [[0,0],[r,0],[-r,0],[0,r],[0,-r]]) if (BLOQ.has(this.tile(x + dx, y + dy))) return true;
-    for (const o of this.obstaculos) {
+    for (const o of this.obstaculosPerto(x - r, y - r, x + r, y + r)) {
       if (o.ativo === false) continue;
       if (o.ret) { const cx = Math.max(o.x1, Math.min(x, o.x2)), cy = Math.max(o.y1, Math.min(y, o.y2)); if ((x - cx)**2 + (y - cy)**2 < r*r) return true; }
       else { const dx = o.x - x, dy = o.y - y; if (dx*dx + dy*dy < (r + o.r)**2) return true; }
@@ -184,10 +205,11 @@ export const sistemaMapa = {
   // linha de visão: o golpe não atravessa árvores, casas, pedras nem a montanha
   visao(x1, y1, x2, y2, ignorar){
     const d = Math.hypot(x2 - x1, y2 - y1), n = Math.ceil(d/6);
+    const perto = this.obstaculosPerto(Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2));
     for (let i = 1; i < n; i++) {
       const x = x1 + (x2 - x1)*i/n, y = y1 + (y2 - y1)*i/n, t = this.tile(x, y);
       if (t === 4 || t === 6) return false;
-      for (const o of this.obstaculos) {
+      for (const o of perto) {
         if (o === ignorar || o.ativo === false) continue;
         if (o.ret ? (x > o.x1 && x < o.x2 && y > o.y1 && y < o.y2) : ((o.x - x)**2 + (o.y - y)**2 < (o.r - 2)**2)) return false;
       }

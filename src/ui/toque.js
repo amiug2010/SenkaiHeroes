@@ -1,0 +1,95 @@
+import { $ } from '../util.js';
+
+// Versão para celular: joystick de movimento à esquerda e botões de ação à direita (atacar, dash, técnica,
+// Senkai, cura, descanso e interagir). O dash cortante sai com dois toques seguidos no dash.
+// A opção fica guardada no navegador; ela é ligada e desligada no lobby.
+// Os métodos de sistemaToque são juntados à cena principal (src/cenas/Jogo.js), por isso usam `this` como a cena.
+
+const CHAVE = 'senkaiHeroes.celular';
+export function celularLigado(){
+  try { const v = localStorage.getItem(CHAVE); return v === null ? matchMedia('(pointer: coarse)').matches : v === '1'; } catch { return false; }
+}
+export function ligarCelular(sim){ try { localStorage.setItem(CHAVE, sim ? '1' : '0'); } catch {} }
+
+// Textos que falam de teclas e mouse, trocados pelos botões da versão para celular.
+const TROCAS = [
+  [/\(1 e 2 selecionam; com o cookie na mão, clique para comer\)/g, '(toque no item para segurar; com o cookie na mão, toque em Atacar para comer)'],
+  [/\(clique ou J para usar\)/g, '(toque em Atacar para usar)'],
+  [/Aperte o número do slot para segurar\./g, 'Toque no item, no alto da tela, para segurar.'],
+  [/\(Esc, depois Equipamentos\)/g, '(botão de pausa, depois Equipamentos)'], [/Esc > Equipamentos/g, 'pausa > Equipamentos'],
+  [/Ataque até 0,3 s antes do dash \(ou até 0,1 s depois\)/g, 'Toque duas vezes seguidas no botão Dash'],
+  [/Aperte R para usar/g, 'Toque no botão Técnica para usar'],
+  [/Botão direito: dash na direção do cursor/g, 'Botão Dash: dash para onde você está andando'], [/botão direito/g, 'o botão Dash'],
+  [/Espaço: concentrar/g, 'Botão Senkai: concentrar'], [/Espaço concentra/g, 'O botão Senkai concentra'], [/Espaço para concentrar/g, 'Botão Senkai para concentrar'], [/\(Espaço\)/g, '(botão Senkai)'],
+  [/Segure Q/g, 'Segure o botão Cura'], [/segure Q/g, 'segure o botão Cura'],
+  [/aperte E no pilar/g, 'toque em Interagir no pilar'],
+  // minigames
+  [/Aperte Espaço \(ou clique\)/g, 'Toque na tela'], [/aperte Espaço \(ou clique\)/g, 'toque na tela'], [/Aperte R/g, 'Toque na tela'],
+  [/Clique onde/g, 'Toque onde'], [/Aperte a tecla que aparecer \(W, A, S, D ou J\)/g, 'Toque na tecla que aparecer, nos botões de baixo,'],
+  [/Aperte A e D alternando, o mais rápido que puder,/g, 'Toque na tela sem parar, o mais rápido que puder,'],
+];
+export const paraToque = txt => typeof txt === 'string' ? TROCAS.reduce((t, [de, para]) => t.replace(de, para), txt) : txt;
+
+// Estado dos controles de toque, lido pela cena a cada quadro.
+export const toque = { mx: 0, my: 0, cura: false };
+
+// Monta o joystick e os botões uma vez só (os botões chamam a cena que estiver rodando).
+export function montarToque(cena){
+  const base = $('joy'), bola = $('joyBola');
+  let dedo = null, cx = 0, cy = 0;
+  const R = 50;
+  const mover = (x, y) => {
+    let dx = x - cx, dy = y - cy; const d = Math.hypot(dx, dy);
+    if (d > R) { dx = dx/d*R; dy = dy/d*R; }
+    bola.style.transform = `translate(${dx}px, ${dy}px)`;
+    const f = Math.min(1, d/R);
+    toque.mx = f > .25 ? dx/R : 0; toque.my = f > .25 ? dy/R : 0;
+  };
+  base.addEventListener('pointerdown', ev => {
+    ev.preventDefault(); dedo = ev.pointerId; base.setPointerCapture(dedo);
+    const r = base.getBoundingClientRect(); cx = r.left + r.width/2; cy = r.top + r.height/2; mover(ev.clientX, ev.clientY);
+  });
+  base.addEventListener('pointermove', ev => { if (ev.pointerId === dedo) mover(ev.clientX, ev.clientY); });
+  const soltar = ev => { if (ev.pointerId !== dedo) return; dedo = null; toque.mx = toque.my = 0; bola.style.transform = ''; };
+  base.addEventListener('pointerup', soltar); base.addEventListener('pointercancel', soltar);
+
+  document.querySelectorAll('#toque [data-acao]').forEach(b => {
+    b.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); b.classList.add('apertado'); const c = cena(); if (c && c.acaoToque) c.acaoToque(b.dataset.acao, true); });
+    const fim = () => { b.classList.remove('apertado'); const c = cena(); if (c && c.acaoToque) c.acaoToque(b.dataset.acao, false); };
+    b.addEventListener('pointerup', fim); b.addEventListener('pointercancel', fim); b.addEventListener('pointerleave', fim);
+  });
+}
+
+export const sistemaToque = {
+  // Um botão foi apertado (apertou = true) ou solto (false).
+  acaoToque(acao, apertou){
+    if (acao === 'cura') toque.cura = apertou;
+    if (!apertou) return;
+    if (acao === 'pausa') { this.pausar(); return; }
+    if (this.estado === 'dialogo') { this.avancarDialogo(); return; }
+    if (this.estado === 'cena') { this.avancarCena(); return; }
+    if (this.estado !== 'jogando') return;
+    const p = this.p;
+    if (acao === 'interagir') { this.toqueInteragir = true; return; }
+    if (acao === 'descanso') { this.descansarAqui(); return; }
+    if (this.heroiPreso()) return;
+    if (p.descanso !== null) { p.descanso = null; this.texto(p.x, p.y - 56, 'Descanso interrompido', '#9fb8bf'); }
+    if (acao === 'ataque') this.atacar();
+    else if (acao === 'tecnica') this.usarTecnica();
+    else if (acao === 'senkai') this.concentrar();
+    else if (acao === 'cura') this.iniciarCura();
+    else if (acao === 'dash') {
+      // dois toques seguidos (até 0,5 s): o segundo vira o ataque do dash cortante
+      if (p.dashT > 0 || this.agora - (p.tInicioDash ?? -9) <= .5) { if (!p.tentouCortante) this.tentarDashCortante(); }   // segundo toque em até 0,5 s
+      else this.iniciarDash();
+    }
+  },
+
+  // Mostra só os botões das habilidades já aprendidas (e o de interagir quando há algo perto).
+  atualizarBotoesToque(interagir){
+    if (!this.modoCelular) return;
+    const vis = { dash: this.dash, tecnica: this.tecnica, senkai: this.senkai, cura: this.cura, interagir: !!interagir };
+    for (const k in vis) this.hud('bt_' + k, 'd', vis[k] ? '' : 'none');
+    if (interagir) this.hud('bt_interagirTxt', 't', interagir);
+  },
+};

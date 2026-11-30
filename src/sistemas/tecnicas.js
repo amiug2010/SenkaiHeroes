@@ -5,7 +5,7 @@ import { hex } from '../util.js';
 //   Xeno    - reflexão de ataques: o próximo ataque em até 2 s volta para quem atacou (até as bananas).
 //   Kaiser  - barreira: parede de tijolos de Senkai em volta dele; quem encosta fica imóvel até ela sumir.
 //   Gatovei - superball: bola de Senkai na direção do cursor, que explode no impacto (dano em área, sempre acerta).
-//   Lucas   - corte rápido: por 5 s, o alcance da arma dobra e todo golpe com ela acerta.
+//   Lucas   - corte rápido: por 5 s, o alcance da arma aumenta 50% e todo golpe com ela acerta (com 40% menos dano).
 //   Yone    - berserk: por 5 s, o dobro de velocidade e de dano.
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
 
@@ -13,15 +13,16 @@ export const TECNICAS = {
   xeno:    { id: 'refletir',    nome: 'Reflexão de ataques', custo: 1,  dur: 2, desc: 'O próximo ataque que você receber em até 2 s volta para quem atacou, até bananas. Gasta 1 sk a cada uso, mesmo sem refletir nada.' },
   kaiser:  { id: 'barreira',    nome: 'Barreira',            custo: 5,  dur: 5, desc: 'Uma parede de tijolos de Senkai em volta de você por 5 s. Quem encosta fica imóvel até ela sumir, e você ataca por dentro. Gasta 5 sk.' },
   gatovei: { id: 'superball',   nome: 'Superball',           custo: 5,          desc: 'Uma bola de Senkai na direção do cursor. Ela explode no impacto e acerta todos em volta, sem errar. Gasta 5 sk.' },
-  lucas:   { id: 'corteRapido', nome: 'Corte rápido',        custo: 10, dur: 5, desc: 'Com uma arma na mão: por 5 s, o alcance dela dobra e todo golpe acerta. Gasta 10 sk.' },
+  lucas:   { id: 'corteRapido', nome: 'Corte rápido',        custo: 10, dur: 5, desc: 'Com uma arma na mão: por 5 s, o alcance dela aumenta 50% e todo golpe acerta, com 40% menos dano. Gasta 10 sk.' },
   yone:    { id: 'berserk',     nome: 'Berserk',             custo: 12, dur: 5, desc: 'Fúria por 5 s: o dobro de velocidade e o dobro de dano. Gasta 12 sk.' },
 };
-const BARREIRA_R = 78, BOLA = { vel: 460, alcance: 460, raio: 80, mult: 2.5 };
+export const RECARGA_TECNICA = 8;   // segundos de espera entre um uso e outro da técnica
+const BARREIRA_R = 78, BOLA = { vel: 460, alcance: 460, raio: 80, mult: 3 };   // superball: 3x o dano base
 
 export const sistemaTecnicas = {
   iniciarTecnicas(){
     this.tecnica = false; this.dashCortante = false;   // aprendidos nos minigames do Erik
-    this.barreiraK = null; this.bolas = [];
+    this.barreiraK = null; this.bolas = []; this.recargaTecnica = 0;
     this.gTec = this.add.graphics().setDepth(90000);
     if (!this.textures.exists('tijolo')) {
       const g = this.make.graphics({}, false);
@@ -42,10 +43,12 @@ export const sistemaTecnicas = {
     if (this.heroiPreso() || p.carga > 0 || p.descanso !== null || p.curaT > 0) return;
     const ativo = { barreira: !!this.barreiraK, corteRapido: p.corteRapido > 0, berserk: p.berserk > 0 }[T.id];
     if (ativo) { this.texto(p.x, p.y - 56, `${T.nome} já está ativo`, '#9fb8bf'); return; }
+    if (this.recargaTecnica > 0) { this.texto(p.x, p.y - 56, `${T.nome} recarregando: ${Math.ceil(this.recargaTecnica)} s`, '#9fb8bf'); return; }
     const arma = this.itemEquipado();
     if (T.id === 'corteRapido' && !(arma && arma.arma)) { this.texto(p.x, p.y - 56, 'Segure uma arma para usar o corte rápido', '#9fb8bf'); return; }
     if (!this.podeUsar(T.custo)) { this.texto(p.x, p.y - 56, 'Senkai insuficiente', '#9fb8bf'); return; }
     this.gastarSenkai(T.custo); if (this.estado !== 'jogando') return;
+    this.recargaTecnica = RECARGA_TECNICA;
     this.particulas.setParticleTint(this.corSenkai); this.particulas.explode(14, p.x, p.y - 20);
     if (T.id === 'refletir') { p.refletir = T.dur; this.texto(p.x, p.y - 60, 'Reflexão!', cor); }
     else if (T.id === 'barreira') this.erguerBarreira();
@@ -56,6 +59,7 @@ export const sistemaTecnicas = {
 
   atualizarTecnicas(dt){
     const p = this.p, g = this.gTec; g.clear();
+    if (this.recargaTecnica > 0) this.recargaTecnica = Math.max(0, this.recargaTecnica - dt);
     for (const k of ['refletir', 'corteRapido', 'berserk']) if (p[k] > 0) { p[k] -= dt; if (p[k] <= 0) { p[k] = 0; if (k !== 'refletir') this.texto(p.x, p.y - 60, k === 'berserk' ? 'O berserk passou' : 'O corte rápido acabou', '#9fb8bf'); } }
     // Xeno: a palma da mão brilha na cor do Senkai enquanto a reflexão está pronta
     if (p.refletir > 0) {

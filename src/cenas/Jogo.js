@@ -29,13 +29,14 @@ import { sistemaMinigames } from '../sistemas/minigames.js';
 import { sistemaPortais } from '../sistemas/portais.js';
 import { sistemaDev } from '../sistemas/dev.js';
 import { tocarMusica } from '../audio/musica.js';
+import { sistemaToque, celularLigado } from '../ui/toque.js';
 
 // Cena principal do jogo. Aqui fica só a ordem das coisas (criar e atualizar).
 // Cada sistema (mapa, herói, Senkai, combate, monstros, chefe, diálogo, interface) mora no seu arquivo.
 // Mostra (ou esconde) o botão "Continuar" da tela de escolha, conforme existir um save.
 const ARTE_EQUIP = ['adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'espadaKaiser', 'botasAgilidade'];
 
-function mostrarContinuarSave(){
+export function mostrarContinuarSave(){
   const s = lerSave(), b = $('bContinuarSave');
   if (!s) { b.style.display = 'none'; return; }
   b.style.display = ''; b.textContent = `Continuar: ${HEROIS[s.heroi].nome}, nível ${s.nivel} (${CHECKPOINTS[s.checkpoint].nome})`;
@@ -50,7 +51,7 @@ export class Jogo extends Phaser.Scene {
     this.dadosSave = d && d.carregar ? lerSave() : null;
     this.idPartida = (d && d.partida) || Date.now().toString(36);
     this.telaInicial = (d && d.tela) || 'lobby';
-    this.dev = d && d.dev;   // opções de desenvolvedor (src/sistemas/dev.js)   // sem herói: lobby (tela inicial) ou direto a escolha de herói
+    this.dev = d && d.dev; this.modoDev = false; this.devInvencivel = false; this.voltandoLobby = false;   // opções de desenvolvedor (src/sistemas/dev.js)   // sem herói: lobby (tela inicial) ou direto a escolha de herói
   }
 
   // Carrega os arquivos de arte (public/assets) antes da cena começar.
@@ -76,7 +77,7 @@ export class Jogo extends Phaser.Scene {
     criarAnimacoesHerois(this, [...ORDEM, ...NPCS.map(n => n.id), 'encapuzado', 'cientista']);
     this.cenaToken = (this.cenaToken || 0) + 1;   // invalida cutscenes de uma partida anterior
     this.cenaAvancar = null; this.cenaEscolher = null; this.guia = null; this.portal = null; this.temPata = false;
-    this.filaCenas = Promise.resolve(); this.descansandoFogo = false;
+    this.filaCenas = Promise.resolve(); this.descansandoFogo = false; this._hudCache = {}; this._atalhos = null; this._grade = null;
     for (const k of ['chao', 'arvore', 'pedra', 'casa', 'poco', 'lenha', 'chama', 'espantalho', 'pico', 'barreira', 'lobo', 'loboAlfa', 'golem', 'loboGigante', 'loboGiganteFuria', 'cobra', 'machadinho', 'cookie', 'macaco', 'banana', 'arvoreRoxa', 'laboratorio', 'muroLab', 'portal', 'rato', 'aranha', 'pata', 'livroAberto', 'bocaSW', 'barril', 'mesaLab', 'tanque', 'bau', 'grimorio', 'grimorioAceso', 'quimera', 'marreta', 'moeda', 'pilar', ...ARTE_EQUIP])
       if (this.textures.exists(k)) this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);  // pixel art nítida
     if (!this.anims.exists('chefe_parado')) {
@@ -91,16 +92,20 @@ export class Jogo extends Phaser.Scene {
     this.criarTexturas();
     this.gerarMapa();
     const cam = this.cameras.main;
+    // Em telas pequenas (celular), a câmera se afasta para mostrar mais do mapa ao redor do herói.
+    this.ajustarZoom = () => { this.zoomBase = Math.max(.55, Math.min(1, this.scale.height/600)); if (!this.descansandoFogo) cam.setZoom(this.zoomBase); };
+    this.ajustarZoom(); this.scale.off('resize', this._aoRedimensionar); this._aoRedimensionar = () => this.ajustarZoom(); this.scale.on('resize', this._aoRedimensionar);
     this.area = 'mundo'; this.ajustarCamera();
     this.teclas = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,J,Q,E,F,SPACE,R,SHIFT,ONE,TWO,THREE,FOUR,FIVE');
     this.input.mouse.disableContextMenu();
     this.arco = this.add.graphics().setDepth(90000);
     this.barras = this.add.graphics().setDepth(90001);
     this.particulas = this.add.particles(0, 0, 'faisca', { speed: { min: 60, max: 180 }, lifespan: 450, scale: { start: 1, end: 0 }, emitting: false }).setDepth(90002);
-    ['lobby', 'escolha', 'fim', 'equipamentos', 'minigame', 'dialogo', 'hud', 'escuro', 'vinheta', 'chefe', 'itens', 'estado', 'pausa', 'atributos'].forEach(id => $(id).classList.remove('on'));
+    ['toque', 'atalhos', 'lobby', 'escolha', 'fim', 'equipamentos', 'minigame', 'dialogo', 'hud', 'escuro', 'vinheta', 'chefe', 'itens', 'estado', 'pausa', 'atributos'].forEach(id => $(id).classList.remove('on'));
     $('faixa').style.display = 'none'; $('aviso').style.display = 'none'; $('chefe').classList.remove('furia');
     if (this.estado === 'escolha') { mostrarContinuarSave(); this.mostrarTela(this.telaInicial); cam.centerOn(this.inicio.x + 300, this.inicio.y); return; }
-    $('hud').classList.add('on'); $('estado').classList.add('on');
+    $('hud').classList.add('on'); $('estado').classList.add('on'); $('atalhos').classList.add('on');
+    this.modoCelular = celularLigado(); $('palco').classList.toggle('celular', this.modoCelular); $('toque').classList.add('on');
 
     // cópia dos dados do herói: o que mudar na partida (ex.: Senkai máximo) não altera os dados originais
     const h = this.h = { ...HEROIS[this.heroiId] }, p0 = this.inicio;
@@ -128,11 +133,11 @@ export class Jogo extends Phaser.Scene {
       return o;
     });
     this.desabou = false; this.mouseAtivo = false; this.conversa = null;
-    this.input.on('pointermove', () => { this.mouseAtivo = true; });
+    this.input.on('pointermove', () => { if (!this.modoCelular) this.mouseAtivo = true; });   // no celular, a mira segue o joystick
     this.input.on('pointerdown', ptr => {
       if (this.estado === 'dialogo') { this.avancarDialogo(); return; }
       if (this.estado === 'cena') { this.avancarCena(); return; }
-      if (this.estado !== 'jogando') return;
+      if (this.estado !== 'jogando' || this.modoCelular) return;   // no celular, tocar na tela não ataca (há botões)
       this.mouseAtivo = true; this.mirar();
       if (ptr.button === 2) { this.iniciarDash(); return; }   // botão direito: dash
       if (this.p.descanso !== null) { this.p.descanso = null; this.texto(this.p.x, this.p.y - 56, 'Descanso interrompido', '#9fb8bf'); }
@@ -165,6 +170,7 @@ export class Jogo extends Phaser.Scene {
   // Ordem de cada quadro do jogo. Cada etapa fica no seu sistema (pasta src/sistemas).
   update(_, delta){
     tocarMusica(this.temaMusica());
+    if (this.modoCelular) this.hud('toque', 'c', this.estado === 'jogando' ? 'on' : 'on parado');   // controles de toque somem em conversas e cenas
     if (this.lerAtalhos()) return;
     const dt = Math.min(delta, 50) / 1000;
     this.agora = this.time.now / 1000;
@@ -206,13 +212,17 @@ export class Jogo extends Phaser.Scene {
     }
     if (this.estado === 'jogando') ['ONE','TWO','THREE'].forEach((n, i) => { if (J(k[n])) this.selecionarSlot(i); });
     if (this.estado === 'jogando' && J(k.R)) this.usarTecnica();   // R: técnica especial do herói
-    if (this.estado === 'jogando' && J(k.F) && this.p.descanso === null && !this.heroiPreso()) {   // F: descansar onde estiver
-      this.interromperCura('Cura interrompida pelo descanso'); this.p.descanso = 0; this.texto(this.p.x, this.p.y - 56, 'Descansando...', '#ffd34d');
-    }
+    if (this.estado === 'jogando' && J(k.F)) this.descansarAqui();   // F: descansar onde estiver
     return false;
+  }
+
+  // Descanso no campo (tecla F ou botão no celular): 10 s parado.
+  descansarAqui(){
+    if (this.p.descanso !== null || this.heroiPreso()) return;
+    this.interromperCura('Cura interrompida pelo descanso'); this.p.descanso = 0; this.texto(this.p.x, this.p.y - 56, 'Descansando...', '#ffd34d');
   }
 }
 
 Object.assign(Jogo.prototype,
   sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave,
-  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev);
+  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque);

@@ -1,11 +1,14 @@
 import { REGRA } from '../regras.js';
 import { $, fmt } from '../util.js';
 import { xpParaSubir } from '../sistemas/progresso.js';
+import { TECNICAS } from '../sistemas/tecnicas.js';
+import { paraToque } from './toque.js';
 
 // Interface: textos flutuantes, faixas de aviso e o painel de vida, Senkai e stamina.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
 export const sistemaHud = {
   texto(x, y, msg, cor){
+    if (this.modoCelular) msg = paraToque(msg);
     const t = this.add.text(x, y, msg, { fontFamily: 'Chakra Petch, sans-serif', fontSize: '20px', color: cor, stroke: '#0b141a', strokeThickness: 4 }).setOrigin(.5).setDepth(90003);
     this.tweens.add({ targets: t, y: y - 36, alpha: 0, duration: 900, onComplete: () => t.destroy() });
   },
@@ -16,52 +19,78 @@ export const sistemaHud = {
     fl.className = ''; void fl.offsetWidth; fl.className = tipo;   // reinicia a animação
   },
 
-  faixa(msg, ms){ const f = $('faixa'); f.textContent = msg; f.style.display = 'block'; clearTimeout(this._fx); this._fx = setTimeout(() => { f.style.display = 'none'; }, ms); },
+  faixa(msg, ms){ if (this.modoCelular) msg = paraToque(msg); const f = $('faixa'); f.textContent = msg; f.style.display = 'block'; clearTimeout(this._fx); this._fx = setTimeout(() => { f.style.display = 'none'; }, ms); },
+
+  // Canto inferior esquerdo: as habilidades já aprendidas e as teclas de cada uma.
+  atualizarAtalhos(){
+    const T = TECNICAS[this.heroiId], l = [];
+    const linha = (tecla, txt) => l.push(`<span><span class="tecla">${tecla}</span>${txt}</span>`);
+    if (this.tecnica) linha('R', `<b>${T.nome}</b> (${T.custo} sk)` + (this.recargaTecnica > 0 ? ` · recarga ${Math.ceil(this.recargaTecnica)} s` : ''));
+    if (this.senkai) linha('Espaço', 'Senkai nas mãos (2 sk)');
+    if (this.cura) linha('Q', 'segurar: cura de Senkai');
+    if (this.dash) linha('Botão dir.', 'dash');
+    if (this.dashCortante) linha('Ataque + dash', 'dash cortante (1 sk)');
+    const html = l.join('');
+    if (html !== this._atalhos) { this._atalhos = html; $('atalhos').innerHTML = html; }
+  },
+
+  // Escreve no HTML só quando o valor muda (mexer no HTML a cada quadro pesa, principalmente no celular).
+  // tipo: 'w' largura (%), 't' texto, 'd' display, 'c' classe, 'h' html
+  hud(id, tipo, v){
+    const cache = this._hudCache || (this._hudCache = {}), k = id + tipo;
+    if (cache[k] === v) return;
+    cache[k] = v;
+    const el = (this._hudEl || (this._hudEl = {}))[id] || (this._hudEl[id] = $(id));
+    if (tipo === 'w') el.style.width = v + '%'; else if (tipo === 't') el.textContent = v; else if (tipo === 'd') el.style.display = v;
+    else if (tipo === 'c') el.className = v; else if (tipo === 'h') el.innerHTML = v;
+  },
 
   atualizarHud(){
-    const p = this.p, h = this.h;
-    $('bVida').style.width = (p.vida / h.vida * 100) + '%'; $('tVida').textContent = `${Math.ceil(p.vida)} / ${h.vida}`;
+    const p = this.p, h = this.h, pct = v => Math.round(Math.max(0, Math.min(100, v))*10)/10, toque = this.modoCelular;
+    this.atualizarAtalhos();
+    this.hud('bVida', 'w', pct(p.vida / h.vida * 100)); this.hud('tVida', 't', `${Math.ceil(p.vida)} / ${h.vida}`);
     const need = xpParaSubir(this.nivel), travado = this.nivel >= this.nivelMax();
-    $('lNivel').textContent = `Nível ${this.nivel}`;
-    $('tXp').textContent = travado && this.xp >= need ? 'máx. da área' : `${this.xp} / ${need} XP`;
-    $('bXp').style.width = Math.min(100, this.xp/need*100) + '%';
-    $('hPontos').textContent = this.pontos > 0 ? `+${this.pontos} ponto(s): descanse para distribuir` : '';
-    $('bSt').style.width = (p.st / REGRA.staminaMax * 100) + '%'; $('tSt').textContent = `${Math.round(p.st)}`;
-    const bSk = $('bSk'), est = $('tEstado');
-    $('linhaSk').style.display = this.senkai ? '' : 'none';
-    $('linhaSt').style.display = this.dash ? '' : 'none';
-    if (this.chefe) $('bChefe').style.width = Math.max(0, this.chefe.vida/this.chefe.max*100) + '%';
+    this.hud('lNivel', 't', `Nível ${this.nivel}`);
+    this.hud('tXp', 't', travado && this.xp >= need ? 'máx. da área' : `${this.xp} / ${need} XP`);
+    this.hud('bXp', 'w', pct(this.xp/need*100));
+    this.hud('hPontos', 't', this.pontos > 0 ? `+${this.pontos} ponto(s): descanse para distribuir` : '');
+    this.hud('bSt', 'w', pct(p.st / REGRA.staminaMax * 100)); this.hud('tSt', 't', `${Math.round(p.st)}`);
+    this.hud('linhaSk', 'd', this.senkai ? '' : 'none');
+    this.hud('linhaSt', 'd', this.dash ? '' : 'none');
+    if (this.chefe) this.hud('bChefe', 'w', pct(this.chefe.vida/this.chefe.max*100));
     if (p.reservaAtiva) {
       const max = h.sk*REGRA.reservaPct;
-      bSk.classList.add('reserva'); $('lSk').textContent = 'Reserva';
-      bSk.style.width = Math.max(0, p.reserva / max * 100) + '%'; $('tSk').textContent = `${fmt(p.reserva)} / ${fmt(max)} sk`;
+      this.hud('bSk', 'c', 'reserva'); this.hud('lSk', 't', 'Reserva');
+      this.hud('bSk', 'w', pct(p.reserva / max * 100)); this.hud('tSk', 't', `${fmt(p.reserva)} / ${fmt(max)} sk`);
     } else {
-      bSk.classList.remove('reserva'); $('lSk').textContent = 'Senkai';
-      bSk.style.width = Math.max(0, p.sk / h.sk * 100) + '%'; $('tSk').textContent = `${fmt(Math.max(0, p.sk))} / ${fmt(h.sk)} sk`;
+      this.hud('bSk', 'c', ''); this.hud('lSk', 't', 'Senkai');
+      this.hud('bSk', 'w', pct(p.sk / h.sk * 100)); this.hud('tSk', 't', `${fmt(Math.max(0, p.sk))} / ${fmt(h.sk)} sk`);
     }
-    if (this.estado === 'cena') { est.className = ''; est.textContent = this.descansandoFogo ? 'Descansando junto à fogueira...' : ''; }
+    let cls = '', txt;
+    if (this.estado === 'cena') txt = this.descansandoFogo ? 'Descansando junto à fogueira...' : '';
     else if (this.critico()) {
-      est.className = 'alerta';
+      cls = 'alerta';
       const volta = p.reservaAtiva && p.vida >= REGRA.vidaCritica ? ` Volta ao normal em ${Math.ceil(REGRA.duracaoCriticoSenkai - (p.tCritSk || 0))} s sem levar dano.` : '';
-      est.textContent = (p.reservaAtiva ? 'Estado crítico: Senkai zerado. Você leva o dobro de dano e usar Senkai pode ser fatal.' + volta : 'Estado crítico: vida abaixo de 10.') + (this.senkai ? ' Senkai volta 1 sk a cada 4 s.' : '') + (p.descanso !== null ? ` Descansando: ${Math.ceil(REGRA.descansoCampo - p.descanso)} s.` : ' Aperte F para descansar aqui (10 s) ou vá a uma fogueira.');
+      txt = (p.reservaAtiva ? 'Estado crítico: Senkai zerado. Você leva o dobro de dano e usar Senkai pode ser fatal.' + volta : 'Estado crítico: vida abaixo de 10.') + (this.senkai ? ' Senkai volta 1 sk a cada 4 s.' : '')
+        + (p.descanso !== null ? ` Descansando: ${Math.ceil(REGRA.descansoCampo - p.descanso)} s.` : toque ? ' Use o botão de descanso (10 s) ou vá a uma fogueira.' : ' Aperte F para descansar aqui (10 s) ou vá a uma fogueira.');
     } else {
       const falta = this.faltaRecuperar();
-      est.className = '';
-      if (p.veneno > 0) { est.className = 'alerta'; est.textContent = `Envenenado: -2 de vida por segundo (${Math.ceil(p.veneno)} s).`; }
-      else if (p.curaT > 0) est.textContent = `Curando com Senkai (+${Math.round(p.curado)} de vida). Solte o Q para parar; levar dano interrompe.`;
-      else if (p.berserk > 0) est.textContent = `Berserk: dobro de velocidade e de dano por ${Math.ceil(p.berserk)} s.`;
-      else if (p.corteRapido > 0) est.textContent = `Corte rápido: alcance dobrado e acerto garantido por ${Math.ceil(p.corteRapido)} s.`;
-      else if (p.refletir > 0) est.textContent = 'Reflexão pronta: o próximo ataque volta para quem atacou.';
-      else if (this.barreiraK) est.textContent = `Barreira de pé por ${Math.ceil(this.barreiraK.t)} s.`;
-      else if (p.energizado) est.textContent = `Senkai nas mãos por ${Math.ceil(p.tEnergia)} s: o próximo golpe é um soco de Senkai.`;
-      else if (p.carga > 0) est.textContent = 'Concentrando o Senkai...';
-      else if (p.descanso !== null) est.textContent = `Descansando: ${Math.ceil(REGRA.descansoCampo - p.descanso)} s. Mexer, atacar ou levar dano interrompe.`;
-      else est.textContent = !this.senkai ? (this.tutorial === 0 ? 'Explore o mapa.' : '') : p.sk >= h.sk ? 'Senkai cheio' : falta > 0 ? `Senkai volta a recuperar em ${Math.ceil(falta)} s` : 'Recuperando Senkai: +1 sk por segundo';
+      if (p.veneno > 0) { cls = 'alerta'; txt = `Envenenado: -${p.venenoDps || 2} de vida por segundo (${Math.ceil(p.veneno)} s).`; }
+      else if (p.curaT > 0) txt = `Curando com Senkai (+${Math.round(p.curado)} de vida). ${toque ? 'Solte o botão' : 'Solte o Q'} para parar; levar dano interrompe.`;
+      else if (p.berserk > 0) txt = `Berserk: dobro de velocidade e de dano por ${Math.ceil(p.berserk)} s.`;
+      else if (p.corteRapido > 0) txt = `Corte rápido: alcance maior e acerto garantido por ${Math.ceil(p.corteRapido)} s.`;
+      else if (p.refletir > 0) txt = 'Reflexão pronta: o próximo ataque volta para quem atacou.';
+      else if (this.barreiraK) txt = `Barreira de pé por ${Math.ceil(this.barreiraK.t)} s.`;
+      else if (p.energizado) txt = `Senkai nas mãos por ${Math.ceil(p.tEnergia)} s: o próximo golpe é um soco de Senkai.`;
+      else if (p.carga > 0) txt = 'Concentrando o Senkai...';
+      else if (p.descanso !== null) txt = `Descansando: ${Math.ceil(REGRA.descansoCampo - p.descanso)} s. Mexer, atacar ou levar dano interrompe.`;
+      else txt = !this.senkai ? (this.tutorial === 0 ? 'Explore o mapa.' : '') : p.sk >= h.sk ? 'Senkai cheio' : falta > 0 ? `Senkai volta a recuperar em ${Math.ceil(falta)} s` : 'Recuperando Senkai: +1 sk por segundo';
     }
-    $('vinheta').classList.toggle('on', this.critico() && this.estado !== 'cena');
+    this.hud('tEstado', 'c', cls); this.hud('tEstado', 't', txt);
+    this.hud('vinheta', 'c', this.critico() && this.estado !== 'cena' ? 'on' : '');
     // escuridão dentro do túnel
     const dentro = this.tile(p.x, p.y) === 5 || this.tile(p.x, p.y) === 6;
-    const esc = $('escuro'); esc.classList.toggle('on', dentro);
-    if (dentro) { const v = this.cameras.main.worldView; esc.style.background = `radial-gradient(circle at ${p.x - v.x}px ${p.y - 14 - v.y}px, transparent 50px, rgba(4,3,2,.9) 190px)`; }
+    this.hud('escuro', 'c', dentro ? 'on' : '');
+    if (dentro) { const v = this.cameras.main.worldView; $('escuro').style.background = `radial-gradient(circle at ${p.x - v.x}px ${p.y - 14 - v.y}px, transparent 50px, rgba(4,3,2,.9) 190px)`; }
   }
 };

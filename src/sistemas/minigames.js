@@ -1,6 +1,7 @@
 import { $, hex } from '../util.js';
 import { TECNICAS } from './tecnicas.js';
 import { tocarMusica } from '../audio/musica.js';
+import { paraToque } from '../ui/toque.js';
 
 // Minigames de treino com o Erik: é assim que o herói aprende o dash cortante e a técnica especial dele (tecla R).
 // A Inteligência deixa cada desafio mais fácil (janelas maiores, coisas mais lentas, mais tempo).
@@ -64,7 +65,7 @@ const JOGOS = {
         const s = j.tiros.find(s => !s.volta && s.r >= j.anelIn && s.r <= j.anelOut);
         if (s) { s.volta = true; j.refletidos++; if (j.refletidos >= 8) j.fim = 'venceu'; }
       };
-      j.clique = () => {};
+      j.clique = () => j.tecla('r');   // no celular: tocar na tela = R
       j.desenhar = ctx => {
         const cx = W/2, cy = H/2 + 10;
         ctx.fillStyle = hex(cor) + '33'; ctx.beginPath(); ctx.arc(cx, cy, j.anelOut, 0, 7); ctx.arc(cx, cy, j.anelIn, 0, 7, true); ctx.fill();
@@ -79,21 +80,21 @@ const JOGOS = {
 
   barreira: {
     titulo: 'Treino: barreira',
-    instrucoes: 'Monte a parede de tijolos de Senkai. A fileira de cima corre de um lado para o outro: aperte Espaço (ou clique) para assentá-la. O que sobrar para fora cai. Monte 7 fileiras.',
+    instrucoes: 'Monte a parede de tijolos de Senkai. A fileira de cima corre de um lado para o outro: aperte Espaço (ou clique) para assentá-la. O que sobrar para fora cai. Monte 9 fileiras.',
     criar(f, cor){
-      const j = { filas: [{ x: W/2 - 110, w: 220 }], x: 0, dir: 1, perfeito: 0 };
+      const j = { filas: [{ x: W/2 - 90, w: 180 }], x: 0, dir: 1, perfeito: 0 };
       const nova = () => { const a = j.filas[j.filas.length - 1]; j.w = a.w; j.x = Math.random() < .5 ? 20 : W - 20 - a.w; j.dir = j.x < W/2 ? 1 : -1; };
       nova();
-      j.vel = () => 150 + 28*(j.filas.length - 1) - 60*f;
+      j.vel = () => 200 + 38*(j.filas.length - 1) - 50*f;
       j.atualizar = dt => { j.x += j.dir*j.vel()*dt; if (j.x < 10) { j.x = 10; j.dir = 1; } if (j.x + j.w > W - 10) { j.x = W - 10 - j.w; j.dir = -1; } j.perfeito -= dt; };
       j.tecla = k => {
         if (k !== ' ' && k !== 'clique') return;
         const a = j.filas[j.filas.length - 1];
-        if (Math.abs(j.x - a.x) <= 5 + 10*f) { j.x = a.x; j.perfeito = .5; }          // quase em cima: encaixa certinho
+        if (Math.abs(j.x - a.x) <= 3 + 5*f) { j.x = a.x; j.perfeito = .5; }          // quase em cima: encaixa certinho
         const x1 = Math.max(a.x, j.x), x2 = Math.min(a.x + a.w, j.x + j.w);
         if (x2 - x1 < 10) { j.fim = 'perdeu'; return; }
         j.filas.push({ x: x1, w: x2 - x1 });
-        if (j.filas.length >= 8) j.fim = 'venceu'; else nova();
+        if (j.filas.length >= 10) j.fim = 'venceu'; else nova();
       };
       j.clique = () => j.tecla('clique');
       const tijolos = (ctx, x, y, w, alfa) => {
@@ -107,24 +108,24 @@ const JOGOS = {
         if (!j.fim) tijolos(ctx, j.x, base - j.filas.length*24, j.w, 'ff');
         if (j.perfeito > 0) { ctx.fillStyle = '#fff'; ctx.font = '700 18px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Perfeito!', W/2, 70); }
       };
-      j.placar = () => `Fileiras ${j.filas.length - 1}/7`;
+      j.placar = () => `Fileiras ${j.filas.length - 1}/9`;
       return j;
     },
   },
 
   superball: {
     titulo: 'Treino: superball',
-    instrucoes: 'Clique onde quer jogar a bola de Senkai: ela explode lá e acerta todos os alvos em volta. Destrua 6 alvos com 8 bolas.',
+    instrucoes: 'Clique onde quer jogar a bola de Senkai: ela explode lá e acerta todos os alvos em volta. Destrua 7 alvos com 8 bolas.',
     criar(f, cor){
       const j = { alvos: [], bolas: 8, voando: null, explosoes: [], destruidos: 0 };
-      const raioAlvo = 15 + 8*f, raioExp = 34 + 22*f, vel = 130 - 50*f;
+      const raioAlvo = 11 + 5*f, raioExp = 24 + 14*f, vel = 175 - 50*f;
       const novoAlvo = () => { const a = Math.random()*Math.PI*2; j.alvos.push({ x: 80 + Math.random()*480, y: 50 + Math.random()*180, vx: Math.cos(a)*vel, vy: Math.sin(a)*vel }); };
       for (let i = 0; i < 4; i++) novoAlvo();
       const explodir = (x, y) => {
         j.explosoes.push({ x, y, t: .35 });
         const antes = j.alvos.length; j.alvos = j.alvos.filter(a => Math.hypot(a.x - x, a.y - y) > raioExp + raioAlvo*.5);
         const n = antes - j.alvos.length; j.destruidos += n; for (let i = 0; i < n; i++) novoAlvo();
-        if (j.destruidos >= 6) j.fim = 'venceu'; else if (j.bolas <= 0) j.fim = 'perdeu';
+        if (j.destruidos >= 7) j.fim = 'venceu'; else if (j.bolas <= 0) j.fim = 'perdeu';
       };
       j.atualizar = dt => {
         for (const a of j.alvos) { a.x += a.vx*dt; a.y += a.vy*dt; if (a.x < 30 || a.x > W - 30) a.vx *= -1; if (a.y < 30 || a.y > 260) a.vy *= -1; }
@@ -143,7 +144,7 @@ const JOGOS = {
         for (const e of j.explosoes) { ctx.fillStyle = hex(cor) + '66'; ctx.beginPath(); ctx.arc(e.x, e.y, raioExp*(1 - e.t/.35*.5), 0, 7); ctx.fill(); }
         ctx.fillStyle = '#e8f4ff'; ctx.beginPath(); ctx.arc(W/2, H - 14, 12, 0, 7); ctx.fill();
       };
-      j.placar = () => `Alvos ${j.destruidos}/6 · Bolas ${j.bolas}`;
+      j.placar = () => `Alvos ${j.destruidos}/7 · Bolas ${j.bolas}`;
       return j;
     },
   },
@@ -161,12 +162,15 @@ const JOGOS = {
         if (!teclas.includes(k)) return;
         if (k === j.atual) { j.acertos++; j.corFlash = hex(cor); j.flash = .15; if (j.acertos >= 12) j.fim = 'venceu'; else nova(); } else errar();
       };
-      j.clique = () => {};
+      // no celular: as cinco teclas aparecem embaixo da tela, para tocar
+      const caixa = i => ({ x: W/2 - 190 + i*80, y: H - 70, w: 60, h: 50 });
+      j.clique = (x, y) => { teclas.forEach((k, i) => { const b = caixa(i); if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) j.tecla(k); }); };
       j.desenhar = ctx => {
-        ctx.fillStyle = j.flash > 0 ? j.corFlash : '#16303d'; ctx.fillRect(W/2 - 60, 110, 120, 120);
-        ctx.fillStyle = '#fff'; ctx.font = '700 72px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(j.atual.toUpperCase(), W/2, 196);
-        ctx.fillStyle = '#0a1a21'; ctx.fillRect(W/2 - 120, 250, 240, 12);
-        ctx.fillStyle = hex(cor); ctx.fillRect(W/2 - 120, 250, 240*Math.max(0, j.t/j.max), 12);
+        teclas.forEach((k, i) => { const b = caixa(i); ctx.fillStyle = '#16303d'; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = '#c9d4d8'; ctx.font = '700 20px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(k.toUpperCase(), b.x + b.w/2, b.y + 33); });
+        ctx.fillStyle = j.flash > 0 ? j.corFlash : '#16303d'; ctx.fillRect(W/2 - 60, 50, 120, 120);
+        ctx.fillStyle = '#fff'; ctx.font = '700 72px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(j.atual.toUpperCase(), W/2, 136);
+        ctx.fillStyle = '#0a1a21'; ctx.fillRect(W/2 - 120, 184, 240, 12);
+        ctx.fillStyle = hex(cor); ctx.fillRect(W/2 - 120, 184, 240*Math.max(0, j.t/j.max), 12);
       };
       j.placar = () => `Acertos ${j.acertos}/12 · Erros ${j.erros}/3`;
       return j;
@@ -180,9 +184,9 @@ const JOGOS = {
       const j = { furia: 0, t: 10, ultima: '' };
       j.atualizar = dt => { j.t -= dt; j.furia = Math.max(0, j.furia - (.3 - .15*f)*dt); if (j.t <= 0) j.fim = 'perdeu'; };
       j.tecla = k => {
-        if ((k === 'a' || k === 'd') && k !== j.ultima) { j.ultima = k; j.furia += .05 + .015*f; if (j.furia >= 1) { j.furia = 1; j.fim = 'venceu'; } }
+        if ((k === 'a' || k === 'd') && k !== j.ultima) { j.ultima = k; j.furia += .065 + .015*f; if (j.furia >= 1) { j.furia = 1; j.fim = 'venceu'; } }
       };
-      j.clique = () => {};
+      j.clique = () => j.tecla(j.ultima === 'a' ? 'd' : 'a');   // no celular: cada toque conta como a próxima tecla
       j.desenhar = ctx => {
         const tremor = j.furia*4*(Math.random() - .5);
         ctx.fillStyle = '#0a1a21'; ctx.fillRect(120 + tremor, 170, 400, 34);
@@ -204,7 +208,7 @@ export const sistemaMinigames = {
     this.minigameAberto = true; this.inicioMenu = performance.now();
     this.scene.pause();
     $('mgTitulo').textContent = def.titulo;
-    $('mgTexto').textContent = def.instrucoes;
+    $('mgTexto').textContent = this.modoCelular ? paraToque(def.instrucoes) : def.instrucoes;
     $('mgInt').textContent = `Inteligência ${I}: ${f >= .7 ? 'treino fácil' : f >= .4 ? 'treino médio' : 'treino difícil'}`;
     $('minigame').classList.add('on'); tocarMusica('treino');
     return new Promise(ok => {

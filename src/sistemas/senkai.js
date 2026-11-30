@@ -1,5 +1,6 @@
 import { REGRA } from '../regras.js';
 import { hex } from '../util.js';
+import { toque } from '../ui/toque.js';
 
 // Regras do Senkai: estado crítico, tolerância, gasto, recuperação e concentração nas mãos.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
@@ -120,7 +121,7 @@ export const sistemaSenkai = {
   atualizarCura(dt){
     const p = this.p;
     if (p.curaT <= 0) return;
-    if (!this.teclas.Q.isDown) { this.pararCura(); return; }   // soltou o Q
+    if (!this.teclas.Q.isDown && !toque.cura) { this.pararCura(); return; }   // soltou o Q (ou o botão de cura)
     const xeno = this.h.semTolerancia;
     let custo = REGRA.skPorSegCura*dt;
     if (xeno) custo = Math.min(custo, p.sk);                                          // o Xeno não passa do zero

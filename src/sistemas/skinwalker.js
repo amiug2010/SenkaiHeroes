@@ -343,7 +343,7 @@ export const sistemaSkinwalker = {
 
   // ---------- cópias de heróis: dash cortante e a técnica do herói copiado (mesmo que o jogador ainda não a tenha) ----------
   acoesCopia(e, dt, dx, dy, d){
-    const cor = COR_SENKAI[SENKAI_DE[e.heroi]], p = this.p;
+    const cor = COR_SENKAI[SENKAI_DE[e.heroi]];
     for (const k of ['refletir', 'corteRapido', 'berserk']) if (e[k] > 0) e[k] = Math.max(0, e[k] - dt);
     if (e.barreira) this.atualizarBarreiraSW(e, dt);
     // aparência: mãos na cor do Senkai (reflexão, corte rápido) e corpo brilhando (berserk)
@@ -354,7 +354,7 @@ export const sistemaSkinwalker = {
     // dash cortante: pisca em branco e dispara na direção do herói, um pouco mais longe que um dash normal
     if (e.fase === 'preparandoDash') {
       e.tFase -= dt; e.s.setTint(Math.floor(e.tFase*14) % 2 ? 0xffffff : cor); e.dir = Math.atan2(dy, dx);
-      if (e.tFase <= 0) { e.fase = 'dashSW'; e.tFase = REGRA.duracaoDash*1.5; e.s.clearTint(); }
+      if (e.tFase <= 0) { e.fase = 'dashSW'; e.tFase = Math.min(.55, (d + 50)/(REGRA.velDash*.85)); e.s.clearTint(); }   // vai até o herói e passa um pouco
       e.vSW = [0, 0]; return true;
     }
     if (e.fase === 'dashSW') {
@@ -522,6 +522,7 @@ export const sistemaSkinwalker = {
 
   derrotarSW(e, revanche){
     if (e.morto) return; e.morto = true; this.desfazerBarreiraSW(e);
+    this.fimTesteDev();   // teste de desenvolvedor: volta ao lobby
     this.swDerrotado = true; this.chefe = null; $('chefe').classList.remove('on', 'furia');
     if (!revanche) this.ganharXp(40);
     this.marcaPulo.clear(); this.estrelas.clear();

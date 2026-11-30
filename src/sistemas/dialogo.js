@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { FALAS_ERIK } from '../dados/npcs.js';
 import { $ } from '../util.js';
+import { paraToque } from '../ui/toque.js';
 
 // Diálogos e NPCs: conversas, falas em sequência e o aviso de interação.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
@@ -11,13 +12,15 @@ export const sistemaDialogo = {
     if (!falas && npc.id === 'robson') ({ falas, aoFim } = this.falasRobson(npc));
     if (npc.id === 'encapuzado') { this.conversarEncapuzado(npc); return; }
     this.estado = 'dialogo'; this.conversa = { npc, falas: falas || npc.falas, i: 0, aoFim };
-    $('dialogo').classList.add('on'); $('aviso').style.display = 'none'; this.mostrarFala();
+    $('dialogo').classList.add('on'); this.hud('aviso', 'd', 'none'); this.mostrarFala();
   },
 
   // Uma fala pode ser um texto (quem fala é o NPC) ou { quem, texto } (outra pessoa, como o herói).
   mostrarFala(){
     const c = this.conversa, f = c.falas[c.i];
-    $('dQuem').textContent = typeof f === 'string' ? c.npc.nome : f.quem; $('dFala').textContent = typeof f === 'string' ? f : f.texto;
+    const txt = typeof f === 'string' ? f : f.texto;
+    $('dQuem').textContent = typeof f === 'string' ? c.npc.nome : f.quem; $('dFala').textContent = this.modoCelular ? paraToque(txt) : txt;
+    $('dDica').textContent = this.modoCelular ? 'Toque para continuar' : 'E, Espaço ou clique para continuar';
     $('dEscolhas').innerHTML = ''; $('dDica').style.display = '';
   },
 
@@ -51,11 +54,12 @@ export const sistemaDialogo = {
       const ix = it.npc ? it.npc.x : it.x, iy = it.npc ? it.npc.y : it.y, d = Math.hypot(p.x - ix, p.y - iy);
       if (d < it.raio && d < melhor) { melhor = d; alvo = it; }
     }
-    const av = $('aviso');
     const acao = { fogo: 'descansar na fogueira', bau: 'abrir o baú', portal: 'entrar no portal', pilar: 'tocar no pilar' };
-    if (alvo) { av.innerHTML = '<span class="tecla">E</span> ' + (acao[alvo.tipo] || 'conversar com ' + alvo.npc.nome); av.style.display = 'block'; }
-    else av.style.display = 'none';
-    if (alvo && J(k.E)) {
+    const txt = alvo ? (acao[alvo.tipo] || 'conversar com ' + alvo.npc.nome) : '';
+    this.hud('aviso', 'h', alvo ? '<span class="tecla">E</span> ' + txt : ''); this.hud('aviso', 'd', alvo && !this.modoCelular ? 'block' : 'none');
+    this.atualizarBotoesToque(alvo ? txt.charAt(0).toUpperCase() + txt.slice(1) : null);
+    const tocou = this.toqueInteragir; this.toqueInteragir = false;
+    if (alvo && (J(k.E) || tocou)) {
       if (alvo.tipo === 'fogo') this.descansar(alvo); else if (alvo.tipo === 'bau') this.abrirBau(alvo);
       else if (alvo.tipo === 'portal') this.viajarPortal(alvo); else if (alvo.tipo === 'pilar') this.usarPilar(alvo);
       else this.falar(alvo.npc);

@@ -16,7 +16,7 @@ export const sistemaPausa = {
   continuar(){
     if (!this.pausado) return;
     this.pausado = false;
-    $('pausa').classList.remove('on');
+    $('pausa').classList.remove('on', 'controles');
     // o relógio do jogo continuou andando: a pausa não pode contar como tempo longe do combate
     const pausa = (performance.now() - this.inicioPausa) / 1000;
     if (this.p) { this.p.ultimoCombate += pausa; this.p.ultimoDano += pausa; }
@@ -26,11 +26,20 @@ export const sistemaPausa = {
 };
 
 // ---------- tela cheia ----------
-export function telaCheiaAtiva(){ return !!document.fullscreenElement; }
+// Quando o navegador não deixa usar a tela cheia de verdade (dentro do app do Claude, ou em alguns celulares),
+// o jogo "imita" a tela cheia: ocupa a janela inteira por cima da página (classe telaCheia no body).
+export function telaCheiaAtiva(){ return !!document.fullscreenElement || document.body.classList.contains('telaCheia'); }
 
 export function alternarTelaCheia(){
-  if (telaCheiaAtiva()) document.exitFullscreen();
-  else $('palco').requestFullscreen?.().catch(() => {});
+  if (telaCheiaAtiva()) {
+    document.body.classList.remove('telaCheia');
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    atualizarBotaoTelaCheia(); return;
+  }
+  const imitar = () => { document.body.classList.add('telaCheia'); atualizarBotaoTelaCheia(); };
+  const pedir = $('palco').requestFullscreen;
+  if (!pedir || !document.fullscreenEnabled) { imitar(); return; }
+  pedir.call($('palco')).then(() => { screen.orientation?.lock?.('landscape').catch(() => {}); }).catch(imitar);   // no celular, tenta deitar a tela
 }
 
 export function atualizarBotaoTelaCheia(){

@@ -2,9 +2,9 @@ import { $ } from '../util.js';
 import { T, VC, ROXA } from '../mundo/constantes.js';
 import { ITENS } from './missoes.js';
 import { marcarAberturaVista } from './cenas.js';
+import { enviarSaveNuvem } from '../nuvem/conta.js';
 
-// Save e checkpoints. Por enquanto o save fica no próprio navegador (localStorage):
-// funciona sem login, mas é de um computador/navegador só. O save na nuvem (com login) vem depois.
+// Save e checkpoints. O save fica no navegador (localStorage) e, com login, também na nuvem (src/nuvem/conta.js).
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
 
 const CHAVE = 'senkaiHeroes.save.v1';
@@ -18,6 +18,7 @@ const FLAGS = ['senkai', 'dash', 'cura', 'tutorial', 'missaoLobo', 'chefeDerrota
 
 export function lerSave(){ try { return JSON.parse(localStorage.getItem(CHAVE)); } catch { return null; } }
 export function apagarSave(){ try { localStorage.removeItem(CHAVE); } catch {} }
+export function gravarSaveLocal(d){ try { localStorage.setItem(CHAVE, JSON.stringify(d)); } catch {} }
 
 export const sistemaSave = {
   // Salva o progresso. Com um checkpoint, ele passa a ser o ponto de volta.
@@ -33,6 +34,7 @@ export const sistemaSave = {
       flags: Object.fromEntries(FLAGS.map(k => [k, this[k]])),
     };
     try { localStorage.setItem(CHAVE, JSON.stringify(dados)); } catch { return; }
+    enviarSaveNuvem(dados);   // com login, uma cópia vai para a nuvem
     const t = $('salvo'); t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
   },
 

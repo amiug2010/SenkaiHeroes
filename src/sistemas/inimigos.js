@@ -45,7 +45,7 @@ export const sistemaInimigos = {
       this.particulas.setParticleTint(0xff3b3b); this.particulas.explode(30, e.x, e.y - 20);
       e.s.setVisible(false); e.sb.setVisible(false); this.chefe = null; $('chefe').classList.remove('on', 'furia');
       this.marcaPulo.clear(); this.estrelas.clear(); this.abrirArena(); this.cameras.main.shake(600, .01);
-      this.fimRevanche('lobo'); return;
+      this.fimRevanche('lobo'); this.fimTesteDev(); return;
     }
     if (e.tipo === 'chefe') {
       for (let i = 0; i < 4; i++) this.time.delayedCall(i*150, () => { this.particulas.setParticleTint([0x9aa0b0, 0xff3b3b, 0xffd34d][i % 3]); this.particulas.explode(30, e.x + (Math.random() - .5)*60, e.y - 20); });
@@ -53,6 +53,7 @@ export const sistemaInimigos = {
       this.marcaPulo.clear(); this.estrelas.clear(); this.abrirArena(); this.aoDerrotarChefe();
       this.cameras.main.shake(600, .01); this.faixa('Você derrotou o Lobo Gigante!', 3000);
       this.ganharXp(e.M.xp); this.soltarMoedas(e);
+      if (this.modoDev) { this.fimTesteDev(); return; }   // teste de desenvolvedor: sem a cena da pata
       this.cenaPata(e); return;
     }
     if (!e.semXp) { this.ganharXp(e.M.xp); this.soltarMoedas(e); }   // os lobos chamados na revanche não dão XP
@@ -64,8 +65,11 @@ export const sistemaInimigos = {
 
   atualizarInimigos(dt){
     this.barras.clear();
+    const p = this.p;
     for (const e of this.inimigos) {
       if (!e.s.visible) continue;
+      // longe da tela, os monstros comuns ficam parados (economiza processamento; ninguém vê)
+      if (e.tipo !== 'chefe' && e.tipo !== 'skinwalker' && (Math.abs(e.x - p.x) > 1100 || Math.abs(e.y - p.y) > 800)) continue;
       this.atualizarInimigo(e, dt);
       if (this.estado !== 'jogando') return;
     }
