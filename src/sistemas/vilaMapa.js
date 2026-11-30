@@ -74,7 +74,8 @@ export const sistemaVilaMapa = {
   // Devolve true quando o morador está cuidando disso (e não deve passear nem conversar).
   cuidarCasa(n, dt){
     const casa = n.casa !== undefined && this.casas[n.casa];
-    if (!casa || n.semCasa || (this.estado === 'cena' && !n.dentro) || (this.guia && this.guia.npc === n)) return false;
+    // em cutscene, ninguém começa a ir para casa (mas quem já estava voltando para o seu lugar termina o caminho)
+    if (!casa || n.semCasa || (this.estado === 'cena' && !n.dentro && !n.voltando) || (this.guia && this.guia.npc === n)) return false;
     const noite = this.escuridao() > .5;
     const andar = (ax, ay, fim) => {
       const dx = ax - n.x, dy = ay - n.y, d = Math.hypot(dx, dy);
@@ -90,7 +91,9 @@ export const sistemaVilaMapa = {
       return true;
     }
     if (n.dentro) { n.dentro = false; n.voltando = true; n.x = casa.porta.x; n.y = casa.porta.y; n.b.c.setVisible(true); }
-    if (n.voltando) { andar(n.cx, n.cy, () => { n.voltando = false; }); return true; }
+    // de dia, quem ficou longe do seu lugar (ex.: parou no meio do caminho para casa durante uma cutscene) volta para ele
+    else if (!n.voltando && this.estado === 'jogando' && !(this.conversa && this.conversa.npc === n) && Math.hypot(n.x - n.cx, n.y - n.cy) > (n.fixo ? 10 : 110)) n.voltando = true;
+    if (n.voltando) { andar(n.cx, n.cy, () => { n.voltando = false; n.x = n.cx; n.y = n.cy; n.alvo = null; n.ang = Math.PI/2; }); return true; }
     return false;
   },
 
