@@ -87,6 +87,8 @@ const mostrarVolume = () => document.querySelectorAll('.volume').forEach(l => { 
 document.querySelectorAll('.volMusica').forEach(i => i.addEventListener('input', () => { mudarVolume(i.value/100); mostrarVolume(); }));
 mostrarVolume();
 tocarMusica('lobby');
+// o aviso de som some no primeiro clique ou toque (é quando o navegador libera o áudio)
+for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => { $('avisoSom').style.display = 'none'; }, { once: true });
 
 // ---------- conta (login com Google) e save na nuvem ----------
 // Ao entrar: fica valendo o save mais recente entre o deste navegador e o da nuvem.

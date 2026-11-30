@@ -39,7 +39,7 @@ const ARTE_EQUIP = ['adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEsp
 export function mostrarContinuarSave(){
   const s = lerSave(), b = $('bContinuarSave');
   if (!s) { b.style.display = 'none'; return; }
-  b.style.display = ''; b.textContent = `Continuar: ${HEROIS[s.heroi].nome}, nível ${s.nivel} (${CHECKPOINTS[s.checkpoint].nome})`;
+  b.style.display = ''; b.textContent = `Continuar (${HEROIS[s.heroi].nome}, nível ${s.nivel})`; b.title = CHECKPOINTS[s.checkpoint].nome;
 }
 
 export class Jogo extends Phaser.Scene {

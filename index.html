@@ -52,10 +52,10 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 #copiaSW small{display:block;color:#d8b8ff;font-size:12px}#copiaSW b{font:700 22px "Chakra Petch",sans-serif;color:#fff}
 @keyframes copia{0%{opacity:0;transform:translate(-50%,-10px) scale(.9)}12%{opacity:1;transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0}}
 #lobby{background:radial-gradient(ellipse at 50% 40%,#0b1a22aa,#050c11ee);gap:10px}
-.logo{font:700 clamp(40px,7vw,84px)/1 "Chakra Petch",sans-serif;letter-spacing:1px;text-shadow:0 4px 0 #0008,0 0 30px #7fe7ff55;animation:flutua 3s ease-in-out infinite}
+.logo{font:700 clamp(36px,6vw,72px)/1 "Chakra Petch",sans-serif;letter-spacing:1px;text-shadow:0 4px 0 #0008,0 0 30px #7fe7ff55;animation:flutua 3s ease-in-out infinite}
 .logo span{color:var(--sk)}
 @keyframes flutua{50%{transform:translateY(-6px)}}
-.lema{margin:0 0 18px!important}
+.lema{margin:0 0 10px!important}
 #lobbyMenu{display:flex;flex-direction:column;gap:10px;width:min(320px,86%)}
 .btn.grande{min-height:54px;font-size:19px}
 #conta{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:6px;text-align:center}
@@ -68,7 +68,8 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 .devNota{margin:0!important;font-size:13px}.devLinha{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;font-weight:700}
 .devLinha select{font:inherit;padding:4px 8px;border-radius:8px;background:#123341;color:var(--ink);border:2px solid var(--sk)}
 .devTitulo{font:700 15px "Chakra Petch",sans-serif;color:var(--areia)}.devBotoes .btn{min-height:38px;font-size:14px;padding:0 12px}
-.rodapeLobby{position:absolute;bottom:10px;font-size:13px;opacity:.7}
+.rodapeLobby{margin:2px 0 0!important;font-size:12px;opacity:.7;text-align:center}
+.linhaLobby{display:flex;gap:8px}.linhaLobby .btn{flex:1;padding:0 6px;white-space:nowrap;font-size:14px}
 .volume{display:flex;align-items:center;gap:10px;font-weight:800}.volume input{width:160px;accent-color:var(--sk)}.volume b{width:40px}
 /* ---------- versão para celular ---------- */
 #toque{display:none;position:absolute;inset:0;pointer-events:none;z-index:5;touch-action:none}
@@ -255,10 +256,12 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
           <small id="contaStatus">Entre para guardar o save na nuvem e jogar em qualquer computador.</small></div>
         <button class="btn grande" id="bNovoJogo">Novo jogo</button>
         <button class="btn grande continuar" id="bContinuarSave" style="display:none"></button>
-        <button class="btn" id="bOpcoes">Opções</button>
-        <button class="btn" id="bCelular">Versão para celular: desligada</button>
-        <button class="btn" id="bComoJogar">Como jogar</button>
-        <button class="btn" id="bDev">Desenvolvedor</button>
+        <div class="linhaLobby">
+          <button class="btn" id="bOpcoes">Opções</button>
+          <button class="btn" id="bComoJogar">Como jogar</button>
+          <button class="btn" id="bDev">Dev</button>
+        </div>
+        <p class="rodapeLobby" id="avisoSom">Clique em qualquer lugar para ligar o som</p>
       </div>
       <div class="painelLobby" id="lobbyDev">
         <h3>Opções de desenvolvedor</h3>
@@ -280,6 +283,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
       <div class="painelLobby" id="lobbyOpcoes">
         <h3>Opções</h3>
         <label class="volume">Música <input type="range" min="0" max="100" class="volMusica"><b class="volValor"></b></label>
+        <button class="btn" id="bCelular">Versão para celular: desligada</button>
         <button class="btn bTelaCheia">Tela cheia</button>
         <button class="btn bVoltarLobby">Voltar</button>
       </div>
@@ -288,7 +292,6 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
         <div class="controles" id="controlesLobby"></div>
         <button class="btn bVoltarLobby">Voltar</button>
       </div>
-      <p class="rodapeLobby">Clique em qualquer lugar para ligar o som</p>
     </div>
     <div class="camada" id="escolha">
       <h2>Escolha seu herói</h2>
