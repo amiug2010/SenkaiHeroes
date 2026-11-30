@@ -155,7 +155,7 @@ const JOGOS = {
 
   corteRapido: {
     titulo: 'Treino: corte rápido',
-    instrucoes: 'Golpes rápidos! Aperte a tecla que aparecer (W, A, S, D ou J) antes que o tempo acabe. Acerte 12 em sequência; 3 erros e o treino acaba.',
+    instrucoes: 'Golpes rápidos! Aperte a tecla que aparecer (W, A, S, D ou J; o J também vale com o botão esquerdo do mouse) antes que o tempo acabe. Acerte 12 em sequência; 3 erros e o treino acaba.',
     criar(f, cor){
       const teclas = ['w', 'a', 's', 'd', 'j'], j = { acertos: 0, erros: 0, flash: 0, corFlash: '' };
       const nova = () => { let k; do k = teclas[Math.floor(Math.random()*5)]; while (k === j.atual); j.atual = k; j.max = j.t = Math.max(.45, .8 + .9*f - .02*j.acertos); };
@@ -168,7 +168,11 @@ const JOGOS = {
       };
       // no celular: as cinco teclas aparecem embaixo da tela, para tocar
       const caixa = i => ({ x: W/2 - 190 + i*80, y: H - 70, w: 60, h: 50 });
-      j.clique = (x, y) => { teclas.forEach((k, i) => { const b = caixa(i); if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) j.tecla(k); }); };
+      // clique (ou toque) numa das caixas = aquela tecla; clique em qualquer outro lugar = J (botão esquerdo do mouse ataca, como no jogo)
+      j.clique = (x, y) => {
+        const i = teclas.findIndex((k, n) => { const b = caixa(n); return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; });
+        j.tecla(i >= 0 ? teclas[i] : 'j');
+      };
       j.desenhar = ctx => {
         teclas.forEach((k, i) => { const b = caixa(i); ctx.fillStyle = '#16303d'; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = '#c9d4d8'; ctx.font = '700 20px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(k.toUpperCase(), b.x + b.w/2, b.y + 33); });
         ctx.fillStyle = j.flash > 0 ? j.corFlash : '#16303d'; ctx.fillRect(W/2 - 60, 50, 120, 120);
@@ -360,7 +364,7 @@ export const sistemaMinigames = {
       };
       window.addEventListener('keydown', teclado, true); window.addEventListener('keyup', soltar, true);
       cv.onpointerdown = ev => {
-        if (!jogo || jogo.fim) return;
+        if (!jogo || jogo.fim || ev.button === 2) return;   // (o botão direito não conta)
         const r = cv.getBoundingClientRect(); jogo.clique((ev.clientX - r.left)/r.width*W, (ev.clientY - r.top)/r.height*H);
       };
       const quadro = agora => {

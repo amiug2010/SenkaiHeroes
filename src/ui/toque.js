@@ -25,7 +25,7 @@ const TROCAS = [
   [/aperte E no pilar/g, 'toque em Interagir no pilar'],
   // minigames
   [/Aperte Espaço \(ou clique\)/g, 'Toque na tela'], [/aperte Espaço \(ou clique\)/g, 'toque na tela'], [/Aperte Z/g, 'Toque na tela'],
-  [/Clique onde/g, 'Toque onde'], [/Aperte a tecla que aparecer \(W, A, S, D ou J\)/g, 'Toque na tecla que aparecer, nos botões de baixo,'],
+  [/Clique onde/g, 'Toque onde'], [/Aperte a tecla que aparecer \(W, A, S, D ou J; o J também vale com o botão esquerdo do mouse\)/g, 'Toque na tecla que aparecer, nos botões de baixo,'],
   [/Aperte A e D alternando, o mais rápido que puder,/g, 'Toque na tela sem parar, o mais rápido que puder,'],
 ];
 export const paraToque = txt => typeof txt === 'string' ? TROCAS.reduce((t, [de, para]) => t.replace(de, para), txt) : txt;
