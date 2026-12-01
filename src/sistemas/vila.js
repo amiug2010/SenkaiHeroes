@@ -72,8 +72,9 @@ export const sistemaVila = {
     return n;
   },
   falaLimiteMissoes(){ return `Vejo que você já está ocupado com ${LIMITE_MISSOES} missões. Termine uma delas e volte aqui, que eu tenho um pedido pra você!`; },
-  // Em grupo, as missões de derrotar ou colher pedem mais: a quantidade é multiplicada pelo número de heróis do grupo.
-  multMissao(){ return this.jogadores ? Math.max(1, this.jogadores.filter(j => !j.ausente).length) : 1; },
+  // Com mais de um jogador (humano), as missões de derrotar ou colher pedem mais: a quantidade é multiplicada
+  // pelo número de jogadores. Os aliados do computador não contam.
+  multMissao(){ return this.jogadores ? Math.max(1, this.jogadores.filter(j => !j.bot).length) : 1; },
 
   missoesDepoisLiberadas(){ return !!this.grupoSegue; },
   missoesDepoisFeitas(){ return ORDEM_DEPOIS.filter(k => this.missoesVila[k].estado === 'concluida').length; },
