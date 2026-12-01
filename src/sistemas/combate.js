@@ -46,6 +46,17 @@ export const sistemaCombate = {
     e.tStun = s; e.fase = null;
   },
 
+  // Vira o herói para o inimigo vivo mais próximo (até ~7 tiles, com linha de visão). Sem inimigo por perto, mantém a direção.
+  mirarInimigoProximo(){
+    const p = this.p; let melhor = null, dm = 230;
+    for (const e of this.inimigos) {
+      if (!e.s || !e.s.visible || e.caido || e.morto || e.vida <= 0 || e.amigo) continue;
+      const d = Math.hypot(e.x - p.x, e.y - p.y) - (e.r || 0);
+      if (d < dm && this.visao(p.x, p.y, e.x, e.y, null)) { dm = d; melhor = e; }
+    }
+    if (melhor) p.ang = Math.atan2(melhor.y - 8 - (p.y - 12), melhor.x - p.x);
+  },
+
   atacar(){
     if (this.p.comoToad) { this.texto(this.p.x, this.p.y - 56, 'O Toad 1 não sabe lutar!', '#9fb8bf'); return; }
     const p = this.p;
@@ -56,6 +67,7 @@ export const sistemaCombate = {
     if (this.agora - (p.tInicioDash ?? -9) <= REGRA.janelaDashPrimeiro && this.tentarDashCortante()) return;
     p.tAtaqueInput = this.agora;   // se o dash vier até 0,3 s depois deste ataque, vira uma tentativa de dash cortante
     if (p.recarga > 0) return;
+    if (this.modoCelular || !this.usaMouse()) this.mirarInimigoProximo();   // sem mouse (teclado ou celular): o golpe vai na direção do inimigo mais perto
     if (item && item.bola) { if (!this.bolaFora) { p.recarga = .35; p.golpe = .18; this.lancarBola(); } return; }   // superball do Gatovei (src/sistemas/superball.js)
     p.recarga = Math.max(.25, .5 - this.h.V*.03); p.golpe = .18;
     if (p.corteRapido > 0) p.recarga = Math.max(p.recarga, .5);   // corte rápido do Lucas: meio segundo entre um golpe e outro

@@ -76,7 +76,7 @@ export const sistemaReinoToad = {
   // ---------- mapa ----------
   tileExtra(x, y){
     if (x < TOAD.x0) return 10;
-    if (x <= TOAD.x1) {
+    if (x <= TOAD.x1 + 2) {
       if (x >= TOAD.muro) return Math.abs(y - 25) <= 1 ? 7 : 3;                         // atrás do muro: o caminho até a porta do museu
       if (y <= 1 || y >= MH - 2) return 3;
       if (Math.hypot(x - TOAD.praca.x, (y - TOAD.praca.y)*1.1) < 7.5) return 7;         // praça
@@ -107,10 +107,11 @@ export const sistemaReinoToad = {
     img('banco', 284.4, 30.7);
     this.fogueira((TOAD.chegada.x + 4)*T, (TOAD.chegada.y + 3)*T);   // fogueira para descansar no reino
     // museu: muro alto perto da borda leste, com o portão no meio
-    img('fachadaMuseu', TOAD.muro + 5.4, 30.4).setDepth(18*T);   // o prédio do museu, lá dentro
+    img('fachadaMuseu', TOAD.muro + 6.6, 23.9).setScale(1.35).setDepth(15*T);   // o prédio do museu, lá dentro (maior e mais para cima)
     for (let y = 2; y <= MH - 2; y += 2) if (y < 20 || y > 30) img('muroMuseu', TOAD.muro + .5, y + 1);
+    img('muroMuseu', TOAD.muro + .5, 22.2).setDepth(19*T);   // fecha o buraco entre o muro e a torre de cima do portão
     this.add.image(TOAD.muro*T - 27, 25.5*T, 'portaoLado').setDepth(20*T);   // portão visto de lado, com as folhas de ferro abertas
-    this.obstaculos.push({ ret: true, x1: TOAD.muro*T - 8, x2: (TOAD.x1 + 1)*T, y1: 0, y2: MH*T });
+    this.obstaculos.push({ ret: true, x1: TOAD.muro*T - 8, x2: (TOAD.x1 + 3)*T, y1: 0, y2: MH*T });
     // enfeites: canteiros na frente das casas e cogumelinhos espalhados pela grama (só decoração)
     for (const [x, y] of CASAS_TOAD) for (const lado of [-1, 1]) img('canteiro', x + lado*1.6, y + .5);
     for (let n = 0; n < 140; n++) {
@@ -171,7 +172,7 @@ export const sistemaReinoToad = {
   iniciarReinoToad(){
     this.arcoToad = 0; this.missoesToad = Object.fromEntries(ORDEM_TOAD.map(k => [k, { estado: 'nenhuma', n: 0 }]));
     this.achadosToad = []; this.projToad = []; this.invasao = null; this.noiteForcada = false;
-    this.figToad = null; this.lendariosDados = false; this.musicaForcada = null; this.devAtePortal = false; this.devAteExposicao = false; this.lutaEstrada = false; this.bonecoYone = null; this.fogoVila = null;   // (a cena do Phaser é reaproveitada ao reiniciar)
+    this.figToad = null; this.setasInv = null; this.lendariosDados = false; this.musicaForcada = null; this.devAtePortal = false; this.devAteExposicao = false; this.lutaEstrada = false; this.bonecoYone = null; this.fogoVila = null;   // (a cena do Phaser é reaproveitada ao reiniciar)
     Object.assign(LOJAS, { toadArmeiro: LOJAS.vendedor, toadArmadureira: LOJAS.armadureira, toadMascate: LOJAS.mascate, toadQuitandeira: LOJAS.lavradora });
     for (const n of NPCS_TOAD) { const o = this.criarNpc(n); o.toad = true; this.npcs.push(o); }
   },
@@ -790,7 +791,7 @@ export const sistemaReinoToad = {
   },
 
   ataqueInvasor(e, dx, dy, d, bate){
-    const ang = Math.atan2(dy, dx), cor = { katana: 0x9fd0ff, mago: 0xb46bff, arqueiro: 0xd8c08a }[e.kind];
+    const ang = Math.atan2(dy, dx), cor = { katana: 0x6fd8ff, mago: 0xd060ff, arqueiro: 0xffb030 }[e.kind];
     if (e.kind === 'punho') {   // 3 socos rápidos
       for (let i = 0; i < 3; i++) this.time.delayedCall(i*150, () => { if (e.s.visible && Math.hypot(this.dadosJogador(e.alvoIdx).p.x - e.x, this.dadosJogador(e.alvoIdx).p.y - e.y) < 62) this.comJogadorSeguro(e.alvoIdx, () => bate(e.M.dano)); som('soco'); });
       return;
@@ -816,9 +817,26 @@ export const sistemaReinoToad = {
     for (let i = this.projToad.length - 1; i >= 0; i--) {
       const b = this.projToad[i]; b.x += b.vx*dt; b.y += b.vy*dt; b.vida -= dt;
       const g = b.g; g.clear();
-      if (b.kind === 'arqueiro') g.lineStyle(3, b.cor, 1).lineBetween(b.x - Math.cos(b.ang)*14, b.y - Math.sin(b.ang)*14, b.x, b.y);
-      else if (b.kind === 'katana') g.lineStyle(4, b.cor, .9).beginPath().arc(b.x, b.y, 14, b.ang - 1, b.ang + 1).strokePath();
-      else { g.fillStyle(b.cor, .35).fillCircle(b.x, b.y, 11); g.fillStyle(b.cor, 1).fillCircle(b.x, b.y, 6); }
+      // projéteis bem visíveis: rastro, contorno escuro, cor forte e miolo claro
+      (b.rastro = b.rastro || []).push([b.x, b.y]); if (b.rastro.length > 7) b.rastro.shift();
+      b.rastro.forEach(([rx, ry], k) => g.fillStyle(b.cor, .08 + k*.05).fillCircle(rx, ry, 3 + k*.9));
+      const cx = Math.cos(b.ang), sy = Math.sin(b.ang);
+      if (b.kind === 'arqueiro') {
+        const tx = b.x - cx*28, ty = b.y - sy*28;
+        g.lineStyle(7, 0x140c04, .9).lineBetween(tx, ty, b.x, b.y);
+        g.lineStyle(3, 0xffe9b0, 1).lineBetween(tx, ty, b.x, b.y);
+        g.fillStyle(0x140c04, 1).fillTriangle(b.x + cx*13, b.y + sy*13, b.x - sy*8, b.y + cx*8, b.x + sy*8, b.y - cx*8);
+        g.fillStyle(0xffffff, 1).fillTriangle(b.x + cx*10, b.y + sy*10, b.x - sy*5, b.y + cx*5, b.x + sy*5, b.y - cx*5);
+        g.lineStyle(3, 0xff4a4a, 1).lineBetween(tx, ty, tx - sy*7 - cx*5, ty + cx*7 - sy*5).lineBetween(tx, ty, tx + sy*7 - cx*5, ty - cx*7 - sy*5);
+      } else if (b.kind === 'katana') {
+        const arco = (w, c, a, r) => g.lineStyle(w, c, a).beginPath().arc(b.x, b.y, r, b.ang - 1.1, b.ang + 1.1).strokePath();
+        arco(14, b.cor, .25, 20); arco(8, 0x0a1a2a, .85, 20); arco(5, b.cor, 1, 20); arco(2, 0xffffff, 1, 20);
+      } else {
+        g.fillStyle(b.cor, .25).fillCircle(b.x, b.y, 20);
+        g.fillStyle(0x12041e, .9).fillCircle(b.x, b.y, 12);
+        g.fillStyle(b.cor, 1).fillCircle(b.x, b.y, 10);
+        g.fillStyle(0xffffff, 1).fillCircle(b.x, b.y, 4);
+      }
       let fim = b.vida <= 0 || this.paredeBola(b.x, b.y - 16);
       if (!fim) for (const idx of this.heroisVivos()) {
         const d = this.dadosJogador(idx), q = d.p;
@@ -879,6 +897,42 @@ export const sistemaReinoToad = {
     if (!v || v.yone || this.heroiId !== 'kaiser' || !y || !this.jogadores || this.jogadores[y.idx].bot) return false;
     this.entradaYone('kaiser');
     return true;
+  },
+
+  // Seta com caveira mostrando a cada jogador (humano) o invasor que é dele:
+  // fora da tela, fica na borda apontando para ele; na tela, flutua em cima da cabeça dele.
+  setasInvasao(){
+    const v = this.invasao; if (!this.setasInv && (!v || v.fim)) return;
+    const setas = this.setasInv || (this.setasInv = []);
+    const humanos = this.jogadores ? this.jogadores.map((j, i) => j.bot || j.ausente ? -1 : i).filter(i => i >= 0) : [0];
+    if (!this.textures.exists('caveiraSeta')) {
+      const g = this.make.graphics({ add: false });
+      g.fillStyle(0x000000, 1).fillCircle(12, 11, 11).fillRect(5, 14, 14, 10);
+      g.fillStyle(0xf2efe6, 1).fillCircle(12, 11, 9).fillRect(7, 14, 10, 8);
+      g.fillStyle(0x000000, 1).fillCircle(8, 11, 3).fillCircle(16, 11, 3).fillTriangle(12, 14, 10, 17, 14, 17);
+      g.fillRect(9, 19, 1, 3).fillRect(12, 19, 1, 3).fillRect(15, 19, 1, 3);
+      g.generateTexture('caveiraSeta', 24, 25); g.destroy();
+    }
+    for (let k = 0; k < 2; k++) {
+      if (!setas[k]) setas[k] = { seta: this.add.image(0, 0, 'setaJogador').setDepth(95001).setVisible(false), cav: this.add.image(0, 0, 'caveiraSeta').setDepth(95002).setVisible(false) };
+      const S = setas[k], idx = humanos[k];
+      const e = v && !v.fim && this.estado === 'jogando' && idx !== undefined ? this.inimigos.find(e => e.tipo === 'invasor' && !e.caido && !e.alvoBot && e.alvoIdx === idx) : null;
+      if (!e) { S.seta.setVisible(false); S.cav.setVisible(false); continue; }
+      const cam = this.telaDividida && this.cam2 && idx === 1 ? this.cam2 : this.cameras.main;
+      const filtro = this.telaDividida && this.cam2 ? (cam === this.cam2 ? this.cameras.main.id : this.cam2.id) : 0;
+      S.seta.cameraFilter = S.cav.cameraFilter = filtro;
+      const z = cam.zoom, w = cam.worldView, m = 34/z, bob = Math.sin(this.agora*6)*5;
+      const naTela = e.x > w.x + m && e.x < w.right - m && e.y - 20 > w.y + m && e.y < w.bottom - m;
+      if (naTela) {   // em cima da cabeça, apontando para baixo
+        const yS = Math.max(e.y - 74, w.y + 52/z) + bob;   // perto da borda de cima, desce um pouco para não sumir
+        S.seta.setVisible(true).setTint(0xff3030).setPosition(e.x, yS).setRotation(Math.PI).setScale(1.5/z);
+        S.cav.setVisible(true).setPosition(e.x, yS - 26/z).setRotation(0).setScale(1.1/z);
+      } else {
+        this.posicionarSeta(S.seta, cam, e, 0xff3030);
+        const a = S.seta.rotation - Math.PI/2;   // a caveira fica logo atrás da ponta, do lado de dentro da tela
+        S.cav.setVisible(S.seta.visible).setPosition(S.seta.x - Math.cos(a)*30/z, S.seta.y - Math.sin(a)*30/z).setRotation(0).setScale(1.1/z);
+      }
+    }
   },
 
   atualizarInvasao(dt){

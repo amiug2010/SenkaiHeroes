@@ -26,7 +26,15 @@ export async function mostrarRanking(){
     if (!L.length) { if (usuarioAtual()) el.innerHTML = '<p class="vazio">Ninguém no ranking ainda. Seja o primeiro!</p>'; return; }
     el.innerHTML = '<ol>' + L.map(r => `<li class="${r.voce ? 'voce' : ''}"><b>${esc(r.nome)}</b><span>${r.conquistas || 0} conquistas · ${r.melhorHeroi ? esc(r.melhorHeroi) + ' nível ' + r.melhorNivel : ''}</span><i>${r.pontos} pts</i></li>`).join('') + '</ol>'
       + (usuarioAtual() ? '' : '<p class="vazio">Entre com o Google para aparecer aqui.</p>');
-  } catch (e) { console.warn(e); el.innerHTML = '<p class="vazio">Não deu para carregar o ranking agora.</p>'; }
+  } catch (e) {
+    console.warn(e);
+    // mesmo sem a nuvem, mostra o seu próprio progresso e o motivo do erro
+    const r = resumoProgresso(), cod = (e && e.code) || '';
+    const motivo = cod === 'permission-denied' ? 'O ranking online ainda não foi liberado no Firebase (regras do Firestore).'
+      : cod === 'unavailable' || !navigator.onLine ? 'Sem conexão com a internet agora.'
+      : 'Não deu para carregar o ranking online agora' + (cod ? ` (${cod})` : '') + '.';
+    el.innerHTML = `<p class="vazio">${motivo}</p><ol><li class="voce"><b>Você</b><span>${r.conquistas} conquistas${r.melhorHeroi ? ' · ' + esc(r.melhorHeroi) + ' nível ' + r.melhorNivel : ''}</span><i>${r.pontos} pts</i></li></ol>`;
+  }
 }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 

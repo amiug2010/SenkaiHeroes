@@ -236,6 +236,7 @@ export const sistemaCoop = {
       // aliado do computador que saiu da tela (com uma folga) é teleportado para perto do líder
       const v = this.cameras.main.worldView, foraDaTela = d.bot && !this.telaDividida && v.width > 0 && (b.x < v.x - 30 || b.x > v.right + 30 || b.y < v.y - 30 || b.y > v.bottom + 60);
       if (!forcar && !outraArea && !foraDaTela && Math.hypot(a.x - b.x, a.y - b.y) < limite) continue;
+      if (!forcar && !outraArea && this.invasao && !this.invasao.fim) continue;   // batalha do museu: cada um fica no seu duelo, sem teleporte
       let ok = false;
       for (const raio of [44, 70, 24]) for (let k = 0; k < 8 && !ok; k++) {
         const ang = i*1.3 + k*Math.PI/4; b.x = a.x + Math.cos(ang)*raio; b.y = a.y + Math.sin(ang)*raio*.7;

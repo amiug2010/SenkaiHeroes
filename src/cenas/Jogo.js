@@ -258,7 +258,7 @@ export class Jogo extends Phaser.Scene {
     this.atualizarMundo(dt);
     this.atualizarSuperball(dt); this.atualizarBolas(dt);
     this.atualizarInimigos(dt);
-    this.atualizarProjToad(dt); this.atualizarInvasao(dt);   // invasão do museu (src/sistemas/reinoToad.js)
+    this.atualizarProjToad(dt); this.atualizarInvasao(dt); this.setasInvasao();   // invasão do museu (src/sistemas/reinoToad.js)
     if (this.estado === 'jogando') { this.atualizarMacacos(dt); this.atualizarGuia(dt); this.atualizarMundoRoxo(); this.atualizarMoedas(); this.verificarCheckpoints(); }
     if (this.estado !== 'jogando') { this.fimQuadroCoop(); return; }
     if (!this.p.morto) this.desenharJogador(dt);
