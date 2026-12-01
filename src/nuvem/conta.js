@@ -17,13 +17,15 @@ const firebaseConfig = {
 };
 
 let auth = null, db = null, usuario = null;
+// resolve quando o Firebase disser se há alguém logado (para a tela de carregamento esperar)
+let avisarPronta; export const contaPronta = new Promise(ok => { avisarPronta = ok; });
 export let appFirebase = null;   // (o modo online, src/nuvem/online.js, usa o mesmo app)
 const ouvintes = [];
 try {
   const app = appFirebase = initializeApp(firebaseConfig);
   auth = getAuth(app); db = getFirestore(app);
-  onAuthStateChanged(auth, u => { usuario = u; ouvintes.forEach(f => f(u)); });
-} catch (e) { console.warn('Firebase indisponível:', e); }
+  onAuthStateChanged(auth, u => { usuario = u; ouvintes.forEach(f => f(u)); avisarPronta(u); });
+} catch (e) { console.warn('Firebase indisponível:', e); avisarPronta(null); }
 
 export const usuarioAtual = () => usuario;
 export function aoMudarConta(f){ ouvintes.push(f); f(usuario); }

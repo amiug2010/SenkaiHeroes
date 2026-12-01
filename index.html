@@ -53,6 +53,10 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 @keyframes copia{0%{opacity:0;transform:translate(-50%,-10px) scale(.9)}12%{opacity:1;transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0}}
 #lobby,#escolha{background:linear-gradient(#050c1166,#050c1100 30%,#050c1100 70%,#050c1188),url(assets/lobby.png) center bottom/cover no-repeat #0a1220;image-rendering:pixelated;gap:10px;justify-content:flex-start;padding-top:5%}
 #lobby>*{image-rendering:auto}
+#carregando{position:absolute;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(#050c11,#0b1a24 60%,#122a36);transition:opacity .5s}
+#carregando.saindo{opacity:0;pointer-events:none}#carregando .logo span{color:#7fe7ff}
+.cTrilho{width:min(360px,70%);height:12px;border-radius:8px;background:#ffffff1a;overflow:hidden;border:2px solid #2c5568}#cBarra{display:block;height:100%;width:4%;background:linear-gradient(90deg,#4da3ff,#7fe7ff);transition:width .25s}
+#cTexto{margin:0;color:var(--suave);font-size:14px}
 .logo{font:700 clamp(36px,6vw,72px)/1 "Chakra Petch",sans-serif;letter-spacing:1px;text-shadow:0 4px 0 #0008,0 0 30px #7fe7ff55;animation:flutua 3s ease-in-out infinite}
 .logo span{color:var(--sk)}
 @keyframes flutua{50%{transform:translateY(-6px)}}
@@ -314,6 +318,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 <header class="topo"><h1>Senkai <span>Heroes</span></h1></header>
 <div class="moldura">
   <div id="palco">
+    <div id="carregando"><div class="logo">Senkai <span>Heroes</span></div><div class="cTrilho"><i id="cBarra"></i></div><p id="cTexto">Carregando o jogo...</p></div>
     <div id="jogo"></div>
     <div id="noite"></div>
     <div id="escuro"></div>

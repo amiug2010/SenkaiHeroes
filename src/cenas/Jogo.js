@@ -8,6 +8,7 @@ import { sistemaBots } from '../sistemas/bots.js';
 import { sistemaReinoToad, OBJ_TOAD, PERSONAGENS_TOAD } from '../sistemas/reinoToad.js';
 import { sistemaToadRaivoso } from '../sistemas/toadRaivoso.js';
 import { sistemaPvp } from '../sistemas/pvp.js';
+import { progressoCarregamento, carregou } from '../ui/carregando.js';
 import { sistemaOnline } from '../sistemas/online.js';
 import { ZONAS } from '../dados/monstros.js';
 import { REGRA } from '../regras.js';
@@ -106,6 +107,7 @@ export class Jogo extends Phaser.Scene {
 
   // Carrega os arquivos de arte (public/assets) antes da cena começar.
   preload(){
+    this.load.on('progress', v => progressoCarregamento(v));   // tela de carregamento (src/ui/carregando.js)
     carregarHerois(this, PERSONAGENS);
     this.load.spritesheet('chao', 'assets/mapas/chao.png', { frameWidth: 32, frameHeight: 32 });
     this.load.spritesheet('cavalo', 'assets/objetos/cavalo.png', { frameWidth: 72, frameHeight: 56 });   // cavalos das carroças (src/sistemas/reinoToad.js)
@@ -161,7 +163,7 @@ export class Jogo extends Phaser.Scene {
     ['toque', 'atalhos', 'habilidades', 'auraSenkai', 'lobby', 'escolha', 'fim', 'equipamentos', 'minigame', 'dialogo', 'hud', 'escuro', 'vinheta', 'chefe', 'itens', 'estado', 'pausa', 'atributos', 'loja', 'diario', 'minimapa', 'noite'].forEach(id => $(id).classList.remove('on')); this._aura = null; this._habChave = null;
     $('faixa').style.display = 'none'; $('aviso').style.display = 'none'; $('chefe').classList.remove('furia');
     $('palco').classList.remove('coop'); $('hud2').classList.remove('on');   // (volta a ser coop em iniciarCoop, com 2 jogadores)
-    if (this.estado === 'escolha') { mostrarContinuarSave(); this.mostrarTela(this.telaInicial); cam.centerOn(this.inicio.x + 300, this.inicio.y); return; }
+    if (this.estado === 'escolha') { mostrarContinuarSave(); this.mostrarTela(this.telaInicial); cam.centerOn(this.inicio.x + 300, this.inicio.y); this.time.delayedCall(50, () => carregou('jogo')); return; }
     $('hud').classList.add('on'); $('estado').classList.add('on'); $('atalhos').classList.add('on'); $('habilidades').classList.add('on');
     this.modoCelular = celularLigado(); $('palco').classList.toggle('celular', this.modoCelular); $('toque').classList.add('on');
 

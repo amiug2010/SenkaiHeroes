@@ -1,0 +1,29 @@
+import { $ } from '../util.js';
+
+// Tela de carregamento: aparece ao abrir ou recarregar o site e só sai quando os dois estão prontos:
+//   'jogo'  -> a arte (Phaser preload) carregou e o lobby apareceu
+//   'conta' -> o login do Google respondeu (e, se estiver logado, o save da nuvem foi sincronizado)
+const falta = new Set(['jogo', 'conta']);
+let fracJogo = 0, terminou = false;
+
+function desenhar(){
+  const pronto = (1 - falta.size/2);
+  const frac = Math.max(.04, Math.min(1, fracJogo*.75 + (falta.has('conta') ? 0 : .25)));
+  const b = $('cBarra'); if (b) b.style.width = Math.round((falta.size ? Math.min(frac, .97) : 1)*100) + '%';
+  const t = $('cTexto'); if (t && falta.size) t.textContent = falta.has('jogo') ? `Carregando o jogo... ${Math.round(fracJogo*100)}%` : 'Conectando à conta do Google...';
+  return pronto;
+}
+
+export function progressoCarregamento(frac){ if (!terminou) { fracJogo = frac; desenhar(); } }
+
+export function carregou(parte){
+  if (terminou || !falta.delete(parte)) return;
+  if (parte === 'jogo') fracJogo = 1;
+  desenhar();
+  if (falta.size) return;
+  terminou = true;
+  const el = $('carregando'); if (!el) return;
+  el.classList.add('saindo'); setTimeout(() => el.remove(), 600);
+}
+// se algo travar (internet ruim), a tela não fica para sempre
+setTimeout(() => { carregou('conta'); }, 12000);

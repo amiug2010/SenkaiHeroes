@@ -5,7 +5,8 @@ import { $ } from './util.js';
 import { alternarTelaCheia, atualizarBotaoTelaCheia, telaCheiaAtiva } from './sistemas/pausa.js';
 import { lerSaves, ultimoSave, apagarSave } from './sistemas/save.js';
 import { volumeMusica, mudarVolume, tocarMusica } from './audio/musica.js';
-import { entrar, sair, aoMudarConta, baixarSaveNuvem, enviarSaveNuvem } from './nuvem/conta.js';
+import { entrar, sair, aoMudarConta, baixarSaveNuvem, enviarSaveNuvem, contaPronta } from './nuvem/conta.js';
+import { carregou } from './ui/carregando.js';
 import { gravarSaveLocal } from './sistemas/save.js';
 import { mostrarContinuarSave, escolherHeroi, modoEscolhaCoop } from './cenas/Jogo.js';
 import { atualizarCartasSave } from './ui/cartas.js';
@@ -179,11 +180,14 @@ async function sincronizarSave(){
     mostrarContinuarSave();
   } catch (e) { st.textContent = 'Não deu para acessar a nuvem agora. O save continua neste navegador.'; console.warn(e); }
 }
+let sincronizando = null;
 aoMudarConta(u => {
   $('conta').classList.toggle('logado', !!u);
-  if (u) { $('contaNome').textContent = `Olá, ${(u.displayName || u.email || 'jogador').split(' ')[0]}!`; sincronizarSave(); }
+  if (u) { $('contaNome').textContent = `Olá, ${(u.displayName || u.email || 'jogador').split(' ')[0]}!`; sincronizando = sincronizarSave(); }
   else $('contaStatus').textContent = 'Entre para guardar o save na nuvem e jogar em qualquer computador.';
 });
+// tela de carregamento: espera o Google responder e, com login, o save da nuvem sincronizar
+contaPronta.then(() => sincronizando).finally(() => carregou('conta'));
 $('bEntrar').addEventListener('click', async () => {
   try { await entrar(); }
   catch (e) { $('contaStatus').textContent = e.code === 'auth/popup-closed-by-user' ? 'Login cancelado.' : 'Não deu para entrar agora. Tente de novo.'; console.warn(e); }
