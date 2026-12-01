@@ -35,7 +35,7 @@ export const sistemaDev = {
       this.chefeDerrotado = true; this.recompensaDada = true; this.drConcluida = true; this.armasDadas = true; this.grupoFormado = true; this.festival = 'ativo';
       this.missaoLobo = 'concluida'; this.removerChefeDormindo(); this.desabou = true;
       ir(93, 25);
-    } else if (['viagemToad', 'reinoToad', 'museu', 'invasao'].includes(acao)) {   // arco do Reino Toad (src/sistemas/reinoToad.js)
+    } else if (['viagemToad', 'reinoToad', 'museu', 'invasao', 'batalhaMuseu'].includes(acao)) {   // arco do Reino Toad (src/sistemas/reinoToad.js)
       this.chefeDerrotado = true; this.recompensaDada = true; this.drConcluida = true; this.armasDadas = true; this.grupoFormado = true; this.festival = 'fim'; this.festivalRes = 1;
       this.missaoLobo = 'concluida'; this.removerChefeDormindo(); this.desabou = true; this.grupoSegue = true;
       for (const k of ['ratos', 'aranhas', 'golens', 'alfas']) this.missoesVila[k] = { estado: 'concluida', n: 0 };
@@ -49,6 +49,7 @@ export const sistemaDev = {
         this.textoMissaoToad();
         if (acao === 'museu') this.cenaCaminhoMuseu();
         if (acao === 'invasao') this.rodarCena(async c => { await this.entrarMuseu(c); this.darLendarios(); await this.chegadaInvasores(c); });
+        if (acao === 'batalhaMuseu') { this.arcoToad = 3; this.darLendarios(); this.iniciarInvasao(true); this.cameras.main.startFollow(this.boneco.c, true, .12, .12); }   // direto na luta, sem cutscenes
       });
       return;
     } else if (acao === 'minigame') {
