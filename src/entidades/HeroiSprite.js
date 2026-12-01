@@ -48,6 +48,19 @@ export class HeroiSprite {
     this.armaBrilho = this.arma ? cena.add.image(0, 0, 'machadinho').setOrigin(.19, .88).setBlendMode(Phaser.BlendModes.ADD).setVisible(false) : null;   // corte rápido do Lucas
     this.c = cena.add.container(x, y, [this.sombra, this.corpo, this.aura, this.brilho, this.maos, ...(this.arma ? [this.arma2, this.arma, this.armaBrilho] : [])]);
     this.anim = '';
+    // a sombra acompanha o corpo quando o herói está deitado ou caído (o container girado)
+    this.escSombra = this.sombra.scaleX;
+    cena.events.on('postupdate', this.ajustarSombra, this);
+    this.c.once('destroy', () => cena.events.off('postupdate', this.ajustarSombra, this));
+  }
+
+  // Em pé: sombra embaixo dos pés. Deitado: sombra deitada no chão, embaixo do corpo inteiro e um pouco mais comprida.
+  ajustarSombra(){
+    const th = this.c.rotation, sn = Math.sin(th), cs = Math.cos(th);
+    if (Math.abs(sn) < .03 && cs > 0) { if (this.sombra.rotation || this.sombra.x || this.sombra.y) this.sombra.setPosition(0, 0).setRotation(0).setScale(this.escSombra); return; }
+    const H = 34;   // altura do corpo desenhado (o quadro tem 48 px, com folga em cima)
+    const wx = H/2*sn, wy = Math.abs(sn)*5;   // centro do corpo no chão, um pouco abaixo
+    this.sombra.setPosition(wx*cs + wy*sn, -wx*sn + wy*cs).setRotation(-th).setScale(this.escSombra*(1 + Math.abs(sn)*.9), this.escSombra*(1 + Math.abs(sn)*.25));
   }
 
   // o = { anda, vel, ang, golpe (0..1 ou -1), agachado, carregando, energizado (mãos brilhando), arma (item na mão),

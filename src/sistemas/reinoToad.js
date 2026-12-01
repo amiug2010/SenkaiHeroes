@@ -519,6 +519,17 @@ export const sistemaReinoToad = {
     await this.chegadaReinoToad(c);
   },
 
+  // Um aliado pula da carroça para a luta (quieto = sem alarde, só aparece do lado).
+  sairDaCarroca(i, car, quieto){
+    const d = this.dadosJogador(i), x = car.x - 20 + (Math.random() - .5)*60, y = car.y + 40;
+    d.p.x = d.p.ux = x; d.p.y = d.p.uy = y; d.p.kx = d.p.ky = 0;
+    d.boneco.c.setPosition(x, y).setDepth(y).setVisible(true);
+    this.jogadores[i].ausente = false;
+    if (quieto) return;
+    som('pulo'); this.particulas.setParticleTint(0xc8b48a); this.particulas.explode(10, x, y);
+    this.texto(x, y - 60, NOME(d.heroiId) + ' pulou da carroça!', '#ffe9a8');
+  },
+
   // Os lobos alfa atacam: luta de verdade em cima do cenário parado (ninguém morre nessa luta).
   async lutaLobosEstrada(c, car, sprites){
     this.esconderGrupo(false); this.posicionarGrupo(car.x - 30, car.y + 70, 60);
@@ -526,7 +537,15 @@ export const sistemaReinoToad = {
     const lobos = sprites.map(s => { const e = this.adicionarInimigo('loboAlfa', 'estrada', s.x, s.y); e.semRespawn = true; e.hostil = this.agora; s.destroy(); return e; });
     this.semMorte = true; this.lutaEstrada = true; this.estado = 'jogando';
     this.faixa('Os lobos alfa atacaram! Derrote todos eles.', 3000);
-    while (lobos.some(e => e.s.visible && e.vida > 0)) { await c.espera(300); lobos.forEach(e => { e.hostil = this.agora; }); }
+    // o grupo sai da carroça um de cada vez: primeiro quem está jogando, depois os aliados do computador
+    const fila = this.jogadores ? this.jogadores.map((j, i) => i).filter(i => this.jogadores[i].bot && !this.jogadores[i].ausente) : [];
+    for (const i of fila) { const d = this.dadosJogador(i); this.jogadores[i].ausente = true; d.boneco.c.setVisible(false); if (d.arco) d.arco.clear(); if (d.gTec) d.gTec.clear(); }
+    let proxSaida = 4;
+    while (lobos.some(e => e.s.visible && e.vida > 0)) {
+      await c.espera(300); lobos.forEach(e => { e.hostil = this.agora; });
+      if (fila.length && (proxSaida -= .3) <= 0) { this.sairDaCarroca(fila.shift(), car); proxSaida = 4.5; }
+    }
+    while (fila.length) this.sairDaCarroca(fila.shift(), car, true);   // quem sobrou desce depois da luta
     this.semMorte = false; this.lutaEstrada = false; this.estado = 'cena';
     await c.espera(600);
     await c.fala(NOME('kaiser'), 'Ufa... ganhamos. Mas a carroça do Robson...');
@@ -625,9 +644,14 @@ export const sistemaReinoToad = {
     this.tirarYone(true);
     this.figToad = ['toad1', 'toad2', 'toad3'].map((id, i) => this.figurante(id, (E.x + 1 + i)*T, (E.y - 2)*T));
     cam.fadeIn(600, 0, 0, 0); await c.espera(600);
-    await c.fala('Toad 2', 'Entramos! Ninguém viu. Acho.');
-    await c.fala(NOME('kaiser'), 'E o Yone?');
-    await c.fala('Toad 3', 'Ele... está ocupado. Bem ocupado. Vamos ver a exposição!');
+    await c.fala(NOME('kaiser'), '(gritando) O QUE ACABOU DE ACONTECER LÁ FORA?!');
+    await c.fala('Toad 2', 'Shhh! Parece que o Yone resolveu assaltar uma idosa... na hora perfeita.');
+    await c.fala('Toad 3', 'Os dois guardas correram atrás dele. O portão ficou sem ninguém.');
+    await c.fala('Toad 1', 'E isso deu a abertura pra gente entrar no museu sem ingresso!');
+    await c.fala(NOME('lucas'), 'Então o Yone... foi um gênio?');
+    await c.fala(NOME('xeno'), 'Não. Ele só queria o machado da velhinha. A gente que teve sorte.');
+    await c.fala(NOME('gatovei'), 'Coitado. Ele tá levando uma surra lá fora.');
+    await c.fala('Toad 3', 'Ele aguenta. Vamos ver a exposição antes que os guardas voltem!');
     this.faixa('Museu Real do Reino Toad. Veja a exposição (aperte E nas vitrines do meio).', 4500); this.textoMissaoToad();
   },
 
