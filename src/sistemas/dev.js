@@ -1,5 +1,5 @@
 import { T, BA, ROXA, VC, TOAD, ARENA_TOAD } from '../mundo/constantes.js';
-import { PRESENTE_DO_ROBSON } from './portais.js';
+import { ARMA_DO_HEROI } from './portais.js';
 import { ARMADURAS } from './equipamentos.js';
 
 // Opções de desenvolvedor (painel "Desenvolvedor" no lobby): começar direto numa luta de chefe ou num minigame,
@@ -15,8 +15,8 @@ export const sistemaDev = {
     if (dev.liberar) {
       this.senkai = this.dash = this.cura = this.dashCortante = this.tecnica = true; this.tutorial = 3;
       h.sk += 5; p.sk = h.sk;
-      const id = PRESENTE_DO_ROBSON[this.heroiId];
-      if (ARMADURAS[id]) { this.ganharArmadura(id); this.vestido[ARMADURAS[id].parte] = id; } else this.receberItem(id, true);
+      const id = ARMA_DO_HEROI[this.heroiId];
+      if (ARMADURAS[id]) { this.ganharArmadura(id); this.vestido[ARMADURAS[id].parte] = id; } else if (id) this.receberItem(id, true);
       this.receberItem('machadinho', true); this.receberItem('cookie', true); this.receberItem('frasco', true); this.frascoDado = true; this.armasDadas = true;
     }
     const ir = (tx, ty) => { p.x = tx*T + 16; p.y = ty*T + 16; this.boneco.c.setPosition(p.x, p.y); this.cameras.main.centerOn(p.x, p.y); };

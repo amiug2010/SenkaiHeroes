@@ -4,7 +4,7 @@ import { som } from '../audio/efeitos.js';
 import { HEROIS } from '../dados/herois.js';
 import { ITENS } from './missoes.js';
 import { ARMADURAS } from './equipamentos.js';
-import { PRESENTE_DO_ROBSON } from './portais.js';
+import { ARMA_DO_HEROI } from './portais.js';
 import { enviarDano as enviarVenenoBruto } from '../nuvem/online.js';
 const enviarVenenoOnline = (cod, alvo, s, dps) => enviarVenenoBruto(cod, alvo, 0, { veneno: s, dps });
 
@@ -29,7 +29,7 @@ export const sistemaPvp = {
     // cada jogador com o presente do Robson (a arma ou a armadura do herói) e um cookie; o Gatovei com a superball
     for (const i of [0, 1]) this.comJogador(i, () => {
       this.tecnica = true; this.dashCortante = true;
-      const id = PRESENTE_DO_ROBSON[this.heroiId];
+      const id = ARMA_DO_HEROI[this.heroiId];
       if (ARMADURAS[id]) { this.ganharArmadura(id); this.vestido[ARMADURAS[id].parte] = id; }
       else if (id && ITENS[id]) this.receberItem(id, true);
       if (this.heroiId === 'gatovei' && !this.temItem('superball')) this.receberItem('superball', true);

@@ -29,7 +29,7 @@ export const ITENS = {
   // prêmios do festival da vila (src/sistemas/festival.js)
   pedraTeleporte: { id: 'pedraTeleporte', nome: 'Pedra de teleporte', icone: 'assets/itens/pedraTeleporte.png', prova: true, desc: 'Guardada para uma situação especial' },
   ingressos:  { id: 'ingressos', nome: '2 ingressos do museu', icone: 'assets/itens/ingressos.png', prova: true, desc: 'Exposição no museu do Reino Toad' },
-  marretaYone: { id: 'marretaYone', nome: 'Marreta', icone: 'assets/itens/marretaYone.png', arma: true, machado: true, bonusDano: 10, desc: '+10 de dano, derruba árvores' },
+  marretaYone: { id: 'marretaYone', nome: 'Marreta', icone: 'assets/itens/marretaYone.png', arma: true, machado: true, bonusDano: 10, alcance: 1.5, desc: '+10 de dano, alcança 50% mais longe e derruba árvores' },
   brinquedo: { id: 'brinquedo', nome: 'Pião de madeira', icone: 'assets/itens/brinquedo.png', prova: true },
   // Reino Toad: armas lendárias do museu e objetos perdidos da missão do Carteiro
   espadaLendaria: { id: 'espadaLendaria', nome: 'Espada Enferrujada Lendária', icone: 'assets/itens/espadaLendaria.png', arma: true, bonusDano: 8, desc: '+8 de dano. Só o verdadeiro dono consegue levantar' },

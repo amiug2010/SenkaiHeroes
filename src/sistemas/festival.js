@@ -5,6 +5,8 @@ import { NPCS_FESTIVAL } from '../dados/npcs.js';
 import { FESTIVAL } from './vilaMapa.js';
 import { MONSTROS } from '../dados/monstros.js';
 import { som } from '../audio/efeitos.js';
+import { ITENS } from './missoes.js';
+import { PREMIO_FESTIVAL } from './portais.js';
 
 // Depois do skinwalker: os moradores decoram a vila, o herói conhece os outros quatro viajantes (viram um grupo)
 // e, no dia seguinte, começa o festival. Cada herói tem a sua atração, com 3 rodadas cada vez mais difíceis:
@@ -24,6 +26,17 @@ const BOXE = [
 ];
 
 export const sistemaFestival = {
+  // depois da premiação, os companheiros (bots e o Jogador 2) também recebem a arma do festival
+  armarBotsFestival(){
+    const lista = this.jogadores || [], eu = this.jogAtivo;
+    lista.forEach((j, i) => {
+      const id = PREMIO_FESTIVAL[j.heroiId];
+      if (i === eu || !id || !ITENS[id]) return;   // quem subiu no pódio já ganhou o dele
+      this.comJogador(i, () => { if (!this.temItem(id)) this.receberItem(id, true); });
+    });
+    if (this.desenharItensJ2) this.desenharItensJ2();
+  },
+
   iniciarFestival(){
     this.festival = 'nenhum';   // 'nenhum' → 'preparando' (vila decorada) → 'ativo' (depois de uma noite)
     this.grupoFormado = false; this.grupoSegue = false; this.festivalRes = null; this.festivalPremio = false; this.festivalTerceiro = false;
@@ -196,13 +209,15 @@ export const sistemaFestival = {
     if (!this.festivalPremio) {
       this.festivalPremio = true;
       const especial = {
-        xeno: async () => { await c.fala(npc.nome, 'E leve também esta pedra. Dizem que ela leva quem a usa para outro lugar... guarde bem, um dia ela vai servir.'); this.receberItem('pedraTeleporte', true); },
+        xeno: async () => { await c.fala(npc.nome, 'E o seu prêmio especial: uma adaga venenosa! Cada corte deixa o veneno agindo no inimigo por um tempo.'); this.receberItem('adagaVenenosa', true);
+          await c.fala(npc.nome, 'E leve também esta pedra. Dizem que ela leva quem a usa para outro lugar... guarde bem, um dia ela vai servir.'); this.receberItem('pedraTeleporte', true); },
         lucas: async () => { await c.fala(npc.nome, 'E mais: dois ingressos para a exposição do museu do Reino Toad! Leve alguém com você.'); this.receberItem('ingressos', true); },
         yone: async () => { await c.fala(npc.nome, 'E um prêmio à altura desses braços: uma marreta! Metade da do Robson, mas bate que é uma beleza.'); this.receberItem('marretaYone', true); },
         gatovei: async () => { await c.fala(npc.nome, 'Era pra ter um prêmio especial... mas os prêmios acabaram! Leve mais 20 moedas no lugar.'); this.ouro += 20; },
-        kaiser: async () => { await c.fala(npc.nome, 'Era pra ter um prêmio especial... mas os prêmios acabaram! Leve mais 20 moedas no lugar.'); this.ouro += 20; },
+        kaiser: async () => { await c.fala(npc.nome, 'E o seu prêmio especial: duas espadas, uma pra cada mão! O dobro de lâmina, o dobro de estrago.'); this.receberItem('duasEspadas', true); },
       }[this.heroiId];
       await especial();
+      this.armarBotsFestival();
     }
     this.desenharItens(); this.verificarMoedas(); this.textoMissaoFestival();
   },

@@ -12,7 +12,10 @@ import { som } from '../audio/efeitos.js';
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
 
 // O que o Robson dá para cada herói depois da luta contra o skinwalker.
-export const PRESENTE_DO_ROBSON = { xeno: 'adagaVenenosa', lucas: 'espadaEnferrujada', gatovei: 'superball', yone: 'lancaFerro', kaiser: 'duasEspadas' };
+// O Robson só dá arma ao Lucas e ao Gatovei. O Xeno, o Kaiser e o Yone ganham a deles como prêmio do festival (src/sistemas/festival.js).
+export const PRESENTE_DO_ROBSON = { lucas: 'espadaEnferrujada', gatovei: 'superball' };
+export const PREMIO_FESTIVAL = { xeno: 'adagaVenenosa', kaiser: 'duasEspadas', yone: 'marretaYone' };
+export const ARMA_DO_HEROI = { ...PRESENTE_DO_ROBSON, ...PREMIO_FESTIVAL };   // a arma de cada herói (PvP, modo dev, cópias do skinwalker)
 
 export const PRECO_TECNICA = 10;   // moedas para aprender a técnica especial com o Robson
 const PORTAL_VOLTA = { x: ROXA.chegada.x - 2, y: ROXA.chegada.y };   // no mundo roxo, logo atrás de onde se chega
@@ -198,26 +201,26 @@ export const sistemaPortais = {
         await c.fala(nome, 'Eita! Essa espada veio voando direto pra minha mão!');
         await c.fala('Robson', 'Eu nem tinha escolhido ainda... Parece que ela escolheu você. Não se discute com uma espada dessas.');
         await c.fala('Robson', 'É uma espada enferrujada, mas ainda corta muito bem. Fica com ela.');
-      } else {
-        const fala = {
-          xeno: 'Pra você, uma adaga venenosa. Cada corte deixa o veneno agindo no inimigo por um tempo.',
-          gatovei: 'Pra você, uma bola vermelha. Ela volta pra mão como um bumerangue e é dura o bastante pra derrubar árvore.',
-          yone: 'Pra você, uma lança de ferro. Ela alcança bem mais longe que os seus punhos.',
-          kaiser: 'Pra você, duas espadas, uma pra cada mão. O dobro de lâmina, o dobro de estrago.',
-        }[this.heroiId];
+      } else if (this.heroiId === 'gatovei') {
+        const fala = 'Pra você, uma bola vermelha. Ela volta pra mão como um bumerangue e é dura o bastante pra derrubar árvore.';
         const icone = this.add.image(rb.x, rb.y - 30, id).setDepth(90002).setScale(1.4);
         this.tweens.add({ targets: icone, x: p.x, y: p.y - 30, duration: 500, ease: 'Sine.easeInOut' });
         await c.fala('Robson', fala);
         icone.destroy();
+      } else {   // Xeno, Kaiser e Yone: o depósito do Robson não tem nada pra eles
+        await c.fala('Robson', 'Deixa eu ver o depósito... hmm. Não sobrou nada que sirva pra você, infelizmente.');
+        await c.fala('Robson', 'Mas o festival da vila está chegando, e os prêmios de lá são de primeira. Vá bem nas provas e você sai de lá armado.');
       }
       // entrega
-      let onde;
-      if (ARMADURAS[id]) { this.ganharArmadura(id); onde = 'armadura'; } else onde = this.receberItem(id, true);
       this.armasDadas = true;
-      const nomeItem = (ITENS[id] || ARMADURAS[id]).nome;
-      this.particulas.setParticleTint(0xffe066); this.particulas.explode(18, p.x, p.y - 26);
-      this.faixa(onde === 'mochila' ? `Você recebeu: ${nomeItem}! A barra estava cheia: está na mochila (tecla R).`
-        : `Você recebeu: ${nomeItem}! Aperte o número do slot para segurar.`, 5000);
+      if (id) {
+        let onde;
+        if (ARMADURAS[id]) { this.ganharArmadura(id); onde = 'armadura'; } else onde = this.receberItem(id, true);
+        const nomeItem = (ITENS[id] || ARMADURAS[id]).nome;
+        this.particulas.setParticleTint(0xffe066); this.particulas.explode(18, p.x, p.y - 26);
+        this.faixa(onde === 'mochila' ? `Você recebeu: ${nomeItem}! A barra estava cheia: está na mochila (tecla R).`
+          : `Você recebeu: ${nomeItem}! Aperte o número do slot para segurar.`, 5000);
+      }
       if (!this.frascoDado) await this.falasFrasco(c);
       // os outros viajantes
       await c.fala('Robson', 'Ah, quase esqueci: hoje cedo chegou mais gente pelo túnel da montanha. Quatro pessoas.');

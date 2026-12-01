@@ -3,7 +3,7 @@ import { REGRA } from '../regras.js';
 import { HEROIS, ORDEM, COR_SENKAI, SENKAI_DE } from '../dados/herois.js';
 import { HeroiSprite } from '../entidades/HeroiSprite.js';
 import { ITENS } from './missoes.js';
-import { PRESENTE_DO_ROBSON } from './portais.js';
+import { PRESENTE_DO_ROBSON, PREMIO_FESTIVAL } from './portais.js';
 import { som } from '../audio/efeitos.js';
 import { CHECKPOINTS } from './save.js';
 
@@ -68,7 +68,7 @@ export const sistemaBots = {
     const p = { ...lider.p, x, y, vida: h.vida, sk: h.sk, reserva: 0, reservaAtiva: false, st: REGRA.staminaMax, descanso: null, morto: false, invul: 0,
       empurrao: null, tAtordoado: 0, cortante: null, energizado: false, carga: 0, curaT: 0, veneno: 0, refletir: 0, corteRapido: 0, berserk: 0, preciso: 0,
       dashT: 0, kx: 0, ky: 0, golpe: 0, recarga: 0, revivendo: null, idx: this.jogadores.length, ehJogador: true };
-    const arma = PRESENTE_DO_ROBSON[heroi];
+    const arma = PRESENTE_DO_ROBSON[heroi] || (this.festivalPremio ? PREMIO_FESTIVAL[heroi] : null);   // a do festival só depois da premiação
     this.jogadores.push({ bot: true,
       p, h, heroiId: heroi, corSenkai: cor, boneco: new HeroiSprite(this, heroi, x, y, cor), seta: this.add.image(0, 0, 'seta').setVisible(false),
       itens: [ITENS[arma] || null, null, null], slot: ITENS[arma] ? 0 : null, mochila: [], tipoMochila: 'bolsa', armaduras: [], vestido: {},

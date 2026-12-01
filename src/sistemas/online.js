@@ -5,7 +5,7 @@ import { HEROIS, COR_SENKAI, SENKAI_DE } from '../dados/herois.js';
 import { HeroiSprite } from '../entidades/HeroiSprite.js';
 import { ITENS } from './missoes.js';
 import { ARMADURAS } from './equipamentos.js';
-import { PRESENTE_DO_ROBSON } from './portais.js';
+import { ARMA_DO_HEROI } from './portais.js';
 import { meuId, ouvirPos, ouvirDano, enviarPos, enviarDano, limparDano, mudarInfo, ganhouRodada } from '../nuvem/online.js';
 import { souAnfitriao, sairDaSalaOnline } from '../ui/salaOnline.js';
 
@@ -30,7 +30,7 @@ export const sistemaOnline = {
     for (const e of [...this.inimigos]) { if (e.boneco) e.boneco.destruir(); e.s.destroy(); e.sb.destroy(); }
     this.inimigos = [];
     $('missao').textContent = ''; this.hud('missaoVila', 't', '');
-    const id = PRESENTE_DO_ROBSON[this.heroiId];
+    const id = ARMA_DO_HEROI[this.heroiId];
     if (ARMADURAS[id]) { this.ganharArmadura(id); this.vestido[ARMADURAS[id].parte] = id; } else if (id && ITENS[id]) this.receberItem(id, true);
     if (this.heroiId === 'gatovei' && !this.temItem('superball')) this.receberItem('superball', true);
     this.receberItem('cookie', true); this.desenharItens();
