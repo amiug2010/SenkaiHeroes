@@ -284,7 +284,7 @@ const JOGOS = {
     titulo: 'Festival: martelo de força',
     instrucoes: 'O ponteiro corre pelo arco colorido. Aperte Espaço (ou clique) quando ele estiver no meio, na faixa verde: a pancada manda o peso até o sino. Acerte 2 de 3 marteladas.',
     criar(f, cor, r = 1){
-      const larg = .13 - r*.025, vel = 1.45 + r*.5;   // faixa verde mais estreita e ponteiro mais rápido a cada rodada
+      const larg = .2 - r*.025, vel = 1 + r*.3;   // faixa verde mais estreita e ponteiro mais rápido a cada rodada (mais fácil que antes: era .13 - r*.025 e 1.45 + r*.5)
       const j = { ang: 0, dir: 1, batidas: 0, acertos: 0, subida: 0, alvoSub: 0, mostra: 0, msg: '' };
       j.atualizar = dt => {
         j.ang += j.dir*vel*dt; if (j.ang > 1) { j.ang = 1; j.dir = -1; } if (j.ang < 0) { j.ang = 0; j.dir = 1; }
