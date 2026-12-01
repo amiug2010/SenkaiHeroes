@@ -45,12 +45,14 @@ $('dialogo').addEventListener('click', () => { const c = jogo.scene.getScene('Jo
 const cena = () => jogo.scene.getScene('Jogo');
 $('controlesPausa').innerHTML = document.querySelector('.fonteControles').innerHTML;   // a lista de controles também aparece na pausa
 window.addEventListener('keydown', ev => {
-  if (['r', 'R', 'p', 'P'].includes(ev.key) && !ev.repeat) { const c = cena(); if (c && c.menuEquip && c.equipDireto && (/r/i.test(ev.key) || c.coop)) c.fecharEquipamentos(); return; }   // R (ou P, do Jogador 2) fecha a mochila
-  if ((ev.key === 'm' || ev.key === 'M') && !ev.repeat) { const c = cena(); if (c && c.diarioAberto) c.fecharDiario(); return; }   // M fecha o diário
-  if (ev.key !== 'Escape' || ev.repeat) return;
+  if (['r', 'R', 'l', 'L'].includes(ev.key) && !ev.repeat) { const c = cena(); if (c && c.menuEquip && c.equipDireto && (/r/i.test(ev.key) || c.coop)) c.fecharEquipamentos(); return; }   // R (ou L, do Jogador 2) fecha a mochila
+  if (['m', 'M', 'b', 'B'].includes(ev.key) && !ev.repeat) { const c = cena(); if (c && c.diarioAberto && (/m/i.test(ev.key) ? !c.coop : c.coop)) c.fecharDiario(); return; }   // M (com 2 jogadores, B) fecha o diário
+  // Enter faz tudo o que o Esc faz (pausar, fechar menus): no navegador, o Esc também tira da tela cheia
+  const enter = ev.key === 'Enter' && !/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test((ev.target && ev.target.tagName) || '');
+  if ((ev.key !== 'Escape' && !enter) || ev.repeat) return;
   const c = cena(); if (!c) return;
   if ($('conquistas').classList.contains('on')) fecharConquistas();
-  else if (c.minigameAberto) c.fecharMinigame();
+  else if (c.minigameAberto) { if (!enter) c.fecharMinigame(); }   // no minigame, o Enter é do próprio minigame (começar, continuar)
   else if (c.lojaAberta) c.fecharLoja();
   else if (c.diarioAberto) c.fecharDiario();
   else if (c.menuEquip) c.fecharEquipamentos();
@@ -68,6 +70,8 @@ document.addEventListener('fullscreenchange', () => {
 });
 document.querySelectorAll('.bTelaCheia').forEach(b => b.addEventListener('click', () => alternarTelaCheia()));
 $('bContinuar').addEventListener('click', () => cena().continuar());
+// botão clicado perde o foco (senão o Enter apertaria o botão de novo em vez de pausar)
+document.addEventListener('click', ev => { const b = ev.target && ev.target.closest && ev.target.closest('button'); if (b) b.blur(); });
 $('bEquip').addEventListener('click', () => cena().abrirEquipamentos());
 $('mgFechar').addEventListener('click', () => { const c = cena(); if (c.fecharMinigame) c.fecharMinigame(); });
 $('bControles').addEventListener('click', () => $('pausa').classList.add('controles'));

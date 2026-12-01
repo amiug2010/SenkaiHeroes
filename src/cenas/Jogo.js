@@ -149,7 +149,8 @@ export class Jogo extends Phaser.Scene {
     this.ajustarZoom = () => { cam.setSize(this.scale.width, this.scale.height); this.zoomBase = Math.max(.55, Math.min(1, this.scale.height/600)); if (!this.descansandoFogo) cam.setZoom(this.zoomBase); };
     this.ajustarZoom(); this.scale.off('resize', this._aoRedimensionar); this._aoRedimensionar = () => { this.ajustarZoom(); if (this.refazerDivisao) this.refazerDivisao(); }; this.scale.on('resize', this._aoRedimensionar);
     this.area = 'mundo'; this.ajustarCamera();
-    this.teclas = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,J,Q,E,F,SPACE,R,Z,X,C,M,SHIFT,ONE,TWO,THREE,FOUR,FIVE');
+    this.teclas = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,J,Q,E,F,SPACE,R,Z,X,C,V,M,SHIFT,ONE,TWO,THREE,FOUR,FIVE');
+    this.teclas.ATK = this.teclas.C; this.teclas.DASH = this.teclas.V;   // C ataca e V dá dash (além do mouse e do J)
     this.input.mouse.disableContextMenu();
     // tecla ' (no teclado ABNT2 é a tecla ao lado do 1; com acento "morto" ela chega como Backquote): modo dos aliados
     this.input.keyboard.off('keydown', this._teclaModo); this._teclaModo = ev => { if (ev.key === "'" || ev.code === 'Backquote' || ev.code === 'Quote') this.trocarModoAliados(); };
@@ -159,6 +160,7 @@ export class Jogo extends Phaser.Scene {
     this.particulas = this.add.particles(0, 0, 'faisca', { speed: { min: 60, max: 180 }, lifespan: 450, scale: { start: 1, end: 0 }, emitting: false }).setDepth(90002);
     ['toque', 'atalhos', 'habilidades', 'auraSenkai', 'lobby', 'escolha', 'fim', 'equipamentos', 'minigame', 'dialogo', 'hud', 'escuro', 'vinheta', 'chefe', 'itens', 'estado', 'pausa', 'atributos', 'loja', 'diario', 'minimapa', 'noite'].forEach(id => $(id).classList.remove('on')); this._aura = null; this._habChave = null;
     $('faixa').style.display = 'none'; $('aviso').style.display = 'none'; $('chefe').classList.remove('furia');
+    $('palco').classList.remove('coop'); $('hud2').classList.remove('on');   // (volta a ser coop em iniciarCoop, com 2 jogadores)
     if (this.estado === 'escolha') { mostrarContinuarSave(); this.mostrarTela(this.telaInicial); cam.centerOn(this.inicio.x + 300, this.inicio.y); return; }
     $('hud').classList.add('on'); $('estado').classList.add('on'); $('atalhos').classList.add('on'); $('habilidades').classList.add('on');
     this.modoCelular = celularLigado(); $('palco').classList.toggle('celular', this.modoCelular); $('toque').classList.add('on');
@@ -194,7 +196,7 @@ export class Jogo extends Phaser.Scene {
       if (this.estado === 'cena') { this.avancarCena(); return; }
       if (this.estado !== 'jogando' || this.modoCelular) return;   // no celular, tocar na tela não ataca (há botões)
       this.mouseAtivo = true;
-      this.comJogador(this.coop ? 1 : 0, () => {   // com 2 jogadores, o mouse é do Jogador 2
+      this.comJogador(this.idxMouse || 0, () => {   // o mouse é do Jogador 1 (também com 2 jogadores)
         if (this.p.morto) return;
         this.mirar();
         if (ptr.button === 2) { this.iniciarDash(); return; }   // botão direito: dash
@@ -203,7 +205,7 @@ export class Jogo extends Phaser.Scene {
       });
     });
     // roda do mouse: troca o item da mão (com 2 jogadores, do Jogador 2)
-    this.input.on('wheel', (ptr, objs, dx, dy) => { if (this.estado === 'jogando' && dy) this.comJogador(this.coop ? 1 : 0, () => this.trocarSlotRoda(dy > 0 ? 1 : -1)); });
+    this.input.on('wheel', (ptr, objs, dx, dy) => { if (this.estado === 'jogando' && dy) this.comJogador(this.idxMouse || 0, () => this.trocarSlotRoda(dy > 0 ? 1 : -1)); });
     $('hNome').textContent = h.nome;
     this.agora = this.time.now / 1000;
     this.atualizarHud();
@@ -305,11 +307,11 @@ export class Jogo extends Phaser.Scene {
     if (this.estado === 'jogando' && this.p.morto) return false;   // 2 jogadores: caído não usa atalhos
     if (this.estado === 'jogando') ['ONE','TWO','THREE'].forEach((n, i) => { if (J(k[n])) this.selecionarSlot(i); });
     if (this.estado === 'jogando' && J(k.Z)) this.usarTecnica();   // Z: técnica especial do herói
-    if (this.estado === 'jogando' && (J(k.X) || J(k.C))) this.faixa('Nenhuma técnica nesse atalho ainda.', 1800);   // X e C: futuras técnicas
+    if (this.estado === 'jogando' && J(k.X)) this.faixa('Nenhuma técnica nesse atalho ainda.', 1800);   // X: futuras técnicas
     if (this.estado === 'jogando' && J(k.R)) { this.abrirInventario(); return true; }   // R: mochila e equipamentos
     if (this.estado === 'jogando' && J(k.M)) { this.abrirDiario('mapa'); return true; }   // M: mapa, missões e bestiário
     if (this.estado === 'jogando' && J(k.F)) this.descansarAqui();   // F: descansar onde estiver
-    if (this.estado === 'jogando' && k.DASH && J(k.DASH)) this.iniciarDash();   // 2 jogadores: B é o dash do Jogador 1
+    if (this.estado === 'jogando' && k.DASH && J(k.DASH)) this.iniciarDash();   // V: dash na direção em que o herói está virado
     return false;
   }
 

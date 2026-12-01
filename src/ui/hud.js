@@ -8,6 +8,10 @@ const ICONE_TECNICA = { refletir: '⟲', barreira: '⛨', arremessoPreciso: '◎
 import { paraToque } from './toque.js';
 import { MODOS_ALIADOS } from '../sistemas/bots.js';
 
+// teclas mostradas nos botões de habilidade (técnica, Senkai, cura, dash)
+const ROTULOS_J1 = { tec: 'Z', sk: 'Espaço', cura: 'Q', dash: 'V' };
+const ROTULOS_J2 = { tec: 'N', sk: ',', cura: 'Y', dash: 'P' };
+
 // Interface: textos flutuantes, faixas de aviso e o painel de vida, Senkai e stamina.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
 export const sistemaHud = {
@@ -30,37 +34,55 @@ export const sistemaHud = {
     const l = [];
     const linha = (tecla, txt) => l.push(`<span><span class="tecla">${tecla}</span>${txt}</span>`);
     this.atualizarHabilidades();
+    const dois = this.coop && this.jogadores;   // 2 jogadores no mesmo teclado: os atalhos do Jogador 1
+    const par = (a, ta, b, tb) => l.push(`<span><span class="tecla">${a}</span>${ta} · <span class="tecla">${b}</span>${tb}</span>`);
+    if (dois) { l.push('<b class="atalhoJ">Jogador 1</b>'); par('C', 'ataque', 'V', 'dash'); }
     if (this.dashCortante) linha('Ataque + dash', 'dash cortante (1 sk)');
     if (this.jogadores && this.jogadores.some(j => j.bot) && !this.modoCelular) linha("'", `aliados: <b>${MODOS_ALIADOS[this.modoAliados || 'normal'].nome}</b>`);
-    if (!this.modoCelular) { linha('R', 'mochila'); linha('M', 'mapa e diário'); }
+    if (!this.modoCelular) { if (dois) par('R', 'mochila', 'B', 'mapa'); else { linha('R', 'mochila'); linha('M', 'mapa e diário'); } }
     const html = l.join('');
     if (html !== this._atalhos) { this._atalhos = html; $('atalhos').innerHTML = html; }
   },
 
+  // 2 jogadores: botões de habilidade e atalhos do Jogador 2 (do lado direito da tela)
+  atualizarAtalhosJ2(){
+    if (!this.coop || !this.jogadores || !this.jogadores[1] || this.jogadores[1].bot) return;
+    this.comJogador(1, () => {
+      this.atualizarHabilidades('habilidades2', ROTULOS_J2, 'hab2_', '_habChave2');
+      const l = ['<b class="atalhoJ">Jogador 2</b>'], linha = (tecla, txt) => l.push(`<span><span class="tecla">${tecla}</span>${txt}</span>`);
+      const par = (a, ta, b, tb) => l.push(`<span><span class="tecla">${a}</span>${ta} · <span class="tecla">${b}</span>${tb}</span>`);
+      linha('U H J K', 'andar'); par('O', 'ataque', 'P', 'dash');
+      if (this.dashCortante) linha('Ataque + dash', 'dash cortante (1 sk)');
+      par('I', 'interagir', 'T', 'descansar'); par('L', 'mochila', '8 9 0', 'itens');
+      const html = l.join('');
+      if (html !== this._atalhos2) { this._atalhos2 = html; $('atalhos2').innerHTML = html; }
+    });
+  },
+
   // Canto inferior direito (estilo Blox Fruits): um botão por habilidade aprendida, com a tecla, o custo,
   // a recarga (sombra girando + número grande no meio) e o tempo que a técnica ainda fica ativa.
-  atualizarHabilidades(){
+  atualizarHabilidades(caixa = 'habilidades', rot = ROTULOS_J1, pre = 'hab_', cache = '_habChave'){
     const p = this.p, T = TECNICAS[this.heroiId], cor = '#' + (this.corSenkai ?? 0x4da3ff).toString(16).padStart(6, '0');
     const sk = p.reservaAtiva ? p.reserva : p.sk, lista = [];
     if (this.tecnica) {
       const ativo = { refletir: p.refletir, barreira: this.barreiraK ? 1 : 0, corteRapido: p.corteRapido, berserk: p.berserk, arremessoPreciso: p.preciso > 0 ? p.tPreciso : 0 }[T.id] || 0;
-      lista.push({ id: 'tec', tecla: 'Z', nome: NOME_CURTO[T.id] || T.nome, icone: ICONE_TECNICA[T.id] || '✦', custo: `${T.custo} sk`,
+      lista.push({ id: 'tec', tecla: rot.tec, nome: NOME_CURTO[T.id] || T.nome, icone: ICONE_TECNICA[T.id] || '✦', custo: `${T.custo} sk`,
         recarga: this.recargaTecnica, total: this.recargaDaTecnica(), ativo, falta: sk < T.custo, destaque: true });
     }
-    if (this.senkai) lista.push({ id: 'sk', tecla: 'Espaço', nome: 'Senkai', icone: '✋', custo: '2 sk', falta: sk < 2, ativo: p.energizado ? 1 : 0 });
-    if (this.cura) lista.push({ id: 'cura', tecla: 'Q', nome: 'Cura', icone: '✚', custo: '', falta: sk <= .1, ativo: p.curaT > 0 ? 1 : 0 });
-    if (this.dash) lista.push({ id: 'dash', tecla: 'Mouse D', nome: 'Dash', icone: '»', custo: `${this.custoDash()} st`,
+    if (this.senkai) lista.push({ id: 'sk', tecla: rot.sk, nome: 'Senkai', icone: '✋', custo: '2 sk', falta: sk < 2, ativo: p.energizado ? 1 : 0 });
+    if (this.cura) lista.push({ id: 'cura', tecla: rot.cura, nome: 'Cura', icone: '✚', custo: '', falta: sk <= .1, ativo: p.curaT > 0 ? 1 : 0 });
+    if (this.dash) lista.push({ id: 'dash', tecla: rot.dash, nome: 'Dash', icone: '»', custo: `${this.custoDash()} st`,
       recarga: p.dashCd > 0 ? p.dashCd : 0, total: .35, falta: p.st < this.custoDash() });
     const chave = lista.map(h => h.id).join(',') + cor;
-    const box = $('habilidades');
-    if (chave !== this._habChave) {
-      this._habChave = chave;
-      box.innerHTML = lista.map(h => `<div class="hab ${h.destaque ? 'grande' : ''}" id="hab_${h.id}" style="--cor:${cor}">
+    const box = $(caixa);
+    if (chave !== this[cache]) {
+      this[cache] = chave;
+      box.innerHTML = lista.map(h => `<div class="hab ${h.destaque ? 'grande' : ''}" id="${pre}${h.id}" style="--cor:${cor}">
         <span class="habIcone">${h.icone}</span><span class="habTecla">${h.tecla}</span>${h.destaque ? `<span class="habCusto">${h.custo}</span>` : ''}
         <span class="habNome">${h.destaque ? h.nome : h.nome + (h.custo ? ` <i>${h.custo}</i>` : '')}</span><span class="habSombra"></span><span class="habNum"></span></div>`).join('');
     }
     for (const h of lista) {
-      const el = $('hab_' + h.id); if (!el) continue;
+      const el = $(pre + h.id); if (!el) continue;
       const rec = h.recarga > 0, frac = rec ? Math.min(1, h.recarga/h.total) : 0;
       const estado = (rec ? 'recarga ' : '') + (h.ativo ? 'ativo ' : '') + (h.falta && !rec && !h.ativo ? 'falta' : '');
       if (el._e !== estado) { el._e = estado; el.className = `hab ${h.destaque ? 'grande' : ''} ${estado}`; }

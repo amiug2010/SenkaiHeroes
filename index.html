@@ -223,8 +223,18 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 #hud2{position:absolute;right:14px;top:14px;width:170px;background:#0d1b23d9;border:2px solid #b08a2c;border-radius:14px;padding:7px 10px 8px;display:none;pointer-events:none;zoom:var(--esc,1);z-index:4}
 #hud2.on{display:block}#hud2 .nome{font-size:15px;color:#ffd34d}#hud2 .barra{margin-top:3px}
 #hud2 .linha2{display:flex;justify-content:space-between;font-size:12px;margin-top:4px;color:var(--suave)}#hud2 .ouro img{width:12px;vertical-align:middle;margin-right:3px}
-#itens2{display:flex;gap:5px;margin-top:6px}#itens2 .slot{position:relative;width:40px;height:40px;border-radius:8px;background:#0006;border:2px solid #ffffff2e;display:grid;place-items:center}
-#itens2 .slot.sel{border-color:#ffd34d}#itens2 .slot img{width:26px;height:26px;image-rendering:pixelated}#itens2 .slot small{position:absolute;left:3px;top:0;font-size:10px;color:#ffffffb3}
+/* 2 jogadores: itens, habilidades e atalhos do Jogador 2 do lado direito (espelho do Jogador 1) */
+#itens2,#habilidades2,#atalhos2{display:none}
+#palco.coop #itens2{position:absolute;right:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:5;zoom:var(--esc,1)}
+#itens2 .slot{position:relative;width:58px;height:58px;border-radius:10px;background:#0006;border:2px solid #ffd34d55;display:grid;place-items:center}
+#itens2 .slot.sel{border-color:#ffd34d;background:#ffffff26}#itens2 .slot img{width:36px;height:36px;image-rendering:pixelated}#itens2 .slot small{position:absolute;left:5px;top:2px;font-size:11px;color:#ffffffb3}
+#palco.coop #habilidades{right:auto;left:calc(50% - 10px);transform:translateX(-100%);flex-direction:row}
+#palco.coop #habilidades2{position:absolute;bottom:14px;left:calc(50% + 10px);display:flex;flex-direction:row;gap:6px;pointer-events:none;zoom:var(--esc,1);z-index:4}
+#palco.coop #habilidades2 .hab{border-color:#ffd34d66}
+#palco.coop #atalhos{bottom:96px}#palco.coop #itens2{top:43%}
+#palco.coop #atalhos2{position:absolute;right:14px;bottom:96px;background:#0d1b23c4;border-radius:10px;padding:6px 10px;font-size:12px;color:var(--suave);display:flex;flex-direction:column;gap:3px;pointer-events:none;max-width:260px;zoom:var(--esc,1);text-align:right}
+.atalhoJ{color:#ffd34d;font-size:12px}#atalhos .atalhoJ{color:#8fd0ff}
+#palco:has(#dialogo.on) #habilidades2,#palco:has(#dialogo.on) #atalhos2,#palco.celular #habilidades2,#palco.celular #atalhos2{display:none!important}
 #palco.coop #hud{right:auto;left:14px}#palco.coop #minimapa{left:auto;right:14px;top:auto;bottom:60px}#palco.coop #itens{top:auto;bottom:190px;transform:none;flex-direction:row}
 #divisorTela{position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:#0b141a;box-shadow:0 0 0 1px #2c5568;display:none;pointer-events:none;z-index:3}
 #divisorTela.on{display:block}
@@ -276,7 +286,6 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 .opcaoLinha{display:flex;gap:8px;align-items:center}
 
 #habilidades{position:absolute;right:8px;bottom:14px;display:none;flex-direction:column-reverse;gap:6px;align-items:flex-end;pointer-events:none;zoom:var(--esc,1);z-index:4}#habilidades.on{display:flex}
-#palco.coop #habilidades{right:auto;left:50%;transform:translateX(-50%);flex-direction:row}
 .hab{position:relative;width:70px;height:62px;border-radius:12px;background:#0d1b23e6;border:2px solid #ffffff38;box-shadow:0 3px 0 #0007;overflow:hidden;display:grid;place-items:center;font-family:"Chakra Petch",sans-serif;color:var(--ink)}
 .hab.grande{width:78px;height:78px;border-color:var(--cor);box-shadow:0 0 12px color-mix(in srgb,var(--cor) 55%,transparent),0 3px 0 #0007}
 .habIcone{font-size:26px;line-height:1;margin-top:-6px;color:var(--cor);text-shadow:0 2px 0 #0008}.hab.grande .habIcone{font-size:34px}
@@ -331,8 +340,10 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
       <div class="barra" id="linha2Sk"><span>Senkai</span><b id="t2Sk"></b><div class="trilho"><i id="b2Sk"></i></div></div>
       <div class="barra"><span>Stamina</span><b></b><div class="trilho"><i id="b2St"></i></div></div>
       <div class="linha2"><span id="l2Nivel">Nível 1</span><span class="ouro"><img src="assets/itens/moeda.png" alt=""><b id="t2Ouro">0</b></span></div>
-      <div id="itens2"><div class="slot"><small>8</small><img alt=""></div><div class="slot"><small>9</small><img alt=""></div><div class="slot"><small>0</small><img alt=""></div></div>
     </div>
+    <div id="itens2"><div class="slot"><small>8</small><img alt=""></div><div class="slot"><small>9</small><img alt=""></div><div class="slot"><small>0</small><img alt=""></div></div>
+    <div id="habilidades2"></div>
+    <div id="atalhos2"></div>
     <div id="toque">
       <button class="bt bPausaToque" data-acao="pausa" aria-label="Pausar">II</button>
       <div id="joy"><div id="joyBola"></div></div>
@@ -472,9 +483,9 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
     <div id="copiaSW"><canvas id="copiaRetrato" width="96" height="96"></canvas><div><small>O Skinwalker copiou</small><b id="copiaNome"></b></div></div>
     <div class="camada" id="pausa">
       <h2>Pausado</h2>
-      <p>Aperte <span class="tecla">Esc</span> para voltar ao jogo</p>
+      <p>Aperte <span class="tecla">Enter</span> para voltar ao jogo</p>
       <div class="botoes coluna">
-        <button class="btn" id="bContinuar">Continuar (Esc)</button>
+        <button class="btn" id="bContinuar">Continuar (Enter)</button>
         <button class="btn" id="bEquip">Equipamentos (R)</button>
         <button class="btn" id="bDiario">Mapa e diário (M)</button>
         <button class="btn bAbrirConquistas">Conquistas</button>
@@ -499,25 +510,25 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
       <div class="abas" id="lojaAbas"><button class="btn" data-aba="comprar">Comprar</button><button class="btn" data-aba="vender">Vender</button></div>
       <div id="lojaLista"></div>
       <div id="lojaMsg"></div>
-      <button class="btn" id="bFecharLoja">Sair da loja (Esc)</button>
+      <button class="btn" id="bFecharLoja">Sair da loja (Enter)</button>
     </div>
     <div class="camada" id="diario">
       <h2>Diário</h2>
       <div class="abas" id="diarioAbas"><button class="btn" data-aba="mapa">Mapa</button><button class="btn" data-aba="missoes">Missões</button><button class="btn" data-aba="bestiario">Bestiário</button></div>
       <div id="diarioMapa"><canvas id="mapaGrande"></canvas><div id="mapaLegenda"></div></div>
       <div id="diarioLista"></div>
-      <button class="btn" id="bFecharDiario">Voltar (M ou Esc)</button>
+      <button class="btn" id="bFecharDiario">Voltar (M ou Enter)</button>
     </div>
     <div class="camada" id="conquistas">
       <h2>Conquistas</h2>
       <p><b id="contaConquistas"></b> · passe o mouse (ou toque) numa conquista para ver como liberar</p>
       <div id="teiaConquistas"></div>
-      <button class="btn" id="bFecharConquistas">Voltar (Esc)</button>
+      <button class="btn" id="bFecharConquistas">Voltar (Enter)</button>
     </div>
     <div class="camada" id="equipamentos">
       <h2>Equipamentos</h2>
       <div id="equipConteudo"></div>
-      <button class="btn" id="bFecharEquip">Voltar (Esc)</button>
+      <button class="btn" id="bFecharEquip">Voltar (Enter)</button>
     </div>
     <div class="camada" id="minigame">
       <h2 id="mgTitulo"></h2>
@@ -542,7 +553,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
     <div class="camada" id="fim">
       <h2 id="fimTitulo">Game over</h2>
       <p id="fimMotivo"></p>
-      <div class="botoes"><button class="btn" id="bDeNovo">Tentar de novo (R)</button><button class="btn" id="bTrocar">Trocar herói (Esc)</button></div>
+      <div class="botoes"><button class="btn" id="bDeNovo">Tentar de novo (R)</button><button class="btn" id="bTrocar">Trocar herói (Enter)</button></div>
     </div>
   </div>
 </div>
@@ -552,19 +563,21 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
   <span><span class="tecla">Botão direito</span>: dash na direção do cursor (depois do treino com o Robson)</span>
   <span><span class="tecla">Ataque + dash</span> (ataque até 0,3 s antes ou 0,1 s depois do dash): dash cortante, gasta 1 sk (50%, ou 75% com arma ou Senkai nas mãos; aprendido no treino com o Robson)</span>
   <span><span class="tecla">Z</span>: técnica especial do herói (aprendida com o Robson a partir do nível 5)</span>
-  <span><span class="tecla">X C</span>: reservadas para técnicas futuras</span>
+  <span><span class="tecla">X</span>: reservada para técnicas futuras</span>
   <span><span class="tecla">R</span>: mochila e equipamentos</span>
   <span><span class="tecla">M</span>: mapa e diário (missões, bestiário)</span>
   <span><span class="tecla">F</span>: descansar onde estiver (10 s)</span>
   <span><span class="tecla">Q</span> (segurar): cura de Senkai, 5 de vida por sk (depois do treino com o Robson)</span>
-  <span>Mouse ou <span class="tecla">J</span>: atacar</span>
+  <span>Mouse, <span class="tecla">C</span> ou <span class="tecla">J</span>: atacar</span>
+  <span><span class="tecla">V</span>: dash para onde o herói está virado</span>
   <span><span class="tecla">Espaço</span>: concentrar o Senkai nas mãos (depois do treino com o Robson)</span>
   <span><span class="tecla">E</span>: conversar ou descansar</span>
   <span><span class="tecla">1 2 3</span>: escolher item (na mochila, arraste os itens para organizar)</span>
   <span><span class="tecla">'</span>: modo dos aliados (caótico, normal, pacífico ou parado; parado só num checkpoint)</span>
   <span>Roda do mouse: trocar o item da mão (passando do último, a mão fica vazia)</span>
-  <span><b>2 jogadores:</b> J1 anda com <span class="tecla">W A S D</span>, ataca no <span class="tecla">V</span> e dá dash no <span class="tecla">B</span> (o resto igual); J2 anda com as setas, mira e ataca com o mouse, <span class="tecla">O</span> Senkai, <span class="tecla">I</span> cura, <span class="tecla">U</span> interage, <span class="tecla">P</span> mochila, <span class="tecla">J</span> descansa, <span class="tecla">K L Ç</span> técnicas, <span class="tecla">8 9 0</span> itens</span>
-  <span><span class="tecla">Esc</span>: pausar (tela cheia e troca de herói ficam no menu)</span>
+  <span><b>2 jogadores, Jogador 1:</b> anda com <span class="tecla">W A S D</span>, <span class="tecla">C</span> ataca, <span class="tecla">V</span> dash, <span class="tecla">Z X</span> técnicas, mouse também funciona, <span class="tecla">B</span> mapa (o resto igual)</span>
+  <span><b>2 jogadores, Jogador 2:</b> anda com <span class="tecla">U H J K</span>, <span class="tecla">O</span> ataca, <span class="tecla">P</span> dash, <span class="tecla">N M</span> técnicas, <span class="tecla">,</span> Senkai, <span class="tecla">Y</span> cura, <span class="tecla">I</span> interage, <span class="tecla">T</span> descansa, <span class="tecla">L</span> mochila, <span class="tecla">8 9 0</span> itens</span>
+  <span><span class="tecla">Enter</span> (ou Esc): pausar (tela cheia e troca de herói ficam no menu)</span>
 </div>
 
 <script type="module" src="/src/main.js"></script>

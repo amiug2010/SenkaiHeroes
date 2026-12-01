@@ -32,7 +32,7 @@ const falsa = () => ({ isDown: false, _justDown: false });   // tecla que nunca 
 export const sistemaCoop = {
   iniciarCoop(heroi2){
     this.coop = !!heroi2; this.jogAtivo = 0; this.contextoPadrao = 0; this.jogadores = null; this.tumulos = [];
-    this.idxMouse = this.coop ? 1 : 0;   // quem usa o mouse: o Jogador 2 (com 2 jogadores) ou o único jogador
+    this.idxMouse = 0;   // o mouse é sempre do Jogador 1
     this.gTumulo = this.add.graphics().setDepth(90001);
     $('hud2').classList.remove('on'); $('palco').classList.remove('coop'); $('divisorTela').classList.remove('on');
     if (!this.textures.exists('tumulo')) {   // túmulo de pedra com uma cruz
@@ -47,12 +47,13 @@ export const sistemaCoop = {
     const K = this.input.keyboard, k = c => K.addKey(c);
     const KC = Phaser.Input.Keyboard.KeyCodes;
     const t = this.teclas;
-    // Jogador 1: WASD + V (ataque) e B (dash); as setas e o J ficam com o Jogador 2
-    this.teclasJ1 = { ...t, UP: falsa(), DOWN: falsa(), LEFT: falsa(), RIGHT: falsa(), J: k(KC.V), DASH: k(KC.B) };
-    // Jogador 2: setas; ataque e dash pelo mouse
+    // Jogador 1: W A S D (ou setas), C ataca, V dash, Z X técnicas, Espaço Senkai, Q cura, E interage, R mochila, F descansa,
+    //            1 2 3 itens, B mapa (o M é técnica do Jogador 2), e o mouse
+    this.teclasJ1 = { ...t, J: falsa(), ATK: t.C, DASH: t.V, C: falsa(), M: k(KC.B) };
+    // Jogador 2: U H J K anda, O ataca, P dash, N M técnicas, vírgula Senkai, Y cura, I interage, L mochila, T descansa, 8 9 0 itens
     this.teclasJ2 = {
-      W: t.UP, A: t.LEFT, S: t.DOWN, D: t.RIGHT, UP: falsa(), DOWN: falsa(), LEFT: falsa(), RIGHT: falsa(),
-      J: falsa(), SPACE: k(KC.O), Q: k(KC.I), E: k(KC.U), R: k(KC.P), F: t.J, Z: k(KC.K), X: k(KC.L), C: k(186),   // 186 = Ç no teclado brasileiro
+      W: k(KC.U), A: k(KC.H), S: t.J, D: k(KC.K), UP: falsa(), DOWN: falsa(), LEFT: falsa(), RIGHT: falsa(),
+      J: k(KC.O), ATK: falsa(), DASH: k(KC.P), SPACE: k(KC.COMMA), Q: k(KC.Y), E: k(KC.I), R: k(KC.L), F: k(KC.T), Z: k(KC.N), X: t.M, C: falsa(),
       ONE: k(KC.EIGHT), TWO: k(KC.NINE), THREE: k(KC.ZERO), M: falsa(), SHIFT: falsa(), FOUR: falsa(), FIVE: falsa(),
     };
     this.teclas = this.teclasJ1;
@@ -111,7 +112,7 @@ export const sistemaCoop = {
   humanos(){ return this.jogadores ? this.jogadores.map((j, i) => i).filter(i => !this.jogadores[i].bot) : [0]; },
   ehBot(i = this.jogAtivo){ return !!(this.jogadores && this.jogadores[i] && this.jogadores[i].bot); },
 
-  // O mouse é do Jogador 2 no modo de 2 jogadores (o Jogador 1 mira para onde anda); os aliados do computador não usam.
+  // O mouse é do Jogador 1 (o Jogador 2 mira no inimigo mais perto ou para onde anda); os aliados do computador não usam.
   usaMouse(){ return this.mouseAtivo && this.jogAtivo === (this.idxMouse || 0); },
 
   // Roda um trecho com o jogador i ativo e volta para o anterior.
@@ -146,7 +147,7 @@ export const sistemaCoop = {
     if (this.estado !== 'jogando') return;
     ['ONE', 'TWO', 'THREE'].forEach((n, i) => { if (J(k[n])) this.selecionarSlot(i); });
     if (J(k.Z)) this.usarTecnica();
-    if (J(k.X) || J(k.C)) this.faixa('Nenhuma técnica nesse atalho ainda.', 1800);
+    if (J(k.X)) this.faixa('Nenhuma técnica nesse atalho ainda.', 1800);
     if (J(k.F)) this.descansarAqui();
     if (k.DASH && J(k.DASH)) this.iniciarDash();
     if (J(k.R)) { this.contextoPadrao = this.jogAtivo; this.abrirInventario(); }
@@ -317,6 +318,7 @@ export const sistemaCoop = {
     this.hud('b2St', 'w', p.st/REGRA.staminaMax*100);
     this.hud('l2Nivel', 't', `Nível ${d.nivel}`); this.hud('t2Ouro', 't', d.ouro);
     this.hud('linha2Sk', 'd', this.senkai ? '' : 'none');
+    this.atualizarAtalhosJ2();
   },
 
   desenharItensJ2(){
