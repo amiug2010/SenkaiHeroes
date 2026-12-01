@@ -84,7 +84,7 @@ export const sistemaCombate = {
     const bolaPvp = this.modoPvp && item && item.bola;   // no PvP, a superball vai para onde o herói está virado (sem mira automática)
     if ((this.modoCelular || !this.usaMouse()) && !bolaPvp) this.mirarInimigoProximo();   // sem mouse (teclado ou celular): o golpe vai na direção do inimigo mais perto
     if (item && item.bola) { if (!this.bolaFora) { p.recarga = .35; p.golpe = .18; this.lancarBola(); } return; }   // superball do Gatovei (src/sistemas/superball.js)
-    if (this.modoPvp && this.heroiId === 'yone' && !p.golpeYoneSaindo) {   // PvP: o Yone prepara o golpe antes de bater, e demora mais para repetir
+    if (this.heroiId === 'yone' && !p.golpeYoneSaindo) {   // o Yone prepara o golpe antes de bater, e demora mais para repetir (em todo o jogo)
       p.recarga = REGRA.yonePvpDelay + REGRA.yonePvpRecarga;
       const idx = this.jogAtivo, aviso = this.add.circle(p.x + Math.cos(p.ang)*34, p.y - 10 + Math.sin(p.ang)*26, 30, 0xffd34d, .18).setStrokeStyle(2, 0xffd34d, .7).setDepth(p.y + 5);
       this.tweens.add({ targets: aviso, scale: { from: .4, to: 1 }, duration: REGRA.yonePvpDelay*1000, onComplete: () => aviso.destroy() });
