@@ -66,7 +66,8 @@ export const sistemaOnline = {
     for (const [jid, s] of Object.entries(pos)) {
       const R = O.remotos[jid]; if (!R || !s || s.r !== O.rodada) continue;
       R.alvoX = s.x; R.alvoY = s.y; R.ang = s.a; R.anda = s.m; R.golpe = s.g; R.vida = s.v; R.max = s.mx || R.max; R.arma = s.w || null;
-      R.bola = s.b || null; R.visto = this.agora;
+      R.bola = s.b || null; R.visto = this.agora; R.recebeu = true;
+      if (R.saiu && !s.k && (O.jogadoresAgora || O.jogadores)[jid]) { R.saiu = false; R.morto = false; R.b.c.setAngle(0).setAlpha(1); }   // estava só atrasado (internet lenta ou aba em segundo plano)
       if (s.k && !R.morto) { R.morto = true; this.texto(R.x, R.y - 70, `${O.jogadores[jid] ? O.jogadores[jid].nome : 'Alguém'} caiu!`, '#ff8f8f'); som('tumulo'); }
     }
   },
@@ -110,7 +111,7 @@ export const sistemaOnline = {
     const g = this.gOnline; g.clear();
     for (const R of Object.values(O.remotos)) {
       // some quem saiu da sala ou parou de mandar posição
-      const sumiu = this.agora - R.visto > 12 && O.t > 12;
+      const sumiu = this.agora - R.visto > (R.recebeu ? 12 : 20) && O.t > 12;   // sem notícias há muito tempo: saiu
       if (sumiu && !R.morto) { R.morto = true; R.saiu = true; }
       R.x += (R.alvoX - R.x)*Math.min(1, dt*12); R.y += (R.alvoY - R.y)*Math.min(1, dt*12);
       R.b.c.setPosition(R.x, R.y).setDepth(R.y).setVisible(!R.saiu);
