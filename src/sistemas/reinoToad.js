@@ -372,7 +372,9 @@ export const sistemaReinoToad = {
     const car = this.add.image(CX, CY + 20, 'carroca').setOrigin(.5, .9).setDepth(CY + 20);
     const piloto = this.figurante('lucas', CX + 50, CY - 12); piloto.c.setDepth(CY + 21);
     const sacode = this.tweens.add({ targets: [car], y: CY + 18, duration: 180, yoyo: true, repeat: -1 });   // a carroça chacoalha
-    const segue = this.time.addEvent({ delay: 16, loop: true, callback: () => piloto.c.setPosition(car.x + 50, car.y - 32) });
+    const yoneFora = this.figurante('yone', CX - 66, CY + 4); yoneFora.c.setDepth(CY + 22);   // o Yone vai sentado do lado de fora, atrás da carroça
+    yoneFora.atualizar(0, { anda: false, ang: Math.PI, golpe: -1 });
+    const segue = this.time.addEvent({ delay: 16, loop: true, callback: () => { piloto.c.setPosition(car.x + 50, car.y - 32); if (!yoneFora.solto) yoneFora.c.setPosition(car.x - 66, car.y + 4); } });
     cam.stopFollow(); cam.centerOn(CX, CY); cam.fadeIn(700, 0, 0, 0);
     const acelera = (v, ms = 800) => new Promise(ok => this.tweens.add({ targets: L, vel: v, duration: ms, onComplete: ok }));
     await acelera(260);
@@ -390,10 +392,10 @@ export const sistemaReinoToad = {
     this.faixa('Um terço do caminho. Já é noite...', 2500);
     await c.espera(1800);
     for (let i = 0; i < 3; i++) { this.particulas.setParticleTint(0x3a7a3a); this.particulas.explode(10, CX + 120 + i*40, CY - 150); som('passo'); await c.espera(380); }
-    await acelera(90, 600);
+    await acelera(0, 900);
     await c.fala(NOME('xeno'), 'Ouviram isso? Tem alguma coisa no mato.');
     // todos põem a cabeça para fora da janela da carroça
-    const cabecas = ['kaiser', 'gatovei', 'xeno', 'yone'].map((id, i) => { const s = this.figurante(id, CX - 30 + i*14, CY - 8); s.c.setDepth(CY + 19).setScale(.8); return s; });
+    const cabecas = ['kaiser', 'gatovei', 'xeno'].map((id, i) => { const s = this.figurante(id, CX - 24 + i*16, CY - 8); s.c.setDepth(CY + 19).setScale(.8); return s; });
     await c.espera(900);
     // os trigêmeos pulam do mato e caem em cima da carroça
     const toads = ['toad1', 'toad2', 'toad3'].map((id, i) => this.figurante(id, CX + 160 + i*30, CY - 190));
@@ -402,7 +404,26 @@ export const sistemaReinoToad = {
     cam.shake(400, .02); cam.flash(150, 255, 255, 255); som('rugido'); som('impacto');
     toads.forEach(s => { s.c.setScale(1.5); this.tweens.add({ targets: s.c, scale: 1, duration: 300 }); });
     await c.fala('Toad 1', 'BUUU!');
-    await c.fala(NOME('gatovei'), 'AAAAAH! ...Nossa, vocês nos assustaram!');
+    // o Yone, que estava do lado de fora, acha que é um bicho e parte para cima do Toad 1
+    await c.fala(NOME('yone'), '...Bicho.');
+    yoneFora.solto = true; const t1 = toads[0];
+    yoneFora.atualizar(0, { anda: true, vel: 200, ang: Math.atan2(t1.c.y - yoneFora.c.y, t1.c.x - yoneFora.c.x), golpe: -1 });
+    await new Promise(ok => this.tweens.add({ targets: yoneFora.c, x: t1.c.x - 18, y: t1.c.y + 10, duration: 260, ease: 'Quad.easeIn', onComplete: ok }));
+    yoneFora.atualizar(0, { anda: false, ang: 0, golpe: .5 }); som('golpe');
+    this.tweens.add({ targets: t1.c, x: t1.c.x + 30, duration: 120, yoyo: true, hold: 160 });   // o Toad 1 desvia...
+    this.texto(t1.c.x, t1.c.y - 50, 'Desviou!', '#c9d4d8');
+    await c.espera(300);
+    som('impacto'); this.cameras.main.shake(400, .02); this.cameras.main.flash(120, 255, 255, 255);   // ...e revida com um golpe só
+    this.texto(yoneFora.c.x, yoneFora.c.y - 60, 'POW!', '#ff8f8f');
+    await new Promise(ok => this.tweens.add({ targets: yoneFora.c, x: yoneFora.c.x - 70, y: CY + 70, angle: -90, duration: 420, ease: 'Quad.easeOut', onComplete: ok }));
+    this.particulas.setParticleTint(0xb8a890); this.particulas.explode(14, yoneFora.c.x, yoneFora.c.y);
+    await c.fala(NOME('gatovei'), 'O Toad derrubou o YONE?! Com um golpe só?!');
+    await c.fala('Toad 1', 'Opa! Você veio para cima de mim e eu revidei sem pensar...');
+    await c.fala('Toad 1', 'Desculpa. Nós, Toads, não sabemos controlar muito a nossa força.');
+    await c.fala(NOME('yone'), '...(do chão) ...Achei que era um bicho.');
+    await c.fala(NOME('kaiser'), 'É só um mal-entendido. Ninguém aqui é bicho... eu acho.');
+    await c.fala(NOME('gatovei'), 'AAAAAH! ...Mas que susto, hein? Vocês nos assustaram!');
+    this.tweens.add({ targets: yoneFora.c, angle: 0, x: car.x - 66, y: car.y + 4, duration: 600, onComplete: () => { yoneFora.solto = false; } });   // o Yone levanta e volta para o lugar dele
     await c.fala('Toad 2', 'Hehehe, desculpa! A gente achou que eram ladrões de estrada.');
     await c.fala(NOME('lucas'), 'E quem são vocês?');
     await c.fala('Toad 1', 'Eu sou o Toad 1.');
@@ -436,7 +457,7 @@ export const sistemaReinoToad = {
     // um lobo pula na carroça do grupo: ela quebra
     const pulo = lobos[0]; this.tweens.add({ targets: pulo, x: car.x - 20, y: car.y - 20, duration: 400, ease: 'Quad.easeIn' });
     await c.espera(420);
-    sacode.stop(); segue.remove(); piloto.c.setVisible(false); acelera(0, 400);
+    sacode.stop(); segue.remove(); piloto.c.setVisible(false); yoneFora.destruir(); acelera(0, 400);
     som('impacto'); som('explosao'); cam.shake(500, .02);
     car.setTexture('carrocaQuebrada'); this.particulas.setParticleTint(0x8a5a2b); this.particulas.explode(30, car.x, car.y - 30);
     await c.fala(NOME('lucas'), 'Eles quebraram a carroça! TODO MUNDO PRA FORA!');
