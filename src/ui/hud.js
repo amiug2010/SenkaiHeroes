@@ -97,7 +97,8 @@ export const sistemaHud = {
     this.hud('bSt', 'w', pct(p.st / REGRA.staminaMax * 100)); this.hud('tSt', 't', `${Math.round(p.st)}`);
     this.hud('linhaSk', 'd', this.senkai ? '' : 'none');
     this.hud('linhaSt', 'd', this.dash ? '' : 'none');
-    if (this.chefe) this.hud('bChefe', 'w', pct(this.chefe.vida/this.chefe.max*100));
+    const ch = this.chefeHud || this.chefe;   // chefeHud: o Toad Raivoso (src/sistemas/toadRaivoso.js)
+    if (ch) this.hud('bChefe', 'w', pct(ch.vida/ch.max*100));
     if (p.reservaAtiva) {
       const max = h.sk*REGRA.reservaPct;
       this.hud('bSk', 'c', 'reserva'); this.hud('lSk', 't', 'Reserva');

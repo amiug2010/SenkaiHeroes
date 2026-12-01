@@ -1,6 +1,6 @@
 // Medidas do mapa e formato da costa e da montanha.
 export const BA = { x: 132, y: 24 }; // clareira do chefe
-export const T = 32, MW = 440, MH = 50, TUN = [23, 24, 25], VC = { x: 84, y: 24 };
+export const T = 32, MW = 492, MH = 50, TUN = [23, 24, 25], VC = { x: 84, y: 24 };
 // O mapa tem duas áreas separadas por uma faixa de vazio (só se passa pelo portal):
 // o mundo normal (colunas 0 a 149) e o mundo roxo (colunas 153 a 239).
 export const MUNDO_W = 150, VAZIO = [150, 152], ROXA_X0 = 153, ROXA_X1 = 240;
@@ -8,6 +8,8 @@ export const MUNDO_W = 150, VAZIO = [150, 152], ROXA_X0 = 153, ROXA_X1 = 240;
 export const TOAD = { x0: 243, x1: 332, chegada: { x: 250, y: 25 }, praca: { x: 284, y: 25 }, muro: 322, portao: { x: 322, y: 25 }, curandeiro: { x: 262, y: 20 } };
 export const MUSEU = { x0: 336, x1: 377, y0: 10, y1: 40, entrada: { x: 339, y: 25 } };   // salão do museu (bem maior por dentro)
 export const ESTRADA = { x0: 381, x1: 438, y: 25 };
+// Segredo do reino: o porão das raízes, a arena redonda onde se luta contra o Toad Raivoso gigante (src/sistemas/toadRaivoso.js).
+export const ARENA_TOAD = { x0: 442, x1: 488, centro: { x: 465, y: 25 }, raio: 16 };
 export const PORTAL_SUL = { x: 85, y: 45 };                     // portal negro na floresta ao sul da vila
 export const PORTAL_NORTE = { x: 84, y: 10 };                   // portal permanente para o mundo roxo (aberto pelo Robson depois do skinwalker)
 // Mundo roxo, de oeste para leste: floresta roxa -> portão do laboratório -> pátio -> salão central -> salão leste.

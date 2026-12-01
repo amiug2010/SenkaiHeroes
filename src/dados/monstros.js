@@ -9,6 +9,8 @@ export const MONSTROS = {
   aranha:   { xp:3, moeda:{ chance:.1, qtd:1 }, nome:'Aranha', tex:'aranha', vida:18, dano:4, vel:70, raio:12, alcance:240, peso:.8, veneno:5, danoBote:6, velBote:340, alcanceBote:260 },
   boxeador: { xp:0, nome:'Lutador', tex:'boxeador1', vida:45, dano:6, vel:92, raio:12, alcance:9999, peso:.7 },   // festival (src/sistemas/festival.js)
   invasor: { xp:0, nome:'Invasor', tex:'lobo', vida:150, dano:8, vel:110, raio:12, alcance:9999, peso:.6 },   // museu do Reino Toad (src/sistemas/reinoToad.js)
+  toadGigante: { xp:60, moeda:{ chance:1, qtd:3 }, nome:'Toad Raivoso', tex:'toadRaivoso', vida:900, dano:10, vel:70, raio:34, alcance:9999, peso:.05 },   // segredo do Reino Toad (src/sistemas/toadRaivoso.js)
+  miniToad: { xp:3, moeda:{ chance:.3, qtd:1 }, nome:'Mini toad', tex:'miniToad', vida:26, dano:0, vel:0, raio:10, alcance:0, peso:.6 },
   golem:  { xp:5, nome:'Golem',   tex:'golem', vida:80, dano:18, vel:38,  raio:18, alcance:200, peso:.35 },
   chefe:  { xp:20, moeda:{ chance:1, qtd:2 }, nome:'Lobo Gigante', tex:'loboGigante', vida:350, dano:14, vel:76, raio:30, alcance:9999, peso:.08, danoInvestida:22, velInvestida:416 }   // velocidades já 20% menores
 };

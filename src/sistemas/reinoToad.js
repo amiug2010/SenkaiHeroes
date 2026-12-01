@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { $ } from '../util.js';
-import { T, MH, TOAD, MUSEU, ESTRADA, VC } from '../mundo/constantes.js';
+import { T, MH, TOAD, MUSEU, ESTRADA, VC, ARENA_TOAD } from '../mundo/constantes.js';
 import { som } from '../audio/efeitos.js';
 import { HeroiSprite } from '../entidades/HeroiSprite.js';
 import { HEROIS } from '../dados/herois.js';
@@ -21,9 +21,10 @@ const NOME = id => HEROIS[id].nome;
 export const OBJ_TOAD = ['casaCogumeloV', 'casaCogumeloA', 'casaCogumeloZ', 'casaCogumeloR', 'arvoreCogumeloV', 'arvoreCogumeloA', 'posteCogumelo',
   'barracaToad1', 'barracaToad2', 'barracaToad3', 'barracaToad4', 'banco', 'fonteToad', 'carroca', 'carrocaToad', 'carrocaQuebrada',
   'portaoMuseu', 'muroMuseu', 'pedestal', 'pedestalEspada', 'pedestalBola', 'coluna', 'chamaGrande',
-  'paredeMuseu', 'portaoLado', 'fachadaMuseu', 'estatuaToad', 'vasoPlanta', 'quadro1', 'quadro2', 'quadro3', 'fossil', 'armaduraExposta', 'corda', 'bancoMuseu', 'pisoMuseu'];
+  'paredeMuseu', 'portaoLado', 'fachadaMuseu', 'estatuaToad', 'vasoPlanta', 'quadro1', 'quadro2', 'quadro3', 'fossil', 'armaduraExposta', 'corda', 'bancoMuseu', 'pisoMuseu',
+  'arvoreCogumeloY', 'arvoreCogumeloD', 'cogumeloMarrom', 'pisoArenaToad', 'cogumeloGiganteV', 'cogumeloGiganteM', 'cogumeloGiganteY'];
 export const PERSONAGENS_TOAD = ['toad1', 'toad2', 'toad3', 'toadCurandeiro', 'toadArmeiro', 'toadArmadureira', 'toadMascate', 'toadQuitandeira',
-  'toadIdosa', 'toadCidadao1', 'toadCidadao2', 'guardaPuma', 'guardaLobo', 'invasorPunho', 'invasorKatana', 'invasorArqueiro'];
+  'toadIdosa', 'toadCidadao1', 'toadCidadao2', 'guardaPuma', 'guardaLobo', 'invasorPunho', 'invasorKatana', 'invasorArqueiro', 'toadRaivoso', 'miniToad'];
 
 // Moradores do reino (todos Toads; os vendedores só mudam de roupa). loja: qual loja da vila eles repetem.
 export const NPCS_TOAD = [
@@ -32,30 +33,38 @@ export const NPCS_TOAD = [
   { id: 'toadMascate', nome: 'Toad Mascate', tx: 279, ty: 31.4, fixo: true, loja: 'mascate' },
   { id: 'toadQuitandeira', nome: 'Toad Quitandeira', tx: 289.5, ty: 31.4, fixo: true, loja: 'lavradora' },
   { id: 'toadCurandeiro', nome: 'Toad Curandeiro', tx: TOAD.curandeiro.x, ty: TOAD.curandeiro.y + .6, fixo: true,
-    falas: ['Sou o curandeiro do reino. Machucou? Venha aqui. Quebrou alguma coisa? Venha aqui também... mas apanha.'] },
-  { id: 'toadCarteiro', sprite: 'toadCidadao1', nome: 'Toad Carteiro', tx: 270, ty: 27, falas: ['Entrego cartas no reino todo. Já me perdi três vezes hoje.'] },
-  { id: 'toadMoradora', sprite: 'toadCidadao2', nome: 'Toad Moradora', tx: 300, ty: 22, falas: ['Bem-vindos ao Reino Toad! Aqui tudo é feito de cogumelo. Até o chão, se você olhar bem.'] },
-  { id: 'toadVovo', sprite: 'toadIdosa', nome: 'Vovó Toad', tx: 296, ty: 31, falas: ['Na minha época, o museu era só um cogumelo grande com umas pedras dentro.'] },
+    falas: ['Sou o curandeiro do reino. Machucou? Venha aqui. Quebrou alguma coisa? Venha aqui também... mas apanha.',
+            'Desde que o rei sumiu, só aparece gente com dor de cabeça de tanto chorar. Pra tristeza eu não tenho remédio.'] },
+  { id: 'toadCarteiro', sprite: 'toadCidadao1', nome: 'Toad Carteiro', tx: 270, ty: 27, falas: ['Entrego cartas no reino todo. Ultimamente, só cartas perguntando do rei...', 'Ninguém responde. Nem ele.'] },
+  { id: 'toadMoradora', sprite: 'toadCidadao2', nome: 'Toad Moradora', tx: 300, ty: 22, falas: ['Bem-vindos ao Reino Toad... queria que fosse num dia mais feliz.', 'O nosso rei desapareceu faz poucos dias. Ninguém sabe se ele foi embora ou se levaram ele.'] },
+  { id: 'toadVovo', sprite: 'toadIdosa', nome: 'Vovó Toad', tx: 296, ty: 31, falas: ['Já vi três reis nesse trono, meu filho. Mas um rei sumir assim, sem deixar nem um bilhete... nunca.', 'Na minha época, o museu era só um cogumelo grande com umas pedras dentro.'] },
+  { id: 'toadRaivoso', nome: 'Toad Raivoso', tx: 264, ty: 4.8, fixo: true },   // segredo do reino (src/sistemas/toadRaivoso.js)
   { id: 'toad1', nome: 'Toad 1', tx: 283, ty: 30.2, fixo: true, trigemeo: true },
   { id: 'toad2', nome: 'Toad 2', tx: 284.4, ty: 30.2, fixo: true, trigemeo: true },
   { id: 'toad3', nome: 'Toad 3', tx: 285.8, ty: 30.2, fixo: true, trigemeo: true },
-  { id: 'guardaPuma', nome: 'Guarda Puma', tx: TOAD.muro - 3.4, ty: 23.6, fixo: true, falas: ['Museu Real do Reino Toad. Só entra quem tem ingresso.'] },
-  { id: 'guardaLobo', nome: 'Guarda Lobo', tx: TOAD.muro - 3.4, ty: 27, fixo: true, falas: ['Circulando. Sem ingresso, sem museu.'] },
+  { id: 'guardaPuma', nome: 'Guarda Puma', tx: TOAD.muro - 3.4, ty: 23.6, fixo: true, falas: ['Museu Real do Reino Toad. Só entra quem tem ingresso.', 'Rei sumido ou não, as regras continuam as mesmas.'] },
+  { id: 'guardaLobo', nome: 'Guarda Lobo', tx: TOAD.muro - 3.4, ty: 27, fixo: true, falas: ['Circulando. Sem ingresso, sem museu.', '...E se souberem alguma coisa do rei, avisem a guarda.'] },
 ];
 
 // Missões do reino. cogu: cor do cogumelo (só se colhe até a quantidade pedida). objetos: itens perdidos pela cidade.
 export const MISSOES_TOAD = {
   cogumelosV: { npc: 'toadQuitandeira', titulo: 'Cogumelos vermelhos', cogu: 'V', qtd: 8, moedas: 12, xp: 20,
-    pedido: ['Forasteiros! Preciso de cogumelos vermelhos para a sopa do festival da colheita.', 'Eles crescem nas árvores-cogumelo vermelhas, nas bordas da cidade. Bata até a árvore estourar! Traga oito.'],
-    lembrete: 'Ainda faltam {falta} cogumelos vermelhos.', fim: ['Oito cogumelos! Vai dar sopa para o reino inteiro.', 'Tome, e obrigada!'] },
+    pedido: ['Forasteiros! Os guardas procuram o rei dia e noite, e ninguém está comendo direito.', 'Preciso de cogumelos vermelhos para uma sopa bem forte. Crescem nas árvores-cogumelo vermelhas, nas bordas da cidade. Bata até estourar! Traga {qtd}.'],
+    lembrete: 'Ainda faltam {falta} cogumelos vermelhos.', fim: ['Todos os cogumelos! Vai dar sopa para a guarda inteira.', 'Tome, e obrigada. Pelo menos alguém por aqui ainda sorri.'] },
   cogumelosA: { npc: 'toadCurandeiro', titulo: 'Cogumelos azuis para remédio', cogu: 'A', qtd: 5, moedas: 12, xp: 20,
-    pedido: ['Já que estão aqui, sejam úteis. Preciso de cogumelos azuis para os meus remédios.', 'Ficam nas árvores-cogumelo azuis. Cinco bastam.'],
-    lembrete: 'Faltam {falta} cogumelos azuis. Sem eles, nada de remédio.', fim: ['Cinco cogumelos azuis, perfeitos. Pelo menos isso vocês não quebraram.', 'Tome as moedas.'] },
+    pedido: ['Já que estão aqui, sejam úteis. Preciso de cogumelos azuis para os meus remédios.', 'Com o rei sumido, metade do reino não dorme. Chá de cogumelo azul acalma. Ficam nas árvores-cogumelo azuis. Traga {qtd}.'],
+    lembrete: 'Faltam {falta} cogumelos azuis. Sem eles, nada de remédio.', fim: ['Cogumelos azuis, perfeitos. Pelo menos isso vocês não quebraram.', 'Tome as moedas.'] },
+  cogumelosY: { npc: 'toadMoradora', titulo: 'Cogumelos amarelos para o rei', cogu: 'Y', qtd: 6, moedas: 14, xp: 20,
+    pedido: ['Cogumelos amarelos eram os preferidos do rei. Ele colhia no bosque do noroeste todo domingo.', 'Quero fazer uma coroa de cogumelos amarelos e deixar no trono, pra quando ele voltar. Vocês me trazem {qtd}?'],
+    lembrete: 'Ainda faltam {falta} cogumelos amarelos. Eles crescem no bosque do noroeste.', fim: ['Que lindos... a coroa vai ficar do jeitinho que ele gosta.', 'Tomem. E... obrigada por acreditarem que ele volta.'] },
   achados: { npc: 'toadCarteiro', titulo: 'Achados e perdidos', objetos: ['oculosVovo', 'regadorDourado', 'flautaToad'], moedas: 15, xp: 25,
     pedido: ['Ai, ai... Perdi três encomendas pela cidade: uns óculos, um regador dourado e uma flauta.', 'A cidade é enorme! Vocês me ajudam a achar? Elas brilham um pouquinho.'],
     lembrete: 'Ainda faltam {falta} encomendas. Elas brilham, procurem pela cidade toda!', fim: ['Todas as encomendas! Vocês salvaram o meu emprego.', 'Tomem, é a minha gorjeta da semana.'] },
 };
-const ORDEM_TOAD = ['cogumelosV', 'cogumelosA', 'achados'];
+const ORDEM_TOAD = ['cogumelosV', 'cogumelosA', 'achados', 'cogumelosY'];
+const OBRIGATORIAS_TOAD = ['cogumelosV', 'cogumelosA', 'achados'];   // as que liberam o museu (a dos amarelos é opcional)
+const COR_COGU = { V: [0xd63434, 'vermelho', '#ff8f8f'], A: [0x3c6ec8, 'azul', '#8fb8ff'], Y: [0xf0c83c, 'amarelo', '#ffe27a'] };
+const qtdMissao = (M, s) => (s && s.qtd) || M.qtd || M.objetos.length;   // a quantidade fica guardada ao aceitar (com o grupo, multiplicada)
 const LUGAR_ACHADO = { oculosVovo: [254, 8], regadorDourado: [316, 43], flautaToad: [298, 5] };
 
 // Casas de cogumelo do reino (em blocos) e postes de luz
@@ -87,8 +96,12 @@ export const sistemaReinoToad = {
     if (x < MUSEU.x0) return 10;
     if (x <= MUSEU.x1) return y >= MUSEU.y0 && y <= MUSEU.y1 ? 11 : 10;
     if (x < ESTRADA.x0) return 10;
-    if (Math.abs(y - ESTRADA.y) <= 1) return 7;
-    return Math.sin(x*.4) + Math.cos(y*.3 + x*.15) > 1.1 ? 3 : 2;
+    if (x <= ESTRADA.x1) {
+      if (Math.abs(y - ESTRADA.y) <= 1) return 7;
+      return Math.sin(x*.4) + Math.cos(y*.3 + x*.15) > 1.1 ? 3 : 2;
+    }
+    const A = ARENA_TOAD;   // arena redonda do Toad Raivoso; fora do círculo, vazio
+    return Math.hypot(x + .5 - A.centro.x, y + .5 - A.centro.y) <= A.raio ? 3 : 10;
   },
 
   montarArcoToad(rnd){
@@ -121,9 +134,11 @@ export const sistemaReinoToad = {
     }
     // árvores-cogumelo (colher cogumelos) nas bordas da cidade
     this.arvoresCogu = [];
+    this.montarBosqueAmarelo(rnd);
     for (let y = 2; y < MH - 2; y++) for (let x = TOAD.x0 + 1; x < TOAD.muro - 2; x++) {
       const borda = y < 8 || y > 42 || x < TOAD.x0 + 5 || x > TOAD.muro - 6;
       if (!borda || this.mapa[y][x] === 7 || rnd() > .16) continue;
+      if (x >= 244 && x <= 263 && y <= 10) continue;   // o bosque amarelo do noroeste é só de amarelos (src/sistemas/toadRaivoso.js)
       const cx = x*T + 16 + (rnd() - .5)*12, cy = y*T + 16 + (rnd() - .5)*12;
       if (this.bloqueado(cx, cy, 26)) continue;
       const cor = rnd() < .55 ? 'V' : 'A';
@@ -182,12 +197,14 @@ export const sistemaReinoToad = {
     for (const k of ORDEM_TOAD) if (!m[k]) m[k] = { estado: 'nenhuma', n: 0 };
     this.missoesToad = m; this.achadosToad = this.achadosToad || [];
     if (m.achados.estado === 'aceita') this.espalharAchados();
+    this.ajustarDourado();
   },
 
   npcToad(id){ return this.npcs.find(n => n.id === id); },
 
   conversarToad(npc){
     if (npc.trigemeo) { this.conversarTrigemeos(npc); return; }
+    if (npc.id === 'toadRaivoso') { this.conversarRaivoso(npc); return; }   // src/sistemas/toadRaivoso.js
     if (npc.id === 'toadCurandeiro' && this.temFeridoGrave()) { this.conversarCurandeira(npc); return; }   // também trata ferida grave
     const m = this.falasMissaoToad(npc);
     if (m) { this.falar(npc, m.falas, m.aoFim || (npc.loja ? () => this.abrirLoja(npc) : null)); return; }
@@ -202,14 +219,19 @@ export const sistemaReinoToad = {
     if (this.arcoToad < 1) return null;
     const k = ORDEM_TOAD.find(id => MISSOES_TOAD[id].npc === npc.id && this.missoesToad[id].estado !== 'concluida'); if (!k) return null;
     const M = MISSOES_TOAD[k], s = this.missoesToad[k];
-    if (s.estado === 'nenhuma') return { falas: M.pedido, aoFim: () => this.aceitarMissaoToad(k) };
-    const qtd = M.qtd || M.objetos.length;
+    if (s.estado === 'nenhuma') {
+      if (this.missoesAtivas() >= 2) return { falas: [this.falaLimiteMissoes()] };   // no máximo 2 missões ao mesmo tempo
+      const q = M.objetos ? M.objetos.length : M.qtd*this.multMissao();
+      return { falas: M.pedido.map(f => f.replace('{qtd}', q)), aoFim: () => this.aceitarMissaoToad(k) };
+    }
+    const qtd = qtdMissao(M, s);
     if (s.n >= qtd) return { falas: M.fim, aoFim: () => this.concluirMissaoToad(k) };
     return { falas: [M.lembrete.replace('{falta}', qtd - s.n)] };
   },
 
   aceitarMissaoToad(k){
     const s = this.missoesToad[k]; s.estado = 'aceita'; s.n = 0;
+    if (MISSOES_TOAD[k].qtd) s.qtd = MISSOES_TOAD[k].qtd*this.multMissao();   // com o grupo, mais cogumelos (encontrar objetos não muda)
     if (k === 'achados') this.espalharAchados();
     this.faixa(`Nova missão: ${MISSOES_TOAD[k].titulo}`, 3200); som('missao');
     this.atualizarTextoVila(); this.salvar();
@@ -220,7 +242,7 @@ export const sistemaReinoToad = {
     s.estado = 'concluida'; this.ganharOuro(M.moedas); this.ganharXp(M.xp); som('missao');
     $('linhaOuro').style.display = ''; this.desenharItens();
     this.particulas.setParticleTint(0xffd34d); this.particulas.explode(20, this.p.x, this.p.y - 30);
-    const todas = ORDEM_TOAD.every(id => this.missoesToad[id].estado === 'concluida');
+    const todas = OBRIGATORIAS_TOAD.every(id => this.missoesToad[id].estado === 'concluida');
     if (todas && this.arcoToad < 2) this.arcoToad = 2;
     this.faixa(`Missão concluída: ${M.titulo}! +${M.moedas} moedas.` + (todas ? ' Os trigêmeos estão esperando no banco da praça.' : ''), 5000);
     this.atualizarTextoVila(); this.textoMissaoToad(); this.salvar();
@@ -237,14 +259,14 @@ export const sistemaReinoToad = {
     const L = [];
     for (const k of ORDEM_TOAD) {
       const M = MISSOES_TOAD[k], s = (this.missoesToad || {})[k]; if (!s) continue;
-      const qtd = M.qtd || M.objetos.length;
+      const qtd = qtdMissao(M, s);
       if (s.estado === 'aceita') L.push(s.n >= qtd ? `${M.titulo}: volte e fale com quem pediu` : `${M.titulo} ${s.n}/${qtd}`);
     }
     return L;
   },
   listaMissoesToad(){
     return ORDEM_TOAD.filter(k => this.missoesToad[k].estado !== 'nenhuma').map(k => {
-      const M = MISSOES_TOAD[k], s = this.missoesToad[k], qtd = M.qtd || M.objetos.length, quem = this.npcToad(M.npc);
+      const M = MISSOES_TOAD[k], s = this.missoesToad[k], qtd = qtdMissao(M, s), quem = this.npcToad(M.npc);
       return { titulo: M.titulo, quem: quem ? quem.nome : '', estado: s.estado === 'concluida' ? 'concluida' : 'aceita', progresso: `${Math.min(s.n, qtd)}/${qtd}` };
     });
   },
@@ -252,8 +274,9 @@ export const sistemaReinoToad = {
   // ---------- árvores-cogumelo ----------
   baterCogumelo(o){
     if (o.ativo === false) return;
+    if (o.dourado) { this.baterDourado(o); return; }   // o cogumelo dourado só quebra com dash cortante (src/sistemas/toadRaivoso.js)
     o.golpes++; this.tweens.add({ targets: o.spr, angle: { from: o.x > this.p.x ? 5 : -5, to: 0 }, duration: 260 });
-    this.particulas.setParticleTint(o.cogu === 'V' ? 0xd63434 : 0x3c6ec8); this.particulas.explode(5, o.x, o.y - 40);
+    this.particulas.setParticleTint(COR_COGU[o.cogu][0]); this.particulas.explode(5, o.x, o.y - 40);
     if (o.golpes >= 2) this.colherCogumelo(o);
   },
 
@@ -261,11 +284,12 @@ export const sistemaReinoToad = {
     if (o.ativo === false) return;
     o.ativo = false; o.golpes = 0;
     this.tweens.add({ targets: o.spr, scaleY: .2, scaleX: 1.3, alpha: 0, duration: 300 });
-    this.particulas.setParticleTint(o.cogu === 'V' ? 0xd63434 : 0x3c6ec8); this.particulas.explode(16, o.x, o.y - 30); som('plop');
-    const k = o.cogu === 'V' ? 'cogumelosV' : 'cogumelosA', M = MISSOES_TOAD[k], s = this.missoesToad[k];
-    if (s.estado === 'aceita' && s.n < M.qtd) {   // só colhe até o que a missão pede
-      s.n++; this.texto(o.x, o.y - 70, `+1 cogumelo ${o.cogu === 'V' ? 'vermelho' : 'azul'} (${s.n}/${M.qtd})`, o.cogu === 'V' ? '#ff8f8f' : '#8fb8ff'); som('moeda');
-      if (s.n >= M.qtd) this.faixa(`${M.titulo}: pronto! Leve para ${this.npcToad(M.npc).nome}.`, 3500);
+    const [tint, nomeCor, corTxt] = COR_COGU[o.cogu];
+    this.particulas.setParticleTint(tint); this.particulas.explode(16, o.x, o.y - 30); som('plop');
+    const k = 'cogumelos' + o.cogu, M = MISSOES_TOAD[k], s = this.missoesToad[k], qtd = qtdMissao(M, s);
+    if (s.estado === 'aceita' && s.n < qtd) {   // só colhe até o que a missão pede
+      s.n++; this.texto(o.x, o.y - 70, `+1 cogumelo ${nomeCor} (${s.n}/${qtd})`, corTxt); som('moeda');
+      if (s.n >= qtd) this.faixa(`${M.titulo}: pronto! Leve para ${this.npcToad(M.npc).nome}.`, 3500);
       this.atualizarTextoVila();
     } else this.texto(o.x, o.y - 70, s.estado === 'aceita' ? 'Já tem cogumelos suficientes' : 'Ninguém pediu esses cogumelos', '#c9d4d8');
     this.time.delayedCall(45000, () => { o.ativo = true; o.spr.setAlpha(0).setScale(1); this.tweens.add({ targets: o.spr, alpha: 1, duration: 600 }); });   // nasce de novo
@@ -295,7 +319,7 @@ export const sistemaReinoToad = {
   conversarTrigemeos(npc){
     if (this.arcoToad === 2) { this.cenaCaminhoMuseu(); return; }
     const falas = this.arcoToad >= 4 ? ['Vocês sobreviveram! A gente nem acredita. ...O que aconteceu com a vila de vocês?']
-      : ['Primeiro ajudem o pessoal da cidade! Depois a gente vai junto até o museu.', 'O Carteiro, a Quitandeira e o Curandeiro sempre precisam de uma mão.'];
+      : ['Primeiro ajudem o pessoal da cidade! Depois a gente vai junto até o museu.', 'O Carteiro, a Quitandeira e o Curandeiro precisam de uma mão. Com o rei sumido, todo mundo anda meio perdido.'];
     this.falar(npc, falas);
   },
 
@@ -561,7 +585,10 @@ export const sistemaReinoToad = {
     cam.fadeIn(900, 255, 255, 255); await c.espera(900);
     await c.fala(NOME('gatovei'), 'Noooossssaaaa! Nunca vi tantos cogumelos na minha vida... que são poucos dias, mas mesmo assim!');
     await c.fala(NOME('kaiser'), 'As casas são cogumelos. Os postes são cogumelos. Até as árvores...');
-    await c.fala('Toad 1', 'Bem-vindos ao Reino Toad! Primeiro, vamos levar o Xeno ao curandeiro.');
+    await c.fala(NOME('lucas'), 'Mas... por que todo mundo aqui tá com essa cara de enterro?');
+    await c.fala('Toad 2', '...O nosso rei. O Rei Toad desapareceu faz poucos dias.');
+    await c.fala('Toad 3', 'Ninguém sabe se ele foi embora sozinho ou se alguém levou ele. O reino inteiro está procurando.');
+    await c.fala('Toad 1', 'Por isso tá todo mundo triste. Mas a gente não desiste! ...Primeiro, vamos levar o Xeno ao curandeiro.');
     cam.fadeOut(500, 0, 0, 0); await c.espera(600);
     const C = TOAD.curandeiro;
     this.posicionarGrupo(C.x*T, (C.y + 2.6)*T);

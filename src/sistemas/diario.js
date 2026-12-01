@@ -1,6 +1,6 @@
 import { som } from '../audio/efeitos.js';
 import { $ } from '../util.js';
-import { T, MW, MH, MUNDO_W, ROXA_X0, ROXA_X1, TOAD, MUSEU, ESTRADA } from '../mundo/constantes.js';
+import { T, MW, MH, MUNDO_W, ROXA_X0, ROXA_X1, TOAD, MUSEU, ESTRADA, ARENA_TOAD } from '../mundo/constantes.js';
 import { MONSTROS } from '../dados/monstros.js';
 import { LOJAS } from './lojas.js';
 import { MISSOES_VILA } from './vila.js';
@@ -59,7 +59,7 @@ export const sistemaDiario = {
 
   // limites (em blocos) da área onde o herói está: o mundo normal ou o mundo roxo
   // (no mundo normal, só da montanha para leste: a praia do começo fica de fora)
-  limitesArea(){ return { roxa: [ROXA_X0, ROXA_X1], toad: [TOAD.x0, TOAD.x1 + 1], museu: [MUSEU.x0, MUSEU.x1 + 1], estrada: [ESTRADA.x0, ESTRADA.x1 + 1] }[this.area] || [MONTANHA_X, MUNDO_W]; },
+  limitesArea(){ return { roxa: [ROXA_X0, ROXA_X1], toad: [TOAD.x0, TOAD.x1 + 1], museu: [MUSEU.x0, MUSEU.x1 + 1], estrada: [ESTRADA.x0, ESTRADA.x1 + 1], arenaToad: [ARENA_TOAD.x0, ARENA_TOAD.x1 + 1] }[this.area] || [MONTANHA_X, MUNDO_W]; },
 
   // pontos de interesse: { x, y (em pixels do mundo), cor, forma }
   marcadores(){
@@ -100,7 +100,7 @@ export const sistemaDiario = {
 
   // ---------- minimapa ----------
   atualizarMinimapa(dt){
-    const mostrar = (this.estado === 'jogando' || this.estado === 'dialogo') && !(this.area === 'mundo' && this.p.x/T < MONTANHA_X) && !this.boxe && this.area !== 'museu' && this.area !== 'estrada';
+    const mostrar = (this.estado === 'jogando' || this.estado === 'dialogo') && !(this.area === 'mundo' && this.p.x/T < MONTANHA_X) && !this.boxe && this.area !== 'museu' && this.area !== 'estrada' && this.area !== 'arenaToad';
     this.hud('minimapa', 'c', mostrar ? 'on' : '');
     if (!mostrar) return;
     this._mmT -= dt; if (this._mmT > 0) return; this._mmT = .2;

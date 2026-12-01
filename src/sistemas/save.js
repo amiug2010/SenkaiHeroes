@@ -39,7 +39,7 @@ export const CHECKPOINTS = {
 };
 // o que é salvo da partida (fora isso: herói, posição pelo checkpoint, nível, atributos, ouro e itens)
 const FLAGS = ['senkai', 'dash', 'cura', 'tutorial', 'missaoLobo', 'chefeDerrotado', 'recompensaDada', 'temPata', 'encapuzadoSeguido',
-               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas', 'frascoDado', 'missoesVila', 'abates', 'festival', 'grupoFormado', 'festivalRes', 'festivalPremio', 'festivalTerceiro', 'grupoSegue', 'livroLido', 'modoAliados', 'arcoToad', 'missoesToad', 'achadosToad', 'fimTemporada1', 'lendariosDados'];
+               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas', 'frascoDado', 'missoesVila', 'abates', 'festival', 'grupoFormado', 'festivalRes', 'festivalPremio', 'festivalTerceiro', 'grupoSegue', 'livroLido', 'modoAliados', 'arcoToad', 'missoesToad', 'achadosToad', 'fimTemporada1', 'lendariosDados', 'douradoPego', 'raivosoVencido'];
 
 export function lerSave(heroi){ try { return JSON.parse(localStorage.getItem(chave(heroi))); } catch { return null; } }
 // todos os saves: { xeno: {...}, lucas: {...} } (só os heróis que têm save)
@@ -50,7 +50,7 @@ export function apagarSave(heroi){ try { localStorage.removeItem(chave(heroi)); 
 export function gravarSaveLocal(d){ if (d && d.heroi) try { localStorage.setItem(chave(d.heroi), JSON.stringify(d)); } catch {} }
 
 // Itens que nunca se perdem ao morrer: os presentes do Robson e os itens da história.
-const NUNCA_PERDE = new Set(['espadaLendaria', 'superballReal', 'pedraTeleporte', 'ingressos', 'marretaYone', 'superball', 'brinquedo', 'adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'botasAgilidade', 'frasco', 'frascoVazio', 'pata', 'grimorio', 'grimorioAceso']);
+const NUNCA_PERDE = new Set(['espadaLendaria', 'superballReal', 'pedraTeleporte', 'ingressos', 'marretaYone', 'superball', 'brinquedo', 'adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'botasAgilidade', 'frasco', 'frascoVazio', 'pata', 'grimorio', 'grimorioAceso', 'cogumeloDourado']);
 
 export const sistemaSave = {
   // Punição por morrer: perde 20% das moedas e, com 50% de chance, um item aleatório (menos os do Robson e os da história).

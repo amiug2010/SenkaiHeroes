@@ -1,6 +1,6 @@
 import { MONSTROS, ZONAS } from '../dados/monstros.js';
 import { REGRA } from '../regras.js';
-import { BA, T, MH, VC, praia, m0, m1, MUNDO_W, ROXA, ROXA_X0, ESTRADA, MUSEU } from '../mundo/constantes.js';
+import { BA, T, MH, VC, praia, m0, m1, MUNDO_W, ROXA, ROXA_X0, ESTRADA, MUSEU, ARENA_TOAD } from '../mundo/constantes.js';
 import { $ } from '../util.js';
 import { danoChefe } from './chefe.js';
 import { COPIA_SW } from './skinwalker.js';
@@ -13,6 +13,7 @@ export const sistemaInimigos = {
     if (zona === 'praia') return x < (m0(y/T) - 3)*T && x > (praia(y/T) + 1)*T;
     if (zona === 'boxe') return this.dentroRingue(x, y, 0);
     if (zona === 'estrada') return x > ESTRADA.x0*T && x < (ESTRADA.x1 + 1)*T;
+    if (zona === 'arenaToad') return Math.hypot(x/T - ARENA_TOAD.centro.x, y/T - ARENA_TOAD.centro.y) < ARENA_TOAD.raio - .8;   // porão do Toad Raivoso
     if (zona === 'museu') return x > MUSEU.x0*T && x < (MUSEU.x1 + 1)*T && y > MUSEU.y0*T && y < (MUSEU.y1 + 1)*T;
     if (zona === 'arena') return Math.hypot(x/T - BA.x, y/T - BA.y) < 8.3; // dentro da parede da arena
     const L = ROXA.lab;
@@ -51,6 +52,7 @@ export const sistemaInimigos = {
     if (e.tipo === 'boxeador') { e.vida = 1; this.fimRodadaBoxe(true); return; }   // nocaute no festival
     if (e.tipo === 'skinwalker') { this.derrotarSW(e); return; }
     if (e.tipo === 'invasor') { this.invasorCaiu(e); return; }   // museu do Reino Toad
+    if (e.tipo === 'toadGigante') { this.raivosoDerrotado(e); return; }   // segredo do Reino Toad (src/sistemas/toadRaivoso.js)
     if (e.tipo === 'chefe' && e.revanche) {   // revanche no pilar: sem XP, sem moedas e sem pata
       this.particulas.setParticleTint(0xff3b3b); this.particulas.explode(30, e.x, e.y - 20);
       e.s.setVisible(false); e.sb.setVisible(false); this.chefe = null; $('chefe').classList.remove('on', 'furia');
@@ -152,7 +154,9 @@ export const sistemaInimigos = {
     if (e.tipo === 'chefe') [vx, vy] = this.movimentoChefe(e, dt, dx, dy, d);
     else if (e.tipo === 'skinwalker' && this.movimentoSW(e, dt, dx, dy, d)) [vx, vy] = e.vSW;
     else if (e.tipo === 'boxeador' && this.movimentoBoxe(e, dt, dx, dy, d)) [vx, vy] = e.vBox;
-    else if (e.tipo === 'invasor' && this.movimentoInvasor(e, dt, dx, dy, d)) [vx, vy] = e.vInv;   // src/sistemas/reinoToad.js   // festival (src/sistemas/festival.js)
+    else if (e.tipo === 'invasor' && this.movimentoInvasor(e, dt, dx, dy, d)) [vx, vy] = e.vInv;
+    else if (e.tipo === 'toadGigante' && this.movimentoRaivoso(e, dt, dx, dy, d)) [vx, vy] = e.vRaiv;   // segredo do Reino Toad (src/sistemas/toadRaivoso.js)
+    else if (e.tipo === 'miniToad' && this.movimentoMini(e, dt)) [vx, vy] = e.vMini;   // src/sistemas/reinoToad.js   // festival (src/sistemas/festival.js)
     else if (e.M.alcanceBote && this.boteCobra(e, dt, dx, dy, d)) [vx, vy] = e.vBote;   // cobra e aranha dão bote
     else if (d < e.M.alcance * (p.agachado ? REGRA.alcanceAgachado : 1)) { const v = e.M.vel*(e.berserk > 0 ? COPIA_SW.berserkVel : 1); vx = dx/d*v; vy = dy/d*v; }   // berserk (cópia do Yone): mais rápido
     else { e.tAlvo -= dt; if (e.tAlvo <= 0 || !e.alvo) { e.alvo = { x: e.x + (Math.random() - .5)*160, y: e.y + (Math.random() - .5)*160 }; e.tAlvo = 2 + Math.random()*2; }

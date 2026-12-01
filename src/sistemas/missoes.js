@@ -36,6 +36,7 @@ export const ITENS = {
   superballReal: { id: 'superballReal', nome: 'Superball Real', icone: 'assets/itens/superballReal.png', arma: true, bola: true, bonusDano: 6, desc: '+6 de dano. Volta como bumerangue e derruba árvores' },
   oculosVovo: { id: 'oculosVovo', nome: 'Óculos do vovô', icone: 'assets/itens/oculosVovo.png', prova: true },
   regadorDourado: { id: 'regadorDourado', nome: 'Regador dourado', icone: 'assets/itens/regadorDourado.png', prova: true },
+  cogumeloDourado: { id: 'cogumeloDourado', nome: 'Cogumelo dourado', icone: 'assets/itens/cogumeloDourado.png', prova: true },
   flautaToad: { id: 'flautaToad', nome: 'Flauta Toad', icone: 'assets/itens/flautaToad.png', prova: true },
 };
 ITENS.cookie.desc = 'Recupera 50 de vida'; ITENS.frascoVazio.desc = 'Encha na fonte da vila: recupera todo o Senkai';
@@ -48,6 +49,7 @@ Object.assign(ITENS.pata, { desc: 'Prova de que o Lobo Gigante foi derrotado' })
 Object.assign(ITENS.grimorio, { desc: 'Um livro muito antigo, achado no laboratório. Segure e ataque para ler', consumivel: true, livro: true });
 Object.assign(ITENS.grimorioAceso, { desc: 'O livro brilha com uma energia estranha. Segure e ataque para usar', consumivel: true, livro: true });
 Object.assign(ITENS.frasco, { desc: 'Beba para recuperar todo o Senkai, até no estado crítico' });
+Object.assign(ITENS.cogumeloDourado, { desc: 'Um cogumelo raríssimo, que brilha como ouro. Alguém no reino deve reconhecer isso...' });
 Object.assign(ITENS.brinquedo, { desc: 'O pião que a Criança perdeu' });
 // texto da dica de um item (inventário e barra)
 export function dicaItem(it){

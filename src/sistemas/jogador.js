@@ -161,6 +161,7 @@ export const sistemaJogador = {
       const t = Math.max(0, Math.min(1, ((e.x - a.x)*bx + (e.y - a.y)*by)/L2));
       if (Math.hypot(e.x - (a.x + bx*t), e.y - (a.y + by*t)) <= REGRA.larguraCorte + e.r) this.golpeDoCorte(e);
     }
+    if (this.dourado) this.cortarDourado(a, bx, by, L2, c.atingidos);   // o cogumelo dourado do Reino Toad (src/sistemas/toadRaivoso.js)
     // árvores no corredor ou logo à frente caem (assim o dash segue em frente)
     const fx = p.x + Math.cos(p.dashDir)*20, fy = p.y + Math.sin(p.dashDir)*20;
     for (const o of this.obstaculos) {
@@ -319,6 +320,7 @@ export const sistemaJogador = {
     if (this.invasao && this.kaiserCaiuNaInvasao && this.kaiserCaiuNaInvasao()) return;   // museu: o Kaiser caiu e o Yone (jogador) assume
     // 2 jogadores: se o outro ainda está de pé, este vira um túmulo (src/sistemas/coop.js)
     if (this.jogadores && (!this.invasao || this.ehBot()) && this.heroisVivos().filter(i => i !== this.jogAtivo).length) { this.cairJogador(motivo); return; }   // na invasão do museu, qualquer jogador que cair faz a invasão recomeçar
+    if (this.lutaRaivoso && !this.lutaRaivoso.fim) { this.raivosoPerdeu(); return; }   // arena do Toad Raivoso: todos voltam para o reino
     if (this.jogadores) this.usar(0);
     this.estado = 'fim'; $('fimMotivo').textContent = motivo; $('fim').classList.add('on'); som('morte'); this.conquistar('morrer');
     const perda = this.punirMorte();   // perde moedas e, às vezes, um item (src/sistemas/save.js)

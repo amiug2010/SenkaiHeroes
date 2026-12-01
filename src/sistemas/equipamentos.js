@@ -14,6 +14,7 @@ export const ARMADURAS = {
   elmoFerro:   { id: 'elmoFerro', nome: 'Elmo de ferro', icone: 'assets/itens/elmoFerro.png', parte: 'cabeca', R: 4, efeito: '+4 de resistência' },
   gibaoCouro:  { id: 'gibaoCouro', nome: 'Gibão de couro', icone: 'assets/itens/gibaoCouro.png', parte: 'corpo', R: 3, efeito: '+3 de resistência' },
   cotaMalha:   { id: 'cotaMalha', nome: 'Cota de malha', icone: 'assets/itens/cotaMalha.png', parte: 'corpo', R: 7, multVel: .92, efeito: '+7 de resistência, 8% mais lento' },
+  peitoralCogumelo: { id: 'peitoralCogumelo', nome: 'Peitoral de cogumelo reforçado', icone: 'assets/itens/peitoralCogumelo.png', parte: 'corpo', R: 9, efeito: '+9 de resistência (presente do Toad Raivoso)' },
   luvasCouro:  { id: 'luvasCouro', nome: 'Luvas de couro', icone: 'assets/itens/luvasCouro.png', parte: 'maos', R: 1, dano: 1, efeito: '+1 de dano, +1 de resistência' },
   manoplasFerro: { id: 'manoplasFerro', nome: 'Manoplas de ferro', icone: 'assets/itens/manoplasFerro.png', parte: 'maos', R: 2, dano: 3, efeito: '+3 de dano, +2 de resistência' },
   botasCouro:  { id: 'botasCouro', nome: 'Botas de couro', icone: 'assets/itens/botasCouro.png', parte: 'pes', R: 1, multVel: 1.06, efeito: '+6% de velocidade, +1 de resistência' },

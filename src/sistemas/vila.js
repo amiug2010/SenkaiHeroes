@@ -11,12 +11,12 @@ import { som } from '../audio/efeitos.js';
 export const MISSOES_VILA = {
   lobos:     { npc: 'pescador', titulo: 'Lobos no caminho do píer', alvo: ['lobo', 'loboAlfa'], qtd: 5, moedas: 8, xp: 10,
                pedido: ['Herói, os lobos andam rondando a estrada da praia. Ninguém mais leva peixe pra vila.',
-                        'Derrota cinco deles pra mim? Eu pago com o que tenho.'],
+                        'Derrota {qtd} deles pra mim? Eu pago com o que tenho.'],
                lembrete: 'Ainda tem lobo rondando por aí. Faltam {falta}.',
-               fim: ['Cinco lobos a menos! Agora eu posso voltar pro mar em paz.', 'Tome, é pouco, mas é de coração.'] },
+               fim: ['Menos lobos na estrada! Agora eu posso voltar pro mar em paz.', 'Tome, é pouco, mas é de coração.'] },
   cobras:    { npc: 'lavradora', titulo: 'Cobras na plantação', alvo: ['cobra'], qtd: 3, moedas: 8, xp: 10, extra: 'torta',
                pedido: ['Ai, que bom que você apareceu! Tem cobra no meio da plantação, ninguém tem coragem de colher.',
-                        'Elas vêm da floresta. Derrota três delas pra mim?'],
+                        'Elas vêm da floresta. Derrota {qtd} delas pra mim?'],
                lembrete: 'As cobras continuam lá na floresta. Faltam {falta}.',
                fim: ['Você conseguiu! A colheita está salva.', 'Leve essas moedas e uma torta de frutas, quentinha.'] },
   brinquedo: { npc: 'crianca', titulo: 'O pião perdido', busca: 'brinquedo', moedas: 6, xp: 10,
@@ -27,28 +27,30 @@ export const MISSOES_VILA = {
   // ----- depois do festival: o grupo segue o herói e a vila tem mais trabalho -----
   ratos:     { npc: 'mascate', titulo: 'Ratos roxos no estoque', alvo: ['rato'], qtd: 15, moedas: 15, xp: 25, depois: true,
                pedido: ['Herói! Uns ratos esquisitos, roxos, apareceram no meu estoque. Roeram tudo!',
-                        'Eles vêm daquela dimensão roxa, do outro lado do portal. Derrota quinze deles pra eles pararem de vir?'],
+                        'Eles vêm daquela dimensão roxa, do outro lado do portal. Derrota {qtd} deles pra eles pararem de vir?'],
                lembrete: 'Ainda tem rato roxo roendo meu estoque. Faltam {falta}.',
-               fim: ['Quinze ratos! Meu estoque agradece.', 'Toma, é o lucro de uma semana. Bem merecido.'] },
+               fim: ['Nenhum rato à vista! Meu estoque agradece.', 'Toma, é o lucro de uma semana. Bem merecido.'] },
   aranhas:   { npc: 'armadureira', titulo: 'Seda de aranha', alvo: ['aranha'], qtd: 10, moedas: 15, xp: 25, depois: true,
                pedido: ['Sabe o que forra uma armadura melhor que tudo? Seda de aranha roxa.',
-                        'Elas ficam na dimensão roxa e no laboratório. Derrota dez delas e me traz a seda?'],
+                        'Elas ficam na dimensão roxa e no laboratório. Derrota {qtd} delas e me traz a seda?'],
                lembrete: 'Preciso de mais seda. Faltam {falta} aranhas.',
                fim: ['Que seda bonita! Vou fazer as melhores armaduras da região.', 'Leve essas moedas.'] },
   golens:    { npc: 'vendedor', titulo: 'Pedra de golem para a forja', alvo: ['golem'], qtd: 6, moedas: 18, xp: 30, depois: true,
                pedido: ['A pedra dos golens da floresta é a melhor que existe para a forja.',
-                        'Derrota seis deles? Com essa pedra eu faço armas que não quebram nunca.'],
+                        'Derrota {qtd} deles? Com essa pedra eu faço armas que não quebram nunca.'],
                lembrete: 'A forja está esperando. Faltam {falta} golens.',
-               fim: ['Seis golens! Essa pedra é perfeita.', 'Tome, e obrigado. Minhas armas vão ficar ainda melhores.'] },
+               fim: ['Que pedra boa! É perfeita para a forja.', 'Tome, e obrigado. Minhas armas vão ficar ainda melhores.'] },
   alfas:     { npc: 'pescador', titulo: 'A matilha dos alfas', alvo: ['loboAlfa'], qtd: 6, moedas: 15, xp: 25, extra: 'torta', depois: true,
                pedido: ['Os lobos comuns sumiram, mas os alfas ficaram mais ousados. Chegam até a beira do rio!',
-                        'Derrota seis lobos alfa? Aí sim a pesca volta ao normal.'],
+                        'Derrota {qtd} lobos alfa? Aí sim a pesca volta ao normal.'],
                lembrete: 'Os alfas ainda rondam o rio. Faltam {falta}.',
-               fim: ['Seis alfas! Agora sim, mar e rio em paz.', 'Moedas e uma torta da Lavradora, que ela mandou pra você.'] },
+               fim: ['Os alfas sumiram! Agora sim, mar e rio em paz.', 'Moedas e uma torta da Lavradora, que ela mandou pra você.'] },
 };
 const ORDEM_VILA = ['lobos', 'cobras', 'brinquedo'];               // capítulo 1: liberam o Lobo Gigante
 const ORDEM_DEPOIS = ['ratos', 'aranhas', 'golens', 'alfas'];       // depois do festival (com o grupo)
 const TODAS_VILA = [...ORDEM_VILA, ...ORDEM_DEPOIS];
+const qtdVila = (M, s) => (s && s.qtd) || M.qtd;   // a quantidade fica guardada ao aceitar (com o grupo, multiplicada)
+export const LIMITE_MISSOES = 2;
 
 export const sistemaVila = {
   iniciarVila(){
@@ -62,6 +64,16 @@ export const sistemaVila = {
     for (const k of TODAS_VILA) if (!m[k]) m[k] = { estado: 'nenhuma', n: 0 };
     this.missoesVila = m;
   },
+
+  // Missões secundárias em andamento (vila + Reino Toad). Só dá para ter 2 ao mesmo tempo.
+  missoesAtivas(){
+    let n = TODAS_VILA.filter(k => ['aceita', 'pronta'].includes(this.missoesVila[k].estado)).length;
+    if (this.missoesToad) n += Object.values(this.missoesToad).filter(s => s.estado === 'aceita').length;
+    return n;
+  },
+  falaLimiteMissoes(){ return `Vejo que você já está ocupado com ${LIMITE_MISSOES} missões. Termine uma delas e volte aqui, que eu tenho um pedido pra você!`; },
+  // Em grupo, as missões de derrotar ou colher pedem mais: a quantidade é multiplicada pelo número de heróis do grupo.
+  multMissao(){ return this.jogadores ? Math.max(1, this.jogadores.filter(j => !j.ausente).length) : 1; },
 
   missoesDepoisLiberadas(){ return !!this.grupoSegue; },
   missoesDepoisFeitas(){ return ORDEM_DEPOIS.filter(k => this.missoesVila[k].estado === 'concluida').length; },
@@ -101,14 +113,19 @@ export const sistemaVila = {
     const k = TODAS_VILA.find(id => MISSOES_VILA[id].npc === npc.id && this.missoesVila[id].estado !== 'concluida' && (!MISSOES_VILA[id].depois || this.missoesDepoisLiberadas()));
     if (!k) return null;
     const M = MISSOES_VILA[k], s = this.missoesVila[k];
-    if (s.estado === 'nenhuma') return { falas: M.pedido, aoFim: () => this.aceitarMissaoVila(k) };
+    if (s.estado === 'nenhuma') {
+      if (this.missoesAtivas() >= LIMITE_MISSOES) return { falas: [this.falaLimiteMissoes()], aoFim: null };
+      const q = M.qtd ? M.qtd*this.multMissao() : 0;
+      return { falas: M.pedido.map(f => f.replace('{qtd}', q)), aoFim: () => this.aceitarMissaoVila(k) };
+    }
     if (M.busca && this.temItem(M.busca)) s.estado = 'pronta';
     if (s.estado === 'pronta') return { falas: M.fim, aoFim: () => this.concluirMissaoVila(k) };
-    return { falas: [M.lembrete.replace('{falta}', M.qtd - s.n)], aoFim: null };
+    return { falas: [M.lembrete.replace('{falta}', qtdVila(M, s) - s.n)], aoFim: null };
   },
 
   aceitarMissaoVila(k){
     const s = this.missoesVila[k]; s.estado = 'aceita'; s.n = 0;
+    if (MISSOES_VILA[k].qtd) s.qtd = MISSOES_VILA[k].qtd*this.multMissao();   // buscar um item não muda com o grupo
     if (k === 'brinquedo') this.colocarPiao();
     this.faixa(`Nova missão: ${MISSOES_VILA[k].titulo}`, 3200); som('missao');
     this.atualizarTextoVila(); this.salvar();
@@ -135,8 +152,8 @@ export const sistemaVila = {
       const M = MISSOES_VILA[k], s = this.missoesVila[k];
       if (s.estado !== 'aceita' || !M.alvo || !M.alvo.includes(tipo)) continue;
       s.n++;
-      if (s.n >= M.qtd) { s.estado = 'pronta'; this.faixa(`${M.titulo}: pronto! Volte e fale com quem pediu.`, 3500); som('missao'); }
-      else this.texto(this.p.x, this.p.y - 90, `${M.titulo}: ${s.n}/${M.qtd}`, '#ffe9a8');
+      if (s.n >= qtdVila(M, s)) { s.estado = 'pronta'; this.faixa(`${M.titulo}: pronto! Volte e fale com quem pediu.`, 3500); som('missao'); }
+      else this.texto(this.p.x, this.p.y - 90, `${M.titulo}: ${s.n}/${qtdVila(M, s)}`, '#ffe9a8');
       this.atualizarTextoVila();
     }
   },
@@ -179,7 +196,7 @@ export const sistemaVila = {
     const linhas = [];
     for (const k of TODAS_VILA) {
       const M = MISSOES_VILA[k], s = this.missoesVila[k];
-      if (s.estado === 'aceita') linhas.push(M.busca ? `${M.titulo}` : `${M.titulo} ${s.n}/${M.qtd}`);
+      if (s.estado === 'aceita') linhas.push(M.busca ? `${M.titulo}` : `${M.titulo} ${s.n}/${qtdVila(M, s)}`);
       if (s.estado === 'pronta') linhas.push(`${M.titulo}: volte à vila`);
     }
     if (this.linhasMissoesToad) linhas.push(...this.linhasMissoesToad());
@@ -195,7 +212,7 @@ export const sistemaVila = {
       const M = MISSOES_VILA[k], s = this.missoesVila[k], quem = this.npcs.find(n => n.id === M.npc);
       if (s.estado === 'nenhuma') continue;
       L.push({ titulo: M.titulo, quem: quem ? quem.nome : '', estado: s.estado,
-               progresso: M.qtd ? `${Math.min(s.n, M.qtd)}/${M.qtd}` : s.estado === 'aceita' ? 'Procure pela floresta (ele brilha)' : '' });
+               progresso: M.qtd ? `${Math.min(s.n, qtdVila(M, s))}/${qtdVila(M, s)}` : s.estado === 'aceita' ? 'Procure pela floresta (ele brilha)' : '' });
     }
     const lobo = this.recompensaDada ? 'concluida' : this.missaoLobo === 'aceita' || this.temPata ? 'aceita' : this.vilaConcluida() ? 'disponivel' : 'bloqueada';
     L.push({ titulo: 'O Lobo Gigante (último do capítulo)', quem: 'Robson', estado: lobo,

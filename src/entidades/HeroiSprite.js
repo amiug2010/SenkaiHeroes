@@ -130,7 +130,7 @@ export class HeroiSprite {
         this.arma2.clearTint();
       }
     }
-    this.c.setScale(1, o.agachado ? .85 : 1);
+    this.c.setScale(this.esc, this.esc*(o.agachado ? .85 : 1));   // esc: tamanho do boneco (o Toad Raivoso gigante usa 3,2)
   }
 
   destruir(){ this.c.destroy(); }

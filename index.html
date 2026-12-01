@@ -68,6 +68,8 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 #lobby.opcoes #lobbyMenu,#lobby.como #lobbyMenu,#lobby.dev #lobbyMenu{display:none}#lobby.opcoes #lobbyOpcoes,#lobby.como #lobbyComo,#lobby.dev #lobbyDev{display:flex}
 .devNota{margin:0!important;font-size:13px}.devLinha{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;font-weight:700}
 .devLinha select{font:inherit;padding:4px 8px;border-radius:8px;background:#123341;color:var(--ink);border:2px solid var(--sk)}
+#lobby.dev .logo,#lobby.dev .lema{display:none}#lobby.dev #lobbyDev{max-height:94%;width:min(760px,94%)}
+.devRolagem{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1;min-height:0;overflow-y:auto;width:100%;padding:4px 6px;box-sizing:border-box}
 .devTitulo{font:700 15px "Chakra Petch",sans-serif;color:var(--areia)}.devBotoes .btn{min-height:38px;font-size:14px;padding:0 12px}
 .rodapeLobby{margin:2px 0 0!important;font-size:12px;opacity:.7;text-align:center}
 .linhaLobby{display:flex;gap:8px}.linhaLobby .btn{flex:1;padding:0 6px;white-space:nowrap;font-size:14px}
@@ -376,16 +378,29 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
         <p class="devNota">Testes rápidos. Nesse modo o jogo não salva.</p>
         <label class="devLinha">Herói <select id="devHeroi"><option value="xeno">Xeno</option><option value="gatovei">Gatovei</option><option value="kaiser">Kaiser</option><option value="lucas">Lucas</option><option value="yone">Yone</option></select></label>
         <div class="devLinha"><label><input type="checkbox" id="devLiberar" checked> Liberar tudo (habilidades, técnica e arma)</label><label><input type="checkbox" id="devInvencivel"> Invencível</label><label title="Os outros heróis lutam junto nas lutas de chefe"><input type="checkbox" id="devBots"> Bots nas lutas de chefe</label></div>
-        <b class="devTitulo">Chefes</b>
+        <div class="devRolagem">
+        <b class="devTitulo">Arco 1: a vila e o mundo roxo</b>
         <div class="botoes devBotoes">
-          <button class="btn" data-dev="lobo">Lobo Gigante</button><button class="btn" data-dev="sw">Skinwalker</button>
-          <button class="btn" data-dev="festival">Festival</button><button class="btn" data-dev="revancheLobo">Revanche: Lobo</button><button class="btn" data-dev="revancheSW">Revanche: Skinwalker</button>
-          <button class="btn" data-dev="viagemToad">Viagem ao Reino Toad</button><button class="btn" data-dev="reinoToad">Reino Toad</button><button class="btn" data-dev="museu">Museu (portão)</button><button class="btn" data-dev="invasao">Invasão do museu</button><button class="btn" data-dev="batalhaMuseu">Batalha do museu</button>
+          <button class="btn" data-dev="lobo">Lobo Gigante</button><button class="btn" data-dev="sw">Skinwalker</button><button class="btn" data-dev="festival">Festival</button>
+        </div>
+        <b class="devTitulo">Revanches (pilares)</b>
+        <div class="botoes devBotoes">
+          <button class="btn" data-dev="revancheLobo">Lobo Gigante</button><button class="btn" data-dev="revancheSW">Skinwalker</button>
+        </div>
+        <b class="devTitulo">Arco 2: o Reino Toad</b>
+        <div class="botoes devBotoes">
+          <button class="btn" data-dev="viagemToad">Viagem de carroça</button><button class="btn" data-dev="reinoToad">Chegada ao reino</button><button class="btn" data-dev="museu">Museu (portão)</button>
+          <button class="btn" data-dev="invasao">Invasão (com cenas)</button><button class="btn" data-dev="batalhaMuseu">Batalha do museu (direto)</button>
+        </div>
+        <b class="devTitulo">Segredo do Reino Toad</b>
+        <div class="botoes devBotoes">
+          <button class="btn" data-dev="bosqueDourado">Bosque amarelo (cogumelo dourado)</button><button class="btn" data-dev="conversaRaivoso">Toad Raivoso (conversa)</button><button class="btn" data-dev="lutaRaivoso">Toad Raivoso (luta)</button>
         </div>
         <b class="devTitulo">Minigames</b>
         <div class="botoes devBotoes">
           <button class="btn" data-mg="dash">Dash cortante</button><button class="btn" data-mg="refletir">Reflexão (Xeno)</button><button class="btn" data-mg="barreira">Barreira (Kaiser)</button>
           <button class="btn" data-mg="arremessoPreciso">Arremesso preciso (Gatovei)</button><button class="btn" data-mg="corteRapido">Corte rápido (Lucas)</button><button class="btn" data-mg="berserk">Berserk (Yone)</button><button class="btn" data-mg="bebida">Bebidas (festival)</button><button class="btn" data-mg="tiro">Tiro ao alvo (festival)</button><button class="btn" data-mg="martelo">Martelo de força (festival)</button>
+        </div>
         </div>
         <button class="btn bVoltarLobby">Voltar</button>
       </div>

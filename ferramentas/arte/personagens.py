@@ -84,6 +84,11 @@ MORADORES = {
                          roupa=(214, 120, 60), detalhe=(250, 240, 220), calca=(240, 236, 224), sapato=(120, 72, 40)),
     'toadCidadao2': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(240, 200, 60), pinta=(214, 52, 52), oy=3, th=9, vestido=True,
                          roupa=(200, 90, 140), detalhe=(250, 240, 220), calca=(240, 236, 224), sapato=(120, 72, 40)),
+    # segredo do reino: o Toad Raivoso (de peitoral de cogumelo reforçado) e os mini toads que ele chama
+    'toadRaivoso': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(120, 60, 40), pinta=(232, 197, 71), oy=3, th=9, olho=(200, 30, 30),
+                        roupa=(150, 96, 60), detalhe=(214, 52, 52), calca=(90, 60, 44), sapato=(52, 36, 28)),
+    'miniToad': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(130, 82, 44), oy=3, th=9, olho=(200, 30, 30),
+                     roupa=(110, 70, 44), detalhe=(232, 197, 71), calca=(90, 60, 44), sapato=(52, 36, 28)),
     # guardas do museu: híbridos de humano com puma e com lobo
     'guardaPuma': dict(pele=(40, 36, 44), cabelo=(40, 36, 44), cab='puma', focinho=(70, 64, 74), olho=(230, 200, 60),
                        roupa=(60, 70, 110), detalhe=(232, 197, 71), calca=(40, 44, 64), sapato=(30, 30, 40), vestido=True),

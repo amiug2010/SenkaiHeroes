@@ -28,6 +28,7 @@ export const sistemaCombate = {
       this.texto(e.x, e.y - e.r*2 - 8, 'Esquivou!', '#c9d4d8'); const a = Math.atan2(dy, dx) + (Math.random() < .5 ? 1.4 : -1.4); e.kx = Math.cos(a)*300; e.ky = Math.sin(a)*300; return;
     }
     if (e.tipo === 'invasor' && e.alvoBot) dano = Math.max(1, Math.round(dano*.6));   // a luta dos aliados dura um pouco (eles vencem no fim)   // os aliados sempre vencem os seus invasores
+    if (e.tipo === 'toadGigante' && this.ehBot()) dano = Math.max(1, Math.round(dano*.5));   // Toad Raivoso: os aliados ajudam, mas quem decide a luta é o jogador
     e.vida -= dano; e.flash = .12; som('acerto');
     if (empurra) { e.kx = dx/d*260*e.M.peso; e.ky = dy/d*260*e.M.peso; }
     this.texto(e.x, e.y - e.r*2 - 8, txt, cor);

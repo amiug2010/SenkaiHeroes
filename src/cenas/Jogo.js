@@ -6,6 +6,7 @@ import { sistemaFestival } from '../sistemas/festival.js';
 import { sistemaCoop } from '../sistemas/coop.js';
 import { sistemaBots } from '../sistemas/bots.js';
 import { sistemaReinoToad, OBJ_TOAD, PERSONAGENS_TOAD } from '../sistemas/reinoToad.js';
+import { sistemaToadRaivoso } from '../sistemas/toadRaivoso.js';
 import { ZONAS } from '../dados/monstros.js';
 import { REGRA } from '../regras.js';
 import { T } from '../mundo/constantes.js';
@@ -180,6 +181,7 @@ export class Jogo extends Phaser.Scene {
     this.criarMacacos();
     this.iniciarLaboratorio();
     this.npcs = NPCS.map(n => this.criarNpc(n));   // moradores (src/sistemas/vilaMapa.js)
+    this.iniciarToadRaivoso();   // segredo do reino (src/sistemas/toadRaivoso.js)
     this.iniciarReinoToad();   // moradores do Reino Toad e o estado do arco (src/sistemas/reinoToad.js)
     this.iniciarFestival();
     this.desabou = false; this.mouseAtivo = false; this.conversa = null;
@@ -229,6 +231,7 @@ export class Jogo extends Phaser.Scene {
     if (this.area === 'estrada') return 'viagem';
     if (this.area === 'toad') return 'reinoToad';
     if (this.area === 'museu') return 'museu';
+    if (this.area === 'arenaToad') return 'chefe';
     if (this.chefe && this.chefe.tipo === 'chefe' && this.arenaFechada) return 'chefe';
     if (this.area === 'roxa') return this.tile(this.p.x, this.p.y) === 11 ? 'laboratorio' : 'roxo';
     return 'mundo';
@@ -258,7 +261,7 @@ export class Jogo extends Phaser.Scene {
     this.atualizarMundo(dt);
     this.atualizarSuperball(dt); this.atualizarBolas(dt);
     this.atualizarInimigos(dt);
-    this.atualizarProjToad(dt); this.atualizarInvasao(dt); this.setasInvasao(); this.regenToad1(dt);   // invasão do museu (src/sistemas/reinoToad.js)
+    this.atualizarProjToad(dt); this.atualizarInvasao(dt); this.setasInvasao(); this.regenToad1(dt); this.atualizarRaivoso(dt);   // invasão do museu (src/sistemas/reinoToad.js)
     if (this.estado === 'jogando') { this.atualizarMacacos(dt); this.atualizarGuia(dt); this.atualizarMundoRoxo(); this.atualizarMoedas(); this.verificarCheckpoints(); }
     if (this.estado !== 'jogando') { this.fimQuadroCoop(); return; }
     if (!this.p.morto) this.desenharJogador(dt);
@@ -312,4 +315,4 @@ export class Jogo extends Phaser.Scene {
 
 Object.assign(Jogo.prototype,
   sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave,
-  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoToad);
+  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoToad, sistemaToadRaivoso);

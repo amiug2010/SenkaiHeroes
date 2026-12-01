@@ -47,6 +47,8 @@ export const VISUAL = {
   toadIdosa: { pele:0xf0d6ba, cabelo:0x825aaa, roupa:0x6e5078, roupa2:0xdcd2be, calca:0x503c5a, sapato:0x3c322c, cab:'cogumelo' },
   toadCidadao1:{ pele:0xfae2c4, cabelo:0x3c6ec8, roupa:0xd6783c, roupa2:0xfaf0dc, calca:0xf0ece0, sapato:0x784828, cab:'cogumelo' },
   toadCidadao2:{ pele:0xfae2c4, cabelo:0xf0c83c, roupa:0xc85a8c, roupa2:0xfaf0dc, calca:0xf0ece0, sapato:0x784828, cab:'cogumelo' },
+  toadRaivoso: { pele:0xfae2c4, cabelo:0x783c28, roupa:0x96603c, roupa2:0xd63434, calca:0x5a3c2c, sapato:0x34241c, cab:'cogumelo' },   // segredo do reino
+  miniToad:  { pele:0xfae2c4, cabelo:0x82522c, roupa:0x6e462c, roupa2:0xe8c547, calca:0x5a3c2c, sapato:0x34241c, cab:'cogumelo' },
   guardaPuma:{ pele:0x28242c, cabelo:0x28242c, roupa:0x3c466e, roupa2:0xe8c547, calca:0x282c40, sapato:0x1e1e28, cab:'puma' },
   guardaLobo:{ pele:0xb0b4be, cabelo:0x16121a, roupa:0x1e1a24, roupa2:0xa01e28, calca:0x1a181e, sapato:0x100e12, cab:'lobo', largo:true },
   invasorPunho:{ pele:0x1e1a22, cabelo:0x141218, roupa:0x1e1a22, roupa2:0xaa2828, calca:0x1a181e, sapato:0x100e12, cab:'capuz', largo:true },
