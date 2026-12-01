@@ -128,6 +128,7 @@ export const sistemaBots = {
     let melhor = null, dm = Infinity;
     for (const e of this.inimigos) {
       if (!e.s.visible || e.fase === 'dormindo' || e.tipo === 'boxeador' || e.morto) continue;
+      if (e.tipo === 'invasor' && e.alvoIdx !== this.jogAtivo) continue;   // no museu, cada um luta sozinho contra o seu
       const chefe = e.tipo === 'chefe' || e.tipo === 'skinwalker', modo = this.modoAliados || 'normal';
       const meAtacou = e.atacou && this.agora - (e.atacou[this.jogAtivo] ?? -99) < IA.esqueceHostil;
       if (modo === 'pacifico' || modo === 'parado') { if (!meAtacou) continue; }                                          // só se defende

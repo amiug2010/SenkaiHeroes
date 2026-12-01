@@ -6,8 +6,8 @@ export const T = 32, MW = 440, MH = 50, TUN = [23, 24, 25], VC = { x: 84, y: 24 
 export const MUNDO_W = 150, VAZIO = [150, 152], ROXA_X0 = 153, ROXA_X1 = 240;
 // Arco do Reino Toad (colunas 243 em diante): o reino, o interior do museu e a estrada da viagem de carroça.
 export const TOAD = { x0: 243, x1: 332, chegada: { x: 250, y: 25 }, praca: { x: 284, y: 25 }, muro: 322, portao: { x: 322, y: 25 }, curandeiro: { x: 262, y: 20 } };
-export const MUSEU = { x0: 336, x1: 365, y0: 12, y1: 38, entrada: { x: 339, y: 25 } };
-export const ESTRADA = { x0: 369, x1: 438, y: 25 };
+export const MUSEU = { x0: 336, x1: 377, y0: 10, y1: 40, entrada: { x: 339, y: 25 } };   // salão do museu (bem maior por dentro)
+export const ESTRADA = { x0: 381, x1: 438, y: 25 };
 export const PORTAL_SUL = { x: 85, y: 45 };                     // portal negro na floresta ao sul da vila
 export const PORTAL_NORTE = { x: 84, y: 10 };                   // portal permanente para o mundo roxo (aberto pelo Robson depois do skinwalker)
 // Mundo roxo, de oeste para leste: floresta roxa -> portão do laboratório -> pátio -> salão central -> salão leste.

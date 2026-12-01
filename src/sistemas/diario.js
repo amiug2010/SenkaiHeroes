@@ -100,7 +100,7 @@ export const sistemaDiario = {
 
   // ---------- minimapa ----------
   atualizarMinimapa(dt){
-    const mostrar = (this.estado === 'jogando' || this.estado === 'dialogo') && !(this.area === 'mundo' && this.p.x/T < MONTANHA_X) && !this.boxe;
+    const mostrar = (this.estado === 'jogando' || this.estado === 'dialogo') && !(this.area === 'mundo' && this.p.x/T < MONTANHA_X) && !this.boxe && this.area !== 'museu' && this.area !== 'estrada';
     this.hud('minimapa', 'c', mostrar ? 'on' : '');
     if (!mostrar) return;
     this._mmT -= dt; if (this._mmT > 0) return; this._mmT = .2;

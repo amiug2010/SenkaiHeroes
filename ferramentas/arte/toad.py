@@ -191,6 +191,101 @@ def chamaGrande():
     return img
 
 
+def paredeMuseu():
+    """Parede interna do museu (64 x 112): pedra clara com rodapé de madeira e uma faixa dourada."""
+    img, d = nova(64, 112)
+    d.rectangle([0, 0, 63, 111], fill=(196, 186, 170, 255))
+    for y in range(8, 80, 16):
+        off = 0 if (y // 16) % 2 else 16
+        d.line([(0, y), (63, y)], fill=(170, 160, 146, 255))
+        for x in range(off, 64, 32): d.line([(x, y), (x, y + 16)], fill=(170, 160, 146, 255))
+    d.rectangle([0, 80, 63, 85], fill=(200, 160, 60, 255))
+    d.rectangle([0, 86, 63, 111], fill=(110, 70, 40, 255))
+    for x in range(0, 64, 16): d.line([(x, 86), (x, 111)], fill=(86, 52, 28, 255))
+    d.rectangle([0, 0, 63, 3], fill=(150, 140, 126, 255))
+    return img
+
+
+def pisoMuseu():
+    """Piso de mármore do museu (64 x 64, repete): quadrados claros e beges, com rejunte."""
+    img, d = nova(64, 64)
+    for i, (x, y) in enumerate(((0, 0), (32, 0), (0, 32), (32, 32))):
+        cor = (226, 220, 206) if i in (0, 3) else (204, 196, 180)
+        d.rectangle([x, y, x + 31, y + 31], fill=cor + (255,))
+        d.line([(x + 4, y + 8), (x + 14, y + 18)], fill=tom(cor, .93)); d.line([(x + 18, y + 6), (x + 26, y + 12)], fill=tom(cor, .95))
+        d.line([(x, y), (x + 31, y)], fill=(170, 162, 148, 255)); d.line([(x, y), (x, y + 31)], fill=(170, 162, 148, 255))
+    return img
+
+
+def quadro(cores):
+    img, d = nova(44, 36)
+    d.rectangle([0, 0, 43, 35], fill=(200, 160, 60, 255)); d.rectangle([3, 3, 40, 32], fill=(150, 110, 40, 255))
+    d.rectangle([5, 5, 38, 30], fill=cores[0] + (255,))
+    d.polygon([(5, 30), (16, 14), (24, 24), (30, 17), (38, 30)], fill=cores[1] + (255,))
+    d.ellipse([28, 8, 34, 14], fill=cores[2] + (255,))
+    return contornar(img)
+
+
+def estatuaToad():
+    img, d = nova(56, 96)
+    pedra, ps, pl = (186, 186, 194), (150, 150, 160), (214, 214, 222)
+    d.rectangle([8, 78, 47, 95], fill=ps + (255,)); d.rectangle([4, 74, 51, 80], fill=pl + (255,))
+    d.rectangle([20, 44, 36, 74], fill=pedra + (255,)); d.rectangle([32, 44, 36, 74], fill=ps + (255,))
+    d.ellipse([18, 30, 38, 50], fill=pl + (255,))
+    chapeu(d, 28, 28, 24, 22, pedra, pintas=False)
+    for fx in (-12, 6, -2):
+        d.ellipse([28 + fx - 3, 14, 28 + fx + 3, 20], fill=pl + (255,))
+    d.line([(36, 50), (48, 34)], fill=ps + (255,), width=3); d.polygon([(46, 30), (52, 22), (50, 34)], fill=pl + (255,))   # espada erguida
+    return contornar(img)
+
+
+def vasoPlanta():
+    img, d = nova(30, 46)
+    d.polygon([(6, 28), (24, 28), (21, 45), (9, 45)], fill=(170, 90, 50, 255)); d.rectangle([5, 26, 25, 30], fill=(190, 110, 64, 255))
+    for x, h, c in ((10, 16, (70, 150, 80)), (15, 22, (60, 130, 70)), (20, 14, (80, 160, 90))):
+        d.line([(x, 27), (x, 27 - h)], fill=c + (255,), width=3)
+    chapeu(d, 15, 7, 8, 7, (214, 52, 52))
+    return contornar(img)
+
+
+def fossil():
+    img, d = nova(120, 70)
+    d.rectangle([4, 52, 115, 69], fill=(120, 80, 50, 255)); d.rectangle([0, 48, 119, 54], fill=(150, 104, 66, 255))
+    osso = (236, 228, 206, 255)
+    d.line([(20, 30), (96, 30)], fill=osso, width=4)                       # espinha
+    for x in range(30, 92, 8): d.arc([x - 6, 22, x + 6, 46], 200, 340, fill=osso, width=2)   # costelas
+    d.ellipse([92, 18, 112, 34], fill=osso); d.ellipse([104, 22, 108, 26], fill=(40, 30, 26, 255))   # crânio
+    for x in (36, 80): d.line([(x, 32), (x - 4, 48)], fill=osso, width=3); d.line([(x + 6, 32), (x + 8, 48)], fill=osso, width=3)
+    d.line([(20, 30), (6, 38)], fill=osso, width=3)                          # cauda
+    return contornar(img)
+
+
+def armaduraExposta():
+    img, d = nova(36, 64)
+    d.rectangle([16, 48, 19, 60], fill=(110, 70, 40, 255)); d.rectangle([8, 58, 27, 63], fill=(110, 70, 40, 255))
+    aco, as_ = (176, 182, 196, 255), (130, 136, 150, 255)
+    d.rectangle([9, 18, 26, 44], fill=aco); d.rectangle([22, 18, 26, 44], fill=as_)
+    d.ellipse([4, 14, 13, 24], fill=aco); d.ellipse([22, 14, 31, 24], fill=aco)
+    d.ellipse([11, 2, 24, 17], fill=aco); d.rectangle([13, 8, 22, 10], fill=(40, 40, 50, 255))
+    d.rectangle([9, 42, 26, 48], fill=(200, 160, 60, 255))
+    return contornar(img)
+
+
+def corda():
+    img, d = nova(70, 30)
+    for x in (4, 62):
+        d.rectangle([x, 8, x + 3, 28], fill=(200, 160, 60, 255)); d.ellipse([x - 2, 4, x + 5, 11], fill=(232, 197, 71, 255)); d.rectangle([x - 2, 26, x + 5, 29], fill=(170, 130, 40, 255))
+    d.arc([6, 2, 64, 26], 20, 160, fill=(170, 30, 40, 255), width=3)
+    return contornar(img)
+
+
+def bancoMuseu():
+    img, d = nova(64, 22)
+    d.rectangle([2, 4, 61, 12], fill=(120, 30, 40, 255)); d.rectangle([2, 12, 61, 15], fill=(80, 20, 28, 255))
+    for x in (6, 54): d.rectangle([x, 15, x + 4, 21], fill=(200, 160, 60, 255))
+    return contornar(img)
+
+
 # ---------- ícones ----------
 def icone(w, h):
     return nova(w, h)
@@ -272,4 +367,8 @@ if __name__ == '__main__':
     for x, y in ((4, 4), (3, 4), (5, 4), (4, 3), (4, 5)):
         if px[x, y][3]: px[x, y] = (255, 246, 190, 255)
     bola.save(f'{I}/superballReal.png')
+    paredeMuseu().save(f'{O}/paredeMuseu.png'); pisoMuseu().save(f'{O}/pisoMuseu.png'); estatuaToad().save(f'{O}/estatuaToad.png'); vasoPlanta().save(f'{O}/vasoPlanta.png')
+    quadro(((120, 170, 220), (70, 130, 70), (250, 230, 120))).save(f'{O}/quadro1.png'); quadro(((40, 30, 70), (120, 60, 140), (250, 250, 230))).save(f'{O}/quadro2.png')
+    quadro(((230, 170, 110), (180, 60, 50), (255, 240, 200))).save(f'{O}/quadro3.png')
+    fossil().save(f'{O}/fossil.png'); armaduraExposta().save(f'{O}/armaduraExposta.png'); corda().save(f'{O}/corda.png'); bancoMuseu().save(f'{O}/bancoMuseu.png')
     pedestal('espadaLendaria').save(f'{O}/pedestalEspada.png'); pedestal('superballReal').save(f'{O}/pedestalBola.png'); pedestal().save(f'{O}/pedestal.png')

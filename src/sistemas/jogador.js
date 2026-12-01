@@ -316,6 +316,7 @@ export const sistemaJogador = {
 
   fimDeJogo(motivo){
     if (this.estado === 'fim') return;
+    if (this.invasao && this.kaiserCaiuNaInvasao && this.kaiserCaiuNaInvasao()) return;   // museu: o Kaiser caiu e o Yone (jogador) assume
     // 2 jogadores: se o outro ainda está de pé, este vira um túmulo (src/sistemas/coop.js)
     if (this.jogadores && (!this.invasao || this.ehBot()) && this.heroisVivos().filter(i => i !== this.jogAtivo).length) { this.cairJogador(motivo); return; }   // na invasão do museu, qualquer jogador que cair faz a invasão recomeçar
     if (this.jogadores) this.usar(0);
