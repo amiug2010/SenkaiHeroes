@@ -92,7 +92,7 @@ export const sistemaPvp = {
     const dv = this.dadosJogador(vencedor), dp = this.dadosJogador(perdedor);
     dp.p.morto = true; dp.p.vida = 0;
     this.tweens.add({ targets: dp.boneco.c, angle: 90, alpha: .6, duration: 400 });
-    som('conquista'); this.cameras.main.shake(400, .01);
+    som('vitoria'); this.cameras.main.shake(400, .01);
     this.particulas.setParticleTint(0xffd34d); this.particulas.explode(30, dv.p.x, dv.p.y - 30);
     this.texto(dv.p.x, dv.p.y - 80, 'VENCEU!', '#ffd34d');
     if (this.jogadores) this.usar(0);

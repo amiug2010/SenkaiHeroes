@@ -68,7 +68,19 @@ export const sistemaCombate = {
     // dash cortante pelo outro lado: dash primeiro e ataque até 0,1 s depois
     if (this.agora - (p.tInicioDash ?? -9) <= REGRA.janelaDashPrimeiro && this.tentarDashCortante()) return;
     p.tAtaqueInput = this.agora;   // se o dash vier até 0,3 s depois deste ataque, vira uma tentativa de dash cortante
-    if (p.recarga > 0) return;
+    if (p.recarga > 0 || (p.atkPendente !== null && p.atkPendente !== undefined)) return;
+    // soco de Senkai (aprendido no treino com o Robson): Espaço + ataque com até 0,1 s de diferença, de mãos vazias
+    if (this.senkai && !(item && (item.arma || item.bola)) && !this.boxe && !p.ferida) {
+      if (this.agora - (p.tEspaco ?? -9) <= REGRA.janelaSocoSenkai) { this.golpear('senkai'); return; }
+      p.atkPendente = this.agora; return;   // espera até 0,1 s: se o Espaço vier, vira soco de Senkai (jogador.js)
+    }
+    this.golpear('normal');
+  },
+
+  // O golpe em si: 'normal' ou 'senkai' (tentativa de soco de Senkai).
+  golpear(modo){
+    const p = this.p, item = this.itemEquipado();
+    if (p.recarga > 0 || this.estado !== 'jogando' || p.morto) return;
     const bolaPvp = this.modoPvp && item && item.bola;   // no PvP, a superball vai para onde o herói está virado (sem mira automática)
     if ((this.modoCelular || !this.usaMouse()) && !bolaPvp) this.mirarInimigoProximo();   // sem mouse (teclado ou celular): o golpe vai na direção do inimigo mais perto
     if (item && item.bola) { if (!this.bolaFora) { p.recarga = .35; p.golpe = .18; this.lancarBola(); } return; }   // superball do Gatovei (src/sistemas/superball.js)
@@ -87,9 +99,14 @@ export const sistemaCombate = {
     for (const o of cogus) this.baterCogumelo(o);   // qualquer golpe conta (2 golpes e a árvore estoura)
     p.ultimoCombate = this.agora;
     let res;
-    if (p.energizado) {                       // soco de Senkai: só gasta quando acerta alguma coisa
-      if (!temAlvo) return;
-      p.energizado = false; res = 'senkai';   // o Senkai já foi gasto ao concentrar
+    if (modo === 'senkai') {   // soco de Senkai: 1/3 erra, 1/3 acerta normal (1 sk), 1/3 acerta com Senkai (2 sk)
+      const r = Math.random();
+      if (r < REGRA.chanceSocoErro) res = 'erro';
+      else if (r < REGRA.chanceSocoErro + REGRA.chanceSocoNormal || !this.podeUsarComReserva(REGRA.custoSocoSenkai)) { res = 'normal'; this.gastarSenkai(REGRA.custoSocoNormal); }
+      else { res = 'senkai'; this.gastarSenkai(REGRA.custoSocoSenkai); }
+      if (this.estado !== 'jogando') return;
+      this.texto(p.x, p.y - 60, res === 'erro' ? 'O soco de Senkai errou!' : res === 'senkai' ? 'Soco de Senkai!' : 'Soco (sem Senkai)', res === 'senkai' ? hex(this.corSenkai) : '#c9d4d8');
+      if (res === 'erro') { som('falhou'); return; }
     } else res = (armado && p.corteRapido > 0) || Math.random() < (armado ? REGRA.chanceAcertoArma : REGRA.chanceAcerto) ? 'normal' : 'erro';   // com arma: 80%; corte rápido: nunca erra
     p.revestido = res === 'senkai';
     som(res === 'senkai' ? 'senkai' : 'golpe');
@@ -110,7 +127,7 @@ export const sistemaCombate = {
       this.tweens.add({ targets: this.espSpr, angle: { from: ex > 0 ? 14 : -14, to: 0 }, duration: 420, ease: 'Back.easeOut' });
       this.texto(this.esp.x, this.esp.y - 60, txt, cor);
       if (this.tutorial === 1 && res === 'senkai') this.concluirTutorial();
-      else if (this.tutorial === 1) this.texto(this.esp.x, this.esp.y - 84, 'Concentre o Senkai primeiro! (Espaço)', '#ffd34d');
+      else if (this.tutorial === 1) this.texto(this.esp.x, this.esp.y - 84, 'Aperte Espaço junto com o ataque!', '#ffd34d');
     }
     for (const o of arvores) {
       if (res === 'senkai') this.derrubarArvore(o, o.x - p.x);

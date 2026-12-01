@@ -23,25 +23,28 @@ export const sistemaSuperball = {
     const p = this.p;
     if (this.bolaFora) return;
     if (this.usaMouse()) this.mirar();
+    // arremesso preciso (técnica do Gatovei): a bola sai na direção do inimigo mais perto, para qualquer lado
+    const alvoPrec = p.preciso > 0 ? this.alvoPreciso(p.ang, true) : null;
+    if (alvoPrec) p.ang = Math.atan2(alvoPrec.y - 14 - (p.y - 16), alvoPrec.x - p.x);
     const a = p.ang, x = p.x + Math.cos(a)*14, y = p.y - 16 + Math.sin(a)*10;
     const b = { x, y, vx: Math.cos(a)*BOLA.vel, vy: Math.sin(a)*BOLA.vel, vel: BOLA.vel, volta: BOLA.volta, alcance: BOLA.alcance, andou: 0, t: 0,
                 fase: 'ida', atingidos: new Set(), heroi: true, jog: this.jogAtivo || 0, dano: Math.round(this.danoGolpe(false)*BOLA.multDano),
                 spr: this.add.image(x, y, (this.itemEquipado() || {}).id === 'superballReal' ? 'superballReal' : 'superball').setScale(1.3).setDepth(90001) };
     if (p.preciso > 0) {   // arremesso preciso: escolhe o inimigo mais perto na frente do herói
-      b.preciso = true; b.alvo = this.alvoPreciso(a);
+      b.preciso = true; b.alvo = alvoPrec || this.alvoPreciso(a);
       b.rastro = this.add.particles(0, 0, 'faisca', { speed: { min: 5, max: 25 }, lifespan: 300, frequency: 20, scale: { start: .7, end: 0 }, alpha: { start: .8, end: 0 }, tint: this.corSenkai }).setDepth(90000);
       b.rastro.startFollow(b.spr);
     }
     this.bolaFora = b; this.bumerangues.push(b); som('lancar');
   },
 
-  alvoPreciso(a){
+  alvoPreciso(a, maisPerto){   // maisPerto: o inimigo mais perto, em qualquer direção
     const p = this.p; let melhor = null, nota = Infinity;
     for (const e of this.inimigos) {
       if (!e.s.visible || e.fase === 'dormindo') continue;
       const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
       if (d > BOLA.alcanceMira) continue;
-      const desvio = Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(dy, dx) - a));
+      const desvio = maisPerto ? 0 : Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(dy, dx) - a));
       if (desvio > 1.6) continue;
       const n = d*(1 + desvio);
       if (n < nota) { nota = n; melhor = e; }

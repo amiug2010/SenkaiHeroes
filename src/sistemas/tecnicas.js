@@ -150,7 +150,7 @@ export const sistemaTecnicas = {
       this.tweens.add({ targets: t, alpha: .85, scale: 1, duration: 260, delay: fila*90 + i*4 });
       b.tijolos.push(t);
     }
-    this.texto(p.x, p.y - 70, 'Barreira!', hex(this.corSenkai));
+    this.texto(p.x, p.y - 70, 'Barreira!', hex(this.corSenkai)); som('barreira');
     this.cameras.main.shake(150, .005);
   },
 
@@ -166,6 +166,14 @@ export const sistemaTecnicas = {
       e.kx = e.ky = 0;
       if (e.tipo === 'chefe' || e.forma === 'lobisomem' || e.forma === 'quimera') { e.fase = 'atordoado'; e.tFase = Math.max(e.tFase || 0, b.t); }
       else { e.tStun = Math.max(e.tStun || 0, b.t); if (e.fase === 'bote' || e.fase === 'rolando' || e.fase === 'preparandoBote' || e.fase === 'preparandoRolar') e.fase = null; }
+    }
+    // PvP (presencial): o outro jogador que encostar na barreira também fica preso
+    if (this.modoPvp && this.jogadores) for (let i = 0; i < this.jogadores.length; i++) {
+      if (i === this.jogAtivo) continue;
+      const q = this.dadosJogador(i).p; if (q.morto) continue;
+      if (Math.hypot(q.x - b.x, (q.y - b.y)/.8) > BARREIRA_R + q.r) continue;
+      if (!b.presos.has(q)) { b.presos.add(q); this.texto(q.x, q.y - 60, 'Preso!', hex(this.corSenkai)); som('bloqueado'); }
+      q.tAtordoado = Math.max(q.tAtordoado || 0, b.t); q.dashT = 0; q.kx = q.ky = 0;
     }
     // bananas não atravessam a parede
     for (let i = this.bananas.length - 1; i >= 0; i--) {

@@ -24,7 +24,7 @@ export const sistemaJogador = {
     const anda = mx || my;
     if (anda) { const l = Math.hypot(mx, my); mx /= l; my /= l; }
     if (p.descanso !== null && (anda || k.J.isDown || k.SPACE.isDown)) { p.descanso = null; this.texto(p.x, p.y - 56, 'Descanso interrompido', '#9fb8bf'); }
-    if (Phaser.Input.Keyboard.JustDown(k.SHIFT)) { p.agachadoLig = !p.agachadoLig; this.texto(p.x, p.y - 56, p.agachadoLig ? 'Agachado' : 'De pé', '#c9d4d8'); }   // agachar: aperta uma vez abaixa, outra vez levanta
+    if (Phaser.Input.Keyboard.JustDown(k.SHIFT)) { p.agachadoLig = !p.agachadoLig; som(p.agachadoLig ? 'agachar' : 'levantar'); this.texto(p.x, p.y - 56, p.agachadoLig ? 'Agachado' : 'De pé', '#c9d4d8'); }   // agachar: aperta uma vez abaixa, outra vez levanta
     p.agachado = !!p.agachadoLig && p.dashT <= 0;
     p.tSt += dt; if (p.tSt >= REGRA.esperaStamina) p.st = Math.min(REGRA.staminaMax, p.st + REGRA.recStamina*(2 - this.fatorVelocidade())*dt);   // Velocidade alta: stamina volta mais rápido
     p.dashCd -= dt;
@@ -64,15 +64,15 @@ export const sistemaJogador = {
         this.salvar(); this.abrirAtributos();   // pontos de atributo só se distribuem descansando
       }
     }
+    if (J(k.SPACE)) this.apertarEspaco();   // Espaço: block (segurando), perfect block (na hora do golpe) e soco de Senkai (junto com o ataque)
     if (!this.heroiPreso()) {
       if (J(k.J) || (k.ATK && J(k.ATK))) this.atacar();
-      if (J(k.SPACE)) this.concentrar();
       if (J(k.Q)) this.iniciarCura();
     }
+    p.bloqueando = !!(k.SPACE && k.SPACE.isDown) || !!(this.modoCelular && toque.espaco);
+    if (p.atkPendente !== null && p.atkPendente !== undefined && this.agora - p.atkPendente > REGRA.janelaSocoSenkai) { p.atkPendente = null; this.golpear('normal'); }   // não veio o Espaço: golpe normal
     this.atualizarCura(dt);
-    if (p.carga > 0) { p.carga -= dt; if (p.carga <= 0) this.resolverCarga(); }
     this.atualizarVeneno(dt);
-    if (p.energizado) { p.tEnergia -= dt; if (p.tEnergia <= 0) { p.energizado = false; this.texto(p.x, p.y - 60, 'O Senkai se dissipou (2 sk perdidos)', '#8fa7ad'); } }
 
   },
 
@@ -109,7 +109,7 @@ export const sistemaJogador = {
   },
 
   atordoarHeroi(s, naParede){
-    const p = this.p; p.tAtordoado = s;
+    const p = this.p; p.tAtordoado = s; som('atordoado');
     this.texto(p.x, p.y - 60, naParede ? 'Bateu na parede! Atordoado!' : 'Atordoado!', '#ffd34d');
   },
 
@@ -138,12 +138,22 @@ export const sistemaJogador = {
     p.tentouCortante = true;
     if (p.ferida) return false;   // ferida grave: sem Senkai
     if (!this.senkai || !this.podeUsar(REGRA.custoDashSk)) { this.texto(p.x, p.y - 60, 'Senkai insuficiente para o dash cortante', '#8fa7ad'); return false; }
-    // chance: 75% com Senkai nas mãos ou segurando uma arma (como o machadinho); 50% de mãos vazias
-    const senkai = p.energizado, item = this.itemEquipado(), arma = !!(item && item.arma);
-    const chance = senkai ? REGRA.chanceDashCortanteSenkai : arma ? REGRA.chanceDashCortanteArma : REGRA.chanceDashCortante;
-    if (Math.random() >= chance) { this.texto(p.x, p.y - 60, 'O golpe não encaixou no dash', '#8fa7ad'); return false; }
-    this.gastarSenkai(REGRA.custoDashSk); if (this.estado !== 'jogando') return false;   // o dash cortante gasta 1 sk
-    if (senkai) p.energizado = false;
+    // Espaço junto (três botões: Espaço + ataque + dash): dash cortante de Senkai. 40% erra, 30% normal (2 sk), 30% com Senkai (3 sk)
+    const tres = this.agora - (p.tEspaco ?? -9) <= REGRA.janelaSocoSenkai + .05, item = this.itemEquipado(), arma = !!(item && item.arma);
+    let senkai = false;
+    if (tres) {
+      if (!this.podeUsar(REGRA.custoDashSkSenkai)) { this.texto(p.x, p.y - 60, 'Senkai insuficiente para o dash cortante de Senkai', '#8fa7ad'); return false; }
+      const r = Math.random();
+      if (r < REGRA.chanceDashSkErro) { this.texto(p.x, p.y - 60, 'O dash cortante de Senkai não encaixou', '#8fa7ad'); som('falhou'); p.atkPendente = null; return false; }
+      senkai = r >= REGRA.chanceDashSkErro + REGRA.chanceDashSkNormal;
+      this.gastarSenkai(senkai ? REGRA.custoDashSkSenkai : REGRA.custoDashSkNormal); if (this.estado !== 'jogando') return false;
+    } else {
+      // chance: 75% segurando uma arma (como o machadinho); 50% de mãos vazias
+      const chance = arma ? REGRA.chanceDashCortanteArma : REGRA.chanceDashCortante;
+      if (Math.random() >= chance) { this.texto(p.x, p.y - 60, 'O golpe não encaixou no dash', '#8fa7ad'); p.atkPendente = null; return false; }
+      this.gastarSenkai(REGRA.custoDashSk); if (this.estado !== 'jogando') return false;   // o dash cortante gasta 1 sk
+    }
+    p.atkPendente = null;   // o ataque que estava esperando o Espaço virou o dash cortante
     // o dash cortante vai 50% mais longe que o dash normal (contando desde o começo do dash)
     p.dashT = Math.max(REGRA.duracaoDash*.7, REGRA.duracaoDash*REGRA.multDistCortante - (this.agora - (p.tInicioDash ?? this.agora)));
     p.cortante = { senkai, atingidos: new Set() };
@@ -227,6 +237,25 @@ export const sistemaJogador = {
     }
   },
 
+  // Espaço apertado: marca a hora (block perfeito e soco de Senkai). Se um golpe chegou há pouquíssimo tempo, vira perfect block.
+  apertarEspaco(){
+    const p = this.p; p.tEspaco = this.agora;
+    const g = p.ultimoGolpeRecebido;
+    if (g && !g.perfeito && this.agora - g.t <= REGRA.janelaPerfect && !p.morto) {   // apertou logo depois do golpe: devolve a diferença
+      const certo = Math.round(g.semBlock*(1 - REGRA.reducaoPerfect)); g.perfeito = true;
+      p.vida = Math.min(this.h.vida, p.vida + Math.max(0, g.dano - certo)); this.avisoBlock(true);
+    }
+    // ataque apertado há até 0,1 s esperando o Espaço: vira soco de Senkai
+    if (p.atkPendente !== null && p.atkPendente !== undefined && this.agora - p.atkPendente <= REGRA.janelaSocoSenkai) { p.atkPendente = null; this.golpear('senkai'); }
+  },
+
+  avisoBlock(perfeito){
+    const p = this.p;
+    this.texto(p.x, p.y - 74, perfeito ? 'PERFECT BLOCK!' : 'Block!', perfeito ? '#7fffd4' : '#c9d4d8');
+    som(perfeito ? 'perfectBlock' : 'block');
+    if (perfeito) { this.particulas.setParticleTint(0x7fffd4); this.particulas.explode(14, p.x, p.y - 24); }
+  },
+
   tomarDano(bruto, de){
     if (de && this.inimigos.includes(de)) { de.hostil = this.agora; (de.atacou || (de.atacou = {}))[this.jogAtivo || 0] = this.agora; }   // quem atacou quem (modos dos aliados, src/sistemas/bots.js)   // esse bicho atacou alguém do grupo: os aliados (src/sistemas/bots.js) revidam
     const p = this.p; if (p.invul > 0 || this.devInvencivel) return false;
@@ -235,6 +264,11 @@ export const sistemaJogador = {
     // no estado crítico por falta de Senkai, o herói leva o dobro de dano
     const mult = p.reservaAtiva ? REGRA.multDanoCritico : 1;
     let dano = Math.max(1, Math.round(bruto * mult * ((de && de.multGrupo) || 1) * this.multDanoRecebido(de) * (1 - this.resistencia()*REGRA.reducaoPorR)));   // dificuldade e noite (src/sistemas/mundo.js)
+    // block: Espaço na hora do golpe = perfect block (-80%); segurando Espaço = block (-30%)
+    const semBlock = dano, perfeito = this.agora - (p.tEspaco ?? -9) <= REGRA.janelaPerfect;
+    if (perfeito) { dano = Math.max(0, Math.round(dano*(1 - REGRA.reducaoPerfect))); this.avisoBlock(true); }
+    else if (p.bloqueando) { dano = Math.max(1, Math.round(dano*(1 - REGRA.reducaoBlock))); this.avisoBlock(false); }
+    p.ultimoGolpeRecebido = { t: this.agora, dano, semBlock, perfeito };   // (Espaço logo depois do golpe também vale perfect block)
     if (this.semMorte || this.boxe || p.comoToad) dano = Math.min(dano, p.vida - 1);   // (o Toad 1, no lugar do Yone, também não cai)   // no boxe ninguém morre: com 1 de vida, perdeu a rodada   // depois que o skinwalker vira quimera, o herói fica com 1 de vida, no mínimo
     if (p.descanso !== null) { p.descanso = null; this.texto(p.x, p.y - 70, 'Descanso interrompido!', '#ff8fa3'); }
     if (p.carga > 0) { p.carga = 0; this.texto(p.x, p.y - 70, 'Concentração interrompida', '#8fa7ad'); }

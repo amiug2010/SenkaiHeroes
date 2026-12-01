@@ -9,6 +9,7 @@ import { sistemaReinoToad, OBJ_TOAD, PERSONAGENS_TOAD } from '../sistemas/reinoT
 import { sistemaToadRaivoso } from '../sistemas/toadRaivoso.js';
 import { sistemaPvp } from '../sistemas/pvp.js';
 import { progressoCarregamento, carregou } from '../ui/carregando.js';
+import { som } from '../audio/efeitos.js';
 import { sistemaOnline } from '../sistemas/online.js';
 import { ZONAS } from '../dados/monstros.js';
 import { REGRA } from '../regras.js';
@@ -234,15 +235,18 @@ export class Jogo extends Phaser.Scene {
     if (this.estado === 'escolha') return 'lobby';
     if (this.estado === 'fim') return null;
     if (this.musicaForcada) return this.musicaForcada;   // momentos do arco do Reino Toad (Aquele Cara Lá, a vila destruída)
+    if (this.pvpDados || this.onlineDados) return 'pvp';   // PvP (presencial e online)
+    if (this.boxe) return 'chefe';
     if (this.lutaSW) return 'skinwalker';
     if (this.invasao && !this.invasao.fim) return 'invasao';
     if (this.lutaEstrada) return 'chefe';
     if (this.area === 'estrada') return 'viagem';
     if (this.area === 'toad') return 'reinoToad';
     if (this.area === 'museu') return 'museu';
-    if (this.area === 'arenaToad') return 'chefe';
+    if (this.area === 'arenaToad') return 'raivoso';
     if (this.chefe && this.chefe.tipo === 'chefe' && this.arenaFechada) return 'chefe';
     if (this.area === 'roxa') return this.tile(this.p.x, this.p.y) === 11 ? 'laboratorio' : 'roxo';
+    if (this.naVila) return this.festival === 'ativo' || this.festival === 'preparando' ? 'festival' : 'vila';
     return 'mundo';
   }
 
@@ -320,7 +324,7 @@ export class Jogo extends Phaser.Scene {
   // Descanso no campo (tecla F ou botão no celular): 10 s parado.
   descansarAqui(){
     if (this.p.descanso !== null || this.heroiPreso() || this.boxe) return;
-    this.interromperCura('Cura interrompida pelo descanso'); this.p.descanso = 0; this.texto(this.p.x, this.p.y - 56, 'Descansando...', '#ffd34d');
+    this.interromperCura('Cura interrompida pelo descanso'); this.p.descanso = 0; som('descanso'); this.texto(this.p.x, this.p.y - 56, 'Descansando...', '#ffd34d');
   }
 }
 

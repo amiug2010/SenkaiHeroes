@@ -102,6 +102,14 @@ const EFEITOS = {
   fogo:     (c, t) => { for (let i = 0; i < 5; i++) chiado(c, t + i*.09 + Math.random()*.05, .06, 600 + Math.random()*900, .08); },
   grito:    (c, t) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(900, t); o.frequency.linearRampToValueAtTime(1300, t + .2); o.frequency.linearRampToValueAtTime(800, t + .6);
                         g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(.12, t + .05); g.gain.exponentialRampToValueAtTime(.001, t + .65); o.connect(g); g.connect(saida); o.start(t); o.stop(t + .7); },
+  block:    (c, t) => { tom(c, t, 300, 180, .1, 'square', .16); chiado(c, t, .08, 1600, .14); },
+  perfectBlock: (c, t) => { tom(c, t, 1200, 1800, .08, 'triangle', .18); tom(c, t + .06, 1800, 2400, .12, 'sine', .16); chiado(c, t, .05, 5000, .12, 'highpass'); },
+  descanso: (c, t) => [392, 330, 262].forEach((f, i) => tom(c, t + i*.12, f, f*.98, .3, 'sine', .08)),
+  agachar:  (c, t) => { tom(c, t, 220, 160, .06, 'triangle', .08); chiado(c, t, .04, 900, .05, 'lowpass'); },
+  levantar: (c, t) => tom(c, t, 160, 240, .06, 'triangle', .08),
+  atordoado:(c, t) => [1200, 1500, 1200, 1500].forEach((f, i) => tom(c, t + i*.07, f, f, .05, 'sine', .06)),
+  clique:   (c, t) => tom(c, t, 900, 1100, .03, 'square', .05),
+  vitoria:  (c, t) => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tom(c, t + i*.1, f, f, .18, 'square', .1)),
   noite:    (c, t) => [523, 392, 330].forEach((f, i) => tom(c, t + i*.25, f, f, .6, 'sine', .1)),
   manha:    (c, t) => [330, 392, 523, 659].forEach((f, i) => tom(c, t + i*.18, f, f, .5, 'sine', .1)),
 };

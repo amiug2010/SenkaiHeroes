@@ -1,3 +1,4 @@
+import { som } from '../audio/efeitos.js';
 import { mouseDesligado } from './coop.js';
 import { $ } from '../util.js';
 
@@ -8,7 +9,7 @@ import { $ } from '../util.js';
 export const sistemaPausa = {
   pausar(){
     if (this.pausado || !['jogando', 'dialogo', 'cena'].includes(this.estado)) return;
-    this.pausado = true; this.inicioPausa = performance.now();
+    this.pausado = true; this.inicioPausa = performance.now(); som('menu');
     if (!this.onlineDados) this.scene.pause();   // online, a luta continua para os outros (o jogo não para)
     atualizarBotaoTelaCheia();
     // PvP: menu mais curto (sem mochila, diário, conquistas e troca de herói) e com o botão de desistir
@@ -24,7 +25,7 @@ export const sistemaPausa = {
 
   continuar(){
     if (!this.pausado) return;
-    this.pausado = false;
+    this.pausado = false; som('fechar');
     $('pausa').classList.remove('on', 'controles');
     // o relógio do jogo continuou andando: a pausa não pode contar como tempo longe do combate
     const pausa = (performance.now() - this.inicioPausa) / 1000;

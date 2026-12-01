@@ -61,6 +61,39 @@ export const TEMAS = {
       'F5 - A5 - C6 - A5 - F5 - G5 - A5 - - -', 'G5 - - - E5 - C5 - E5 - G5 - - - . .',
       'F5 - - - D5 - A4 - D5 - F5 - A5 - - -', 'Bb5 - A5 - G5 - F5 - G5 - - - - - . .'] },
     bateria: { kick: 'x...x...x...x...', caixa: '....x.......x...', chimbal: '..x...x...x...x.' } },
+  // vila de Robson: aconchegante, em Dó maior
+  vila: { bpm: 84, acordes: ['C', 'Am', 'F', 'G', 'C', 'Am', 'Dm', 'G'],
+    baixo: 'x.......x.......', arpejo: { padrao: '0.1.2.1.0.1.2.1.', oitava: 4, onda: 'triangle', vol: .05 }, pad: { onda: 'triangle', vol: .035, oitava: 3 },
+    melodia: { onda: 'triangle', vol: .075, compassos: [
+      'E5 - - - G5 - - - C6 - - - B5 - G5 -', 'A5 - - - - - E5 - C5 - - - - - . .',
+      'F5 - - - A5 - - - C6 - - - A5 - F5 -', 'G5 - - - - - D5 - B4 - - - - - . .',
+      'E5 - - - G5 - - - C6 - - - D6 - E6 -', 'C6 - - - A5 - - - E5 - - - . . . .',
+      'D5 - - - F5 - - - A5 - - - G5 - F5 -', 'G5 - - - - - - - . . . . . . . .'] },
+    bateria: { kick: 'x.......x.......', chimbal: '....x.......x...' } },
+  // festival: festa animada, em Sol maior
+  festival: { bpm: 132, acordes: ['G', 'C', 'D', 'G', 'Em', 'C', 'D', 'D'],
+    baixo: 'x...x.x.x...x.x.', arpejo: { padrao: '0.1.2.1.0.1.2.1.', oitava: 4, onda: 'square', vol: .03 }, pad: { onda: 'triangle', vol: .03, oitava: 3 },
+    sinos: { notas: ['G6', 'B6', 'D7'], chance: .05, vol: .025 },
+    melodia: { onda: 'square', vol: .05, compassos: [
+      'G5 . B5 . D6 - B5 . G5 . A5 . B5 - - -', 'C6 . E6 . G6 - E6 . C6 - D6 - E6 - - -',
+      'F#5 . A5 . D6 - A5 . F#5 . G5 . A5 - - -', 'G5 - - - B5 - - - D6 - - - . . . .',
+      'E5 . G5 . B5 - G5 . E5 . F#5 . G5 - - -', 'C6 . B5 . A5 - G5 . E5 - G5 - C6 - - -',
+      'D6 - C6 - B5 - A5 - F#5 - A5 - D6 - - -', 'D6 - - - - - - - . . . . . . . .'] },
+    bateria: { kick: 'x...x...x...x...', caixa: '....x.......x...', chimbal: 'x.x.x.x.x.x.x.x.' } },
+  // PvP: duelo, competitivo, em Ré menor
+  pvp: { bpm: 144, acordes: ['Dm', 'Bb', 'C', 'A'],
+    baixo: 'x.x.xx.xx.x.xx.x', baixoOnda: 'sawtooth', arpejo: { padrao: '0.2.1.2.0.2.1.2.', oitava: 4, onda: 'square', vol: .035 }, pad: { onda: 'sawtooth', vol: .03, oitava: 3 },
+    melodia: { onda: 'sawtooth', vol: .05, filtro: 2500, compassos: [
+      'D5 - . F5 . A5 - . D6 - . C6 . A5 - .', 'Bb5 - - - F5 - - - D5 - F5 - Bb5 - - -',
+      'C6 - . G5 . E5 - . C5 - . E5 . G5 - .', 'A5 - - - C#6 - - - E6 - - - A5 - - -'] },
+    bateria: { kick: 'x...x.x.x...x.x.', caixa: '....x.......x...', chimbal: 'x.x.x.x.x.x.x.x.' } },
+  // Toad Raivoso gigante: chefe bravo mas meio cômico, em Si bemol
+  raivoso: { bpm: 136, acordes: ['Bbm', 'Gb', 'Ab', 'F'],
+    baixo: 'x..xx..xx..xx..x', baixoOnda: 'sawtooth', arpejo: { padrao: '0.1.2.1.0.1.2.1.', oitava: 5, onda: 'square', vol: .025 }, pad: { onda: 'sawtooth', vol: .03, oitava: 3, filtro: 1400 },
+    melodia: { onda: 'square', vol: .055, compassos: [
+      'Bb4 . Db5 . F5 . Bb5 - Ab5 . F5 . Db5 - . .', 'Gb5 - . Gb5 . Bb5 - . Db6 - - - Bb5 - . .',
+      'Ab5 . F5 . Eb5 . C5 - Eb5 . Ab5 . C6 - . .', 'A5 - - - F5 - - - C6 - - - A5 - - -'] },
+    bateria: { kick: 'x...x...x..xx...', caixa: '....x.......x.x.', chimbal: 'x.x.x.x.x.x.x.x.' } },
   // ----- arco do Reino Toad -----
   // viagem de carroça: alegre, com o baixo "galopando", em Ré maior
   viagem: { bpm: 116, acordes: ['D', 'A', 'Bm', 'G', 'D', 'A', 'G', 'A'],

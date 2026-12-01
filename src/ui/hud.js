@@ -9,8 +9,8 @@ import { paraToque } from './toque.js';
 import { MODOS_ALIADOS } from '../sistemas/bots.js';
 
 // teclas mostradas nos botões de habilidade (técnica, Senkai, cura, dash)
-const ROTULOS_J1 = { tec: 'Z', sk: 'Espaço', cura: 'Q', dash: 'V' };
-const ROTULOS_J2 = { tec: 'N', sk: ',', cura: 'Y', dash: 'P' };
+const ROTULOS_J1 = { tec: 'Z', sk: 'Espaço', atk: 'C', cura: 'Q', dash: 'V' };
+const ROTULOS_J2 = { tec: 'N', sk: ',', atk: 'O', cura: 'Y', dash: 'P' };
 
 // Interface: textos flutuantes, faixas de aviso e o painel de vida, Senkai e stamina.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
@@ -38,6 +38,7 @@ export const sistemaHud = {
     const par = (a, ta, b, tb) => l.push(`<span><span class="tecla">${a}</span>${ta} · <span class="tecla">${b}</span>${tb}</span>`);
     if (dois) { l.push('<b class="atalhoJ">Jogador 1</b>'); par('C', 'ataque', 'V', 'dash'); }
     if (this.dashCortante) linha('Ataque + dash', 'dash cortante (1 sk)');
+    if (!this.modoCelular) linha(dois ? 'Espaço' : 'Segurar Espaço', 'block');
     if (this.jogadores && this.jogadores.some(j => j.bot) && !this.modoCelular) linha("'", `aliados: <b>${MODOS_ALIADOS[this.modoAliados || 'normal'].nome}</b>`);
     if (!this.modoCelular) { if (dois) par('R', 'mochila', 'B', 'mapa'); else { linha('R', 'mochila'); linha('M', 'mapa e diário'); } }
     const html = l.join('');
@@ -69,7 +70,7 @@ export const sistemaHud = {
       lista.push({ id: 'tec', tecla: rot.tec, nome: NOME_CURTO[T.id] || T.nome, icone: ICONE_TECNICA[T.id] || '✦', custo: `${T.custo} sk`,
         recarga: this.recargaTecnica, total: this.recargaDaTecnica(), ativo, falta: sk < T.custo, destaque: true });
     }
-    if (this.senkai) lista.push({ id: 'sk', tecla: rot.sk, nome: 'Senkai', icone: '✋', custo: '2 sk', falta: sk < 2, ativo: p.energizado ? 1 : 0 });
+    if (this.senkai) lista.push({ id: 'sk', tecla: rot.sk + ' + ' + rot.atk, nome: 'Soco Senkai', icone: '✋', custo: '1-2 sk', falta: sk < 1, ativo: p.bloqueando ? 1 : 0 });
     if (this.cura) lista.push({ id: 'cura', tecla: rot.cura, nome: 'Cura', icone: '✚', custo: '', falta: sk <= .1, ativo: p.curaT > 0 ? 1 : 0 });
     if (this.dash) lista.push({ id: 'dash', tecla: rot.dash, nome: 'Dash', icone: '»', custo: `${this.custoDash()} st`,
       recarga: p.dashCd > 0 ? p.dashCd : 0, total: .35, falta: p.st < this.custoDash() });

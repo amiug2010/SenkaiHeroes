@@ -20,7 +20,8 @@ const TROCAS = [
   [/Ataque até 0,3 s antes do dash \(ou até 0,1 s depois\)/g, 'Toque duas vezes seguidas no botão Dash'],
   [/Aperte Z para usar/g, 'Toque no botão Técnica para usar'],
   [/Botão direito: dash na direção do cursor/g, 'Botão Dash: dash para onde você está andando'], [/botão direito/g, 'o botão Dash'],
-  [/Espaço: concentrar/g, 'Botão Senkai: concentrar'], [/Espaço concentra/g, 'O botão Senkai concentra'], [/Espaço para concentrar/g, 'Botão Senkai para concentrar'], [/\(Espaço\)/g, '(botão Senkai)'],
+  [/aperte Espaço e o ataque juntos/gi, 'toque em Senkai e Atacar juntos'], [/Aperte o Espaço e o ataque ao mesmo tempo/g, 'Toque em Senkai e Atacar ao mesmo tempo'], [/Espaço e ataque juntos/g, 'Senkai e Atacar juntos'],
+  [/Segurar Espaço/g, 'Segurar o botão Senkai'], [/Aperte Espaço junto com o ataque/g, 'Toque em Senkai junto com Atacar'], [/\(Espaço\)/g, '(botão Senkai)'],
   [/Segure Q/g, 'Segure o botão Cura'], [/segure Q/g, 'segure o botão Cura'],
   [/aperte E no pilar/g, 'toque em Interagir no pilar'],
   // minigames
@@ -64,6 +65,7 @@ export const sistemaToque = {
   // Um botão foi apertado (apertou = true) ou solto (false).
   acaoToque(acao, apertou){
     if (acao === 'cura') toque.cura = apertou;
+    if (acao === 'senkai') toque.espaco = apertou;   // segurar = block
     if (!apertou) return;
     if (acao === 'pausa') { this.pausar(); return; }
     if (this.estado === 'dialogo') { this.avancarDialogo(); return; }
@@ -77,7 +79,7 @@ export const sistemaToque = {
     if (p.descanso !== null) { p.descanso = null; this.texto(p.x, p.y - 56, 'Descanso interrompido', '#9fb8bf'); }
     if (acao === 'ataque') this.atacar();
     else if (acao === 'tecnica') this.usarTecnica();
-    else if (acao === 'senkai') this.concentrar();
+    else if (acao === 'senkai') this.apertarEspaco();   // perfect block na hora do golpe; junto com o ataque, soco de Senkai
     else if (acao === 'cura') this.iniciarCura();
     else if (acao === 'dash') {
       // dois toques seguidos (até 0,5 s): o segundo vira o ataque do dash cortante

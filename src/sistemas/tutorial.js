@@ -5,7 +5,7 @@ import { FALAS_TREINO } from '../dados/npcs.js';
 export const sistemaTutorial = {
   liberarSenkai(){
     this.senkai = true; this.tutorial = 1; this.p.sk = this.h.sk; this.conquistar('senkai');
-    this.faixa('Senkai desbloqueado! Espaço: concentrar o Senkai nas mãos (50%, gasta 2 sk). Com as mãos brilhando, ataque para dar um soco de Senkai.', 6000);
+    this.faixa('Senkai desbloqueado! Soco de Senkai: aperte Espaço e o ataque juntos (até 0,1 s de diferença). Segurar Espaço defende (block).', 6500);
   },
 
   concluirTutorial(){

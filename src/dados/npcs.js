@@ -36,9 +36,10 @@ export const NPCS_FESTIVAL = [
 export const FALAS_TREINO = {
   0: ['Antes de qualquer coisa, garoto: você sabe se defender? Vem cá, vou te treinar.',
       'Sente essa energia em volta de tudo? É o Senkai. Tente usá-lo para dar um soco naquele espantalho.',
-      'Espaço concentra o Senkai nas mãos. Com elas brilhando, soque.'],
-  1: ['Espaço para concentrar, depois soque o espantalho. Se o Senkai escapar, tente de novo.'],
-  fim: ['Isso, garoto! O soco de Senkai nunca erra, e derruba até árvore.',
+      'Aperte o Espaço e o ataque ao mesmo tempo. Se o Senkai encaixar, é um soco de Senkai.'],
+  1: ['Espaço e ataque juntos, no espantalho. Nem sempre encaixa: tente de novo até sair o soco de Senkai.'],
+  fim: ['Isso, garoto! O soco de Senkai derruba até árvore. Às vezes ele sai fraco, ou nem sai: é treino.',
+        'E o Espaço também defende: segurando, você aguenta mais. Se apertar bem na hora do golpe, é um bloqueio perfeito.',
         'Mas cuidado: se o Senkai zerar, você fica em estado crítico e apanha em dobro.',
         'Agora o dash: botão direito. Quando pegar o jeito, venha falar comigo que eu te ensino o dash cortante.'],
   2: ['Mais uma coisa: segure Q para fechar feridas com o Senkai. Se levar um golpe no meio, a cura para.'],
