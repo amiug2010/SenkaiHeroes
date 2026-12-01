@@ -5,6 +5,8 @@ import { HEROIS } from '../dados/herois.js';
 import { ITENS } from './missoes.js';
 import { ARMADURAS } from './equipamentos.js';
 import { PRESENTE_DO_ROBSON } from './portais.js';
+import { enviarDano as enviarVenenoBruto } from '../nuvem/online.js';
+const enviarVenenoOnline = (cod, alvo, s, dps) => enviarVenenoBruto(cod, alvo, 0, { veneno: s, dps });
 
 // Modo PvP presencial (multijogador no mesmo teclado): os dois jogadores escolhem os heróis (pode ser o mesmo)
 // e lutam na arena redonda do porão das raízes até um cair. Não salva nada.
@@ -81,6 +83,13 @@ export const sistemaPvp = {
     const meu = this.pvpAlvos[this.jogAtivo || 0];
     this.texto(e.x, e.y - 48, txt, cor); som('acerto');
     this.comJogador(e.pvpIdx, () => this.tomarDano(dano, meu));
+  },
+
+  // adaga venenosa (e outros venenos) no PvP: quem fica envenenado é o herói de verdade, não o alvo invisível
+  envenenarPvp(e, s, dps){
+    if (e.onlineId) { const O = this.onlineDados; if (O && !O.fim) enviarVenenoOnline(O.cod, e.onlineId, s, dps); return; }
+    if (e.pvpIdx === (this.jogAtivo || 0) || !this.pvpDados || this.pvpDados.fim) return;
+    this.comJogador(e.pvpIdx, () => this.envenenar(s, dps));
   },
 
   // alguém caiu: fim da luta

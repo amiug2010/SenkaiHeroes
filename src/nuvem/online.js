@@ -61,7 +61,7 @@ export const ouvirJogadores = (cod, fn) => onValue(r(`salas/${cod}/jogadores`), 
 export const ouvirPos = (cod, fn) => onValue(r(`salas/${cod}/pos`), s => fn(s.val() || {}));
 
 export const enviarPos = (cod, estado) => set(r(`salas/${cod}/pos/${meuId}`), estado).catch(() => {});
-export const enviarDano = (cod, alvo, dano) => push(r(`salas/${cod}/dano/${alvo}`), { de: meuId, d: dano }).catch(() => {});
+export const enviarDano = (cod, alvo, dano, extra) => push(r(`salas/${cod}/dano/${alvo}`), { de: meuId, d: dano, ...(extra || {}) }).catch(() => {});   // extra: { veneno, dps }
 // golpes recebidos: aplica e apaga
 export const ouvirDano = (cod, fn) => onChildAdded(r(`salas/${cod}/dano/${meuId}`), s => { const v = s.val(); remove(s.ref).catch(() => {}); if (v) fn(v); });
 export const limparDano = cod => remove(r(`salas/${cod}/dano/${meuId}`)).catch(() => {});

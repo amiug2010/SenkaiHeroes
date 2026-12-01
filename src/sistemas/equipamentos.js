@@ -73,6 +73,7 @@ export const sistemaEquipamentos = {
 
   // ---------- veneno nos inimigos (adaga venenosa) ----------
   envenenarInimigo(e, s, dps){
+    if (e.tipo === 'pvpAlvo') { this.envenenarPvp(e, s, dps); return; }   // PvP: o veneno vai para o outro herói (src/sistemas/pvp.js)
     if (!(e.veneno > 0)) { e.tVeneno = 0; this.texto(e.x, e.y - e.r*2 - 24, 'Envenenado!', '#8dff6a'); }
     e.veneno = Math.max(e.veneno || 0, s); e.venenoDps = dps;
   },

@@ -84,6 +84,7 @@ export const sistemaOnline = {
   danoOnline(ev){
     const O = this.onlineDados; if (!O || O.morto || O.fim || this.p.morto) return;
     const R = O.remotos[ev.de];
+    if (ev.veneno) { this.envenenar(ev.veneno, ev.dps || 2); if (!(ev.d > 0)) return; }   // adaga venenosa de outro jogador
     this.tomarDano(Math.max(1, Math.round(ev.d)), R ? R.e : null);
   },
 
