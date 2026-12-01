@@ -50,7 +50,9 @@ export const sistemaOnline = {
     // rede: posições dos outros e golpes recebidos
     O.solta.push(ouvirPos(O.cod, pos => this.posOnline(pos)));
     limparDano(O.cod).then(() => O.solta.push(ouvirDano(O.cod, ev => this.danoOnline(ev))));
-    this.events.once('shutdown', () => { O.solta.forEach(f => { try { f(); } catch {} }); O.solta = []; });
+    // aba em segundo plano: o jogo para de desenhar, mas a posição continua indo (uma vez por segundo), para ninguém achar que você saiu
+    O.intervalo = setInterval(() => { if (document.hidden && this.onlineDados === O) this.enviarEstadoOnline(); }, 1000);
+    this.events.once('shutdown', () => { clearInterval(O.intervalo); O.solta.forEach(f => { try { f(); } catch {} }); O.solta = []; });
     // contagem: todos parados por 3 segundos
     this.p.tAtordoado = 3.4; this.p.invul = 3.4;
     this.faixa(`PvP online, rodada ${O.rodada}: ${n} jogadores, todos contra todos! Quem ficar de pé vence.`, 4000);
@@ -108,7 +110,7 @@ export const sistemaOnline = {
     const g = this.gOnline; g.clear();
     for (const R of Object.values(O.remotos)) {
       // some quem saiu da sala ou parou de mandar posição
-      const sumiu = this.agora - R.visto > 6 && O.t > 6;
+      const sumiu = this.agora - R.visto > 12 && O.t > 12;
       if (sumiu && !R.morto) { R.morto = true; R.saiu = true; }
       R.x += (R.alvoX - R.x)*Math.min(1, dt*12); R.y += (R.alvoY - R.y)*Math.min(1, dt*12);
       R.b.c.setPosition(R.x, R.y).setDepth(R.y).setVisible(!R.saiu);
