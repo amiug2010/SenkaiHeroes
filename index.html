@@ -65,7 +65,8 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 .painelLobby{display:none;flex-direction:column;gap:10px;align-items:center;background:#0d1b23ee;border:2px solid #2c5568;border-radius:16px;padding:16px 20px;width:min(640px,92%);max-height:70%;overflow:auto}
 .painelLobby h3{font:700 22px "Chakra Petch",sans-serif;margin:0}
 .painelLobby .controles{padding:0;font-size:14px}
-#lobby.opcoes #lobbyMenu,#lobby.como #lobbyMenu,#lobby.dev #lobbyMenu{display:none}#lobby.opcoes #lobbyOpcoes,#lobby.como #lobbyComo,#lobby.dev #lobbyDev{display:flex}
+#lobby.opcoes #lobbyMenu,#lobby.como #lobbyMenu,#lobby.dev #lobbyMenu,#lobby.multi #lobbyMenu{display:none}#lobby.opcoes #lobbyOpcoes,#lobby.como #lobbyComo,#lobby.dev #lobbyDev,#lobby.multi #lobbyMulti{display:flex}
+.devBotoes .btn:disabled{opacity:.45;cursor:not-allowed}
 .devNota{margin:0!important;font-size:13px}.devLinha{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;font-weight:700}
 .devLinha select{font:inherit;padding:4px 8px;border-radius:8px;background:#123341;color:var(--ink);border:2px solid var(--sk)}
 #lobby.dev .logo,#lobby.dev .lema{display:none}#lobby.dev #lobbyDev{max-height:94%;width:min(760px,94%)}
@@ -360,7 +361,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
           <div id="contaInfo"><span id="contaNome"></span> <button class="link" id="bSair">Sair</button></div>
           <small id="contaStatus">Entre para guardar o save na nuvem e jogar em qualquer computador.</small></div>
         <button class="btn grande" id="bNovoJogo">Jogar</button>
-        <button class="btn" id="bDoisJogadores">2 jogadores (mesmo teclado)</button>
+        <button class="btn" id="bMulti">Multijogador</button>
         <button class="btn grande continuar" id="bContinuarSave" style="display:none"></button>
         <div class="linhaLobby">
           <button class="btn" id="bOpcoes">Opções</button>
@@ -402,6 +403,16 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
           <button class="btn" data-mg="arremessoPreciso">Arremesso preciso (Gatovei)</button><button class="btn" data-mg="corteRapido">Corte rápido (Lucas)</button><button class="btn" data-mg="berserk">Berserk (Yone)</button><button class="btn" data-mg="bebida">Bebidas (festival)</button><button class="btn" data-mg="tiro">Tiro ao alvo (festival)</button><button class="btn" data-mg="martelo">Martelo de força (festival)</button>
         </div>
         </div>
+        <button class="btn bVoltarLobby">Voltar</button>
+      </div>
+      <div class="painelLobby" id="lobbyMulti">
+        <h3>Multijogador</h3>
+        <b class="devTitulo">Presencial: 2 jogadores no mesmo teclado</b>
+        <div class="botoes devBotoes"><button class="btn" id="bPresNormal" title="A história em dupla (o save é do Jogador 1)">Normal</button><button class="btn" id="bPresPvp" title="Os dois escolhem um herói (pode ser o mesmo) e lutam até um cair">PvP</button></div>
+        <b class="devTitulo">Online: até 5 pessoas</b>
+        <div class="botoes devBotoes"><button class="btn" disabled>Normal</button><button class="btn" disabled>PvP</button></div>
+        <p class="devNota">O modo online ainda está sendo construído.</p>
+        <p class="devNota" id="avisoMulti"></p>
         <button class="btn bVoltarLobby">Voltar</button>
       </div>
       <div class="painelLobby" id="lobbyOpcoes">
@@ -510,7 +521,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
       </div>
     </div>
     <div class="camada" id="fim">
-      <h2>Game over</h2>
+      <h2 id="fimTitulo">Game over</h2>
       <p id="fimMotivo"></p>
       <div class="botoes"><button class="btn" id="bDeNovo">Tentar de novo (R)</button><button class="btn" id="bTrocar">Trocar herói (Esc)</button></div>
     </div>

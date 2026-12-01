@@ -103,6 +103,7 @@ export const sistemaCoop = {
     const novo = this.jogadores[i];
     for (const c of CHAVES) this[c] = novo[c];
     this.jogAtivo = i;
+    if (this.pvpAlvos) this.verAlvosPvp();   // PvP: cada um só enxerga o alvo do outro (src/sistemas/pvp.js)
   },
   // dados de um jogador (atualizados), sem trocar o ativo
   dadosJogador(i){ if (!this.jogadores) return i === 0 ? this : null; return i === this.jogAtivo ? this : this.jogadores[i]; },

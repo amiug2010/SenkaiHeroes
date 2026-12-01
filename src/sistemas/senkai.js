@@ -125,7 +125,7 @@ export const sistemaSenkai = {
 
   // Kaiser: aliados vivos e machucados perto dele (a cura dele também os alcança).
   aliadosFeridos(){
-    if (this.heroiId !== 'kaiser' || !this.jogadores) return [];
+    if (this.heroiId !== 'kaiser' || !this.jogadores || this.modoPvp) return [];   // no PvP, o Kaiser só cura a si mesmo
     const p = this.p, l = [];
     for (let i = 0; i < this.jogadores.length; i++) {
       if (i === this.jogAtivo) continue;

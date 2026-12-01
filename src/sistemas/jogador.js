@@ -249,7 +249,7 @@ export const sistemaJogador = {
 
   // Ferida grave: ao cair abaixo de 10% da vida, 3% de chance. Lento, sem cura e sem Senkai até a curandeira tratar.
   testarFerida(){
-    const p = this.p; if (p.ferida || this.boxe || this.semMorte) return;
+    const p = this.p; if (p.ferida || this.boxe || this.semMorte || this.modoPvp) return;
     if (p.vida >= this.h.vida*FERIDA.abaixoDe) { p.testouFerida = false; return; }
     if (p.testouFerida) return;   // um teste por vez que a vida cai abaixo de 10%
     p.testouFerida = true;
@@ -317,11 +317,13 @@ export const sistemaJogador = {
 
   fimDeJogo(motivo){
     if (this.estado === 'fim') return;
+    if (this.pvpDados) { this.fimPvp(); return; }   // PvP: quem caiu perdeu (src/sistemas/pvp.js)
     if (this.invasao && this.kaiserCaiuNaInvasao && this.kaiserCaiuNaInvasao()) return;   // museu: o Kaiser caiu e o Yone (jogador) assume
     // 2 jogadores: se o outro ainda está de pé, este vira um túmulo (src/sistemas/coop.js)
     if (this.jogadores && (!this.invasao || this.ehBot()) && this.heroisVivos().filter(i => i !== this.jogAtivo).length) { this.cairJogador(motivo); return; }   // na invasão do museu, qualquer jogador que cair faz a invasão recomeçar
     if (this.lutaRaivoso && !this.lutaRaivoso.fim) { this.raivosoPerdeu(); return; }   // arena do Toad Raivoso: todos voltam para o reino
     if (this.jogadores) this.usar(0);
+    $('fimTitulo').textContent = 'Game over'; $('bDeNovo').textContent = 'Tentar de novo (R)'; $('bTrocar').textContent = 'Trocar herói (Esc)';
     this.estado = 'fim'; $('fimMotivo').textContent = motivo; $('fim').classList.add('on'); som('morte'); this.conquistar('morrer');
     const perda = this.punirMorte();   // perde moedas e, às vezes, um item (src/sistemas/save.js)
     if (perda) $('fimMotivo').textContent = motivo + ' ' + perda;

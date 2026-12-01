@@ -37,7 +37,7 @@ $('bDeNovo').addEventListener('click', () => jogo.scene.getScene('Jogo').tentarD
 
 $('bContinuarSave').addEventListener('click', () => { const s = ultimoSave(); if (s) jogo.scene.getScene('Jogo').scene.restart({ heroi: s.heroi, carregar: true, partida: s.partida }); });
 $('bPronto').addEventListener('click', () => jogo.scene.getScene('Jogo').fecharAtributos());
-$('bTrocar').addEventListener('click', () => jogo.scene.getScene('Jogo').scene.restart({ tela: 'escolha' }));
+$('bTrocar').addEventListener('click', () => { const c = jogo.scene.getScene('Jogo'); c.scene.restart({ tela: c.pvpDados ? 'lobby' : 'escolha' }); });
 document.querySelectorAll('#itens .slot').forEach((el, i) => el.addEventListener('click', ev => { ev.stopPropagation(); jogo.scene.getScene('Jogo').selecionarSlot(i); }));
 $('dialogo').addEventListener('click', () => { const c = jogo.scene.getScene('Jogo'); if (c.estado === 'dialogo') c.avancarDialogo(); else if (c.estado === 'cena') c.avancarCena(); });
 
@@ -57,7 +57,7 @@ window.addEventListener('keydown', ev => {
   else if ($('pausa').classList.contains('controles')) $('pausa').classList.remove('controles');
   else if (c.menuAtributos) c.fecharAtributos();
   else if (c.pausado) c.continuar();
-  else if (c.estado === 'fim') c.scene.restart({ tela: 'escolha' });
+  else if (c.estado === 'fim') c.scene.restart({ tela: c.pvpDados ? 'lobby' : 'escolha' });
   else if (c.estado === 'escolha') c.mostrarTela('lobby');
   else c.pausar();
 });
@@ -87,7 +87,14 @@ $('bTrocarPausa').addEventListener('click', () => { const c = cena(); c.continua
 
 // ---------- lobby (tela inicial) ----------
 $('bNovoJogo').addEventListener('click', () => { modoEscolhaCoop(false); cena().mostrarTela('escolha'); });
-$('bDoisJogadores').addEventListener('click', () => { modoEscolhaCoop(true); cena().mostrarTela('escolha'); });
+$('bMulti').addEventListener('click', () => { $('avisoMulti').textContent = ''; $('lobby').className = 'camada on multi'; });
+// presencial: precisa de teclado (no celular não há como dividir os controles)
+const presencial = modo => {
+  if (celularLigado()) { $('avisoMulti').textContent = 'O modo presencial precisa de teclado: desligue a versão para celular nas opções.'; return; }
+  $('lobby').className = 'camada on'; modoEscolhaCoop(modo); cena().mostrarTela('escolha');
+};
+$('bPresNormal').addEventListener('click', () => presencial(true));
+$('bPresPvp').addEventListener('click', () => presencial('pvp'));
 $('bVoltarEscolha').addEventListener('click', () => { modoEscolhaCoop(false); cena().mostrarTela('lobby'); });
 $('bOpcoes').addEventListener('click', () => { $('lobby').className = 'camada on opcoes'; });
 $('bComoJogar').addEventListener('click', () => { $('lobby').className = 'camada on como'; });

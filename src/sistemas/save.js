@@ -80,7 +80,7 @@ export const sistemaSave = {
   salvar(checkpoint){
     if (this.jogadores && this.jogAtivo !== 0) { this.comJogador(0, () => this.salvar(checkpoint)); return; }   // o save é do Jogador 1
     if (checkpoint) this.checkpoint = checkpoint;
-    if (!this.checkpoint || this.lutaSW || this.estado === 'fim' || this.modoDev) return;   // no modo desenvolvedor não salva
+    if (!this.checkpoint || this.lutaSW || this.estado === 'fim' || this.modoDev || this.modoPvp) return;   // no modo desenvolvedor não salva
     const h = this.h, dados = {
       v: 1, quando: Date.now(), partida: this.idPartida, heroi: this.heroiId, checkpoint: this.checkpoint,
       nivel: this.nivel, xp: this.xp, pontos: this.pontos, biomas: this.biomas,

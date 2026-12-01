@@ -13,6 +13,7 @@ export const sistemaCombate = {
   naAreaSegura(x, y){ return this.area === 'mundo' && Math.hypot(x/T - VC.x, y/T - VC.y) < 20; },
 
   ferirInimigo(e, dano, txt, cor, empurra){
+    if (e.tipo === 'pvpAlvo') { this.golpePvp(e, dano, txt, cor); return; }   // PvP: o golpe vai para o outro herói (src/sistemas/pvp.js)
     const p = this.p, dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
     if (e.tipo !== 'boxeador' && this.naAreaSegura(p.x, p.y)) {
       if (!(this.agora - (this._avisoSeguro || -9) < 1.5)) { this._avisoSeguro = this.agora; this.texto(p.x, p.y - 60, 'Área segura: daqui não dá para atacar', '#9fb8bf'); }

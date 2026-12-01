@@ -7,6 +7,7 @@ import { sistemaCoop } from '../sistemas/coop.js';
 import { sistemaBots } from '../sistemas/bots.js';
 import { sistemaReinoToad, OBJ_TOAD, PERSONAGENS_TOAD } from '../sistemas/reinoToad.js';
 import { sistemaToadRaivoso } from '../sistemas/toadRaivoso.js';
+import { sistemaPvp } from '../sistemas/pvp.js';
 import { ZONAS } from '../dados/monstros.js';
 import { REGRA } from '../regras.js';
 import { T } from '../mundo/constantes.js';
@@ -59,10 +60,10 @@ const ARTE_EQUIP = [...new Set(['espadaKaiser', ...[...Object.values(ITENS), ...
 // Escolher um herói: continua o save dele, se houver; senão, começa um jogo novo.
 // Com 2 jogadores, a primeira carta é do Jogador 1 (o save é dele) e a segunda, do Jogador 2.
 let escolhaCoop = null;   // null = 1 jogador; { j1: id do herói do Jogador 1 (ou null) }
-export function modoEscolhaCoop(sim){
-  escolhaCoop = sim ? { j1: null } : null;
+export function modoEscolhaCoop(sim){   // sim: true (história em dupla) ou 'pvp' (luta entre os dois)
+  escolhaCoop = sim ? { j1: null, pvp: sim === 'pvp' } : null;
   $('textoCoop').style.display = sim ? '' : 'none';
-  $('textoCoop').textContent = 'Jogador 1 (W A S D): escolha o seu herói. O save é dele.';
+  $('textoCoop').textContent = sim === 'pvp' ? 'PvP: Jogador 1 (W A S D), escolha o seu herói.' : 'Jogador 1 (W A S D): escolha o seu herói. O save é dele.';
   document.querySelectorAll('.carta').forEach(c => c.classList.remove('j1'));
 }
 export function escolherHeroi(cena, id, novo){
@@ -70,9 +71,11 @@ export function escolherHeroi(cena, id, novo){
     if (!escolhaCoop.j1) {
       escolhaCoop.j1 = id; escolhaCoop.novo = novo;
       document.querySelector(`.carta[data-id="${id}"]`)?.classList.add('j1');
-      $('textoCoop').textContent = `Jogador 1: ${HEROIS[id].nome}. Agora o Jogador 2 (setas e mouse) escolhe outro herói.`;
+      $('textoCoop').textContent = escolhaCoop.pvp ? `Jogador 1: ${HEROIS[id].nome}. Agora o Jogador 2 (setas e mouse) escolhe o dele (pode ser o mesmo).`
+        : `Jogador 1: ${HEROIS[id].nome}. Agora o Jogador 2 (setas e mouse) escolhe outro herói.`;
       return;
     }
+    if (escolhaCoop.pvp) { const j1 = escolhaCoop.j1; modoEscolhaCoop(false); cena.scene.restart({ heroi: j1, heroi2: id, pvp: true }); return; }   // PvP: sem save
     if (id === escolhaCoop.j1) return;   // não pode ser o mesmo herói
     const j1 = escolhaCoop.j1, s = !escolhaCoop.novo && lerSave(j1);
     modoEscolhaCoop(false);
@@ -98,6 +101,7 @@ export class Jogo extends Phaser.Scene {
     this.dadosSave = d && d.carregar ? lerSave(d.heroi) : null;
     this.idPartida = (d && d.partida) || Date.now().toString(36);
     this.telaInicial = (d && d.tela) || 'lobby';
+    this.pvpDados = d && d.pvp && d.heroi2 ? { placar: d.placar || [0, 0] } : null; this.modoPvp = false; this.pvpAlvos = null;   // PvP presencial (src/sistemas/pvp.js)
     this.dev = d && d.dev; this.modoDev = false; this.devInvencivel = false; this.voltandoLobby = false;   // opções de desenvolvedor (src/sistemas/dev.js)   // sem herói: lobby (tela inicial) ou direto a escolha de herói
   }
 
@@ -208,7 +212,8 @@ export class Jogo extends Phaser.Scene {
     if (this.dev) this.iniciarDev(this.dev);
     else if (temSave) this.carregarSave(this.dadosSave);
     if (this.coop) this.criarJogador2(this.heroi2, this.dadosSave && this.dadosSave.grupo);   // 2 jogadores (src/sistemas/coop.js)
-    if (!this.dev && !temSave) { if (this.coop) this.cenaAberturaGrupo(); else this.cenaAbertura(); }   // abertura: sozinho ou em grupo
+    if (this.pvpDados && this.coop) this.iniciarPvp();
+    else if (!this.dev && !temSave) { if (this.coop) this.cenaAberturaGrupo(); else this.cenaAbertura(); }   // abertura: sozinho ou em grupo
     this.atualizarTrancaArena(); this.atualizarTextoVila(); this.montarEstadoFestival();   // arena do lobisomem trancada até a última missão (src/sistemas/vila.js)
     this.conquistar('acordar'); this.registrarHeroiJogado();
   }
@@ -261,7 +266,7 @@ export class Jogo extends Phaser.Scene {
     this.atualizarMundo(dt);
     this.atualizarSuperball(dt); this.atualizarBolas(dt);
     this.atualizarInimigos(dt);
-    this.atualizarProjToad(dt); this.atualizarInvasao(dt); this.setasInvasao(); this.regenToad1(dt); this.atualizarRaivoso(dt);   // invasão do museu (src/sistemas/reinoToad.js)
+    this.atualizarProjToad(dt); this.atualizarInvasao(dt); this.setasInvasao(); this.regenToad1(dt); this.atualizarRaivoso(dt); this.atualizarPvp();   // invasão do museu (src/sistemas/reinoToad.js)
     if (this.estado === 'jogando') { this.atualizarMacacos(dt); this.atualizarGuia(dt); this.atualizarMundoRoxo(); this.atualizarMoedas(); this.verificarCheckpoints(); }
     if (this.estado !== 'jogando') { this.fimQuadroCoop(); return; }
     if (!this.p.morto) this.desenharJogador(dt);
@@ -276,6 +281,7 @@ export class Jogo extends Phaser.Scene {
 
   // Game over: volta ao último checkpoint desta partida (ou começa de novo, se ainda não houver um).
   tentarDeNovo(){
+    if (this.pvpDados) { this.revanchePvp(); return; }   // PvP: revanche com os mesmos heróis
     if (this.dev) { this.scene.restart({ heroi: this.heroiId, dev: this.dev }); return; }   // teste de desenvolvedor: recomeça o mesmo teste
     const s = lerSave(this.heroiId), temCp = s && s.partida === this.idPartida;
     this.scene.restart({ heroi: this.heroiId, heroi2: this.heroi2 || undefined, carregar: temCp, partida: this.idPartida });
@@ -315,4 +321,4 @@ export class Jogo extends Phaser.Scene {
 
 Object.assign(Jogo.prototype,
   sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave,
-  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoToad, sistemaToadRaivoso);
+  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoToad, sistemaToadRaivoso, sistemaPvp);

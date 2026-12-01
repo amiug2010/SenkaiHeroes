@@ -119,7 +119,7 @@ export const sistemaInimigos = {
   // Quem tem menos peso (M.peso baixo, como o Lobo Gigante) quase não sai do lugar: quem é empurrado é o outro.
   separarCorpos(){
     const p = this.p, PESO_HEROI = .5;
-    const ativo = e => e.s.visible && !['dormindo', 'pulando', 'transformando', 'mirandoPulo'].includes(e.fase) && !e.morto && this.pertoDeAlguem(e);
+    const ativo = e => e.s.visible && e.tipo !== 'pvpAlvo' && !['dormindo', 'pulando', 'transformando', 'mirandoPulo'].includes(e.fase) && !e.morto && this.pertoDeAlguem(e);
     const L = this.inimigos.filter(ativo);
     const empurrar = (a, b, pa, pb) => {
       const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.r + b.r;
@@ -148,6 +148,7 @@ export const sistemaInimigos = {
 
   // Persegue ou passeia, respeita a própria região, causa dano por contato e desenha a barra de vida.
   atualizarInimigo(e, dt){
+    if (e.tipo === 'pvpAlvo') return;   // PvP: só acompanha o herói (src/sistemas/pvp.js)
     const p = this.p;
     const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
     let vx = 0, vy = 0;

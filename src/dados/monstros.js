@@ -11,6 +11,7 @@ export const MONSTROS = {
   invasor: { xp:0, nome:'Invasor', tex:'lobo', vida:150, dano:8, vel:110, raio:12, alcance:9999, peso:.6 },   // museu do Reino Toad (src/sistemas/reinoToad.js)
   toadGigante: { xp:60, moeda:{ chance:1, qtd:3 }, nome:'Toad Raivoso', tex:'toadRaivoso', vida:900, dano:10, vel:70, raio:34, alcance:9999, peso:.05 },   // segredo do Reino Toad (src/sistemas/toadRaivoso.js)
   miniToad: { xp:3, moeda:{ chance:.3, qtd:1 }, nome:'Mini toad', tex:'miniToad', vida:26, dano:0, vel:0, raio:10, alcance:0, peso:.6 },
+  pvpAlvo: { xp:0, nome:'Jogador', tex:'lobo', vida:9999, dano:0, vel:0, raio:11, alcance:0, peso:.5 },   // alvo invisível de cada herói no PvP (src/sistemas/pvp.js)
   golem:  { xp:5, nome:'Golem',   tex:'golem', vida:80, dano:18, vel:38,  raio:18, alcance:200, peso:.35 },
   chefe:  { xp:20, moeda:{ chance:1, qtd:2 }, nome:'Lobo Gigante', tex:'loboGigante', vida:350, dano:14, vel:76, raio:30, alcance:9999, peso:.08, danoInvestida:22, velInvestida:416 }   // velocidades já 20% menores
 };
