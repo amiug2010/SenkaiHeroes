@@ -21,7 +21,7 @@ const NOME = id => HEROIS[id].nome;
 export const OBJ_TOAD = ['casaCogumeloV', 'casaCogumeloA', 'casaCogumeloZ', 'casaCogumeloR', 'arvoreCogumeloV', 'arvoreCogumeloA', 'posteCogumelo',
   'barracaToad1', 'barracaToad2', 'barracaToad3', 'barracaToad4', 'banco', 'fonteToad', 'carroca', 'carrocaToad', 'carrocaQuebrada',
   'portaoMuseu', 'muroMuseu', 'pedestal', 'pedestalEspada', 'pedestalBola', 'coluna', 'chamaGrande',
-  'paredeMuseu', 'estatuaToad', 'vasoPlanta', 'quadro1', 'quadro2', 'quadro3', 'fossil', 'armaduraExposta', 'corda', 'bancoMuseu', 'pisoMuseu'];
+  'paredeMuseu', 'portaoLado', 'fachadaMuseu', 'estatuaToad', 'vasoPlanta', 'quadro1', 'quadro2', 'quadro3', 'fossil', 'armaduraExposta', 'corda', 'bancoMuseu', 'pisoMuseu'];
 export const PERSONAGENS_TOAD = ['toad1', 'toad2', 'toad3', 'toadCurandeiro', 'toadArmeiro', 'toadArmadureira', 'toadMascate', 'toadQuitandeira',
   'toadIdosa', 'toadCidadao1', 'toadCidadao2', 'guardaPuma', 'guardaLobo', 'invasorPunho', 'invasorKatana', 'invasorArqueiro'];
 
@@ -39,8 +39,8 @@ export const NPCS_TOAD = [
   { id: 'toad1', nome: 'Toad 1', tx: 283, ty: 30.2, fixo: true, trigemeo: true },
   { id: 'toad2', nome: 'Toad 2', tx: 284.4, ty: 30.2, fixo: true, trigemeo: true },
   { id: 'toad3', nome: 'Toad 3', tx: 285.8, ty: 30.2, fixo: true, trigemeo: true },
-  { id: 'guardaPuma', nome: 'Guarda Puma', tx: TOAD.muro - 1.6, ty: 23.4, fixo: true, falas: ['Museu Real do Reino Toad. Só entra quem tem ingresso.'] },
-  { id: 'guardaLobo', nome: 'Guarda Lobo', tx: TOAD.muro - 1.6, ty: 26.8, fixo: true, falas: ['Circulando. Sem ingresso, sem museu.'] },
+  { id: 'guardaPuma', nome: 'Guarda Puma', tx: TOAD.muro - 3.4, ty: 23.6, fixo: true, falas: ['Museu Real do Reino Toad. Só entra quem tem ingresso.'] },
+  { id: 'guardaLobo', nome: 'Guarda Lobo', tx: TOAD.muro - 3.4, ty: 27, fixo: true, falas: ['Circulando. Sem ingresso, sem museu.'] },
 ];
 
 // Missões do reino. cogu: cor do cogumelo (só se colhe até a quantidade pedida). objetos: itens perdidos pela cidade.
@@ -77,7 +77,7 @@ export const sistemaReinoToad = {
   tileExtra(x, y){
     if (x < TOAD.x0) return 10;
     if (x <= TOAD.x1) {
-      if (x >= TOAD.muro) return 3;                                                    // atrás do muro do museu (fechado)
+      if (x >= TOAD.muro) return Math.abs(y - 25) <= 1 ? 7 : 3;                         // atrás do muro: o caminho até a porta do museu
       if (y <= 1 || y >= MH - 2) return 3;
       if (Math.hypot(x - TOAD.praca.x, (y - TOAD.praca.y)*1.1) < 7.5) return 7;         // praça
       if (Math.abs(y - 25) <= 1 && x >= TOAD.x0 + 3) return 7;                          // avenida até o portão do museu
@@ -107,8 +107,9 @@ export const sistemaReinoToad = {
     img('banco', 284.4, 30.7);
     this.fogueira((TOAD.chegada.x + 4)*T, (TOAD.chegada.y + 3)*T);   // fogueira para descansar no reino
     // museu: muro alto perto da borda leste, com o portão no meio
-    for (let y = 2; y <= MH - 2; y += 2) if (Math.abs(y - 25) > 3) img('muroMuseu', TOAD.muro + .5, y + 1);
-    img('portaoMuseu', TOAD.muro + .9, 27.2).setDepth(21.5*T);   // atrás dos guardas
+    img('fachadaMuseu', TOAD.muro + 5.4, 30.4).setDepth(18*T);   // o prédio do museu, lá dentro
+    for (let y = 2; y <= MH - 2; y += 2) if (y < 20 || y > 30) img('muroMuseu', TOAD.muro + .5, y + 1);
+    this.add.image(TOAD.muro*T - 27, 25.5*T, 'portaoLado').setDepth(20*T);   // portão visto de lado, com as folhas de ferro abertas
     this.obstaculos.push({ ret: true, x1: TOAD.muro*T - 8, x2: (TOAD.x1 + 1)*T, y1: 0, y2: MH*T });
     // enfeites: canteiros na frente das casas e cogumelinhos espalhados pela grama (só decoração)
     for (const [x, y] of CASAS_TOAD) for (const lado of [-1, 1]) img('canteiro', x + lado*1.6, y + .5);
@@ -170,7 +171,7 @@ export const sistemaReinoToad = {
   iniciarReinoToad(){
     this.arcoToad = 0; this.missoesToad = Object.fromEntries(ORDEM_TOAD.map(k => [k, { estado: 'nenhuma', n: 0 }]));
     this.achadosToad = []; this.projToad = []; this.invasao = null; this.noiteForcada = false;
-    this.figToad = null; this.lendariosDados = false; this.lutaEstrada = false; this.bonecoYone = null; this.fogoVila = null;   // (a cena do Phaser é reaproveitada ao reiniciar)
+    this.figToad = null; this.lendariosDados = false; this.musicaForcada = null; this.devAtePortal = false; this.devAteExposicao = false; this.lutaEstrada = false; this.bonecoYone = null; this.fogoVila = null;   // (a cena do Phaser é reaproveitada ao reiniciar)
     Object.assign(LOJAS, { toadArmeiro: LOJAS.vendedor, toadArmadureira: LOJAS.armadureira, toadMascate: LOJAS.mascate, toadQuitandeira: LOJAS.lavradora });
     for (const n of NPCS_TOAD) { const o = this.criarNpc(n); o.toad = true; this.npcs.push(o); }
   },
@@ -259,7 +260,7 @@ export const sistemaReinoToad = {
     if (o.ativo === false) return;
     o.ativo = false; o.golpes = 0;
     this.tweens.add({ targets: o.spr, scaleY: .2, scaleX: 1.3, alpha: 0, duration: 300 });
-    this.particulas.setParticleTint(o.cogu === 'V' ? 0xd63434 : 0x3c6ec8); this.particulas.explode(16, o.x, o.y - 30); som('arvore');
+    this.particulas.setParticleTint(o.cogu === 'V' ? 0xd63434 : 0x3c6ec8); this.particulas.explode(16, o.x, o.y - 30); som('plop');
     const k = o.cogu === 'V' ? 'cogumelosV' : 'cogumelosA', M = MISSOES_TOAD[k], s = this.missoesToad[k];
     if (s.estado === 'aceita' && s.n < M.qtd) {   // só colhe até o que a missão pede
       s.n++; this.texto(o.x, o.y - 70, `+1 cogumelo ${o.cogu === 'V' ? 'vermelho' : 'azul'} (${s.n}/${M.qtd})`, o.cogu === 'V' ? '#ff8f8f' : '#8fb8ff'); som('moeda');
@@ -285,7 +286,7 @@ export const sistemaReinoToad = {
   pegarAchado(it){
     it.spr.destroy(); it.brilho.destroy(); this.interativos = this.interativos.filter(i => i !== it);
     this.achadosToad.push(it.id); const s = this.missoesToad.achados; s.n = this.achadosToad.length;
-    this.faixa(`Você achou: ${ITENS[it.id].nome}! (${s.n}/3)` + (s.n >= 3 ? ' Leve tudo para o Toad Carteiro.' : ''), 3500); som('moeda');
+    this.faixa(`Você achou: ${ITENS[it.id].nome}! (${s.n}/3)` + (s.n >= 3 ? ' Leve tudo para o Toad Carteiro.' : ''), 3500); som('achar');
     this.atualizarTextoVila();
   },
 
@@ -370,11 +371,15 @@ export const sistemaReinoToad = {
     this.irParaArea('estrada', CX, CY + 120); this.esconderGrupo(true); this.hora = .55;
     const L = this.montarPaisagem(CX, CY);
     const car = this.add.image(CX, CY + 20, 'carroca').setOrigin(.5, .9).setDepth(CY + 20);
+    const cavalo = this.add.sprite(CX + 112, CY + 16, 'cavalo').setOrigin(.5, .9).setScale(1.3).setDepth(CY + 21).play('cavalo_anda');   // o cavalo que puxa a carroça
+    som('relincho');
     const piloto = this.figurante('lucas', CX + 50, CY - 12); piloto.c.setDepth(CY + 21);
     const sacode = this.tweens.add({ targets: [car], y: CY + 18, duration: 180, yoyo: true, repeat: -1 });   // a carroça chacoalha
-    const yoneFora = this.figurante('yone', CX - 66, CY + 4); yoneFora.c.setDepth(CY + 22);   // o Yone vai sentado do lado de fora, atrás da carroça
-    yoneFora.atualizar(0, { anda: false, ang: Math.PI, golpe: -1 });
-    const segue = this.time.addEvent({ delay: 16, loop: true, callback: () => { piloto.c.setPosition(car.x + 50, car.y - 32); if (!yoneFora.solto) yoneFora.c.setPosition(car.x - 66, car.y + 4); } });
+    // cavalo trotando no ritmo da paisagem (e o barulho dos cascos)
+    const galope = this.time.addEvent({ delay: 380, loop: true, callback: () => { if (L.vel > 60) som('galope'); } });
+    const cavalos = [cavalo];
+    const trote = this.time.addEvent({ delay: 50, loop: true, callback: () => { for (const cv of cavalos) if (cv.active && !cv.solto) { if (L.vel < 8) cv.anims.pause(); else { cv.anims.resume(); cv.anims.timeScale = Math.max(.3, L.vel/260); } } } });
+    const segue = this.time.addEvent({ delay: 16, loop: true, callback: () => { piloto.c.setPosition(car.x + 50, car.y - 32); if (!cavalo.solto) cavalo.setPosition(car.x + 112, car.y - 4); } });
     cam.stopFollow(); cam.centerOn(CX, CY); cam.fadeIn(700, 0, 0, 0);
     const acelera = (v, ms = 800) => new Promise(ok => this.tweens.add({ targets: L, vel: v, duration: ms, onComplete: ok }));
     await acelera(260);
@@ -400,13 +405,15 @@ export const sistemaReinoToad = {
     // os trigêmeos pulam do mato e caem em cima da carroça
     const toads = ['toad1', 'toad2', 'toad3'].map((id, i) => this.figurante(id, CX + 160 + i*30, CY - 190));
     toads.forEach((s, i) => { s.c.setDepth(CY + 60); this.tweens.add({ targets: s.c, x: CX - 34 + i*34, y: CY - 46, duration: 380, delay: i*60, ease: 'Quad.easeIn' }); });
+    som('pulo');
     await c.espera(560);
     cam.shake(400, .02); cam.flash(150, 255, 255, 255); som('rugido'); som('impacto');
     toads.forEach(s => { s.c.setScale(1.5); this.tweens.add({ targets: s.c, scale: 1, duration: 300 }); });
     await c.fala('Toad 1', 'BUUU!');
     // o Yone, que estava do lado de fora, acha que é um bicho e parte para cima do Toad 1
     await c.fala(NOME('yone'), '...Bicho.');
-    yoneFora.solto = true; const t1 = toads[0];
+    const t1 = toads[0], yoneFora = this.figurante('yone', car.x - 40, car.y - 10); yoneFora.c.setDepth(CY + 70);   // o Yone pula de dentro da carroça
+    som('pulo'); await new Promise(ok => this.tweens.add({ targets: yoneFora.c, x: car.x - 80, y: car.y + 30, duration: 260, ease: 'Quad.easeOut', onComplete: ok }));
     yoneFora.atualizar(0, { anda: true, vel: 200, ang: Math.atan2(t1.c.y - yoneFora.c.y, t1.c.x - yoneFora.c.x), golpe: -1 });
     await new Promise(ok => this.tweens.add({ targets: yoneFora.c, x: t1.c.x - 18, y: t1.c.y + 10, duration: 260, ease: 'Quad.easeIn', onComplete: ok }));
     yoneFora.atualizar(0, { anda: false, ang: 0, golpe: .5 }); som('golpe');
@@ -423,7 +430,8 @@ export const sistemaReinoToad = {
     await c.fala(NOME('yone'), '...(do chão) ...Achei que era um bicho.');
     await c.fala(NOME('kaiser'), 'É só um mal-entendido. Ninguém aqui é bicho... eu acho.');
     await c.fala(NOME('gatovei'), 'AAAAAH! ...Mas que susto, hein? Vocês nos assustaram!');
-    this.tweens.add({ targets: yoneFora.c, angle: 0, x: car.x - 66, y: car.y + 4, duration: 600, onComplete: () => { yoneFora.solto = false; } });   // o Yone levanta e volta para o lugar dele
+    this.tweens.add({ targets: yoneFora.c, angle: 0, x: car.x - 40, y: car.y - 10, alpha: 0, duration: 700, onComplete: () => yoneFora.destruir() });   // o Yone levanta e volta para dentro da carroça
+    som('pulo');
     await c.fala('Toad 2', 'Hehehe, desculpa! A gente achou que eram ladrões de estrada.');
     await c.fala(NOME('lucas'), 'E quem são vocês?');
     await c.fala('Toad 1', 'Eu sou o Toad 1.');
@@ -435,7 +443,8 @@ export const sistemaReinoToad = {
     // a carroça dos Toads chega por trás e emparelha com a nossa
     const car2 = this.add.image(CX - 700, CY + 120, 'carrocaToad').setOrigin(.5, .9).setDepth(CY + 120);
     const piloto2 = this.figurante('toad1', car2.x + 50, car2.y - 32); piloto2.c.setDepth(CY + 121);
-    const segue2 = this.time.addEvent({ delay: 16, loop: true, callback: () => piloto2.c.setPosition(car2.x + 50, car2.y - 32) });
+    const cavalo2 = this.add.sprite(car2.x + 112, car2.y - 4, 'cavalo').setOrigin(.5, .9).setScale(1.3).setDepth(CY + 122).play('cavalo_anda'); cavalos.push(cavalo2);
+    const segue2 = this.time.addEvent({ delay: 16, loop: true, callback: () => { piloto2.c.setPosition(car2.x + 50, car2.y - 32); if (!cavalo2.solto) cavalo2.setPosition(car2.x + 112, car2.y - 4); } });
     await new Promise(ok => this.tweens.add({ targets: car2, x: CX, duration: 1600, ease: 'Sine.easeOut', onComplete: ok }));
     toads.forEach((s, i) => this.tweens.add({ targets: s.c, x: CX - 30 + i*26, y: CY + 80, duration: 350, delay: i*80, onComplete: () => s.c.setVisible(false) }));
     await c.espera(600);
@@ -457,7 +466,9 @@ export const sistemaReinoToad = {
     // um lobo pula na carroça do grupo: ela quebra
     const pulo = lobos[0]; this.tweens.add({ targets: pulo, x: car.x - 20, y: car.y - 20, duration: 400, ease: 'Quad.easeIn' });
     await c.espera(420);
-    sacode.stop(); segue.remove(); piloto.c.setVisible(false); yoneFora.destruir(); acelera(0, 400);
+    sacode.stop(); segue.remove(); piloto.c.setVisible(false); acelera(0, 400);
+    cavalo.solto = true; som('relincho'); cavalo.anims.resume(); cavalo.anims.timeScale = 2;
+    this.tweens.add({ targets: cavalo, x: cavalo.x + 1200, duration: 2200, ease: 'Quad.easeIn', onComplete: () => cavalo.destroy() });   // o cavalo se assusta e foge
     som('impacto'); som('explosao'); cam.shake(500, .02);
     car.setTexture('carrocaQuebrada'); this.particulas.setParticleTint(0x8a5a2b); this.particulas.explode(30, car.x, car.y - 30);
     await c.fala(NOME('lucas'), 'Eles quebraram a carroça! TODO MUNDO PRA FORA!');
@@ -474,12 +485,15 @@ export const sistemaReinoToad = {
     await c.fala(NOME('xeno'), 'Pode deixar. Conduzir uma carroça é só física básica: força, atrito e direção.');
     await c.fala('Toad 1', 'Valeu... (o Toad 1 vai deitar lá atrás)');
     segue2.remove(); piloto2.destruir();
+    const segue3 = this.time.addEvent({ delay: 16, loop: true, callback: () => { if (!cavalo2.solto) cavalo2.setPosition(car2.x + 112, car2.y - 4); } });
     const pilotoX = this.figurante('xeno', car2.x + 50, car2.y - 32); pilotoX.c.setDepth(car2.y + 1);
     await c.espera(2000);
     // tomba!
     acelera(0, 300);
     som('impacto'); som('explosao'); cam.shake(900, .025);
     this.tweens.add({ targets: car2, angle: 80, y: car2.y + 10, duration: 400, ease: 'Quad.easeIn' });
+    segue3.remove(); cavalo2.solto = true; som('relincho'); cavalo2.anims.timeScale = 2;
+    this.tweens.add({ targets: cavalo2, x: cavalo2.x + 1200, duration: 2400, ease: 'Quad.easeIn', onComplete: () => cavalo2.destroy() });   // o cavalo se solta e some na estrada
     const roda = this.add.circle(car2.x + 40, car2.y - 6, 10, 0x6a4424).setStrokeStyle(3, 0x3a2414).setDepth(90005);
     this.tweens.add({ targets: roda, x: roda.x + 220, y: roda.y + 40, angle: 720, duration: 1100, ease: 'Quad.easeOut' });
     this.tweens.add({ targets: pilotoX.c, x: car2.x + 90, y: car2.y + 30, angle: 90, duration: 500 });
@@ -498,7 +512,8 @@ export const sistemaReinoToad = {
     this.tweens.add({ targets: portal, scale: 1.3, duration: 700, ease: 'Back.easeOut' }); som('portal');
     await c.espera(1000);
     cam.fadeOut(900, 255, 255, 255); await c.espera(1000);
-    [car2, portal, roda].forEach(o => o.destroy()); pilotoX.destruir(); toads.forEach(s => s.destruir()); this.tirarPaisagem(L);
+    [car2, portal, roda].forEach(o => o.destroy()); pilotoX.destruir(); toads.forEach(s => s.destruir()); this.tirarPaisagem(L); galope.remove(); trote.remove();
+    if (this.devAtePortal) { this.fimTesteDev(); return; }   // modo desenvolvedor: a viagem termina no portal
     this.noiteForcada = false; this.hora = .3; this.desenharNoite();
     await this.chegadaReinoToad(c);
   },
@@ -537,7 +552,7 @@ export const sistemaReinoToad = {
     const x = this.quemE('xeno'); if (x) { x.p.ferida = false; x.p.testouFerida = false; x.p.vida = x.h.vida; }
     this.particulas.setParticleTint(0x8dff9a); this.particulas.explode(24, this.p.x, this.p.y - 20); som('cura');
     await c.fala('Toad Curandeiro', 'Pronto, novo em folha. Agora...');
-    cam.shake(300, .02); cam.flash(120, 255, 255, 255); som('impacto');
+    cam.shake(300, .02); cam.flash(120, 255, 255, 255); som('tapa');
     if (x) this.texto(x.p.x, x.p.y - 70, 'PÁ!', '#ffffff');
     await c.fala('Toad Curandeiro', '...ISSO é por ter quebrado a carroça dos meninos!');
     await c.fala(NOME('xeno'), 'Ai! Mas eu sou o paciente!');
@@ -586,6 +601,7 @@ export const sistemaReinoToad = {
       this.tweens.add({ targets: mach, x: idosa.c.x - 26, y: idosa.c.y - 30, duration: 200 });
     }
     await c.fala(NOME('yone'), '...Bonito machado.');
+    som('grito');
     await c.fala('Vovó Toad', 'SOCOOORRO! LADRÃO! ELE QUER O MEU MACHADO DE GUERRA!');
     // os guardas correm e espancam o Yone no chão
     const yx = yone ? yone.boneco.c.x : idosa.c.x - 22, yy = yone ? yone.boneco.c.y : idosa.c.y;
@@ -633,6 +649,7 @@ export const sistemaReinoToad = {
   },
 
   verExposicao(){
+    if (this.devAteExposicao) { this.faixa('Modo desenvolvedor: a entrada do museu termina aqui.', 3000); this.fimTesteDev(); return; }
     if (this.lendariosDados) { this.faixa('A vitrine da espada lendária está vazia agora.', 2500); return; }
     this.rodarCena(async c => {
       await c.fala('Placa', '"Espada Enferrujada Lendária. Dizem que só o seu verdadeiro dono consegue levantá-la."');
@@ -653,7 +670,7 @@ export const sistemaReinoToad = {
       this.faixa('Espada Enferrujada Lendária e Superball Real: +2 de dano a mais que as armas antigas!', 5000);
       // o alarme toca
       await c.espera(600);
-      for (let i = 0; i < 4; i++) { this.piscarTela('#ff2a3a'); som('aviso'); await c.espera(400); }
+      for (let i = 0; i < 4; i++) { this.piscarTela('#ff2a3a'); som('alarme'); await c.espera(700); }
       await c.fala(NOME('gatovei'), 'Ih... o alarme. Foi a gente?');
       await this.chegadaInvasores(c);
     });
@@ -708,7 +725,7 @@ export const sistemaReinoToad = {
     const k = this.quemE('kaiser');
     this.invasao = { t: 0, yone: false, fim: false, kaiserHumano: !!(k && !(this.jogadores && this.jogadores[k.idx].bot)) };
     Object.entries(INVASORES).forEach(([k, I], i) => {
-      const alvo = this.quemE(I.heroi), x = (M.x1 - 5)*T, y = (15 + i*6)*T;
+      const alvo = this.quemE(I.heroi), x = (M.x1 - 4)*T, y = (21.5 + i*2.6)*T;   // nascem no fundo do salão, no corredor livre do tapete
       const e = this.adicionarInimigo('invasor', 'museu', x, y);
       e.M = { ...e.M, nome: I.nome, vida: I.vida, dano: I.dano, vel: I.vel };
       e.vida = e.max = I.vida; e.kind = k; e.I = I; e.semContato = true; e.semRespawn = true; e.semXp = false;
@@ -735,7 +752,8 @@ export const sistemaReinoToad = {
   movimentoInvasor(e, dt, dx, dy, d){
     const p = this.p, I = e.I, ang = Math.atan2(dy, dx); e.ang = ang; e.tAtk -= dt; e.golpeT = Math.max(0, (e.golpeT || 0) - dt);
     let vx = 0, vy = 0;
-    const ir = (sinal = 1, v = e.M.vel) => { vx = dx/d*v*sinal; vy = dy/d*v*sinal; };
+    // anda desviando de colunas e vitrines (mesmo desvio dos aliados, src/sistemas/bots.js)
+    const ir = (sinal = 1, v = e.M.vel) => { const [ux, uy] = this.rumo(e, sinal > 0 ? p.x : e.x - dx/d*120, sinal > 0 ? p.y : e.y - dy/d*120, dt); vx = ux*v; vy = uy*v; };
     const bate = dano => {   // golpe corpo a corpo: aliado do computador sempre se defende
       e.golpeT = .2;
       if (this.ehBot()) { this.texto(p.x, p.y - 60, 'Defendeu!', '#c9d4d8'); return; }
@@ -774,13 +792,13 @@ export const sistemaReinoToad = {
   ataqueInvasor(e, dx, dy, d, bate){
     const ang = Math.atan2(dy, dx), cor = { katana: 0x9fd0ff, mago: 0xb46bff, arqueiro: 0xd8c08a }[e.kind];
     if (e.kind === 'punho') {   // 3 socos rápidos
-      for (let i = 0; i < 3; i++) this.time.delayedCall(i*150, () => { if (e.s.visible && Math.hypot(this.dadosJogador(e.alvoIdx).p.x - e.x, this.dadosJogador(e.alvoIdx).p.y - e.y) < 62) this.comJogadorSeguro(e.alvoIdx, () => bate(e.M.dano)); som('golpe'); });
+      for (let i = 0; i < 3; i++) this.time.delayedCall(i*150, () => { if (e.s.visible && Math.hypot(this.dadosJogador(e.alvoIdx).p.x - e.x, this.dadosJogador(e.alvoIdx).p.y - e.y) < 62) this.comJogadorSeguro(e.alvoIdx, () => bate(e.M.dano)); som('soco'); });
       return;
     }
     const vel = e.kind === 'arqueiro' ? 560 : e.kind === 'katana' ? 380 : 260;
     const g = this.add.graphics().setDepth(90002);
     this.projToad.push({ x: e.x + Math.cos(ang)*20, y: e.y - 18 + Math.sin(ang)*14, vx: Math.cos(ang)*vel, vy: Math.sin(ang)*vel, vida: 2.2, dano: e.M.dano, de: e, g, cor, kind: e.kind, ang });
-    som(e.kind === 'mago' ? 'senkai' : 'lancar');
+    som({ mago: 'magia', katana: 'corte', arqueiro: 'flecha' }[e.kind] || 'lancar');
   },
 
   comJogadorSeguro(i, fn){ if (this.jogadores) this.comJogador(i, fn); else fn(); },
@@ -921,7 +939,7 @@ export const sistemaReinoToad = {
       // a barreira: tudo fica preto, menos o mago, o arqueiro, os Toads e os heróis
       const W = MUSEU.x1*T, preto = this.add.rectangle(MUSEU.x0*T - 200, 0, (MUSEU.x1 - MUSEU.x0 + 20)*T, MH*T, 0x000000, 1).setOrigin(0).setDepth(89980).setAlpha(0);
       this.tweens.add({ targets: preto, alpha: 1, duration: 500 });
-      cam.shake(800, .02); cam.flash(300, 120, 60, 200); som('explosao'); som('portal');
+      cam.shake(800, .02); cam.flash(300, 120, 60, 200); som('barreira'); this.musicaForcada = 'aquele';
       const espirais = this.add.particles(mago ? mago.x : W - 200, mago ? mago.y - 30 : 25*T, 'faisca', { speed: { min: 60, max: 260 }, lifespan: 1400, frequency: 40, scale: { start: 1.2, end: 0 }, tint: [0xb46bff, 0x5a1a8a, 0xffffff] }).setDepth(89985);
       const frente = () => {   // personagens por cima da escuridão
         const lista = this.jogadores ? this.jogadores.map((_, i) => this.dadosJogador(i).boneco) : [this.boneco];
@@ -984,7 +1002,7 @@ export const sistemaReinoToad = {
   async vilaDestruida(c){
     const cam = this.cameras.main;
     this.tirarYone(false);
-    this.irParaArea('mundo', (VC.x - 2)*T, (VC.y + 5)*T);
+    this.irParaArea('mundo', (VC.x - 2)*T, (VC.y + 5)*T); this.musicaForcada = 'desastre';
     cam.stopFollow(); cam.startFollow(this.boneco.c, true, .12, .12);
     this.destruirVila(true);
     cam.fadeIn(1500, 0, 0, 0); await c.espera(1500);
@@ -999,7 +1017,7 @@ export const sistemaReinoToad = {
   },
 
   destruirVila(sim){
-    if (!sim) { (this.fogoVila || []).forEach(o => o.destroy()); this.fogoVila = null; return; }
+    if (!sim) { (this.fogoVila || []).forEach(o => o.remove ? o.remove() : o.destroy()); this.fogoVila = null; return; }
     const lista = this.fogoVila = [];
     lista.push(this.add.rectangle((VC.x - 25)*T, (VC.y - 22)*T, 50*T, 44*T, 0x120604, .45).setOrigin(0).setDepth(-50000));                     // chão queimado
     lista.push(this.add.rectangle((VC.x - 25)*T, (VC.y - 22)*T, 50*T, 44*T, 0xff5a1f, .14).setOrigin(0).setDepth(89000).setBlendMode(Phaser.BlendModes.ADD));
@@ -1011,6 +1029,7 @@ export const sistemaReinoToad = {
     }
     lista.push(this.add.particles(VC.x*T, (VC.y - 6)*T, 'faisca', { x: { min: -500, max: 500 }, speedY: { min: -90, max: -30 }, lifespan: 2600, frequency: 30, scale: { start: 2, end: 0 }, alpha: { start: .5, end: 0 }, tint: [0x3a3a3a, 0x5a5a5a, 0xff8a3c] }).setDepth(89500));
     for (const n of this.npcs) if (!n.toad && n.b) n.b.c.setVisible(false);
+    lista.push(this.time.addEvent({ delay: 450, loop: true, callback: () => som('fogo') }));   // estalos do fogo
   },
 
   mostrarFimTemporada(){

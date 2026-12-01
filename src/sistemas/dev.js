@@ -43,11 +43,11 @@ export const sistemaDev = {
       if (this.heroiId === 'gatovei') this.trocarBotasGatoveiItens && this.trocarBotasGatoveiItens();
       ir(VC.x, VC.y + 4);
       this.time.delayedCall(400, () => {
-        if (acao === 'viagemToad') { ir(VC.x + 1, VC.y - 3); this.faixa('Modo desenvolvedor: fale com o Robson para começar a viagem.', 4000); return; }
+        if (acao === 'viagemToad') { this.devAtePortal = true; this.rodarCena(c => this.viagemCarroca(c)); return; }   // direto na carroça; termina no portal
         this.arcoToad = acao === 'reinoToad' ? 1 : 2;
         this.irParaArea('toad', (TOAD.chegada.x + 2)*T, TOAD.chegada.y*T); this.cameras.main.startFollow(this.boneco.c, true, .12, .12);
         this.textoMissaoToad();
-        if (acao === 'museu') this.cenaCaminhoMuseu();
+        if (acao === 'museu') { this.devAteExposicao = true; this.cenaCaminhoMuseu(); }   // termina ao ver a exposição
         if (acao === 'invasao') this.rodarCena(async c => { await this.entrarMuseu(c); this.darLendarios(); await this.chegadaInvasores(c); });
         if (acao === 'batalhaMuseu') { this.arcoToad = 3; this.darLendarios(); this.iniciarInvasao(true); this.cameras.main.startFollow(this.boneco.c, true, .12, .12); }   // direto na luta, sem cutscenes
       });

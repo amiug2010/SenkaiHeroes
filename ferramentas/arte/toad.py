@@ -286,6 +286,73 @@ def bancoMuseu():
     return contornar(img)
 
 
+def cavalo():
+    """Cavalo de lado, olhando para a direita: folha de 4 quadros de 72 x 56 (andando/trotando)."""
+    folha = Image.new('RGBA', (72 * 4, 56), (0, 0, 0, 0))
+    pelo, ps, crina = (150, 96, 56), (112, 70, 40), (60, 40, 28)
+    for q in range(4):
+        img, d = nova(72, 56)
+        sobe = (0, -1, 0, 1)[q]
+        # pernas (alternando)
+        passos = [(4, -4), (0, 0), (-4, 4), (0, 0)][q]
+        for (bx, off, cor) in ((16, passos[0], ps), (22, passos[1], pelo), (44, passos[1], ps), (50, passos[0], pelo)):
+            d.line([(bx, 34 + sobe), (bx + off, 50)], fill=cor + (255,), width=4)
+            d.rectangle([bx + off - 2, 50, bx + off + 2, 53], fill=(40, 30, 26, 255))
+        d.ellipse([10, 18 + sobe, 58, 40 + sobe], fill=pelo + (255,))                               # corpo
+        d.polygon([(50, 26 + sobe), (56, 8 + sobe), (64, 8 + sobe), (60, 30 + sobe)], fill=pelo + (255,))   # pescoço
+        d.ellipse([56, 4 + sobe, 71, 16 + sobe], fill=pelo + (255,))                               # cabeça
+        d.ellipse([64, 9 + sobe, 71, 16 + sobe], fill=tom(pelo, 1.2))                              # focinho
+        d.point([(63, 8 + sobe)], fill=(20, 16, 14, 255))                                           # olho
+        d.polygon([(57, 3 + sobe), (59, -1 + sobe if sobe > 0 else 0), (61, 4 + sobe)], fill=pelo + (255,))   # orelha
+        d.polygon([(50, 22 + sobe), (54, 6 + sobe), (57, 7 + sobe), (54, 24 + sobe)], fill=crina + (255,))    # crina
+        d.polygon([(11, 22 + sobe), (2, 30 + sobe + (q % 2)), (6, 38 + sobe), (12, 28 + sobe)], fill=crina + (255,))   # rabo
+        d.rectangle([30, 20 + sobe, 34, 38 + sobe], fill=(120, 30, 40, 255))                       # arreio
+        d.line([(58, 14 + sobe), (40, 22 + sobe)], fill=(80, 50, 30, 255))                          # rédea
+        contornar(img); folha.paste(img, (q * 72, 0), img)
+    return folha
+
+
+def portaoLado():
+    """Portão do museu visto de lado (o muro corre de cima a baixo): duas torres e as folhas de ferro abertas para fora."""
+    img, d = nova(150, 300)
+    pedra, ps, pl = (176, 168, 156, 255), (130, 122, 112, 255), (206, 198, 186, 255)
+    def torre(y0, y1):
+        d.rectangle([96, y0, 140, y1], fill=pedra); d.rectangle([130, y0, 140, y1], fill=ps)
+        for y in range(y0 + 8, y1, 14): d.line([(96, y), (140, y)], fill=ps)
+        for x in range(96, 141, 11): d.rectangle([x, y0 - 10, x + 6, y0], fill=pl)
+        d.rectangle([104, y0 + 20, 114, y0 + 34], fill=(40, 34, 30, 255))   # seteira
+    torre(10, 110); torre(190, 299)
+    ferro, fs = (60, 60, 70, 255), (232, 197, 71, 255)
+    # folha de cima aberta para fora (para a esquerda), em perspectiva
+    for (yA, yB) in ((96, 112), (276, 292)):
+        topo = [(96, yA - 70), (22, yA - 40)]; base = [(96, yB), (22, yB + 8)]
+        d.polygon([topo[0], topo[1], base[1], base[0]], fill=(30, 26, 34, 90))
+        for k in range(0, 9):
+            f = k / 8; xa = 96 + (22 - 96) * f
+            d.line([(xa, yA - 70 + 30 * f), (xa, yB + 8 * f)], fill=ferro, width=2)
+            d.polygon([(xa - 2, yA - 72 + 30 * f), (xa, yA - 78 + 30 * f), (xa + 2, yA - 72 + 30 * f)], fill=fs)
+        for t in (0.35, 0.8):
+            d.line([(96, yA - 70 + (yB - yA + 70) * t), (22, yA - 40 + (yB + 8 - yA + 40) * t)], fill=ferro, width=2)
+    return contornar(img)
+
+
+def fachadaMuseu():
+    img, d = nova(240, 190)
+    pedra, ps, pl = (222, 214, 198, 255), (180, 172, 156, 255), (240, 234, 222, 255)
+    d.rectangle([10, 60, 229, 170], fill=pedra)
+    d.polygon([(0, 62), (120, 8), (239, 62)], fill=pl); d.polygon([(14, 58), (120, 18), (225, 58)], fill=pedra)
+    d.rectangle([84, 32, 156, 46], fill=(120, 40, 50, 255))
+    for x in range(92, 150, 8): d.rectangle([x, 37, x + 4, 41], fill=(232, 197, 71, 255))
+    for x in (30, 70, 160, 200):
+        d.rectangle([x, 64, x + 14, 160], fill=pl); d.rectangle([x + 10, 64, x + 14, 160], fill=ps)
+        d.rectangle([x - 3, 60, x + 17, 66], fill=pl); d.rectangle([x - 3, 158, x + 17, 164], fill=pl)
+    d.rectangle([100, 90, 140, 160], fill=(70, 46, 30, 255)); d.ellipse([100, 76, 140, 104], fill=(70, 46, 30, 255))
+    d.rectangle([104, 94, 136, 160], fill=(110, 70, 40, 255))
+    for i, y in enumerate((162, 170, 178)):
+        d.rectangle([20 - i * 8, y, 219 + i * 8, y + 8], fill=ps if i % 2 else pl)
+    return contornar(img)
+
+
 # ---------- ícones ----------
 def icone(w, h):
     return nova(w, h)
@@ -367,6 +434,7 @@ if __name__ == '__main__':
     for x, y in ((4, 4), (3, 4), (5, 4), (4, 3), (4, 5)):
         if px[x, y][3]: px[x, y] = (255, 246, 190, 255)
     bola.save(f'{I}/superballReal.png')
+    cavalo().save(f'{O}/cavalo.png'); portaoLado().save(f'{O}/portaoLado.png'); fachadaMuseu().save(f'{O}/fachadaMuseu.png')
     paredeMuseu().save(f'{O}/paredeMuseu.png'); pisoMuseu().save(f'{O}/pisoMuseu.png'); estatuaToad().save(f'{O}/estatuaToad.png'); vasoPlanta().save(f'{O}/vasoPlanta.png')
     quadro(((120, 170, 220), (70, 130, 70), (250, 230, 120))).save(f'{O}/quadro1.png'); quadro(((40, 30, 70), (120, 60, 140), (250, 250, 230))).save(f'{O}/quadro2.png')
     quadro(((230, 170, 110), (180, 60, 50), (255, 240, 200))).save(f'{O}/quadro3.png')

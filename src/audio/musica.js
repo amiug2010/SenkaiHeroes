@@ -61,6 +61,51 @@ export const TEMAS = {
       'F5 - A5 - C6 - A5 - F5 - G5 - A5 - - -', 'G5 - - - E5 - C5 - E5 - G5 - - - . .',
       'F5 - - - D5 - A4 - D5 - F5 - A5 - - -', 'Bb5 - A5 - G5 - F5 - G5 - - - - - . .'] },
     bateria: { kick: 'x...x...x...x...', caixa: '....x.......x...', chimbal: '..x...x...x...x.' } },
+  // ----- arco do Reino Toad -----
+  // viagem de carroça: alegre, com o baixo "galopando", em Ré maior
+  viagem: { bpm: 116, acordes: ['D', 'A', 'Bm', 'G', 'D', 'A', 'G', 'A'],
+    baixo: 'x..xx..xx..xx..x', arpejo: { padrao: '0.1.2.1.0.1.2.1.', oitava: 4, onda: 'triangle', vol: .05 },
+    melodia: { onda: 'square', vol: .055, compassos: [
+      'F#5 - - A5 - - D6 - - - C#6 - B5 - A5 -', 'E5 - - - - - A5 - - - G5 - F#5 - E5 -',
+      'D5 - - F#5 - - B5 - - - A5 - F#5 - D5 -', 'B4 - - D5 - - G5 - - - F#5 - E5 - D5 -',
+      'F#5 - - A5 - - D6 - - - E6 - F#6 - - -', 'E6 - - - C#6 - - - A5 - - - C#6 - E6 -',
+      'D6 - - - B5 - - - G5 - - - B5 - A5 -', 'A5 - - - - - - - . . . . . . . .'] },
+    bateria: { kick: 'x.....x.x.....x.', caixa: '....x.......x...', chimbal: 'x.x.x.x.x.x.x.x.' } },
+  // Reino Toad: brincalhão, notas curtas, em Fá maior
+  reinoToad: { bpm: 108, acordes: ['F', 'Bb', 'C', 'F', 'Dm', 'Bb', 'C', 'C'],
+    baixo: 'x...x...x...x...', arpejo: { padrao: '0.2.1.2.0.2.1.2.', oitava: 5, onda: 'square', vol: .025 }, pad: { onda: 'triangle', vol: .035, oitava: 3 },
+    sinos: { notas: ['F6', 'A6', 'C7', 'G6'], chance: .05, vol: .03 },
+    melodia: { onda: 'triangle', vol: .08, compassos: [
+      'C5 . F5 . A5 . F5 . C6 - - - A5 - . .', 'D6 . Bb5 . F5 . Bb5 . D6 - C6 - Bb5 - . .',
+      'C6 . G5 . E5 . G5 . C6 - - - E6 - . .', 'F5 - - - A5 - - - C6 - - - . . . .',
+      'D5 . F5 . A5 . D6 . C6 - A5 - F5 - . .', 'Bb4 . D5 . F5 . Bb5 . A5 - G5 - F5 - . .',
+      'E5 . G5 . C6 . E6 . D6 - C6 - Bb5 - A5 -', 'G5 - - - - - - - . . . . . . . .'] },
+    bateria: { kick: 'x.......x.......', caixa: '....x.......x...', chimbal: '..x...x...x...x.' } },
+  // museu: calmo e elegante, em Lá menor
+  museu: { bpm: 76, acordes: ['Am', 'F', 'C', 'G'],
+    baixo: 'x.......x.......', arpejo: { padrao: '0.1.2.3.2.1.0.1.', oitava: 4, onda: 'sine', vol: .07 }, pad: { onda: 'triangle', vol: .04, oitava: 3 },
+    sinos: { notas: ['A5', 'C6', 'E6', 'G5'], chance: .05, vol: .035 },
+    melodia: { onda: 'sine', vol: .07, compassos: [
+      'E5 - - - - - D5 - C5 - - - B4 - A4 -', 'F5 - - - - - E5 - D5 - - - C5 - - -',
+      'G5 - - - - - E5 - C5 - - - E5 - G5 -', 'D5 - - - - - - - B4 - - - - - - -'] } },
+  // invasão do museu: luta rápida e tensa, em Lá menor
+  invasao: { bpm: 150, acordes: ['Am', 'F', 'G', 'E'],
+    baixo: 'x.x.x.xxx.x.x.xx', baixoOnda: 'sawtooth', arpejo: { padrao: '0.1.2.1.0.1.2.1.', oitava: 4, onda: 'square', vol: .035 }, pad: { onda: 'sawtooth', vol: .03, oitava: 3 },
+    melodia: { onda: 'sawtooth', vol: .055, filtro: 2600, compassos: [
+      'A5 - . A5 . C6 - . B5 - . A5 . G5 - .', 'A5 - - - F5 - - - C6 - B5 - A5 - F5 -',
+      'G5 - . G5 . B5 - . A5 - . G5 . F5 - .', 'E5 - - - G#5 - - - B5 - - - E6 - - -'] },
+    bateria: { kick: 'x...x...x...x.x.', caixa: '....x.......x...', chimbal: 'x.x.x.x.x.x.x.x.' } },
+  // Aquele Cara Lá: quase silêncio, grave e sinistro, em Dó menor
+  aquele: { bpm: 56, acordes: ['Cm', 'Cm', 'Ab', 'G'],
+    baixo: 'x...............', baixoOnda: 'sawtooth', pad: { onda: 'sawtooth', vol: .05, oitava: 2, filtro: 380 },
+    sinos: { notas: ['C6', 'Db6', 'G5', 'B5'], chance: .06, vol: .04 },
+    bateria: { kick: 'x..x............' } },
+  // a vila destruída e o fim da temporada: triste, em Lá menor
+  desastre: { bpm: 64, acordes: ['Am', 'F', 'Dm', 'E'],
+    baixo: 'x...............', arpejo: { padrao: '0...1...2...1...', oitava: 4, onda: 'sine', vol: .06 }, pad: { onda: 'triangle', vol: .045, oitava: 3 },
+    melodia: { onda: 'sine', vol: .075, compassos: [
+      'E5 - - - - - - - C5 - - - A4 - - -', 'F5 - - - - - E5 - D5 - - - C5 - - -',
+      'D5 - - - - - F5 - A5 - - - G5 - F5 -', 'E5 - - - - - - - G#4 - - - - - - -'] } },
 };
 
 const CHAVE_VOLUME = 'senkaiHeroes.volume';

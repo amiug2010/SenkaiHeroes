@@ -104,6 +104,7 @@ export class Jogo extends Phaser.Scene {
   preload(){
     carregarHerois(this, PERSONAGENS);
     this.load.spritesheet('chao', 'assets/mapas/chao.png', { frameWidth: 32, frameHeight: 32 });
+    this.load.spritesheet('cavalo', 'assets/objetos/cavalo.png', { frameWidth: 72, frameHeight: 56 });   // cavalos das carroças (src/sistemas/reinoToad.js)
     for (const k of ['arvore', 'pedra', 'casa', 'poco', 'lenha', 'chama', 'espantalho', 'pico', 'barreira', 'arvoreRoxa', 'laboratorio', 'muroLab', 'portal',
                      'livroAberto', 'bocaSW', 'barril', 'mesaLab', 'tanque', 'pilar', ...OBJ_VILA, ...OBJ_TOAD])
       this.load.image(k, `assets/objetos/${k}.png`);
@@ -121,6 +122,7 @@ export class Jogo extends Phaser.Scene {
 
   create(){
     criarAnimacoesHerois(this, PERSONAGENS);
+    if (!this.anims.exists('cavalo_anda')) this.anims.create({ key: 'cavalo_anda', frames: this.anims.generateFrameNumbers('cavalo', { start: 0, end: 3 }), frameRate: 10, repeat: -1 });
     this.cenaToken = (this.cenaToken || 0) + 1;   // invalida cutscenes de uma partida anterior
     this.cenaAvancar = null; this.cenaEscolher = null; this.guia = null; this.portal = null; this.temPata = false;
     this.filaCenas = Promise.resolve(); this.descansandoFogo = false; this._hudCache = {}; this._atalhos = null; this._grade = null;
@@ -220,8 +222,13 @@ export class Jogo extends Phaser.Scene {
   temaMusica(){
     if (this.estado === 'escolha') return 'lobby';
     if (this.estado === 'fim') return null;
-    if (this.lutaSW || (this.invasao && this.invasao.fim)) return 'skinwalker';
-    if (this.invasao || this.lutaEstrada) return 'chefe';
+    if (this.musicaForcada) return this.musicaForcada;   // momentos do arco do Reino Toad (Aquele Cara Lá, a vila destruída)
+    if (this.lutaSW) return 'skinwalker';
+    if (this.invasao && !this.invasao.fim) return 'invasao';
+    if (this.lutaEstrada) return 'chefe';
+    if (this.area === 'estrada') return 'viagem';
+    if (this.area === 'toad') return 'reinoToad';
+    if (this.area === 'museu') return 'museu';
     if (this.chefe && this.chefe.tipo === 'chefe' && this.arenaFechada) return 'chefe';
     if (this.area === 'roxa') return this.tile(this.p.x, this.p.y) === 11 ? 'laboratorio' : 'roxo';
     return 'mundo';
