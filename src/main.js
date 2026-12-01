@@ -53,6 +53,7 @@ window.addEventListener('keydown', ev => {
   const enter = ev.key === 'Enter' && !/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test((ev.target && ev.target.tagName) || '');
   if ((ev.key !== 'Escape' && !enter) || ev.repeat) return;
   const c = cena(); if (!c) return;
+  if (enter && c.estado === 'escolha' && $('lobby').classList.contains('on') && !$('conquistas').classList.contains('on')) { alternarTelaCheia(); return; }   // Enter no lobby: tela cheia (liga e desliga)
   if ($('conquistas').classList.contains('on')) fecharConquistas();
   else if (c.minigameAberto) { if (!enter) c.fecharMinigame(); }   // no minigame, o Enter é do próprio minigame (começar, continuar)
   else if (c.lojaAberta) c.fecharLoja();
