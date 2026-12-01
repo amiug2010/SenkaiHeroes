@@ -24,7 +24,8 @@ export const sistemaJogador = {
     const anda = mx || my;
     if (anda) { const l = Math.hypot(mx, my); mx /= l; my /= l; }
     if (p.descanso !== null && (anda || k.J.isDown || k.SPACE.isDown)) { p.descanso = null; this.texto(p.x, p.y - 56, 'Descanso interrompido', '#9fb8bf'); }
-    p.agachado = k.SHIFT.isDown && p.dashT <= 0;
+    if (Phaser.Input.Keyboard.JustDown(k.SHIFT)) { p.agachadoLig = !p.agachadoLig; this.texto(p.x, p.y - 56, p.agachadoLig ? 'Agachado' : 'De pé', '#c9d4d8'); }   // agachar: aperta uma vez abaixa, outra vez levanta
+    p.agachado = !!p.agachadoLig && p.dashT <= 0;
     p.tSt += dt; if (p.tSt >= REGRA.esperaStamina) p.st = Math.min(REGRA.staminaMax, p.st + REGRA.recStamina*(2 - this.fatorVelocidade())*dt);   // Velocidade alta: stamina volta mais rápido
     p.dashCd -= dt;
     if (this.usaMouse()) this.mirar(); else if (anda) p.ang = Math.atan2(my, mx);

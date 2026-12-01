@@ -50,11 +50,11 @@ export const sistemaCoop = {
     // Jogador 1: W A S D (ou setas), C ataca, V dash, Z X técnicas, Espaço Senkai, Q cura, E interage, R mochila, F descansa,
     //            1 2 3 itens, B mapa (o M é técnica do Jogador 2), e o mouse
     this.teclasJ1 = { ...t, J: falsa(), ATK: t.C, DASH: t.V, C: falsa(), M: k(KC.B) };
-    // Jogador 2: U H J K anda, O ataca, P dash, N M técnicas, vírgula Senkai, Y cura, I interage, L mochila, T descansa, 8 9 0 itens
+    // Jogador 2: U H J K anda, O ataca, P dash, N M técnicas, vírgula Senkai, ponto agacha, Y cura, I interage, L mochila, T descansa, 8 9 0 itens
     this.teclasJ2 = {
       W: k(KC.U), A: k(KC.H), S: t.J, D: k(KC.K), UP: falsa(), DOWN: falsa(), LEFT: falsa(), RIGHT: falsa(),
       J: k(KC.O), ATK: falsa(), DASH: k(KC.P), SPACE: k(KC.COMMA), Q: k(KC.Y), E: k(KC.I), R: k(KC.L), F: k(KC.T), Z: k(KC.N), X: t.M, C: falsa(),
-      ONE: k(KC.EIGHT), TWO: k(KC.NINE), THREE: k(KC.ZERO), M: falsa(), SHIFT: falsa(), FOUR: falsa(), FIVE: falsa(),
+      ONE: k(KC.EIGHT), TWO: k(KC.NINE), THREE: k(KC.ZERO), M: falsa(), SHIFT: k(KC.PERIOD), FOUR: falsa(), FIVE: falsa(),   // ponto: agachar
     };
     this.teclas = this.teclasJ1;
     this.p.ehJogador = true; this.p.idx = 0;

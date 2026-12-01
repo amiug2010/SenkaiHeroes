@@ -53,7 +53,7 @@ export const sistemaHud = {
       const par = (a, ta, b, tb) => l.push(`<span><span class="tecla">${a}</span>${ta} · <span class="tecla">${b}</span>${tb}</span>`);
       linha('U H J K', 'andar'); par('O', 'ataque', 'P', 'dash');
       if (this.dashCortante) linha('Ataque + dash', 'dash cortante (1 sk)');
-      par('I', 'interagir', 'T', 'descansar'); par('L', 'mochila', '8 9 0', 'itens');
+      par('I', 'interagir', 'T', 'descansar'); par('L', 'mochila', '8 9 0', 'itens'); linha('.', 'agachar');
       const html = l.join('');
       if (html !== this._atalhos2) { this._atalhos2 = html; $('atalhos2').innerHTML = html; }
     });
