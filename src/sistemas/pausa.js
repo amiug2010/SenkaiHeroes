@@ -1,3 +1,4 @@
+import { mouseDesligado } from './coop.js';
 import { $ } from '../util.js';
 
 // Menu de pausa (Esc) e tela cheia.
@@ -13,10 +14,13 @@ export const sistemaPausa = {
     // PvP: menu mais curto (sem mochila, diário, conquistas e troca de herói) e com o botão de desistir
     const pvp = !!(this.pvpDados || this.onlineDados);
     $('pausa').classList.toggle('pvp', pvp); $('pausa').classList.toggle('pvpDois', !!this.pvpDados);
+    $('pausa').classList.toggle('dois', !!(this.coop && this.jogadores)); this.textoBotaoMouse();
     $('bDesistir').disabled = !!(this.onlineDados && this.onlineDados.morto) || !!(this.pvpDados && this.pvpDados.fim);
     $('bLobbyPausa').textContent = this.onlineDados ? 'Sair da sala (conta como desistência)' : 'Voltar ao lobby';
     $('pausa').classList.add('on');
   },
+
+  textoBotaoMouse(){ $('bMouse').textContent = mouseDesligado() ? 'Mira pelo mouse: desligada (clique para ligar)' : 'Mira pelo mouse: ligada (clique para desligar)'; },
 
   continuar(){
     if (!this.pausado) return;

@@ -12,6 +12,7 @@ import { atualizarCartasSave } from './ui/cartas.js';
 import { esquecerAbertura } from './sistemas/cenas.js';
 import { montarToque, celularLigado, ligarCelular } from './ui/toque.js';
 import { montarSalaOnline, abrirPainelOnline } from './ui/salaOnline.js';
+import { trocarMouse } from './sistemas/coop.js';
 import { volumeEfeitos, mudarVolumeEfeitos, som } from './audio/efeitos.js';
 import { abrirConquistas, fecharConquistas } from './sistemas/conquistas.js';
 import { dificuldade, mudarDificuldade, DIFICULDADES } from './sistemas/mundo.js';
@@ -78,6 +79,7 @@ $('bControles').addEventListener('click', () => $('pausa').classList.add('contro
 $('bFecharControles').addEventListener('click', () => $('pausa').classList.remove('controles'));
 $('bLobbyPausa').addEventListener('click', () => { const c = cena(); c.continuar(); if (c.onlineDados) { c.sairOnline(true); return; } c.scene.restart({ tela: 'lobby' }); });
 // PvP: desistir (online: vira espectador; presencial: quem desiste perde a rodada)
+$('bMouse').addEventListener('click', () => { trocarMouse(); cena().textoBotaoMouse(); });
 $('bDesistir').addEventListener('click', () => { const c = cena(); c.continuar(); if (c.onlineDados) c.desistirOnline(); });
 $('bDesistirJ1').addEventListener('click', () => { const c = cena(); c.continuar(); if (c.pvpDados && !c.pvpDados.fim) c.comJogador(0, () => c.fimPvp()); });
 $('bDesistirJ2').addEventListener('click', () => { const c = cena(); c.continuar(); if (c.pvpDados && !c.pvpDados.fim) c.comJogador(1, () => c.fimPvp()); });

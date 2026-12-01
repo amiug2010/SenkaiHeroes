@@ -27,6 +27,10 @@ const CHAVES = ['p', 'h', 'boneco', 'seta', 'heroiId', 'corSenkai', 'itens', 'sl
 const CHAVES_SAVE = ['nivel', 'xp', 'pontos', 'ouro', 'mochila', 'tipoMochila', 'armaduras', 'vestido', 'tecnica', 'dashCortante'];
 export const REVIVER = { tempo: 10, tempoKaiser: 5, raio: 34, vidaVolta: .5 };
 
+// 2 jogadores: dá para desligar a mira pelo mouse no menu de pausa (o ataque vai no inimigo mais perto ou para onde o herói olha)
+export const mouseDesligado = () => { try { return localStorage.senkaiMouseOff === '1'; } catch { return false; } };
+export const trocarMouse = () => { try { localStorage.senkaiMouseOff = mouseDesligado() ? '0' : '1'; } catch {} };
+
 const falsa = () => ({ isDown: false, _justDown: false });   // tecla que nunca é apertada
 
 export const sistemaCoop = {
@@ -113,7 +117,7 @@ export const sistemaCoop = {
   ehBot(i = this.jogAtivo){ return !!(this.jogadores && this.jogadores[i] && this.jogadores[i].bot); },
 
   // O mouse é do Jogador 1 (o Jogador 2 mira no inimigo mais perto ou para onde anda); os aliados do computador não usam.
-  usaMouse(){ return this.mouseAtivo && this.jogAtivo === (this.idxMouse || 0); },
+  usaMouse(){ return this.mouseAtivo && !(this.coop && mouseDesligado()) && this.jogAtivo === (this.idxMouse || 0); },
 
   // Roda um trecho com o jogador i ativo e volta para o anterior.
   comJogador(i, fn){ const antes = this.jogAtivo; this.usar(i); try { return fn(); } finally { this.usar(antes); } },

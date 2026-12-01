@@ -198,7 +198,7 @@ export class Jogo extends Phaser.Scene {
       this.mouseAtivo = true;
       this.comJogador(this.idxMouse || 0, () => {   // o mouse é do Jogador 1 (também com 2 jogadores)
         if (this.p.morto) return;
-        this.mirar();
+        if (this.usaMouse()) this.mirar(); else if (this.mirarInimigoProximo) this.mirarInimigoProximo();   // mouse desligado (2 jogadores): mira sozinho
         if (ptr.button === 2) { this.iniciarDash(); return; }   // botão direito: dash
         if (this.p.descanso !== null) { this.p.descanso = null; this.texto(this.p.x, this.p.y - 56, 'Descanso interrompido', '#9fb8bf'); }
         this.atacar();
