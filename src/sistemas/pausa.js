@@ -8,8 +8,13 @@ export const sistemaPausa = {
   pausar(){
     if (this.pausado || !['jogando', 'dialogo', 'cena'].includes(this.estado)) return;
     this.pausado = true; this.inicioPausa = performance.now();
-    this.scene.pause();
+    if (!this.onlineDados) this.scene.pause();   // online, a luta continua para os outros (o jogo não para)
     atualizarBotaoTelaCheia();
+    // PvP: menu mais curto (sem mochila, diário, conquistas e troca de herói) e com o botão de desistir
+    const pvp = !!(this.pvpDados || this.onlineDados);
+    $('pausa').classList.toggle('pvp', pvp); $('pausa').classList.toggle('pvpDois', !!this.pvpDados);
+    $('bDesistir').disabled = !!(this.onlineDados && this.onlineDados.morto) || !!(this.pvpDados && this.pvpDados.fim);
+    $('bLobbyPausa').textContent = this.onlineDados ? 'Sair da sala (conta como desistência)' : 'Voltar ao lobby';
     $('pausa').classList.add('on');
   },
 

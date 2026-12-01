@@ -1,7 +1,7 @@
 import { $ } from '../util.js';
 import { HEROIS } from '../dados/herois.js';
 import { usuarioAtual } from '../nuvem/conta.js';
-import { meuId, criarSala, entrarSala, sairSala, mudarEu, mudarInfo, ouvirInfo, ouvirJogadores, anfitriao, MAX_SALA } from '../nuvem/online.js';
+import { meuId, criarSala, entrarSala, sairSala, mudarEu, mudarInfo, ouvirInfo, ouvirJogadores, anfitriao, nomeRepetido, MAX_SALA } from '../nuvem/online.js';
 
 // Tela da sala online (no lobby, painel "Multijogador" -> Online -> PvP): criar sala, entrar com código,
 // escolher o herói e, para quem criou (o anfitrião), começar a luta. Quando a luta começa, todos entram juntos.
@@ -20,16 +20,23 @@ export function montarSalaOnline(cena){
   sel.innerHTML = Object.entries(HEROIS).filter(([id]) => ['xeno', 'gatovei', 'kaiser', 'lucas', 'yone'].includes(id)).map(([id, h]) => `<option value="${id}">${h.nome}</option>`).join('');
   try { sel.value = localStorage.onlineHeroi || 'xeno'; $('onNome').value = localStorage.onlineNome || ''; } catch {}
   sel.addEventListener('change', () => { try { localStorage.onlineHeroi = sel.value; } catch {} if (S.cod) mudarEu(S.cod, { heroi: sel.value }); });
-  $('onNome').addEventListener('change', () => { try { localStorage.onlineNome = $('onNome').value.trim(); } catch {} if (S.cod) mudarEu(S.cod, { nome: meuNome() }); });
+  $('onNome').addEventListener('change', () => {
+    if (S.cod && nomeRepetido(S.jogadores, meuNome())) {   // na sala, não dá para trocar para um nome que alguém já usa
+      msg(`Já tem alguém chamado "${meuNome()}" na sala. Escolha outro nome.`, true);
+      $('onNome').value = (S.jogadores[meuId] && S.jogadores[meuId].nome) || ''; return;
+    }
+    msg(''); try { localStorage.onlineNome = $('onNome').value.trim(); } catch {}
+    if (S.cod) mudarEu(S.cod, { nome: meuNome() });
+  });
   $('bCriarSala').addEventListener('click', async () => {
     msg('Criando a sala...');
-    try { const cod = await criarSala('pvp', { nome: meuNome(), heroi: meuHeroi() }); entrar(cod); }
+    try { const cod = await criarSala('pvp', { nome: meuNome(), heroi: meuHeroi() }); entrar(cod, 0); }
     catch (e) { console.warn(e); msg('Não deu para criar a sala. Verifique a internet.', true); }
   });
   $('bEntrarSala').addEventListener('click', async () => {
     const cod = $('onCodigo').value.trim().toUpperCase(); if (cod.length !== 4) { msg('O código tem 4 letras.', true); return; }
     msg('Entrando...');
-    try { await entrarSala(cod, { nome: meuNome(), heroi: meuHeroi() }); entrar(cod); }
+    try { const r = await entrarSala(cod, { nome: meuNome(), heroi: meuHeroi() }); entrar(r.cod, r.info.rodada || 0); }
     catch (e) { console.warn(e); msg(e.message || 'Não deu para entrar.', true); }
   });
   $('onCodigo').addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') $('bEntrarSala').click(); });
@@ -50,8 +57,10 @@ export function abrirPainelOnline(){
   if (S.cod) desenharSala(); else msg('');
 }
 
-function entrar(cod){
-  S.cod = cod; S.rodadaJogando = 0; msg('');
+// rodadaAgora: a rodada que a sala já tinha quando entramos. Só uma rodada NOVA (começada pelo anfitrião) leva para a luta;
+// quem entra com uma luta em andamento espera a próxima.
+function entrar(cod, rodadaAgora){
+  S.cod = cod; S.rodadaJogando = rodadaAgora || 0; msg('');
   S.solta.forEach(f => f()); S.solta = [];
   S.solta.push(ouvirJogadores(cod, j => { S.jogadores = j; desenharSala(); const c = S.cena(); if (c && c.onlineDados) c.jogadoresOnlineMudaram(j); }));
   S.solta.push(ouvirInfo(cod, info => aoMudarInfo(info)));
@@ -70,7 +79,7 @@ function aoMudarInfo(info){
   if (!info) { msg('A sala foi fechada.', true); sair(); return; }
   S.info = info; desenharSala();
   const c = S.cena();
-  if (info.estado === 'luta' && info.rodada !== S.rodadaJogando) {   // a rodada começou: todos entram na arena
+  if (info.estado === 'luta' && info.rodada > S.rodadaJogando) {   // uma rodada nova começou: todos entram na arena
     S.rodadaJogando = info.rodada;
     const jog = { ...S.jogadores };
     if (!jog[meuId]) return;

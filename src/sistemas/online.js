@@ -51,7 +51,7 @@ export const sistemaOnline = {
     O.solta.push(ouvirPos(O.cod, pos => this.posOnline(pos)));
     limparDano(O.cod).then(() => O.solta.push(ouvirDano(O.cod, ev => this.danoOnline(ev))));
     // aba em segundo plano: o jogo para de desenhar, mas a posição continua indo (uma vez por segundo), para ninguém achar que você saiu
-    O.intervalo = setInterval(() => { if (document.hidden && this.onlineDados === O) this.enviarEstadoOnline(); }, 1000);
+    O.intervalo = setInterval(() => { if ((document.hidden || this.pausado) && this.onlineDados === O) this.enviarEstadoOnline(); }, 1000);
     this.events.once('shutdown', () => { clearInterval(O.intervalo); O.solta.forEach(f => { try { f(); } catch {} }); O.solta = []; });
     // contagem: todos parados por 3 segundos
     this.p.tAtordoado = 3.4; this.p.invul = 3.4;
@@ -88,14 +88,15 @@ export const sistemaOnline = {
   },
 
   // a nossa vida acabou: vira espectador
-  morriOnline(){
+  morriOnline(desistiu){
     const O = this.onlineDados; if (O.morto) return;
     O.morto = true; this.p.morto = true; this.p.vida = 0;
     this.tweens.add({ targets: this.boneco.c, angle: 90, alpha: .55, duration: 400 });
     som('morte'); this.cameras.main.shake(300, .01);
-    this.faixa('Você caiu! Assistindo ao resto da luta...', 4000);
+    this.faixa(desistiu ? 'Você desistiu. Assistindo ao resto da luta...' : 'Você caiu! Assistindo ao resto da luta...', 4000);
     this.enviarEstadoOnline();
   },
+  desistirOnline(){ const O = this.onlineDados; if (!O || O.morto || O.fim) return; this.morriOnline(true); },
 
   enviarEstadoOnline(){
     const O = this.onlineDados, p = this.p, item = this.itemEquipado(), b = this.bolaFora;
@@ -146,7 +147,7 @@ export const sistemaOnline = {
   // a lista de jogadores da sala mudou (alguém saiu no meio da luta)
   jogadoresOnlineMudaram(jog){
     const O = this.onlineDados; if (!O || !O.remotos) return;
-    for (const R of Object.values(O.remotos)) if (!jog[R.id] && !R.saiu) { R.morto = true; R.saiu = true; this.faixa(`${O.jogadores[R.id] ? O.jogadores[R.id].nome : 'Alguém'} saiu da sala.`, 2500); }
+    for (const R of Object.values(O.remotos)) if (!jog[R.id] && !R.saiu) { R.morto = true; R.saiu = true; this.faixa(`${O.jogadores[R.id] ? O.jogadores[R.id].nome : 'Alguém'} desistiu e saiu da sala.`, 2500); }
     O.jogadoresAgora = jog;
   },
 
@@ -170,5 +171,6 @@ export const sistemaOnline = {
 
   // botões da tela de fim, no online
   novaRodadaOnline(){ const O = this.onlineDados; if (!souAnfitriao()) return; $('bDeNovo').disabled = false; mudarInfo(O.cod, { estado: 'luta', rodada: O.rodada + 1, vencedor: null }); },
-  sairOnline(){ $('bDeNovo').disabled = false; sairDaSalaOnline(); },
+  // sair da sala (pelo lobby ou pela tela de fim). No meio da luta, conta como desistência: os outros veem você sair e, se sobrar um, a rodada acaba.
+  sairOnline(){ $('bDeNovo').disabled = false; const O = this.onlineDados; if (O && !O.morto && !O.fim) { O.morto = true; this.enviarEstadoOnline(); } sairDaSalaOnline(); },
 };

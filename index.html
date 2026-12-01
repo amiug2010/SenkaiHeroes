@@ -65,7 +65,8 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 .painelLobby{display:none;flex-direction:column;gap:10px;align-items:center;background:#0d1b23ee;border:2px solid #2c5568;border-radius:16px;padding:16px 20px;width:min(640px,92%);max-height:70%;overflow:auto}
 .painelLobby h3{font:700 22px "Chakra Petch",sans-serif;margin:0}
 .painelLobby .controles{padding:0;font-size:14px}
-#lobby.opcoes #lobbyMenu,#lobby.como #lobbyMenu,#lobby.dev #lobbyMenu,#lobby.multi #lobbyMenu,#lobby.online #lobbyMenu{display:none}#lobby.online #lobbyOnline{display:flex}
+#lobby.opcoes #lobbyMenu,#lobby.como #lobbyMenu,#bDesistir,#bDesistirJ1,#bDesistirJ2{display:none}#pausa.pvp #bEquip,#pausa.pvp #bDiario,#pausa.pvp .bAbrirConquistas,#pausa.pvp #bTrocarPausa{display:none}#pausa.pvp:not(.pvpDois) #bDesistir{display:block}#pausa.pvpDois #bDesistirJ1,#pausa.pvpDois #bDesistirJ2{display:block}
+#lobby.dev #lobbyMenu,#lobby.multi #lobbyMenu,#lobby.online #lobbyMenu{display:none}#lobby.online #lobbyOnline{display:flex}
 .onBloco{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}.onBloco input,.onBloco select,#lobbyOnline input,#lobbyOnline select{font:inherit;padding:6px 10px;border-radius:8px;background:#123341;color:var(--ink);border:2px solid var(--sk)}#onCodigo{width:110px;text-transform:uppercase;letter-spacing:4px;text-align:center;font-weight:800}
 .onCodigoTxt{margin:0;font-size:16px}#onCodigoSala{font:800 26px "Chakra Petch",sans-serif;letter-spacing:6px;color:#ffd34d}#onLista{margin:0;padding:0 0 0 22px;width:100%;max-width:440px;display:flex;flex-direction:column;gap:4px;text-align:left}#onLista li{background:#12232c;border-radius:8px;padding:4px 10px}#onLista li.voce{border:2px solid #ffd34d}#onLista li span{margin-left:8px;color:var(--suave);font-size:13px}#onLista li i{float:right;font-style:normal;color:#ffd34d;font-weight:800;font-size:13px}#onLista li.vaga{opacity:.5;list-style:none}#onMsg.erro{color:#ff8f8f}#lobby.opcoes #lobbyOpcoes,#lobby.como #lobbyComo,#lobby.dev #lobbyDev,#lobby.multi #lobbyMulti{display:flex}
 .devBotoes .btn:disabled{opacity:.45;cursor:not-allowed}
@@ -484,6 +485,8 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
         <button class="btn bTelaCheia">Tela cheia</button>
         <button class="btn" id="bControles">Controles</button>
         <button class="btn" id="bTrocarPausa">Trocar herói</button>
+        <button class="btn" id="bDesistir">Desistir da luta</button>
+        <button class="btn" id="bDesistirJ1">Jogador 1 desiste</button><button class="btn" id="bDesistirJ2">Jogador 2 desiste</button>
         <button class="btn" id="bLobbyPausa">Voltar ao lobby</button>
       </div>
       <div class="painelPausa" id="painelControles">

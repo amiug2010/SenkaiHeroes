@@ -35,6 +35,7 @@ export async function entrarSala(cod, eu){
   if (!info) throw new Error('Sala não encontrada. Confira o código.');
   const jog = (await get(r(`salas/${cod}/jogadores`))).val() || {};
   if (!jog[meuId] && Object.keys(jog).length >= MAX_SALA) throw new Error('Essa sala já está cheia (5 pessoas).');
+  if (nomeRepetido(jog, eu.nome)) throw new Error(`Já tem alguém chamado "${eu.nome}" nessa sala. Escolha outro nome.`);
   await set(r(`salas/${cod}/jogadores/${meuId}`), { nome: eu.nome, heroi: eu.heroi, vitorias: (jog[meuId] && jog[meuId].vitorias) || 0, entrou: serverTimestamp() });
   onDisconnect(r(`salas/${cod}/jogadores/${meuId}`)).remove();
   onDisconnect(r(`salas/${cod}/pos/${meuId}`)).remove();
@@ -64,6 +65,9 @@ export const enviarDano = (cod, alvo, dano) => push(r(`salas/${cod}/dano/${alvo}
 // golpes recebidos: aplica e apaga
 export const ouvirDano = (cod, fn) => onChildAdded(r(`salas/${cod}/dano/${meuId}`), s => { const v = s.val(); remove(s.ref).catch(() => {}); if (v) fn(v); });
 export const limparDano = cod => remove(r(`salas/${cod}/dano/${meuId}`)).catch(() => {});
+
+// dois jogadores com o mesmo nome na sala não pode (maiúsculas e minúsculas contam igual)
+export const nomeRepetido = (jogadores, nome) => Object.entries(jogadores || {}).some(([id, j]) => id !== meuId && String(j.nome || '').trim().toLowerCase() === String(nome || '').trim().toLowerCase());
 
 // quem manda na sala: quem entrou primeiro (se ele sair, passa para o próximo)
 export function anfitriao(jogadores){

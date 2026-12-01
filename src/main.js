@@ -73,7 +73,11 @@ $('bEquip').addEventListener('click', () => cena().abrirEquipamentos());
 $('mgFechar').addEventListener('click', () => { const c = cena(); if (c.fecharMinigame) c.fecharMinigame(); });
 $('bControles').addEventListener('click', () => $('pausa').classList.add('controles'));
 $('bFecharControles').addEventListener('click', () => $('pausa').classList.remove('controles'));
-$('bLobbyPausa').addEventListener('click', () => { const c = cena(); c.continuar(); c.scene.restart({ tela: 'lobby' }); });
+$('bLobbyPausa').addEventListener('click', () => { const c = cena(); c.continuar(); if (c.onlineDados) { c.sairOnline(true); return; } c.scene.restart({ tela: 'lobby' }); });
+// PvP: desistir (online: vira espectador; presencial: quem desiste perde a rodada)
+$('bDesistir').addEventListener('click', () => { const c = cena(); c.continuar(); if (c.onlineDados) c.desistirOnline(); });
+$('bDesistirJ1').addEventListener('click', () => { const c = cena(); c.continuar(); if (c.pvpDados && !c.pvpDados.fim) c.comJogador(0, () => c.fimPvp()); });
+$('bDesistirJ2').addEventListener('click', () => { const c = cena(); c.continuar(); if (c.pvpDados && !c.pvpDados.fim) c.comJogador(1, () => c.fimPvp()); });
 $('bFecharEquip').addEventListener('click', () => cena().fecharEquipamentos());
 // lojas, diário e conquistas
 $('bFecharLoja').addEventListener('click', () => cena().fecharLoja());
