@@ -36,7 +36,6 @@ document.querySelectorAll('.carta').forEach(b => b.addEventListener('click', ev 
 }));
 $('bDeNovo').addEventListener('click', () => jogo.scene.getScene('Jogo').tentarDeNovo());
 
-$('bContinuarSave').addEventListener('click', () => { const s = ultimoSave(); if (s) jogo.scene.getScene('Jogo').scene.restart({ heroi: s.heroi, carregar: true, partida: s.partida }); });
 $('bPronto').addEventListener('click', () => jogo.scene.getScene('Jogo').fecharAtributos());
 $('bTrocar').addEventListener('click', () => { const c = jogo.scene.getScene('Jogo'); if (c.onlineDados) { c.sairOnline(); return; } c.scene.restart({ tela: c.pvpDados ? 'lobby' : 'escolha' }); });
 document.querySelectorAll('#itens .slot').forEach((el, i) => el.addEventListener('click', ev => { ev.stopPropagation(); jogo.scene.getScene('Jogo').selecionarSlot(i); }));

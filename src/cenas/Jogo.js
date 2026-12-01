@@ -87,11 +87,8 @@ export function escolherHeroi(cena, id, novo){
   cena.scene.restart(s ? { heroi: id, carregar: true, partida: s.partida } : { heroi: id });
 }
 
-export function mostrarContinuarSave(){
-  const s = ultimoSave(), b = $('bContinuarSave');
-  if (!s) { b.style.display = 'none'; return; }
-  b.style.display = ''; b.textContent = `Continuar (${HEROIS[s.heroi].nome}, nível ${s.nivel})`; b.title = CHECKPOINTS[s.checkpoint].nome;
-}
+// (o botão "Continuar" saiu do lobby: o save continua ao escolher a carta do herói)
+export function mostrarContinuarSave(){}
 
 export class Jogo extends Phaser.Scene {
   constructor(){ super('Jogo'); }
