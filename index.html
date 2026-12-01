@@ -51,8 +51,9 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 #copiaSW canvas{width:72px;height:72px;image-rendering:pixelated;background:#ffffff10;border-radius:10px}
 #copiaSW small{display:block;color:#d8b8ff;font-size:12px}#copiaSW b{font:700 22px "Chakra Petch",sans-serif;color:#fff}
 @keyframes copia{0%{opacity:0;transform:translate(-50%,-10px) scale(.9)}12%{opacity:1;transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0}}
-#lobby,#escolha{background:linear-gradient(#050c1166,#050c1100 30%,#050c1100 70%,#050c1188),url(assets/lobby.png) center bottom/cover no-repeat #0a1220;image-rendering:pixelated;gap:10px;justify-content:flex-start;padding-top:5%}
+#lobby,#escolha{background:linear-gradient(#050c1166,#050c1100 30%,#050c1100 70%,#050c1188);image-rendering:pixelated;gap:10px;justify-content:flex-start;padding-top:5%}
 #lobby>*{image-rendering:auto}
+#fundoVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center bottom;image-rendering:pixelated;display:none;background:url(assets/lobby.png) center bottom/cover no-repeat #0a1220;pointer-events:none}#palco:has(#lobby.on) #fundoVideo,#palco:has(#escolha.on) #fundoVideo{display:block}   /* fundo animado do lobby (personagens respirando, céu mudando de cor) */
 #carregando{position:absolute;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(#050c11,#0b1a24 60%,#122a36);transition:opacity .5s}
 #carregando.saindo{opacity:0;pointer-events:none}#carregando .logo span{color:#7fe7ff}
 .cTrilho{width:min(360px,70%);height:12px;border-radius:8px;background:#ffffff1a;overflow:hidden;border:2px solid #2c5568}#cBarra{display:block;height:100%;width:4%;background:linear-gradient(90deg,#4da3ff,#7fe7ff);transition:width .25s}
@@ -373,6 +374,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
     <div id="aviso"></div>
     <div id="faixa"></div>
     <div id="dialogo"><canvas id="dRetrato" width="64" height="60"></canvas><div id="dQuem"></div><div id="dFala"></div><div id="dEscolhas"></div><div id="dDica">E, Espaço ou clique para continuar</div></div>
+    <video id="fundoVideo" autoplay muted loop playsinline preload="auto" poster="assets/lobby.png" aria-hidden="true"><source src="assets/lobby.webm" type="video/webm"><source src="assets/lobby.mp4" type="video/mp4"></video>
     <div class="camada on" id="lobby">
       <div class="logo">Senkai <span>Heroes</span></div>
       <div class="botoes coluna" id="lobbyMenu">

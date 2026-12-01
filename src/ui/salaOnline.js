@@ -44,7 +44,7 @@ export function montarSalaOnline(cena){
   $('bSairSala').addEventListener('click', () => sair());
   $('bComecarLuta').addEventListener('click', () => {
     if (!souAnfitriao() || Object.keys(S.jogadores).length < 2) return;
-    mudarInfo(S.cod, { estado: 'luta', rodada: (S.info && S.info.rodada || 0) + 1, vencedor: null });
+    mudarInfo(S.cod, { estado: 'luta', rodada: (S.info && S.info.rodada || 0) + 1, vencedor: null, desconectou: null });
   });
 }
 

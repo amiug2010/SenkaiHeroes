@@ -84,6 +84,17 @@ export const sistemaCombate = {
     const bolaPvp = this.modoPvp && item && item.bola;   // no PvP, a superball vai para onde o herói está virado (sem mira automática)
     if ((this.modoCelular || !this.usaMouse()) && !bolaPvp) this.mirarInimigoProximo();   // sem mouse (teclado ou celular): o golpe vai na direção do inimigo mais perto
     if (item && item.bola) { if (!this.bolaFora) { p.recarga = .35; p.golpe = .18; this.lancarBola(); } return; }   // superball do Gatovei (src/sistemas/superball.js)
+    if (this.modoPvp && this.heroiId === 'yone' && !p.golpeYoneSaindo) {   // PvP: o Yone prepara o golpe antes de bater, e demora mais para repetir
+      p.recarga = REGRA.yonePvpRecarga;
+      const idx = this.jogAtivo, aviso = this.add.circle(p.x + Math.cos(p.ang)*34, p.y - 10 + Math.sin(p.ang)*26, 30, 0xffd34d, .18).setStrokeStyle(2, 0xffd34d, .7).setDepth(p.y + 5);
+      this.tweens.add({ targets: aviso, scale: { from: .4, to: 1 }, duration: REGRA.yonePvpDelay*1000, onComplete: () => aviso.destroy() });
+      this.time.delayedCall(REGRA.yonePvpDelay*1000, () => this.comJogadorSeguro(idx, () => {
+        const q = this.p; if (q.morto || this.estado !== 'jogando') return;
+        const r = q.recarga; q.recarga = 0; q.golpeYoneSaindo = true;
+        try { this.golpear(modo); } finally { q.golpeYoneSaindo = false; q.recarga = Math.max(r, REGRA.yonePvpRecarga - REGRA.yonePvpDelay); }
+      }));
+      return;
+    }
     p.recarga = Math.max(.25, .5 - this.h.V*.03); p.golpe = .18;
     if (p.corteRapido > 0) p.recarga = Math.max(p.recarga, .5);   // corte rápido do Lucas: meio segundo entre um golpe e outro
     const alcance = this.alcanceGolpe();   // 52 px; mais longe com a lança e com o corte rápido do Lucas

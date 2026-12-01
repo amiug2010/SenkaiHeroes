@@ -18,6 +18,10 @@ import { souAnfitriao, sairDaSalaOnline } from '../ui/salaOnline.js';
 
 const ENVIO = .1;   // segundos entre um envio de posição e outro
 
+// quem está na sala há mais tempo (o anfitrião) e o primeiro que ainda está conectado
+const anfitriaoOnline = O => { const j = O.jogadoresAgora || O.jogadores; return Object.keys(j).sort((a, b) => (j[a].entrou || 0) - (j[b].entrou || 0))[0]; };
+const primeiroAtivo = O => { const j = O.jogadoresAgora || O.jogadores; return Object.keys(j).filter(id => id === meuId || (O.remotos[id] && !O.remotos[id].saiu)).sort((a, b) => (j[a].entrou || 0) - (j[b].entrou || 0))[0]; };
+
 export const sistemaOnline = {
   iniciarOnline(){
     const O = this.onlineDados; O.remotos = {}; O.morto = false; O.t = 0; O.tEnvio = 0; O.fim = false; O.solta = [];
@@ -52,7 +56,12 @@ export const sistemaOnline = {
     limparDano(O.cod).then(() => O.solta.push(ouvirDano(O.cod, ev => this.danoOnline(ev))));
     // aba em segundo plano: o jogo para de desenhar, mas a posição continua indo (uma vez por segundo), para ninguém achar que você saiu
     O.intervalo = setInterval(() => { if ((document.hidden || this.pausado) && this.onlineDados === O) this.enviarEstadoOnline(); }, 1000);
-    this.events.once('shutdown', () => { clearInterval(O.intervalo); O.solta.forEach(f => { try { f(); } catch {} }); O.solta = []; });
+    // aba em segundo plano: o navegador para de desenhar o jogo, então um "relógio" num Web Worker (que não é congelado) continua rodando a luta
+    try {
+      O.relogio = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' })));
+      O.relogio.onmessage = () => { if (document.hidden && this.onlineDados === O && this.sys.isActive()) this.game.loop.tick(); };
+    } catch {}
+    this.events.once('shutdown', () => { clearInterval(O.intervalo); if (O.relogio) O.relogio.terminate(); O.solta.forEach(f => { try { f(); } catch {} }); O.solta = []; });
     // contagem: todos parados por 3 segundos
     this.p.tAtordoado = 3.4; this.p.invul = 3.4;
     this.faixa(`PvP online, rodada ${O.rodada}: ${n} jogadores, todos contra todos! Quem ficar de pé vence.`, 4000);
@@ -67,7 +76,6 @@ export const sistemaOnline = {
       const R = O.remotos[jid]; if (!R || !s || s.r !== O.rodada) continue;
       R.alvoX = s.x; R.alvoY = s.y; R.ang = s.a; R.anda = s.m; R.golpe = s.g; R.vida = s.v; R.max = s.mx || R.max; R.arma = s.w || null;
       R.bola = s.b || null; R.barreira = s.bk || null; R.visto = this.agora; R.recebeu = true;
-      if (R.saiu && !s.k && (O.jogadoresAgora || O.jogadores)[jid]) { R.saiu = false; R.morto = false; R.b.c.setAngle(0).setAlpha(1); }   // estava só atrasado (internet lenta ou aba em segundo plano)
       if (s.k && !R.morto) { R.morto = true; this.texto(R.x, R.y - 70, `${O.jogadores[jid] ? O.jogadores[jid].nome : 'Alguém'} caiu!`, '#ff8f8f'); som('tumulo'); }
     }
   },
@@ -84,6 +92,7 @@ export const sistemaOnline = {
   danoOnline(ev){
     const O = this.onlineDados; if (!O || O.morto || O.fim || this.p.morto) return;
     const R = O.remotos[ev.de];
+    if (R && R.saiu) return;   // quem desconectou já foi eliminado
     if (ev.veneno) { this.envenenar(ev.veneno, ev.dps || 2); if (!(ev.d > 0)) return; }   // adaga venenosa de outro jogador
     this.tomarDano(Math.max(1, Math.round(ev.d)), R ? R.e : null);
   },
@@ -113,8 +122,8 @@ export const sistemaOnline = {
     const g = this.gOnline; g.clear();
     for (const R of Object.values(O.remotos)) {
       // some quem saiu da sala ou parou de mandar posição
-      const sumiu = this.agora - R.visto > (R.recebeu ? 12 : 20) && O.t > 12;   // sem notícias há muito tempo: saiu
-      if (sumiu && !R.morto) { R.morto = true; R.saiu = true; }
+      const sumiu = this.agora - R.visto > (R.recebeu ? 8 : 20) && O.t > 8;   // sem notícias há muito tempo: a internet ou o site dele caiu
+      if (sumiu && !R.morto) { R.morto = true; R.saiu = true; this.desconectouOnline(R.id); }
       R.x += (R.alvoX - R.x)*Math.min(1, dt*12); R.y += (R.alvoY - R.y)*Math.min(1, dt*12);
       R.b.c.setPosition(R.x, R.y).setDepth(R.y).setVisible(!R.saiu);
       if (R.morto) { R.b.c.setAngle(90).setAlpha(.55); R.e.s.setVisible(false); R.nome.setVisible(!R.saiu).setPosition(R.x, R.y - 40); }
@@ -139,7 +148,9 @@ export const sistemaOnline = {
       if (vivo && O.seguindo !== vivo.id) { O.seguindo = vivo.id; this.cameras.main.startFollow(vivo.b.c, true, .08, .08); }
     }
     // o anfitrião declara o fim da rodada quando sobra um (ou ninguém)
-    if (!O.fim && !O.fimPedido && O.t > 5 && souAnfitriao()) {
+    // (se o anfitrião sumiu sem sair da sala, quem chegou primeiro entre os que sobraram faz esse papel)
+    const anfSumiu = Object.values(O.remotos).some(R => R.saiu && R.id === anfitriaoOnline(O)) ;
+    if (!O.fim && !O.fimPedido && O.t > 5 && (souAnfitriao() || anfitriaoOnline(O) === meuId || (anfSumiu && primeiroAtivo(O) === meuId))) {
       const vivos = Object.values(O.remotos).filter(R => !R.morto).map(R => R.id);
       if (!O.morto) vivos.push(meuId);
       if (vivos.length <= 1) {
@@ -154,8 +165,21 @@ export const sistemaOnline = {
   // a lista de jogadores da sala mudou (alguém saiu no meio da luta)
   jogadoresOnlineMudaram(jog){
     const O = this.onlineDados; if (!O || !O.remotos) return;
-    for (const R of Object.values(O.remotos)) if (!jog[R.id] && !R.saiu) { R.morto = true; R.saiu = true; this.faixa(`${O.jogadores[R.id] ? O.jogadores[R.id].nome : 'Alguém'} desistiu e saiu da sala.`, 2500); }
+    for (const R of Object.values(O.remotos)) if (!jog[R.id] && !R.saiu) {
+      const desistiu = R.morto;   // quem desiste avisa antes de sair (já chega como caído); quem some de repente desconectou
+      R.morto = true; R.saiu = true;
+      if (desistiu) this.faixa(`${O.jogadores[R.id] ? O.jogadores[R.id].nome : 'Alguém'} desistiu e saiu da sala.`, 2500);
+      else this.desconectouOnline(R.id);
+    }
     O.jogadoresAgora = jog;
+  },
+
+  // alguém caiu da internet (ou fechou o site) no meio da luta: essa pessoa morre; se sobrar só um de pé, ele vence
+  desconectouOnline(jid){
+    const O = this.onlineDados; if (!O || O.fim) return;
+    const R = O.remotos[jid]; if (R) { R.morto = true; R.saiu = true; }
+    const nome = (O.jogadores[jid] || {}).nome || 'Alguém';
+    this.faixa(`${nome} desconectou e foi eliminado!`, 3000); som('aviso');
   },
 
   // fim da rodada (o anfitrião avisou quem venceu)
@@ -164,9 +188,10 @@ export const sistemaOnline = {
     O.fim = true;
     const venc = info.vencedor, eu = venc === meuId, jog = O.jogadoresAgora || O.jogadores;
     const nome = venc ? (eu ? 'Você' : (jog[venc] || O.jogadores[venc] || {}).nome || 'Alguém') : 'Ninguém';
+    if (info.desconectou) { this.faixa(`${info.desconectou} desconectou. A luta acabou!`, 3000); som('aviso'); }
     if (eu) { som('vitoria'); this.particulas.setParticleTint(0xffd34d); this.particulas.explode(30, this.p.x, this.p.y - 30); this.texto(this.p.x, this.p.y - 80, 'VENCEU!', '#ffd34d'); }
     this.time.delayedCall(1500, () => {
-      $('fimTitulo').textContent = venc ? `${nome} venceu a rodada ${O.rodada}!` : 'Empate!';
+      $('fimTitulo').textContent = info.desconectou ? `${info.desconectou} desconectou. A luta acabou!` : venc ? `${nome} venceu a rodada ${O.rodada}!` : 'Empate!';
       const lista = Object.entries(jog).map(([id, j]) => `${j.nome}: ${j.vitorias || 0}`).join(' · ');
       $('fimMotivo').textContent = `Vitórias: ${lista}`;
       const anf = souAnfitriao();
@@ -177,7 +202,7 @@ export const sistemaOnline = {
   },
 
   // botões da tela de fim, no online
-  novaRodadaOnline(){ const O = this.onlineDados; if (!souAnfitriao()) return; $('bDeNovo').disabled = false; mudarInfo(O.cod, { estado: 'luta', rodada: O.rodada + 1, vencedor: null }); },
+  novaRodadaOnline(){ const O = this.onlineDados; if (!souAnfitriao()) return; $('bDeNovo').disabled = false; mudarInfo(O.cod, { estado: 'luta', rodada: O.rodada + 1, vencedor: null, desconectou: null }); },
   // sair da sala (pelo lobby ou pela tela de fim). No meio da luta, conta como desistência: os outros veem você sair e, se sobrar um, a rodada acaba.
   sairOnline(){ $('bDeNovo').disabled = false; const O = this.onlineDados; if (O && !O.morto && !O.fim) { O.morto = true; this.enviarEstadoOnline(); } sairDaSalaOnline(); },
 };
