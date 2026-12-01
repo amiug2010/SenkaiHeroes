@@ -1,0 +1,171 @@
+import { $ } from '../util.js';
+import { T, ARENA_TOAD as A } from '../mundo/constantes.js';
+import { som } from '../audio/efeitos.js';
+import { HEROIS, COR_SENKAI, SENKAI_DE } from '../dados/herois.js';
+import { HeroiSprite } from '../entidades/HeroiSprite.js';
+import { ITENS } from './missoes.js';
+import { ARMADURAS } from './equipamentos.js';
+import { PRESENTE_DO_ROBSON } from './portais.js';
+import { meuId, ouvirPos, ouvirDano, enviarPos, enviarDano, limparDano, mudarInfo, ganhouRodada } from '../nuvem/online.js';
+import { souAnfitriao, sairDaSalaOnline } from '../ui/salaOnline.js';
+
+// PvP online (até 5 pessoas, todos contra todos) na arena do porão das raízes.
+// Cada computador controla só o próprio herói e manda a posição ~10 vezes por segundo (src/nuvem/online.js).
+// Os outros aparecem como "fantasmas" (boneco + alvo invisível do tipo 'pvpAlvo', como no PvP presencial):
+// quando um golpe acerta o alvo de alguém, o dano é enviado para essa pessoa, e é ela quem desconta da própria vida.
+// Quem cai assiste ao resto; quando sobra um, o anfitrião declara o vencedor e pode começar outra rodada.
+// Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
+
+const ENVIO = .1;   // segundos entre um envio de posição e outro
+
+export const sistemaOnline = {
+  iniciarOnline(){
+    const O = this.onlineDados; O.remotos = {}; O.morto = false; O.t = 0; O.tEnvio = 0; O.fim = false; O.solta = [];
+    this.modoPvp = true; this.tutorial = 3; this.senkai = this.dash = this.cura = true; this.tecnica = true; this.dashCortante = true;
+    this.desabar(true);
+    for (const e of [...this.inimigos]) { if (e.boneco) e.boneco.destruir(); e.s.destroy(); e.sb.destroy(); }
+    this.inimigos = [];
+    $('missao').textContent = ''; this.hud('missaoVila', 't', '');
+    const id = PRESENTE_DO_ROBSON[this.heroiId];
+    if (ARMADURAS[id]) { this.ganharArmadura(id); this.vestido[ARMADURAS[id].parte] = id; } else if (id && ITENS[id]) this.receberItem(id, true);
+    if (this.heroiId === 'gatovei' && !this.temItem('superball')) this.receberItem('superball', true);
+    this.receberItem('cookie', true); this.desenharItens();
+    this.p.vida = this.h.vida; this.p.sk = this.h.sk;
+    // arena: cada um num ponto do círculo
+    const C = A.centro, ids = Object.keys(O.jogadores).sort(), n = ids.length;
+    this.irParaArea('arenaToad', C.x*T, C.y*T); this.montarArenaToad();
+    const lugar = i => { const a = i/n*Math.PI*2 + Math.PI; return [C.x*T + 16 + Math.cos(a)*7*T, C.y*T + 16 + Math.sin(a)*6*T]; };
+    ids.forEach((jid, i) => {
+      const [x, y] = lugar(i), j = O.jogadores[jid];
+      if (jid === meuId) { this.p.x = x; this.p.y = y; this.p.ang = Math.atan2(C.y*T - y, C.x*T - x); this.boneco.c.setPosition(x, y); return; }
+      const heroi = HEROIS[j.heroi] ? j.heroi : 'xeno';
+      const b = new HeroiSprite(this, heroi, x, y, COR_SENKAI[SENKAI_DE[heroi]]);
+      const e = this.adicionarInimigo('pvpAlvo', 'arenaToad', x, y);
+      e.s.setAlpha(0); e.sb.setVisible(false); e.semContato = true; e.semRespawn = true; e.semXp = true; e.onlineId = jid;
+      const nome = this.add.text(x, y - 62, j.nome, { fontFamily: 'sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#ffe9a8', stroke: '#0b141a', strokeThickness: 3 }).setOrigin(.5).setDepth(95000);
+      O.remotos[jid] = { id: jid, heroi, b, e, nome, x, y, alvoX: x, alvoY: y, ang: 0, anda: 0, golpe: 0, vida: HEROIS[heroi].vida, max: HEROIS[heroi].vida, morto: false, visto: this.agora || 0, bola: null };
+    });
+    this.gOnline = this.add.graphics().setDepth(90001);
+    this.cameras.main.startFollow(this.boneco.c, true, .12, .12);
+    // rede: posições dos outros e golpes recebidos
+    O.solta.push(ouvirPos(O.cod, pos => this.posOnline(pos)));
+    limparDano(O.cod).then(() => O.solta.push(ouvirDano(O.cod, ev => this.danoOnline(ev))));
+    this.events.once('shutdown', () => { O.solta.forEach(f => { try { f(); } catch {} }); O.solta = []; });
+    // contagem: todos parados por 3 segundos
+    this.p.tAtordoado = 3.4; this.p.invul = 3.4;
+    this.faixa(`PvP online, rodada ${O.rodada}: ${n} jogadores, todos contra todos! Quem ficar de pé vence.`, 4000);
+    ['3', '2', '1'].forEach((t, i) => this.time.delayedCall(300 + i*1000, () => { this.textoGrande(t); som('aviso'); }));
+    this.time.delayedCall(3300, () => { this.textoGrande('LUTEM!'); som('rugido'); });
+  },
+
+  // posições recebidas
+  posOnline(pos){
+    const O = this.onlineDados; if (!O || !O.remotos) return;
+    for (const [jid, s] of Object.entries(pos)) {
+      const R = O.remotos[jid]; if (!R || !s || s.r !== O.rodada) continue;
+      R.alvoX = s.x; R.alvoY = s.y; R.ang = s.a; R.anda = s.m; R.golpe = s.g; R.vida = s.v; R.max = s.mx || R.max; R.arma = s.w || null;
+      R.bola = s.b || null; R.visto = this.agora;
+      if (s.k && !R.morto) { R.morto = true; this.texto(R.x, R.y - 70, `${O.jogadores[jid] ? O.jogadores[jid].nome : 'Alguém'} caiu!`, '#ff8f8f'); som('tumulo'); }
+    }
+  },
+
+  // um golpe nosso acertou o alvo de outra pessoa: manda o dano para ela
+  golpeOnline(e, dano, txt, cor){
+    const O = this.onlineDados, R = O && O.remotos[e.onlineId];
+    if (!R || R.morto || O.fim) return;
+    this.texto(e.x, e.y - 48, txt, cor); som('acerto');
+    enviarDano(O.cod, e.onlineId, dano);
+  },
+
+  // levamos um golpe de alguém
+  danoOnline(ev){
+    const O = this.onlineDados; if (!O || O.morto || O.fim || this.p.morto) return;
+    const R = O.remotos[ev.de];
+    this.tomarDano(Math.max(1, Math.round(ev.d)), R ? R.e : null);
+  },
+
+  // a nossa vida acabou: vira espectador
+  morriOnline(){
+    const O = this.onlineDados; if (O.morto) return;
+    O.morto = true; this.p.morto = true; this.p.vida = 0;
+    this.tweens.add({ targets: this.boneco.c, angle: 90, alpha: .55, duration: 400 });
+    som('morte'); this.cameras.main.shake(300, .01);
+    this.faixa('Você caiu! Assistindo ao resto da luta...', 4000);
+    this.enviarEstadoOnline();
+  },
+
+  enviarEstadoOnline(){
+    const O = this.onlineDados, p = this.p, item = this.itemEquipado(), b = this.bolaFora;
+    enviarPos(O.cod, { r: O.rodada, x: Math.round(p.x), y: Math.round(p.y), a: Math.round(p.ang*100)/100, m: this._anda ? 1 : 0, g: p.golpe > 0 ? 1 : 0,
+      v: Math.max(0, Math.round(p.vida)), mx: this.h.vida, k: O.morto ? 1 : 0, w: item && item.arma ? item.id : 0, b: b && b.x !== undefined ? [Math.round(b.x), Math.round(b.y)] : 0 });
+  },
+
+  // a cada quadro (também durante a contagem)
+  atualizarOnline(dt){
+    const O = this.onlineDados; if (!O || !O.remotos) return;
+    O.t += dt; O.tEnvio -= dt;
+    if (O.tEnvio <= 0) { O.tEnvio = ENVIO; this.enviarEstadoOnline(); }
+    const g = this.gOnline; g.clear();
+    for (const R of Object.values(O.remotos)) {
+      // some quem saiu da sala ou parou de mandar posição
+      const sumiu = this.agora - R.visto > 6 && O.t > 6;
+      if (sumiu && !R.morto) { R.morto = true; R.saiu = true; }
+      R.x += (R.alvoX - R.x)*Math.min(1, dt*12); R.y += (R.alvoY - R.y)*Math.min(1, dt*12);
+      R.b.c.setPosition(R.x, R.y).setDepth(R.y).setVisible(!R.saiu);
+      if (R.morto) { R.b.c.setAngle(90).setAlpha(.55); R.e.s.setVisible(false); R.nome.setVisible(!R.saiu).setPosition(R.x, R.y - 40); }
+      else {
+        R.b.atualizar(dt, { anda: !!R.anda, vel: 120, ang: R.ang, golpe: R.golpe ? .5 : -1, arma: R.arma ? ITENS[R.arma] : null });
+        R.e.x = R.x; R.e.y = R.y; R.e.vida = R.e.max = 9999; R.e.kx = R.e.ky = 0; R.e.tStun = 0; R.e.veneno = 0; R.e.s.setVisible(true);
+        R.nome.setPosition(R.x, R.y - 62);
+        const f = Math.max(0, R.vida/(R.max || 100)), by = R.y - 54;
+        g.fillStyle(0x0b141a, .85).fillRect(R.x - 17, by, 34, 6).fillStyle(f > .35 ? 0x6bd66b : 0xff6b6b, 1).fillRect(R.x - 16, by + 1, 32*f, 4);
+      }
+      if (R.bola && !R.morto) g.fillStyle(0xd63434, 1).fillCircle(R.bola[0], R.bola[1], 7).lineStyle(2, 0x2a0a0a, 1).strokeCircle(R.bola[0], R.bola[1], 7);
+    }
+    // espectador: a câmera acompanha alguém ainda de pé
+    if (O.morto && !O.fim) {
+      const vivo = Object.values(O.remotos).find(R => !R.morto);
+      if (vivo && O.seguindo !== vivo.id) { O.seguindo = vivo.id; this.cameras.main.startFollow(vivo.b.c, true, .08, .08); }
+    }
+    // o anfitrião declara o fim da rodada quando sobra um (ou ninguém)
+    if (!O.fim && !O.fimPedido && O.t > 5 && souAnfitriao()) {
+      const vivos = Object.values(O.remotos).filter(R => !R.morto).map(R => R.id);
+      if (!O.morto) vivos.push(meuId);
+      if (vivos.length <= 1) {
+        O.fimPedido = true;
+        const venc = vivos[0] || null;
+        if (venc) ganhouRodada(O.cod, venc);
+        mudarInfo(O.cod, { estado: 'fim', vencedor: venc });
+      }
+    }
+  },
+
+  // a lista de jogadores da sala mudou (alguém saiu no meio da luta)
+  jogadoresOnlineMudaram(jog){
+    const O = this.onlineDados; if (!O || !O.remotos) return;
+    for (const R of Object.values(O.remotos)) if (!jog[R.id] && !R.saiu) { R.morto = true; R.saiu = true; this.faixa(`${O.jogadores[R.id] ? O.jogadores[R.id].nome : 'Alguém'} saiu da sala.`, 2500); }
+    O.jogadoresAgora = jog;
+  },
+
+  // fim da rodada (o anfitrião avisou quem venceu)
+  fimRodadaOnline(info){
+    const O = this.onlineDados; if (!O || O.fim) return;
+    O.fim = true;
+    const venc = info.vencedor, eu = venc === meuId, jog = O.jogadoresAgora || O.jogadores;
+    const nome = venc ? (eu ? 'Você' : (jog[venc] || O.jogadores[venc] || {}).nome || 'Alguém') : 'Ninguém';
+    if (eu) { som('conquista'); this.particulas.setParticleTint(0xffd34d); this.particulas.explode(30, this.p.x, this.p.y - 30); this.texto(this.p.x, this.p.y - 80, 'VENCEU!', '#ffd34d'); }
+    this.time.delayedCall(1500, () => {
+      $('fimTitulo').textContent = venc ? `${nome} venceu a rodada ${O.rodada}!` : 'Empate!';
+      const lista = Object.entries(jog).map(([id, j]) => `${j.nome}: ${j.vitorias || 0}`).join(' · ');
+      $('fimMotivo').textContent = `Vitórias: ${lista}`;
+      const anf = souAnfitriao();
+      $('bDeNovo').textContent = anf ? 'Nova rodada' : 'Esperando o anfitrião...'; $('bDeNovo').disabled = !anf;
+      $('bTrocar').textContent = 'Sair da sala';
+      $('fim').classList.add('on');
+    });
+  },
+
+  // botões da tela de fim, no online
+  novaRodadaOnline(){ const O = this.onlineDados; if (!souAnfitriao()) return; $('bDeNovo').disabled = false; mudarInfo(O.cod, { estado: 'luta', rodada: O.rodada + 1, vencedor: null }); },
+  sairOnline(){ $('bDeNovo').disabled = false; sairDaSalaOnline(); },
+};

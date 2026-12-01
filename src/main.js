@@ -11,6 +11,7 @@ import { mostrarContinuarSave, escolherHeroi, modoEscolhaCoop } from './cenas/Jo
 import { atualizarCartasSave } from './ui/cartas.js';
 import { esquecerAbertura } from './sistemas/cenas.js';
 import { montarToque, celularLigado, ligarCelular } from './ui/toque.js';
+import { montarSalaOnline, abrirPainelOnline } from './ui/salaOnline.js';
 import { volumeEfeitos, mudarVolumeEfeitos, som } from './audio/efeitos.js';
 import { abrirConquistas, fecharConquistas } from './sistemas/conquistas.js';
 import { dificuldade, mudarDificuldade, DIFICULDADES } from './sistemas/mundo.js';
@@ -37,7 +38,7 @@ $('bDeNovo').addEventListener('click', () => jogo.scene.getScene('Jogo').tentarD
 
 $('bContinuarSave').addEventListener('click', () => { const s = ultimoSave(); if (s) jogo.scene.getScene('Jogo').scene.restart({ heroi: s.heroi, carregar: true, partida: s.partida }); });
 $('bPronto').addEventListener('click', () => jogo.scene.getScene('Jogo').fecharAtributos());
-$('bTrocar').addEventListener('click', () => { const c = jogo.scene.getScene('Jogo'); c.scene.restart({ tela: c.pvpDados ? 'lobby' : 'escolha' }); });
+$('bTrocar').addEventListener('click', () => { const c = jogo.scene.getScene('Jogo'); if (c.onlineDados) { c.sairOnline(); return; } c.scene.restart({ tela: c.pvpDados ? 'lobby' : 'escolha' }); });
 document.querySelectorAll('#itens .slot').forEach((el, i) => el.addEventListener('click', ev => { ev.stopPropagation(); jogo.scene.getScene('Jogo').selecionarSlot(i); }));
 $('dialogo').addEventListener('click', () => { const c = jogo.scene.getScene('Jogo'); if (c.estado === 'dialogo') c.avancarDialogo(); else if (c.estado === 'cena') c.avancarCena(); });
 
@@ -57,7 +58,7 @@ window.addEventListener('keydown', ev => {
   else if ($('pausa').classList.contains('controles')) $('pausa').classList.remove('controles');
   else if (c.menuAtributos) c.fecharAtributos();
   else if (c.pausado) c.continuar();
-  else if (c.estado === 'fim') c.scene.restart({ tela: c.pvpDados ? 'lobby' : 'escolha' });
+  else if (c.estado === 'fim') { if (c.onlineDados) c.sairOnline(); else c.scene.restart({ tela: c.pvpDados ? 'lobby' : 'escolha' }); }
   else if (c.estado === 'escolha') c.mostrarTela('lobby');
   else c.pausar();
 });
@@ -95,6 +96,9 @@ const presencial = modo => {
 };
 $('bPresNormal').addEventListener('click', () => presencial(true));
 $('bPresPvp').addEventListener('click', () => presencial('pvp'));
+// online: salas no Firebase (src/ui/salaOnline.js)
+montarSalaOnline(() => cena());
+$('bOnPvp').addEventListener('click', () => abrirPainelOnline());
 $('bVoltarEscolha').addEventListener('click', () => { modoEscolhaCoop(false); cena().mostrarTela('lobby'); });
 $('bOpcoes').addEventListener('click', () => { $('lobby').className = 'camada on opcoes'; });
 $('bComoJogar').addEventListener('click', () => { $('lobby').className = 'camada on como'; });

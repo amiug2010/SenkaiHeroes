@@ -65,7 +65,9 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 .painelLobby{display:none;flex-direction:column;gap:10px;align-items:center;background:#0d1b23ee;border:2px solid #2c5568;border-radius:16px;padding:16px 20px;width:min(640px,92%);max-height:70%;overflow:auto}
 .painelLobby h3{font:700 22px "Chakra Petch",sans-serif;margin:0}
 .painelLobby .controles{padding:0;font-size:14px}
-#lobby.opcoes #lobbyMenu,#lobby.como #lobbyMenu,#lobby.dev #lobbyMenu,#lobby.multi #lobbyMenu{display:none}#lobby.opcoes #lobbyOpcoes,#lobby.como #lobbyComo,#lobby.dev #lobbyDev,#lobby.multi #lobbyMulti{display:flex}
+#lobby.opcoes #lobbyMenu,#lobby.como #lobbyMenu,#lobby.dev #lobbyMenu,#lobby.multi #lobbyMenu,#lobby.online #lobbyMenu{display:none}#lobby.online #lobbyOnline{display:flex}
+.onBloco{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}.onBloco input,.onBloco select,#lobbyOnline input,#lobbyOnline select{font:inherit;padding:6px 10px;border-radius:8px;background:#123341;color:var(--ink);border:2px solid var(--sk)}#onCodigo{width:110px;text-transform:uppercase;letter-spacing:4px;text-align:center;font-weight:800}
+.onCodigoTxt{margin:0;font-size:16px}#onCodigoSala{font:800 26px "Chakra Petch",sans-serif;letter-spacing:6px;color:#ffd34d}#onLista{margin:0;padding:0 0 0 22px;width:100%;max-width:440px;display:flex;flex-direction:column;gap:4px;text-align:left}#onLista li{background:#12232c;border-radius:8px;padding:4px 10px}#onLista li.voce{border:2px solid #ffd34d}#onLista li span{margin-left:8px;color:var(--suave);font-size:13px}#onLista li i{float:right;font-style:normal;color:#ffd34d;font-weight:800;font-size:13px}#onLista li.vaga{opacity:.5;list-style:none}#onMsg.erro{color:#ff8f8f}#lobby.opcoes #lobbyOpcoes,#lobby.como #lobbyComo,#lobby.dev #lobbyDev,#lobby.multi #lobbyMulti{display:flex}
 .devBotoes .btn:disabled{opacity:.45;cursor:not-allowed}
 .devNota{margin:0!important;font-size:13px}.devLinha{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;font-weight:700}
 .devLinha select{font:inherit;padding:4px 8px;border-radius:8px;background:#123341;color:var(--ink);border:2px solid var(--sk)}
@@ -410,9 +412,25 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
         <b class="devTitulo">Presencial: 2 jogadores no mesmo teclado</b>
         <div class="botoes devBotoes"><button class="btn" id="bPresNormal" title="A história em dupla (o save é do Jogador 1)">Normal</button><button class="btn" id="bPresPvp" title="Os dois escolhem um herói (pode ser o mesmo) e lutam até um cair">PvP</button></div>
         <b class="devTitulo">Online: até 5 pessoas</b>
-        <div class="botoes devBotoes"><button class="btn" disabled>Normal</button><button class="btn" disabled>PvP</button></div>
-        <p class="devNota">O modo online ainda está sendo construído.</p>
+        <div class="botoes devBotoes"><button class="btn" disabled title="Em breve">Normal (em breve)</button><button class="btn" id="bOnPvp">PvP</button></div>
+        <p class="devNota">PvP online: crie uma sala e passe o código para os amigos (até 5 pessoas). O Normal online vem depois.</p>
         <p class="devNota" id="avisoMulti"></p>
+        <button class="btn bVoltarLobby">Voltar</button>
+      </div>
+      <div class="painelLobby" id="lobbyOnline">
+        <h3>PvP online</h3>
+        <div class="devLinha"><label>Nome <input id="onNome" maxlength="14" placeholder="Seu nome"></label><label>Herói <select id="onHeroi"></select></label></div>
+        <div id="onInicio" class="onBloco">
+          <button class="btn" id="bCriarSala">Criar sala</button>
+          <div class="devLinha"><input id="onCodigo" maxlength="4" placeholder="CÓDIGO"><button class="btn" id="bEntrarSala">Entrar na sala</button></div>
+        </div>
+        <div id="onSala" class="onBloco" style="display:none">
+          <p class="onCodigoTxt">Código da sala: <b id="onCodigoSala"></b></p>
+          <ol id="onLista"></ol>
+          <p class="devNota" id="onEspera"></p>
+          <div class="botoes devBotoes"><button class="btn" id="bComecarLuta">Começar luta</button><button class="btn" id="bSairSala">Sair da sala</button></div>
+        </div>
+        <p class="devNota" id="onMsg"></p>
         <button class="btn bVoltarLobby">Voltar</button>
       </div>
       <div class="painelLobby" id="lobbyOpcoes">

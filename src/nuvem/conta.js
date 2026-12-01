@@ -17,9 +17,10 @@ const firebaseConfig = {
 };
 
 let auth = null, db = null, usuario = null;
+export let appFirebase = null;   // (o modo online, src/nuvem/online.js, usa o mesmo app)
 const ouvintes = [];
 try {
-  const app = initializeApp(firebaseConfig);
+  const app = appFirebase = initializeApp(firebaseConfig);
   auth = getAuth(app); db = getFirestore(app);
   onAuthStateChanged(auth, u => { usuario = u; ouvintes.forEach(f => f(u)); });
 } catch (e) { console.warn('Firebase indisponível:', e); }

@@ -76,6 +76,7 @@ export const sistemaPvp = {
 
   // um golpe acertou o alvo de um herói: o dano vai para o herói (com resistência, reflexão do Xeno etc.)
   golpePvp(e, dano, txt, cor){
+    if (e.onlineId) { this.golpeOnline(e, dano, txt, cor); return; }   // PvP online (src/sistemas/online.js)
     if (e.pvpIdx === (this.jogAtivo || 0) || !this.pvpDados || this.pvpDados.fim) return;
     const meu = this.pvpAlvos[this.jogAtivo || 0];
     this.texto(e.x, e.y - 48, txt, cor); som('acerto');
