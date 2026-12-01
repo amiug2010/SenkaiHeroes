@@ -643,6 +643,7 @@ export const sistemaReinoToad = {
     this.irParaArea('museu', E.x*T, E.y*T);
     this.tirarYone(true);
     this.figToad = ['toad1', 'toad2', 'toad3'].map((id, i) => this.figurante(id, (E.x + 1 + i)*T, (E.y - 2)*T));
+    this.sincronizarToad1();
     cam.fadeIn(600, 0, 0, 0); await c.espera(600);
     await c.fala(NOME('kaiser'), '(gritando) O QUE ACABOU DE ACONTECER LÁ FORA?!');
     await c.fala('Toad 2', 'Shhh! Parece que o Yone resolveu assaltar uma idosa... na hora perfeita.');
@@ -670,7 +671,23 @@ export const sistemaReinoToad = {
     } else if (!sim && d.bonecoYone) {
       d.boneco.destruir(); d.boneco = d.bonecoYone; d.bonecoYone = null; d.boneco.c.setVisible(true); y.p.comoToad = false;
       if (!this.jogadores || y.idx === 0) { this.boneco = d.boneco; this.cameras.main.startFollow(this.boneco.c, true, .12, .12); }
+      // o Toad 1 volta para perto dos irmãos (no lugar dele, ao lado do Toad 2)
+      const t1 = (this.figToad || []).find(s => s.id === 'toad1');
+      if (t1) { this.particulas.setParticleTint(0xffffff); this.particulas.explode(10, t1.c.x, t1.c.y - 20); }
     }
+    this.sincronizarToad1();
+  },
+
+  // Enquanto alguém joga com o Toad 1, o Toad 1 "figurante" (ao lado dos irmãos) some, para não ficar duplicado.
+  sincronizarToad1(){
+    const y = this.quemE('yone'), jogando = !!(y && y.p.comoToad);
+    for (const s of this.figToad || []) if (s.id === 'toad1') s.c.setVisible(!jogando);
+  },
+
+  // O Toad 1 jogável recupera vida sozinho e bem rápido (ele não pode cair).
+  regenToad1(dt){
+    const y = this.quemE('yone'); if (!y || !y.p.comoToad) return;
+    const max = y.h.vida; if (y.p.vida < max) y.p.vida = Math.min(max, y.p.vida + max*.35*dt);
   },
 
   verExposicao(){
@@ -964,6 +981,13 @@ export const sistemaReinoToad = {
     v.t += dt;
     if (!v.yone && !v.kaiserHumano && v.t > 16) this.entradaYone('kaiser');   // ninguém joga de Kaiser: ele cai e o Yone assume
     const vivos = this.inimigos.filter(e => e.tipo === 'invasor' && !e.caido);
+    // jogador de Yone + Kaiser do computador: o Kaiser perde aos poucos e quase não machuca o arqueiro (a luta fica para o Yone)
+    const qy = this.quemE('yone'), qk = this.quemE('kaiser');
+    if (!v.yone && !v.kaiserHumano && qy && qk && this.jogadores && !this.jogadores[qy.idx].bot) {
+      const arq = vivos.find(e => e.kind === 'arqueiro');
+      if (arq) arq.vida = Math.max(arq.vida, arq.max*.92);
+      qk.p.vida = Math.max(1, Math.min(qk.p.vida, qk.h.vida*(1 - v.t/16)));
+    }
     for (const e of vivos) {
       e.hostil = this.agora; (e.atacou || (e.atacou = {}))[e.alvoIdx] = this.agora;   // o aliado sempre enfrenta o seu invasor
       if (e.alvoBot && v.t - (e.tDono || 0) > 35 + e.alvoIdx*3) { e.vida = 0; this.matar(e); }        // aliados do computador sempre vencem

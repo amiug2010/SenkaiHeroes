@@ -233,7 +233,7 @@ export const sistemaJogador = {
     // no estado crítico por falta de Senkai, o herói leva o dobro de dano
     const mult = p.reservaAtiva ? REGRA.multDanoCritico : 1;
     let dano = Math.max(1, Math.round(bruto * mult * ((de && de.multGrupo) || 1) * this.multDanoRecebido(de) * (1 - this.resistencia()*REGRA.reducaoPorR)));   // dificuldade e noite (src/sistemas/mundo.js)
-    if (this.semMorte || this.boxe) dano = Math.min(dano, p.vida - 1);   // no boxe ninguém morre: com 1 de vida, perdeu a rodada   // depois que o skinwalker vira quimera, o herói fica com 1 de vida, no mínimo
+    if (this.semMorte || this.boxe || p.comoToad) dano = Math.min(dano, p.vida - 1);   // (o Toad 1, no lugar do Yone, também não cai)   // no boxe ninguém morre: com 1 de vida, perdeu a rodada   // depois que o skinwalker vira quimera, o herói fica com 1 de vida, no mínimo
     if (p.descanso !== null) { p.descanso = null; this.texto(p.x, p.y - 70, 'Descanso interrompido!', '#ff8fa3'); }
     if (p.carga > 0) { p.carga = 0; this.texto(p.x, p.y - 70, 'Concentração interrompida', '#8fa7ad'); }
     this.interromperCura();
