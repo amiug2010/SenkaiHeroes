@@ -132,7 +132,7 @@ export class Jogo extends Phaser.Scene {
     if (!this.anims.exists('cavalo_anda')) this.anims.create({ key: 'cavalo_anda', frames: this.anims.generateFrameNumbers('cavalo', { start: 0, end: 3 }), frameRate: 10, repeat: -1 });
     this.cenaToken = (this.cenaToken || 0) + 1;   // invalida cutscenes de uma partida anterior
     this.cenaAvancar = null; this.cenaEscolher = null; this.guia = null; this.portal = null; this.temPata = false;
-    this.filaCenas = Promise.resolve(); this.descansandoFogo = false; this._hudCache = {}; this._atalhos = null; this._grade = null;
+    this.filaCenas = Promise.resolve(); this.cenaEmCurso = null; this.descansandoFogo = false; this._hudCache = {}; this._atalhos = null; this._grade = null;
     for (const k of ['chao', 'arvore', 'pedra', 'casa', 'poco', 'lenha', 'chama', 'espantalho', 'pico', 'barreira', 'lobo', 'loboAlfa', 'golem', 'loboGigante', 'loboGiganteFuria', 'cobra', 'machadinho', 'cookie', 'macaco', 'banana', 'arvoreRoxa', 'laboratorio', 'muroLab', 'portal', 'rato', 'aranha', 'pata', 'livroAberto', 'bocaSW', 'barril', 'mesaLab', 'tanque', 'bau', 'grimorio', 'grimorioAceso', 'quimera', 'marreta', 'moeda', 'pilar', ...ARTE_EQUIP, ...OBJ_VILA, ...PERSONAGENS])
       if (this.textures.exists(k)) this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);  // pixel art nítida
     if (!this.anims.exists('chefe_parado')) {

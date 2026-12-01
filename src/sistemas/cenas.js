@@ -48,7 +48,13 @@ export const sistemaCenas = {
   // ---------- motor das cutscenes ----------
   // As cutscenes entram numa fila: se uma começar enquanto outra roda, ela espera a primeira acabar.
   rodarCena(roteiro){
-    this.filaCenas = (this.filaCenas || Promise.resolve()).then(() => this.executarCena(roteiro));
+    // Uma cena espera a anterior acabar. Mas se a anterior "travou" (o jogo já voltou a rodar e ela nunca terminou),
+    // a nova começa na hora, para o jogo não ficar preso (ex.: a vitória contra o Toad Raivoso).
+    const anterior = this.filaCenas || Promise.resolve();
+    const travada = this.cenaEmCurso && this.estado !== 'cena' && this.estado !== 'fim';
+    if (travada) this.cenaEmCurso = null;
+    const espera = travada ? Promise.resolve() : anterior;
+    this.filaCenas = espera.catch(() => {}).then(() => this.executarCena(roteiro)).catch(err => { console.error('cena', err); if (this.estado === 'cena') this.estado = 'jogando'; });
     return this.filaCenas;
   },
 
@@ -78,10 +84,12 @@ export const sistemaCenas = {
       andarHeroi: (x, y, vel = 90) => this.andarAte(this.boneco, this.p, x, y, vel),
       andarNpc: (npc, x, y, vel = 70) => this.andarAte(npc.b, npc, x, y, vel),
     };
+    const marca = {}; this.cenaEmCurso = marca;
     this.estado = 'cena'; this.hud('aviso', 'd', 'none');
     if (this.jogadores) { if (this.telaDividida) this.dividirTela(false); if (this.jogAtivo === 0) this.juntarJogadores(true); }   // 2 jogadores: o outro vem junto para a cena
     if (this.boneco) this.boneco.c.setAlpha(1);   // o herói podia estar no meio do pisca-pisca de invulnerável
     return roteiro(c).catch(() => {}).finally(() => {
+      if (this.cenaEmCurso === marca) this.cenaEmCurso = null;
       if (!vivo()) return;
       this.cenaAvancar = null; this.cenaEscolher = null; $('dialogo').classList.remove('on');
       if (this.estado === 'cena') this.estado = 'jogando';

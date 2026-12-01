@@ -17,11 +17,12 @@ import { HEROIS } from '../dados/herois.js';
 const NOME = id => HEROIS[id].nome;
 const CORTES_DOURADO = 3;   // dashes cortantes para quebrar o cogumelo dourado
 const RAIV = {
-  vidaBase: 900, vidaPorHeroi: 380,   // vida do chefe: base + por herói do grupo
+  vidaBase: 720, vidaPorHeroi: 304,   // (20% a menos que antes: 900 e 380)   // vida do chefe: base + por herói do grupo
   pisao: { raio: 150, dano: 16, aviso: .95 },
   chuva: { raio: 58, dano: 11, aviso: 1.15 },
   investida: { vel: 430, dano: 14, tempo: .75 },
-  maxMinis: 5, tiroMini: [1.8, 2.8], danoCogumelo: 4, velCogumelo: 210, curva: 2.2,
+  maxMinis: 3,   // no máximo 3 toads lançadores ao mesmo tempo
+  tiroMini: [1.8, 2.8], danoCogumelo: 4, velCogumelo: 210, curva: 2.2,
   moedas: 40, xp: 60,
 };
 
@@ -336,16 +337,19 @@ export const sistemaToadRaivoso = {
   // ---------- fim da luta ----------
   limparLutaRaivoso(){
     const L = this.lutaRaivoso; if (!L) return;
-    L.fim = true; L.g.destroy();
-    for (const m of [...this.inimigos]) if (m.tipo === 'miniToad' || m.tipo === 'toadGigante') this.removerInimigo(m);
-    this.cogusMarrons.forEach(b => b.spr.destroy()); this.cogusMarrons = [];
+    L.fim = true;
+    try { L.g.destroy(); } catch {}
+    for (const m of [...this.inimigos]) if (m.tipo === 'miniToad' || m.tipo === 'toadGigante') { try { this.removerInimigo(m); } catch (err) { console.error(err); } }
+    if (L.e && L.e.boneco) { try { L.e.boneco.destruir(); } catch {} }   // o boneco gigante nunca fica para trás
+    (this.cogusMarrons || []).forEach(b => { try { b.spr.destroy(); } catch {} }); this.cogusMarrons = [];
     this.chefeHud = null; $('chefe').classList.remove('on', 'furia');
   },
 
   raivosoDerrotado(e){
     const L = this.lutaRaivoso; if (!L || L.fim) return;
     const x = e.x, y = e.y;
-    this.limparLutaRaivoso();
+    try { this.limparLutaRaivoso(); } catch (err) { console.error(err); L.fim = true; }
+    this.estado = 'jogando'; this.cenaEmCurso = null;   // a cena da vitória começa já, sem esperar nada que tenha ficado preso
     this.cameras.main.shake(600, .015); som('explosao');
     this.rodarCena(async c => {
       const eu = NOME(this.heroiId);
