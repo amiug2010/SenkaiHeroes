@@ -36,6 +36,7 @@ export const sistemaSuperball = {
       b.rastro.startFollow(b.spr);
     }
     this.bolaFora = b; this.bumerangues.push(b); som('lancar');
+    p.ultimoCombate = this.agora;   // lançar a bola conta como lutar: o Senkai só volta 3,5 s depois (como em qualquer ataque)
   },
 
   alvoPreciso(a, maisPerto){   // maisPerto: o inimigo mais perto, em qualquer direção
@@ -115,7 +116,7 @@ export const sistemaSuperball = {
       if (Math.hypot(e.x - b.x, (e.y - 14) - b.y) > e.r + 12) continue;
       b.atingidos.add(e);
       if (b.fase === 'volta') continue;   // voltando: não acerta ninguém
-      this.ferirInimigo(e, b.dano, String(b.dano), b.preciso ? '#ffd34d' : '#ff8f8f', true);
+      this.ferirInimigo(e, b.dano, String(b.dano), b.preciso ? '#ffd34d' : '#ff8f8f', true); this.p.ultimoCombate = this.agora;
       this.voltarBola(b);   // acertou alguém: volta direto
     }
     for (const o of this.obstaculosPerto(b.x - 20, chao - 20, b.x + 20, chao + 20)) {

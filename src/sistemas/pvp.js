@@ -20,7 +20,7 @@ const NOME = id => HEROIS[id].nome;
 export const sistemaPvp = {
   iniciarPvp(){
     const P = this.pvpDados; P.fim = false;
-    this.modoPvp = true; this.tutorial = 3; this.senkai = this.dash = this.cura = true;
+    this.modoPvp = true; $('palco').classList.add('pvp'); this.tutorial = 3; this.senkai = this.dash = this.cura = true;
     this.desabar(true);   // (sem o aviso do túnel desabando)
     // nada de monstros, chefes ou macacos na luta
     for (const e of [...this.inimigos]) { if (e.boneco) e.boneco.destruir(); e.s.destroy(); e.sb.destroy(); }

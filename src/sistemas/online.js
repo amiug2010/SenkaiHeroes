@@ -21,7 +21,7 @@ const ENVIO = .1;   // segundos entre um envio de posição e outro
 export const sistemaOnline = {
   iniciarOnline(){
     const O = this.onlineDados; O.remotos = {}; O.morto = false; O.t = 0; O.tEnvio = 0; O.fim = false; O.solta = [];
-    this.modoPvp = true; this.tutorial = 3; this.senkai = this.dash = this.cura = true; this.tecnica = true; this.dashCortante = true;
+    this.modoPvp = true; $('palco').classList.add('pvp'); this.tutorial = 3; this.senkai = this.dash = this.cura = true; this.tecnica = true; this.dashCortante = true;
     this.desabar(true);
     for (const e of [...this.inimigos]) { if (e.boneco) e.boneco.destruir(); e.s.destroy(); e.sb.destroy(); }
     this.inimigos = [];

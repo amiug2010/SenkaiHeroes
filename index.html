@@ -232,14 +232,15 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 #palco.coop #itens2{position:absolute;right:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:5;zoom:var(--esc,1)}
 #itens2 .slot{position:relative;width:58px;height:58px;border-radius:10px;background:#0006;border:2px solid #ffd34d55;display:grid;place-items:center}
 #itens2 .slot.sel{border-color:#ffd34d;background:#ffffff26}#itens2 .slot img{width:36px;height:36px;image-rendering:pixelated}#itens2 .slot small{position:absolute;left:5px;top:2px;font-size:11px;color:#ffffffb3}
-#palco.coop #habilidades{right:auto;left:calc(50% - 10px);transform:translateX(-100%);flex-direction:row}
-#palco.coop #habilidades2{position:absolute;bottom:14px;left:calc(50% + 10px);display:flex;flex-direction:row;gap:6px;pointer-events:none;zoom:var(--esc,1);z-index:4}
-#palco.coop #habilidades2 .hab{border-color:#ffd34d66}
-#palco.coop #atalhos{bottom:96px}#palco.coop #itens2{top:43%}
-#palco.coop #atalhos2{position:absolute;right:14px;bottom:96px;background:#0d1b23c4;border-radius:10px;padding:6px 10px;font-size:12px;color:var(--suave);display:flex;flex-direction:column;gap:3px;pointer-events:none;max-width:260px;zoom:var(--esc,1);text-align:right}
+#palco.coop #habilidades{right:auto;left:calc(50% - 8px);top:14px;bottom:auto;transform:translateX(-100%);flex-direction:row}
+#palco.coop #habilidades2{position:absolute;top:14px;left:calc(50% + 8px);display:flex;flex-direction:row;gap:6px;pointer-events:none;zoom:var(--esc,1);z-index:4}
+#palco.pvp #linhaXp,#palco.pvp #hPontos,#palco.pvp #linhaOuro,#palco.pvp #hud2 .linha2{display:none!important}   /* PvP: sem nível, XP e moedas */
+#palco.coop #habilidades2 .hab{border-color:#ffd34d66}#palco.coop .hab{width:62px;height:56px}
+#palco.coop #atalhos{bottom:14px}#palco.coop #itens2{top:190px;transform:none}
+#palco.coop #atalhos2{position:absolute;right:14px;bottom:14px;background:#0d1b23c4;border-radius:10px;padding:6px 10px;font-size:12px;color:var(--suave);display:flex;flex-direction:column;gap:3px;pointer-events:none;max-width:260px;zoom:var(--esc,1);text-align:right}
 .atalhoJ{color:#ffd34d;font-size:12px}#atalhos .atalhoJ{color:#8fd0ff}
 #palco:has(#dialogo.on) #habilidades2,#palco:has(#dialogo.on) #atalhos2,#palco.celular #habilidades2,#palco.celular #atalhos2{display:none!important}
-#palco.coop #hud{right:auto;left:14px}#palco.coop #minimapa{left:auto;right:14px;top:auto;bottom:60px}#palco.coop #itens{top:auto;bottom:190px;transform:none;flex-direction:row}
+#palco.coop #hud{right:auto;left:14px}#palco.coop #minimapa{left:50%;right:auto;top:auto;bottom:14px;transform:translateX(-50%)}#palco.coop #itens{top:215px;bottom:auto;transform:none;flex-direction:column}
 #divisorTela{position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:#0b141a;box-shadow:0 0 0 1px #2c5568;display:none;pointer-events:none;z-index:3}
 #divisorTela.on{display:block}
 .coopEscolha{color:#ffd34d;font-weight:800}

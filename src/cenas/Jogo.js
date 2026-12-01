@@ -163,7 +163,7 @@ export class Jogo extends Phaser.Scene {
     this.particulas = this.add.particles(0, 0, 'faisca', { speed: { min: 60, max: 180 }, lifespan: 450, scale: { start: 1, end: 0 }, emitting: false }).setDepth(90002);
     ['toque', 'atalhos', 'habilidades', 'auraSenkai', 'lobby', 'escolha', 'fim', 'equipamentos', 'minigame', 'dialogo', 'hud', 'escuro', 'vinheta', 'chefe', 'itens', 'estado', 'pausa', 'atributos', 'loja', 'diario', 'minimapa', 'noite'].forEach(id => $(id).classList.remove('on')); this._aura = null; this._habChave = null;
     $('faixa').style.display = 'none'; $('aviso').style.display = 'none'; $('chefe').classList.remove('furia');
-    $('palco').classList.remove('coop'); $('hud2').classList.remove('on');   // (volta a ser coop em iniciarCoop, com 2 jogadores)
+    $('palco').classList.remove('coop', 'pvp'); $('hud2').classList.remove('on');   // (volta a ser coop em iniciarCoop, com 2 jogadores)
     if (this.estado === 'escolha') { mostrarContinuarSave(); this.mostrarTela(this.telaInicial); cam.centerOn(this.inicio.x + 300, this.inicio.y); this.time.delayedCall(50, () => carregou('jogo')); return; }
     $('hud').classList.add('on'); $('estado').classList.add('on'); $('atalhos').classList.add('on'); $('habilidades').classList.add('on');
     this.modoCelular = celularLigado(); $('palco').classList.toggle('celular', this.modoCelular); $('toque').classList.add('on');

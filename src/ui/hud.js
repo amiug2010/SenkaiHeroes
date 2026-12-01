@@ -9,8 +9,8 @@ import { paraToque } from './toque.js';
 import { MODOS_ALIADOS } from '../sistemas/bots.js';
 
 // teclas mostradas nos botões de habilidade (técnica, Senkai, cura, dash)
-const ROTULOS_J1 = { tec: 'Z', sk: 'Espaço', atk: 'C', cura: 'Q', dash: 'V' };
-const ROTULOS_J2 = { tec: 'N', sk: ',', atk: 'O', cura: 'Y', dash: 'P' };
+const ROTULOS_J1 = { tec: 'Z', sk: 'Espaço', atk: 'C', cura: 'Q', dash: 'V', soco: 'Esp+C' };
+const ROTULOS_J2 = { tec: 'N', sk: ',', atk: 'O', cura: 'Y', dash: 'P', soco: ', + O' };
 
 // Interface: textos flutuantes, faixas de aviso e o painel de vida, Senkai e stamina.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
@@ -70,7 +70,7 @@ export const sistemaHud = {
       lista.push({ id: 'tec', tecla: rot.tec, nome: NOME_CURTO[T.id] || T.nome, icone: ICONE_TECNICA[T.id] || '✦', custo: `${T.custo} sk`,
         recarga: this.recargaTecnica, total: this.recargaDaTecnica(), ativo, falta: sk < T.custo, destaque: true });
     }
-    if (this.senkai) lista.push({ id: 'sk', tecla: rot.sk + ' + ' + rot.atk, nome: 'Soco Senkai', icone: '✋', custo: '1-2 sk', falta: sk < 1, ativo: p.bloqueando ? 1 : 0 });
+    if (this.senkai) lista.push({ id: 'sk', tecla: rot.soco, nome: 'Soco', icone: '✋', custo: '1-2 sk', falta: sk < 1, ativo: p.bloqueando ? 1 : 0 });
     if (this.cura) lista.push({ id: 'cura', tecla: rot.cura, nome: 'Cura', icone: '✚', custo: '', falta: sk <= .1, ativo: p.curaT > 0 ? 1 : 0 });
     if (this.dash) lista.push({ id: 'dash', tecla: rot.dash, nome: 'Dash', icone: '»', custo: `${this.custoDash()} st`,
       recarga: p.dashCd > 0 ? p.dashCd : 0, total: .35, falta: p.st < this.custoDash() });
