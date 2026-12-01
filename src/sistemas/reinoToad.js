@@ -883,7 +883,8 @@ export const sistemaReinoToad = {
 
   atualizarProjToad(dt){
     for (let i = this.projToad.length - 1; i >= 0; i--) {
-      const b = this.projToad[i]; b.x += b.vx*dt; b.y += b.vy*dt; b.vida -= dt;
+      const b = this.projToad[i], x0 = b.x, y0 = b.y; b.x += b.vx*dt; b.y += b.vy*dt; b.vida -= dt;
+      if (this.cruzaBarreira(x0, y0, b.x, b.y)) { this.bateuNaBarreira(b.x, b.y); b.vida = 0; }   // flechas, cortes e magias param na barreira do Kaiser
       const g = b.g; g.clear();
       // projéteis bem visíveis: rastro, contorno escuro, cor forte e miolo claro
       (b.rastro = b.rastro || []).push([b.x, b.y]); if (b.rastro.length > 7) b.rastro.shift();

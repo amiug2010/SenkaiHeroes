@@ -66,7 +66,7 @@ export const sistemaOnline = {
     for (const [jid, s] of Object.entries(pos)) {
       const R = O.remotos[jid]; if (!R || !s || s.r !== O.rodada) continue;
       R.alvoX = s.x; R.alvoY = s.y; R.ang = s.a; R.anda = s.m; R.golpe = s.g; R.vida = s.v; R.max = s.mx || R.max; R.arma = s.w || null;
-      R.bola = s.b || null; R.visto = this.agora; R.recebeu = true;
+      R.bola = s.b || null; R.barreira = s.bk || null; R.visto = this.agora; R.recebeu = true;
       if (R.saiu && !s.k && (O.jogadoresAgora || O.jogadores)[jid]) { R.saiu = false; R.morto = false; R.b.c.setAngle(0).setAlpha(1); }   // estava só atrasado (internet lenta ou aba em segundo plano)
       if (s.k && !R.morto) { R.morto = true; this.texto(R.x, R.y - 70, `${O.jogadores[jid] ? O.jogadores[jid].nome : 'Alguém'} caiu!`, '#ff8f8f'); som('tumulo'); }
     }
@@ -101,7 +101,7 @@ export const sistemaOnline = {
   enviarEstadoOnline(){
     const O = this.onlineDados, p = this.p, item = this.itemEquipado(), b = this.bolaFora;
     enviarPos(O.cod, { r: O.rodada, x: Math.round(p.x), y: Math.round(p.y), a: Math.round(p.ang*100)/100, m: this._anda ? 1 : 0, g: p.golpe > 0 ? 1 : 0,
-      v: Math.max(0, Math.round(p.vida)), mx: this.h.vida, k: O.morto ? 1 : 0, w: item && item.arma ? item.id : 0, b: b && b.x !== undefined ? [Math.round(b.x), Math.round(b.y)] : 0 });
+      v: Math.max(0, Math.round(p.vida)), mx: this.h.vida, k: O.morto ? 1 : 0, w: item && item.arma ? item.id : 0, b: b && b.x !== undefined ? [Math.round(b.x), Math.round(b.y)] : 0, bk: this.barreiraK ? [Math.round(this.barreiraK.x), Math.round(this.barreiraK.y)] : 0 });
   },
 
   // a cada quadro (também durante a contagem)
@@ -124,6 +124,7 @@ export const sistemaOnline = {
         const f = Math.max(0, R.vida/(R.max || 100)), by = R.y - 54;
         g.fillStyle(0x0b141a, .85).fillRect(R.x - 17, by, 34, 6).fillStyle(f > .35 ? 0x6bd66b : 0xff6b6b, 1).fillRect(R.x - 16, by + 1, 32*f, 4);
       }
+      if (R.barreira && !R.morto) g.lineStyle(7, 0x4dff7c, .55).strokeEllipse(R.barreira[0], R.barreira[1], 156, 125).lineStyle(2, 0xffffff, .6).strokeEllipse(R.barreira[0], R.barreira[1], 156, 125);   // barreira do Kaiser de outro jogador
       if (R.bola && !R.morto) g.fillStyle(0xd63434, 1).fillCircle(R.bola[0], R.bola[1], 7).lineStyle(2, 0x2a0a0a, 1).strokeCircle(R.bola[0], R.bola[1], 7);
     }
     // espectador: a câmera acompanha alguém ainda de pé

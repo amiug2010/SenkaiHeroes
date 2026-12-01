@@ -122,6 +122,25 @@ export const sistemaTecnicas = {
   },
 
   // ---------- Kaiser: barreira ----------
+  // Barreiras ativas agora: a de cada Kaiser do grupo (2 jogadores, aliados) e, no PvP online, a dos outros jogadores.
+  barreirasAtivas(){
+    const l = [];
+    if (this.jogadores) { for (let i = 0; i < this.jogadores.length; i++) { const d = this.dadosJogador(i); if (d.barreiraK) l.push(d.barreiraK); } }
+    else if (this.barreiraK) l.push(this.barreiraK);
+    if (this.onlineDados && this.onlineDados.remotos) for (const R of Object.values(this.onlineDados.remotos)) if (R.barreira && !R.morto) l.push({ x: R.barreira[0], y: R.barreira[1] });
+    return l;
+  },
+  // Um projétil indo de (x0, y0) para (x1, y1) atravessaria uma barreira (de fora para dentro ou de dentro para fora)?
+  // Nenhum projétil passa pela parede de tijolos. Devolve a barreira atravessada (ou null).
+  cruzaBarreira(x0, y0, x1, y1){
+    for (const b of this.barreirasAtivas()) {
+      const den = (x, y) => Math.hypot(x - b.x, (y + 16 - b.y)/.8) < BARREIRA_R + 6;
+      if (den(x0, y0) !== den(x1, y1)) return b;
+    }
+    return null;
+  },
+  bateuNaBarreira(x, y){ this.particulas.setParticleTint(0x7fffa0); this.particulas.explode(8, x, y); som('bloqueado'); },
+
   erguerBarreira(){
     const p = this.p, b = this.barreiraK = { x: p.x, y: p.y, t: this.infoTecnica().dur, tijolos: [], presos: new Set() };
     const n = Math.round(2*Math.PI*BARREIRA_R/13);
@@ -151,7 +170,7 @@ export const sistemaTecnicas = {
     // bananas não atravessam a parede
     for (let i = this.bananas.length - 1; i >= 0; i--) {
       const bn = this.bananas[i];
-      if (!bn.refletida && Math.hypot(bn.x - b.x, (bn.y + 16 - b.y)/.8) < BARREIRA_R + 8) {
+      if (Math.hypot(bn.x - b.x, (bn.y + 16 - b.y)/.8) < BARREIRA_R + 8 && !(Math.hypot(bn.x - b.x, (bn.y + 16 - b.y)/.8) < BARREIRA_R - 14)) {
         this.particulas.setParticleTint(this.corSenkai); this.particulas.explode(6, bn.x, bn.y);
         bn.spr.destroy(); this.bananas.splice(i, 1);
       }
@@ -175,7 +194,11 @@ export const sistemaTecnicas = {
   atualizarBolas(dt){
     for (let i = this.bolas.length - 1; i >= 0; i--) {
       const b = this.bolas[i];
+      const x0 = b.x, y0 = b.y;
       b.x += b.vx*dt; b.y += b.vy*dt; b.t -= dt;
+      if (this.cruzaBarreira(x0, y0, b.x, b.y)) {   // bola de Senkai bate na barreira do Kaiser e estoura ali
+        b.x = x0; b.y = y0; if (b.inimiga) this.explodirBolaInimiga(b); else this.explodirBola(b); this.bolas.splice(i, 1); continue;
+      }
       b.spr.setPosition(b.x, b.y).setScale(1.1 + Math.sin(this.agora*30)*.15);
       const chao = b.y + 14;   // a bola voa na altura do peito; o "pé" dela é que bate nos obstáculos
       if (b.inimiga) {   // superball da cópia do Gatovei (skinwalker): explode no herói

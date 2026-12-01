@@ -69,7 +69,8 @@ export const sistemaCombate = {
     if (this.agora - (p.tInicioDash ?? -9) <= REGRA.janelaDashPrimeiro && this.tentarDashCortante()) return;
     p.tAtaqueInput = this.agora;   // se o dash vier até 0,3 s depois deste ataque, vira uma tentativa de dash cortante
     if (p.recarga > 0) return;
-    if (this.modoCelular || !this.usaMouse()) this.mirarInimigoProximo();   // sem mouse (teclado ou celular): o golpe vai na direção do inimigo mais perto
+    const bolaPvp = this.modoPvp && item && item.bola;   // no PvP, a superball vai para onde o herói está virado (sem mira automática)
+    if ((this.modoCelular || !this.usaMouse()) && !bolaPvp) this.mirarInimigoProximo();   // sem mouse (teclado ou celular): o golpe vai na direção do inimigo mais perto
     if (item && item.bola) { if (!this.bolaFora) { p.recarga = .35; p.golpe = .18; this.lancarBola(); } return; }   // superball do Gatovei (src/sistemas/superball.js)
     p.recarga = Math.max(.25, .5 - this.h.V*.03); p.golpe = .18;
     if (p.corteRapido > 0) p.recarga = Math.max(p.recarga, .5);   // corte rápido do Lucas: meio segundo entre um golpe e outro

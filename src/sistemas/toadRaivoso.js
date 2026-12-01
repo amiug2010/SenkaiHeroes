@@ -308,9 +308,10 @@ export const sistemaToadRaivoso = {
       const alvo = Math.atan2(p.y - 16 - b.y, p.x - b.x), atual = Math.atan2(b.vy, b.vx);
       const giro = Math.max(-RAIV.curva*dt, Math.min(RAIV.curva*dt, Math.atan2(Math.sin(alvo - atual), Math.cos(alvo - atual))));
       b.vx = Math.cos(atual + giro)*RAIV.velCogumelo; b.vy = Math.sin(atual + giro)*RAIV.velCogumelo;
-      b.x += b.vx*dt; b.y += b.vy*dt; b.vida -= dt;
+      const x0 = b.x, y0 = b.y; b.x += b.vx*dt; b.y += b.vy*dt; b.vida -= dt;
       b.spr.setPosition(b.x, b.y).setDepth(b.y + 30).rotation += dt*10;
       let fim = b.vida <= 0 || !L || L.fim;
+      if (!fim && this.cruzaBarreira(x0, y0, b.x, b.y)) { this.bateuNaBarreira(b.x, b.y); fim = true; }   // a barreira do Kaiser segura os cogumelos
       if (!fim && !p.morto && Math.hypot(b.x - p.x, b.y - (p.y - 16)) < 18) {
         fim = true;
         this.comJogadorSeguro(b.alvo, () => this.tomarDano(RAIV.danoCogumelo, b));

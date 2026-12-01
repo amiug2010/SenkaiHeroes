@@ -70,14 +70,15 @@ export const sistemaSuperball = {
           const giro = Math.max(-curva*dt, Math.min(curva*dt, Phaser.Math.Angle.Wrap(alvo - atual)));
           b.vx = Math.cos(atual + giro)*b.vel; b.vy = Math.sin(atual + giro)*b.vel;
         }
-        const passo = b.vel*dt; b.x += b.vx*dt; b.y += b.vy*dt; b.andou += passo;
+        const passo = b.vel*dt, x0 = b.x, y0 = b.y; b.x += b.vx*dt; b.y += b.vy*dt; b.andou += passo;
+        if (this.cruzaBarreira(x0, y0, b.x, b.y)) { b.x = x0; b.y = y0; this.bateuNaBarreira(b.x, b.y); this.voltarBola(b); b.barrou = true; }   // a barreira do Kaiser rebate a bola
         if (b.andou >= b.alcance*(b.preciso ? 1.6 : 1) || this.paredeBola(b.x, b.y)) this.voltarBola(b);
       } else {
         if (!dono) { this.sumirBola(b, i); continue; }
         const dx = dono.x - b.x, dy = dono.y - b.y, d = Math.hypot(dx, dy) || 1, passo = b.volta*dt;
         if (d <= passo + 14) { this.pegarBola(b, i); continue; }
         const nx = b.x + dx/d*passo, ny = b.y + dy/d*passo;
-        if (this.paredeBola(nx, ny)) {   // na volta, a bola não atravessa parede: quica, cai e volta para a mão logo depois
+        if (this.paredeBola(nx, ny) || this.cruzaBarreira(b.x, b.y, nx, ny)) {   // na volta, a bola não atravessa parede (nem barreira): quica, cai e volta para a mão logo depois
           this.particulas.setParticleTint(0xff4d4d); this.particulas.explode(6, b.x, b.y);
           b.spr.destroy(); if (b.rastro) b.rastro.destroy(); this.bumerangues.splice(i, 1);
           const quem = b.heroi ? this.dadosJogador(b.jog || 0) : null;

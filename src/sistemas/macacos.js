@@ -81,7 +81,8 @@ export const sistemaMacacos = {
       const alvo = Math.atan2(mira.y - b.y, mira.x - b.x), atual = Math.atan2(b.vy, b.vx);
       const giro = Math.max(-b.curva*dt, Math.min(b.curva*dt, Math.atan2(Math.sin(alvo - atual), Math.cos(alvo - atual))));
       b.vx = Math.cos(atual + giro)*b.vel; b.vy = Math.sin(atual + giro)*b.vel;
-      b.x += b.vx*dt; b.y += b.vy*dt; b.vida -= dt;
+      const bx0 = b.x, by0 = b.y; b.x += b.vx*dt; b.y += b.vy*dt; b.vida -= dt;
+      if (this.cruzaBarreira && this.cruzaBarreira(bx0, by0, b.x, b.y)) b.vida = 0;   // nenhuma banana atravessa a barreira do Kaiser
       b.spr.setPosition(b.x, b.y).setDepth(b.y + 30).rotation += dt*14;
       let acertou = false;
       if (b.refletida) {
