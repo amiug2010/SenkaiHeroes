@@ -1,7 +1,7 @@
 """Gera a pixel art dos equipamentos que o Erik entrega e do pilar dos chefes.
 
 Saída:
-  public/assets/itens/   adagaVenenosa.png 18x18 | espadaEnferrujada.png 24x24 | lancaFerro.png 30x30
+  public/assets/itens/   adagaVenenosa.png 18x18 | adagaXeno.png 18x18 (cada mão do Xeno segura uma) | adagasDuplas.png 18x18 (ícone) | espadaEnferrujada.png 24x24 | lancaFerro.png 30x30
                          duasEspadas.png 24x24 (ícone) | espadaKaiser.png 24x24 (cada mão segura uma)
                          botasAgilidade.png 20x20
   public/assets/objetos/ pilar.png 34x60 (pilar de pedra com runas, no meio das arenas)
@@ -54,6 +54,29 @@ def adagaVenenosa():
         d.point((4 - i, 13 + i), fill=(60, 40, 70)); d.point((5 - i, 13 + i), fill=(40, 26, 50))
     d.point((1, 16), fill=(120, 230, 90))   # pedra verde no pomo
     return contornar(img)
+
+
+def adagaXeno():
+    """Uma das adagas duplas do Xeno (cada mão segura uma): lâmina de aço azulado, cabo enrolado em couro escuro."""
+    img, d = nova(18, 18)
+    lamina_diagonal(d, 6, 11, 9, 1, (168, 182, 206), (228, 236, 250), (96, 108, 136))   # aço azulado
+    d.line([(8, 9), (13, 4)], fill=(120, 150, 220))                                       # sulco azul (cor do Senkai do Xeno)
+    for k in range(-2, 3):                                                                # guarda curta, prateada
+        d.point((5 + k, 12 + k), fill=(200, 206, 220))
+    d.point((3, 10), fill=(140, 146, 164)); d.point((7, 14), fill=(140, 146, 164))
+    for i in range(3):                                                                    # cabo de couro com faixas
+        d.point((4 - i, 13 + i), fill=(70, 50, 40) if i % 2 == 0 else (110, 80, 60)); d.point((5 - i, 13 + i), fill=(48, 34, 28))
+    d.point((1, 16), fill=(90, 140, 230)); d.point((2, 16), fill=(60, 100, 190))         # pomo com pedrinha azul
+    return contornar(img)
+
+
+def adagasDuplas():
+    """Ícone: duas adagas cruzadas."""
+    a = adagaXeno()
+    img, _ = nova(18, 18)
+    img.alpha_composite(a)
+    img.alpha_composite(a.transpose(0))
+    return img
 
 
 def espadaEnferrujada():
@@ -129,7 +152,7 @@ def pilar():
 
 if __name__ == '__main__':
     itens = 'public/assets/itens'
-    for nome, f in [('adagaVenenosa', adagaVenenosa), ('espadaEnferrujada', espadaEnferrujada), ('espadaKaiser', espadaKaiser),
+    for nome, f in [('adagaVenenosa', adagaVenenosa), ('adagaXeno', adagaXeno), ('adagasDuplas', adagasDuplas), ('espadaEnferrujada', espadaEnferrujada), ('espadaKaiser', espadaKaiser),
                     ('duasEspadas', duasEspadas), ('lancaFerro', lancaFerro), ('botasAgilidade', botasAgilidade),
                     ('frasco', frasco), ('frascoVazio', lambda: frasco(False))]:
         f().save(f'{itens}/{nome}.png')

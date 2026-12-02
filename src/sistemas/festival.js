@@ -209,7 +209,7 @@ export const sistemaFestival = {
     if (!this.festivalPremio) {
       this.festivalPremio = true;
       const especial = {
-        xeno: async () => { await c.fala(npc.nome, 'E o seu prêmio especial: uma adaga venenosa! Cada corte deixa o veneno agindo no inimigo por um tempo.'); if (this.temItem('adagaVenenosa')) { this.ouro += 20; this.faixa('Você já tinha a adaga venenosa: ganhou 20 moedas no lugar.', 4000); } else this.receberItem('adagaVenenosa', true);
+        xeno: async () => { await c.fala(npc.nome, 'E o seu prêmio especial: um par de adagas! Leves e afiadas: você bate mais rápido e com o dobro de força.'); if (this.temItem('adagasDuplas')) { this.ouro += 20; this.faixa('Você já tinha as adagas duplas: ganhou 20 moedas no lugar.', 4000); } else this.receberItem('adagasDuplas', true);
           await c.fala(npc.nome, 'E leve também esta pedra. Dizem que ela leva quem a usa para outro lugar... guarde bem, um dia ela vai servir.'); this.receberItem('pedraTeleporte', true); },
         lucas: async () => { await c.fala(npc.nome, 'E mais: dois ingressos para a exposição do museu do Reino Toad! Leve alguém com você.'); this.receberItem('ingressos', true); },
         yone: async () => { await c.fala(npc.nome, 'E um prêmio à altura desses braços: uma marreta! Metade da do Robson, mas bate que é uma beleza.'); this.receberItem('marretaYone', true); },

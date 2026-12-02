@@ -6,6 +6,9 @@ export const ITENS = {
   // arma: vai na mão (barra de itens). machado: derruba árvores. alcance: multiplica a distância do golpe.
   // veneno: envenena o inimigo atingido. multDanoArma: multiplica o dano do golpe.
   machadinho: { id: 'machadinho', nome: 'Machadinho de ferro', icone: 'assets/itens/machadinho.png', arma: true, machado: true, bonusDano: 5 },
+  // adagas duplas (arma do Xeno): (dano + 3) x 2 e golpes 1,2x mais rápidos. velAtaque: multiplica a velocidade dos golpes.
+  adagasDuplas:      { id: 'adagasDuplas', nome: 'Adagas duplas', icone: 'assets/itens/adagasDuplas.png', arma: true, bonusDano: 3, multDanoArma: 2, velAtaque: 1.2, mao: 'adagaXeno', duas: true },
+  // (adaga venenosa: fica guardada para mais adiante no jogo)
   adagaVenenosa:     { id: 'adagaVenenosa', nome: 'Adaga venenosa', icone: 'assets/itens/adagaVenenosa.png', arma: true, bonusDano: 3, veneno: { s: 6, dps: 5 } },
   espadaEnferrujada: { id: 'espadaEnferrujada', nome: 'Espada enferrujada', icone: 'assets/itens/espadaEnferrujada.png', arma: true, bonusDano: 6 },
   lancaFerro:        { id: 'lancaFerro', nome: 'Lança de ferro', icone: 'assets/itens/lancaFerro.png', arma: true, bonusDano: 4, alcance: 1.5 },
@@ -41,6 +44,7 @@ export const ITENS = {
 };
 ITENS.cookie.desc = 'Recupera 50 de vida'; ITENS.frascoVazio.desc = 'Encha na fonte da vila: recupera todo o Senkai';
 Object.assign(ITENS.machadinho, { desc: '+5 de dano. Derruba árvores com qualquer golpe' });
+Object.assign(ITENS.adagasDuplas, { desc: '+3 de dano e dano em dobro. Golpes 20% mais rápidos' });
 Object.assign(ITENS.adagaVenenosa, { desc: '+3 de dano. Envenena: 5 de dano por segundo durante 6 s' });
 Object.assign(ITENS.espadaEnferrujada, { desc: '+6 de dano. Enferrujada, mas ainda corta muito bem' });
 Object.assign(ITENS.lancaFerro, { desc: '+4 de dano. Alcança 50% mais longe' });

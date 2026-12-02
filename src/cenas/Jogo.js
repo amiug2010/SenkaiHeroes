@@ -59,7 +59,7 @@ const PERSONAGENS = [...ORDEM, ...NPCS.map(n => n.id), ...NPCS_FESTIVAL.map(n =>
 // Cada sistema (mapa, herói, Senkai, combate, monstros, chefe, diálogo, interface) mora no seu arquivo.
 // Mostra (ou esconde) o botão "Continuar" da tela de escolha, conforme existir um save.
 // ícones de todos os itens, armaduras e mochilas (as armas também aparecem na mão do herói)
-const ARTE_EQUIP = [...new Set(['espadaKaiser', ...[...Object.values(ITENS), ...Object.values(ARMADURAS), ...Object.values(MOCHILAS)].filter(i => i.icone).map(i => i.id)])];
+const ARTE_EQUIP = [...new Set(['espadaKaiser', 'adagaXeno', ...[...Object.values(ITENS), ...Object.values(ARMADURAS), ...Object.values(MOCHILAS)].filter(i => i.icone).map(i => i.id)])];
 
 // Escolher um herói: continua o save dele, se houver; senão, começa um jogo novo.
 // Com 2 jogadores, a primeira carta é do Jogador 1 (o save é dele) e a segunda, do Jogador 2.

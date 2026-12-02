@@ -23,7 +23,7 @@ const PRECO = {};
 for (const l of Object.values(LOJAS)) for (const [id, p] of l.itens) PRECO[id] = p;
 PRECO.machadinho = 8;
 // não se vendem: presentes do Robson, frasco cheio e itens da história
-const NAO_VENDE = new Set(['espadaLendaria', 'superballReal', 'pedraTeleporte', 'ingressos', 'marretaYone', 'superball', 'adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'frasco', 'pata', 'grimorio', 'grimorioAceso', 'brinquedo']);
+const NAO_VENDE = new Set(['espadaLendaria', 'superballReal', 'pedraTeleporte', 'ingressos', 'marretaYone', 'superball', 'adagasDuplas', 'adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'frasco', 'pata', 'grimorio', 'grimorioAceso', 'brinquedo']);
 
 const dados = id => ITENS[id] || ARMADURAS[id] || MOCHILAS[id];
 

@@ -37,7 +37,8 @@ export function criarAnimacoesHerois(cena, ids){
 // (propriedades c, esc, dir e o método atualizar), então o resto do jogo não precisa mudar.
 export class HeroiSprite {
   constructor(cena, id, x, y, corSenkai){
-    this.id = id; this.cor = corSenkai; this.esc = 1; this.dir = 1; this.t = 0;
+    this.id = id; this.cor = corSenkai; this.esc = VISUAL[id].escala || 1;   // escala: boneco maior que os outros (Robson)
+    this.dir = 1; this.t = 0;
     this.pele = VISUAL[id].mao ?? VISUAL[id].pele;   // Robson usa manoplas de aço
     this.sombra = cena.add.image(0, 0, 'sombra').setScale(VISUAL[id].largo ? 1.1 : .95);
     this.corpo = cena.add.sprite(0, 2, id).setOrigin(.5, 1);

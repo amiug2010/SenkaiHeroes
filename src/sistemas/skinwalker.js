@@ -24,7 +24,7 @@ const SW = {
   transformacao: .8,       // segundos flutuando durante a transformação
   lentos: { cobra: 1.9, rato: 1.6, aranha: 1.7 },   // formas lentas andam mais rápido (compensa o multVel)
   // arma de cada herói copiado (a do Robson ou a do festival); a cópia do jogador usa a arma que ele tiver na mão
-  armas: { xeno: 'adagaVenenosa', lucas: 'espadaEnferrujada', gatovei: 'superball', yone: 'marretaYone', kaiser: 'duasEspadas' },
+  armas: { xeno: 'adagasDuplas', lucas: 'espadaEnferrujada', gatovei: 'superball', yone: 'marretaYone', kaiser: 'duasEspadas' },
   regenAbaixo: .5, regenAte: .7, regenPorSeg: .05,
   // técnicas das cópias de heróis: mais fracas que as do jogador (senão a luta fica impossível)
   copia: { intervaloTecnica: [10, 14], intervaloDash: [5.5, 7.5], atordoaDash: .5,

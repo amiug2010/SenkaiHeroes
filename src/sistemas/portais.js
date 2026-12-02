@@ -14,7 +14,7 @@ import { som } from '../audio/efeitos.js';
 // O que o Robson dá para cada herói depois da luta contra o skinwalker.
 // O Robson só dá arma ao Lucas e ao Gatovei. O Xeno, o Kaiser e o Yone ganham a deles como prêmio do festival (src/sistemas/festival.js).
 export const PRESENTE_DO_ROBSON = { lucas: 'espadaEnferrujada', gatovei: 'superball' };
-export const PREMIO_FESTIVAL = { xeno: 'adagaVenenosa', kaiser: 'duasEspadas', yone: 'marretaYone' };
+export const PREMIO_FESTIVAL = { xeno: 'adagasDuplas', kaiser: 'duasEspadas', yone: 'marretaYone' };
 export const ARMA_DO_HEROI = { ...PRESENTE_DO_ROBSON, ...PREMIO_FESTIVAL };   // a arma de cada herói (PvP, modo dev, cópias do skinwalker)
 
 export const PRECO_TECNICA = 10;   // moedas para aprender a técnica especial com o Robson

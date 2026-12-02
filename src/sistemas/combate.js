@@ -103,6 +103,7 @@ export const sistemaCombate = {
       return;
     }
     p.recarga = Math.max(.25, .5 - this.h.V*.03); p.golpe = .18;
+    if (item && item.velAtaque) p.recarga /= item.velAtaque;   // adagas duplas do Xeno: golpes 1,2x mais rápidos
     if (p.corteRapido > 0) p.recarga = Math.max(p.recarga, .5);   // corte rápido do Lucas: meio segundo entre um golpe e outro
     const alcance = this.alcanceGolpe();   // 52 px; mais longe com a lança, a marreta e o corte rápido do Lucas
     const noArco = (x, y, r) => { const dx = x - p.x, dy = y - p.y; return Math.hypot(dx, dy) < alcance + r && Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(dy, dx) - p.ang)) < 1.15; };

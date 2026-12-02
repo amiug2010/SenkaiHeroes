@@ -48,7 +48,7 @@ export function apagarSave(heroi){ try { localStorage.removeItem(chave(heroi)); 
 export function gravarSaveLocal(d){ if (d && d.heroi) try { localStorage.setItem(chave(d.heroi), JSON.stringify(d)); } catch {} }
 
 // Itens que nunca se perdem ao morrer: os presentes do Robson e os itens da história.
-const NUNCA_PERDE = new Set(['espadaLendaria', 'superballReal', 'pedraTeleporte', 'ingressos', 'marretaYone', 'superball', 'brinquedo', 'adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'botasAgilidade', 'frasco', 'frascoVazio', 'pata', 'grimorio', 'grimorioAceso', 'cogumeloDourado']);
+const NUNCA_PERDE = new Set(['espadaLendaria', 'superballReal', 'pedraTeleporte', 'ingressos', 'marretaYone', 'superball', 'brinquedo', 'adagasDuplas', 'adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'botasAgilidade', 'frasco', 'frascoVazio', 'pata', 'grimorio', 'grimorioAceso', 'cogumeloDourado']);
 
 export const sistemaSave = {
   // Punição por morrer: perde 20% das moedas e, com 50% de chance, um item aleatório (menos os do Robson e os da história).
@@ -111,8 +111,10 @@ export const sistemaSave = {
     if (d.flags.livroLido === undefined && d.flags.drConcluida) this.livroLido = true;   // saves antigos: o Senkai do livro já foi contado
     if (this.modoAliados === 'parado') this.modoAliados = 'normal';   // a posição de espera não fica salva
     p.ferida = !!d.ferida;   // ferida grave só sara com a curandeira
-    this.itens = d.itens.map(id => id ? ITENS[id] : null);
-    this.mochila = d.mochila || []; this.tipoMochila = d.tipoMochila || 'bolsa'; this.armaduras = d.armaduras || []; this.vestido = d.vestido || {};
+    // Xeno: a adaga venenosa foi trocada pelas adagas duplas (a venenosa volta mais adiante no jogo)
+    const troca = id => this.heroiId === 'xeno' && id === 'adagaVenenosa' ? 'adagasDuplas' : id;
+    this.itens = d.itens.map(id => id ? ITENS[troca(id)] : null);
+    this.mochila = (d.mochila || []).map(troca); this.tipoMochila = d.tipoMochila || 'bolsa'; this.armaduras = d.armaduras || []; this.vestido = d.vestido || {};
     this.ajustarMissoesVila(); this.abates = this.abates || {};
     if (this.missoesVila.brinquedo.estado === 'aceita' && !this.temItem('brinquedo')) this.colocarPiao();
     this.atualizarTextoVila();

@@ -38,7 +38,7 @@ HEROIS = {
 
 
 MORADORES = {
-    'robson': dict(pele=(201, 140, 96), cabelo=(58, 42, 30), cab='faixa', largo=2, armadura=True, oy=-2, th=13,
+    'robson': dict(pele=(201, 140, 96), cabelo=(58, 42, 30), cab='careca', largo=3, armadura=True, oy=-5, th=15,   # alto, forte e careca
                    roupa=(150, 158, 172), detalhe=(170, 40, 40), calca=(92, 98, 112), sapato=(60, 62, 72)),
     'erik': dict(pele=(241, 201, 160), cabelo=(107, 68, 35), cab='capuz', capuz=(63, 107, 42), barba=True, arco=True,
                  roupa=(82, 128, 52), detalhe=(138, 90, 43), calca=(74, 58, 40), sapato=(58, 42, 30)),
@@ -148,6 +148,14 @@ def cabelo(d, v, direcao, topo):
     # touca de cabelo (base comum)
     if v['cab'] == 'capuz':
         c = cl = ce = v.get('capuz', v['roupa']) + (255,)
+    if v['cab'] == 'careca':   # sem cabelo: a cabeça redonda aparece, com brilho no alto, sombra na nuca e sobrancelhas grossas
+        d.arc([7, topo + 1, 24, topo + 19], 200, 330, fill=tom(v['pele'], 1.12))
+        d.line([(11, topo + 3), (15, topo + 2)], fill=tom(v['pele'], 1.3)); d.point([(10, topo + 4)], fill=tom(v['pele'], 1.2))
+        if costas: d.arc([7, topo + 1, 24, topo + 19], 30, 150, fill=tom(v['pele'], .82))
+        elif direcao == 'frente': d.line([(10, topo + 10), (13, topo + 10)], fill=c); d.line([(18, topo + 10), (21, topo + 10)], fill=c)
+        elif direcao == 'diag_frente': d.line([(13, topo + 10), (16, topo + 10)], fill=c); d.line([(20, topo + 10), (22, topo + 10)], fill=c)
+        elif direcao == 'lado': d.line([(19, topo + 10), (22, topo + 10)], fill=c)
+        return
     d.ellipse([6, topo, 25, topo + 12], fill=c)
     if v['cab'] == 'capuz':
         pass
@@ -328,7 +336,7 @@ def quadro(v, direcao, anim, i):
         passo = [(3, -3), (0, 0), (-3, 3), (0, 0)][i] if anim == 'andando' else (0, 0)
         for dx, cor in ((passo[1], cs), (passo[0], calca)):
             d.rectangle([14 + dx, pe_topo, 17 + dx + largo, 42], fill=cor)
-            d.rectangle([14 + dx, 43, 19 + dx, 44], fill=sap)
+            d.rectangle([14 + dx, 43, 19 + dx + largo, 44], fill=sap)   # (o pé acompanha a perna larga)
     else:
         diag = direcao in ('diag_frente', 'diag_costas')
         for x0, lev, lado in ((11 + diag, pe_e, -1), (17 + diag, pe_d, 1)):
@@ -350,7 +358,21 @@ def quadro(v, direcao, anim, i):
         d.rectangle([13 - braco, t + 2, 15 - braco + largo, t + 8], fill=braco_cor and ps or rs)   # braço de trás
         d.rectangle([13 - braco, t + 9, 15 - braco, t + 10], fill=ps)
         d.rectangle([15 + braco, t + 2, 17 + braco + largo, t + 8], fill=braco_cor or rl)  # braço da frente
-        mao(15 + braco, t + 9)
+        if v.get('armadura'):   # de lado, com armadura (Robson): tabardo na frente, cinto, ombreira e braço de aço por cima
+            aco_l, aco_s = tom(v['roupa'], 1.25), tom(v['roupa'], .7)
+            d.rectangle([18 + largo, t + 1, 20 + largo, t + 6], fill=roupa)                    # (tira o quadrado solto da gola)
+            d.rectangle([19 + largo, t + 2, 20 + largo, t + th + 1], fill=det)                 # tabardo descendo na frente
+            d.rectangle([12 - largo, t + 1, 20 + largo, t + 1], fill=aco_l)                    # borda do peitoral
+            d.rectangle([12 - largo, t + th - 3, 18 + largo, t + th - 2], fill=(107, 68, 35, 255))   # cinto de couro
+            d.rectangle([13 - braco, t + 9, 15 - braco, t + 10], fill=aco_s)                   # (luva de aço, não pele)
+            bx = 14 + braco
+            d.rectangle([bx, t + 2, bx + 3 + largo, t + 9], fill=rl)                          # braço da frente, grosso
+            d.line([(bx, t + 6), (bx + 3 + largo, t + 6)], fill=aco_s)
+            d.ellipse([bx - 1, t - 2, bx + 5 + largo, t + 5], fill=aco_l)                     # ombreira
+            d.line([(bx, t + 2), (bx + 4 + largo, t + 2)], fill=aco_s)
+            mao(bx + 1, t + 9)
+        else:
+            mao(15 + braco, t + 9)
     else:
         d.rectangle([x0, t, x1, t + th], fill=roupa)
         if v.get('vestido'):  # saia abrindo embaixo
