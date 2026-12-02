@@ -100,7 +100,7 @@ window.addEventListener('keydown', ev => {
 });
 // No modo tela cheia, o navegador usa o Esc para sair dela; quando isso acontece no meio do jogo, abrimos a pausa.
 document.addEventListener('fullscreenchange', () => {
-  atualizarBotaoTelaCheia();
+  atualizarBotaoTelaCheia(); for (const t of [60, 250, 600]) setTimeout(() => window.dispatchEvent(new Event('ajustarJogo')), t);
   const c = cena(); if (c && !telaCheiaAtiva()) c.pausar();
 });
 document.querySelectorAll('.bTelaCheia').forEach(b => b.addEventListener('click', () => alternarTelaCheia()));
@@ -158,12 +158,16 @@ new ResizeObserver(() => {
   const ajustar = () => {   // o jogo acompanha a área (o canvas tem tela.escala vezes mais pixels que a página)
     const K = tela.escala, w = Math.max(1, Math.round($('jogo').clientWidth*K)), h = Math.max(1, Math.round($('jogo').clientHeight*K));
     if (jogo.scale.width !== w || jogo.scale.height !== h) { jogo.scale.resize(w, h); jogo.scale.setZoom(1/K); }
+    // o desenho (WebGL) nem sempre acompanha sozinho; sem isso, ao sair da tela cheia o jogo ficava só num pedaço da tela
+    if (jogo.renderer && (jogo.renderer.width !== w || jogo.renderer.height !== h)) jogo.renderer.resize(w, h);
   };
   ajustar(); clearTimeout(window._refreshJogo); window._refreshJogo = setTimeout(ajustar, 120);
+  window._ajustarJogo = ajustar;
   const h = $('palco').clientHeight, w = $('palco').clientWidth, base = Math.min(h/620, w/1000);
   $('palco').style.setProperty('--esc', Math.max(.5, Math.min(1, base)).toFixed(3));
   $('palco').style.setProperty('--escToque', Math.max(.62, Math.min(1, Math.min(h/520, w/860))).toFixed(3));
 }).observe($('palco'));
+window.addEventListener('ajustarJogo', () => window._ajustarJogo && window._ajustarJogo());
 $('bDev').addEventListener('click', () => { $('lobby').className = 'camada on dev'; });
 $('bRanking').addEventListener('click', () => { $('lobby').className = 'camada on rank'; $('msgCompartilhar').textContent = ''; mostrarRanking(); });
 $('bCompartilhar').addEventListener('click', () => compartilharProgresso());
