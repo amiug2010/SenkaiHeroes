@@ -35,12 +35,26 @@ export const sistemaDev = {
       this.chefeDerrotado = true; this.recompensaDada = true; this.drConcluida = true; this.armasDadas = true; this.grupoFormado = true; this.festival = 'ativo';
       this.missaoLobo = 'concluida'; this.removerChefeDormindo(); this.desabou = true;
       ir(93, 25);
+    } else if (acao === 'boxe') {   // luta de boxe do Lucas no festival: as 3 rodadas seguidas, sem prêmio (o teste acaba no fim)
+      this.chefeDerrotado = true; this.recompensaDada = true; this.drConcluida = true; this.armasDadas = true; this.grupoFormado = true; this.festival = 'ativo';
+      this.missaoLobo = 'concluida'; this.removerChefeDormindo(); this.desabou = true;
+      ir(93, 25);
+      this.time.delayedCall(400, () => this.rodarCena(async c => {
+        let r = 1;
+        for (; r <= 3; r++) {
+          if (r > 1) await c.fala('Juiz', `Rodada ${r}! ${r === 3 ? 'A última, e a mais difícil!' : 'Agora fica mais difícil.'}`);
+          if (!await this.lutaBoxe(r)) break;
+        }
+        await c.fala('Juiz', r > 3 ? 'Os três no chão! Campeão do boxe!' : `Nocaute na rodada ${r}. Tente de novo!`);
+        this.fimTesteDev();
+      }));
+      this.faixa('Modo desenvolvedor: o jogo não salva.', 3000);
+      return;
     } else if (['viagemToad', 'reinoToad', 'museu', 'invasao', 'batalhaMuseu', 'bosqueDourado', 'conversaRaivoso', 'lutaRaivoso'].includes(acao)) {   // arco do Reino Toad (src/sistemas/reinoToad.js)
       this.chefeDerrotado = true; this.recompensaDada = true; this.drConcluida = true; this.armasDadas = true; this.grupoFormado = true; this.festival = 'fim'; this.festivalRes = 1;
       this.missaoLobo = 'concluida'; this.removerChefeDormindo(); this.desabou = true; this.grupoSegue = true;
       for (const k of ['ratos', 'aranhas', 'golens', 'alfas']) this.missoesVila[k] = { estado: 'concluida', n: 0 };
       if (this.heroiId === 'lucas') this.receberItem('ingressos', true);
-      if (this.heroiId === 'gatovei') this.trocarBotasGatoveiItens && this.trocarBotasGatoveiItens();
       ir(VC.x, VC.y + 4);
       this.time.delayedCall(400, () => {
         if (acao === 'viagemToad') { this.devAtePortal = true; this.rodarCena(c => this.viagemCarroca(c)); return; }   // direto na carroça; termina no portal

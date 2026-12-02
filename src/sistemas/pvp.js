@@ -26,7 +26,7 @@ export const sistemaPvp = {
     for (const e of [...this.inimigos]) { if (e.boneco) e.boneco.destruir(); e.s.destroy(); e.sb.destroy(); }
     this.inimigos = [];
     $('missao').textContent = ''; this.hud('missaoVila', 't', '');
-    // cada jogador com o presente do Robson (a arma ou a armadura do herói) e um cookie; o Gatovei com a superball
+    // cada jogador com a arma do herói (ARMA_DO_HEROI, src/sistemas/portais.js) e um cookie; o Gatovei com a superball
     for (const i of [0, 1]) this.comJogador(i, () => {
       this.tecnica = true; this.dashCortante = true;
       const id = ARMA_DO_HEROI[this.heroiId];

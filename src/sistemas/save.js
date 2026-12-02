@@ -38,7 +38,7 @@ export const CHECKPOINTS = {
   museu: { nome: 'Museu Real (invasão)', area: 'museu', x: (MUSEU.entrada.x + 3)*T, y: MUSEU.entrada.y*T },
 };
 // o que é salvo da partida (fora isso: herói, posição pelo checkpoint, nível, atributos, ouro e itens)
-const FLAGS = ['senkai', 'dash', 'cura', 'tutorial', 'missaoLobo', 'chefeDerrotado', 'recompensaDada', 'temPata', 'encapuzadoSeguido',
+export const FLAGS = ['senkai', 'dash', 'cura', 'tutorial', 'missaoLobo', 'chefeDerrotado', 'recompensaDada', 'temPata', 'encapuzadoSeguido',
                'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas', 'frascoDado', 'missoesVila', 'abates', 'festival', 'grupoFormado', 'festivalRes', 'festivalPremio', 'festivalTerceiro', 'grupoSegue', 'livroLido', 'modoAliados', 'arcoToad', 'missoesToad', 'achadosToad', 'fimTemporada1', 'lendariosDados', 'douradoPego', 'raivosoVencido'];
 
 export function lerSave(heroi){ try { return JSON.parse(localStorage.getItem(chave(heroi))); } catch { return null; } }

@@ -31,7 +31,7 @@ import { sistemaMacacos } from '../sistemas/macacos.js';
 import { sistemaCenas } from '../sistemas/cenas.js';
 import { sistemaSkinwalker } from '../sistemas/skinwalker.js';
 import { sistemaProgresso } from '../sistemas/progresso.js';
-import { sistemaSave, lerSave, ultimoSave, CHECKPOINTS } from '../sistemas/save.js';
+import { sistemaSave, lerSave, ultimoSave, CHECKPOINTS, FLAGS } from '../sistemas/save.js';
 import { atualizarCartasSave } from '../ui/cartas.js';
 import { sistemaHud } from '../ui/hud.js';
 import { sistemaEquipamentos } from '../sistemas/equipamentos.js';
@@ -182,6 +182,8 @@ export class Jogo extends Phaser.Scene {
     cam.startFollow(this.boneco.c, true, .12, .12);
     this.inimigos = [];
     for (const zona in ZONAS) for (const tipo in ZONAS[zona]) for (let i = 0; i < ZONAS[zona][tipo]; i++) this.criarInimigo(tipo, zona);
+    for (const k of FLAGS) this[k] = undefined;
+    this.pedrasTranca = null; this.arenaTrancada = false; this.voltaBoxe = null; this.minigameAberto = false; this.fecharMinigame = null; this.portaSW = null; this.obstPortaSW = null;   // restos visuais da partida anterior   // a cena é reaproveitada entre partidas: nada do progresso da partida anterior (ou de um teste do modo dev) pode sobrar
     this.senkai = false; this.tutorial = 0; this.dash = false; this.cura = false;
     this.iniciarMissoes(); this.iniciarEquipamentos(); this.iniciarTecnicas(); this.iniciarPortais(); this.iniciarVila(); this.iniciarMundo(); this.iniciarDiario(); this.iniciarSuperball();
     this.iniciarProgresso(); this.checkpoint = null; this.naVila = false; this.modoAliados = 'normal'; this.encapuzadoSeguido = false; this.drConcluida = false; this.tunelFechado = false; this.pedrasTunel = [];

@@ -209,12 +209,12 @@ export const sistemaFestival = {
     if (!this.festivalPremio) {
       this.festivalPremio = true;
       const especial = {
-        xeno: async () => { await c.fala(npc.nome, 'E o seu prêmio especial: uma adaga venenosa! Cada corte deixa o veneno agindo no inimigo por um tempo.'); this.receberItem('adagaVenenosa', true);
+        xeno: async () => { await c.fala(npc.nome, 'E o seu prêmio especial: uma adaga venenosa! Cada corte deixa o veneno agindo no inimigo por um tempo.'); if (this.temItem('adagaVenenosa')) { this.ouro += 20; this.faixa('Você já tinha a adaga venenosa: ganhou 20 moedas no lugar.', 4000); } else this.receberItem('adagaVenenosa', true);
           await c.fala(npc.nome, 'E leve também esta pedra. Dizem que ela leva quem a usa para outro lugar... guarde bem, um dia ela vai servir.'); this.receberItem('pedraTeleporte', true); },
         lucas: async () => { await c.fala(npc.nome, 'E mais: dois ingressos para a exposição do museu do Reino Toad! Leve alguém com você.'); this.receberItem('ingressos', true); },
         yone: async () => { await c.fala(npc.nome, 'E um prêmio à altura desses braços: uma marreta! Metade da do Robson, mas bate que é uma beleza.'); this.receberItem('marretaYone', true); },
         gatovei: async () => { await c.fala(npc.nome, 'Era pra ter um prêmio especial... mas os prêmios acabaram! Leve mais 20 moedas no lugar.'); this.ouro += 20; },
-        kaiser: async () => { await c.fala(npc.nome, 'E o seu prêmio especial: duas espadas, uma pra cada mão! O dobro de lâmina, o dobro de estrago.'); this.receberItem('duasEspadas', true); },
+        kaiser: async () => { await c.fala(npc.nome, 'E o seu prêmio especial: duas espadas, uma pra cada mão! O dobro de lâmina, o dobro de estrago.'); if (this.temItem('duasEspadas')) { this.ouro += 20; this.faixa('Você já tinha as duas espadas: ganhou 20 moedas no lugar.', 4000); } else this.receberItem('duasEspadas', true); },
       }[this.heroiId];
       await especial();
       this.armarBotsFestival();
@@ -271,7 +271,7 @@ export const sistemaFestival = {
   limparMonstrosBoxe(){
     for (const e of [...this.inimigos]) {
       if (['boxeador', 'chefe', 'skinwalker'].includes(e.tipo) || !e.zona) continue;
-      e.s.destroy(); e.sb.destroy(); this.inimigos.splice(this.inimigos.indexOf(e), 1);
+      e.s.destroy(); e.sb.destroy(); { const _i = this.inimigos.indexOf(e); if (_i >= 0) this.inimigos.splice(_i, 1); }
       this.criarInimigo(e.tipo, e.zona);
     }
   },

@@ -23,7 +23,7 @@ const SW = {
   multVel: .64,            // ele é 36% mais lento que a criatura copiada (20% dele + 20% de todos os chefes): andar, bote, investida, rolagem
   transformacao: .8,       // segundos flutuando durante a transformação
   lentos: { cobra: 1.9, rato: 1.6, aranha: 1.7 },   // formas lentas andam mais rápido (compensa o multVel)
-  // arma de cada herói copiado (a mesma que o Robson dá); a cópia do jogador usa a arma que ele tiver na mão
+  // arma de cada herói copiado (a do Robson ou a do festival); a cópia do jogador usa a arma que ele tiver na mão
   armas: { xeno: 'adagaVenenosa', lucas: 'espadaEnferrujada', gatovei: 'superball', yone: 'marretaYone', kaiser: 'duasEspadas' },
   regenAbaixo: .5, regenAte: .7, regenPorSeg: .05,
   // técnicas das cópias de heróis: mais fracas que as do jogador (senão a luta fica impossível)
@@ -63,7 +63,7 @@ export const sistemaSkinwalker = {
 
   // ---------- baú ----------
   abrirBau(it){
-    this.interativos.splice(this.interativos.indexOf(it), 1);
+    { const _i = this.interativos.indexOf(it); if (_i >= 0) this.interativos.splice(_i, 1); }
     this.bau.setFrame(1); this.bauAberto = true; som('bau');
     this.rodarCena(async c => {
       await c.espera(300);
@@ -621,8 +621,9 @@ export const sistemaSkinwalker = {
     this.tweens.add({ targets: [e.s, e.maos], alpha: 0, duration: 1600, delay: 600, onComplete: () => { e.s.setVisible(false); e.maos.setVisible(false); } });
     e.sb.setVisible(false);
     // abre a porta de volta
-    this.portaSW.forEach(b => this.tweens.add({ targets: b, y: b.y + 40, alpha: 0, duration: 400, onComplete: () => b.destroy() }));
-    this.obstaculos.splice(this.obstaculos.indexOf(this.obstPortaSW), 1);
+    (this.portaSW || []).forEach(b => this.tweens.add({ targets: b, y: b.y + 40, alpha: 0, duration: 400, onComplete: () => b.destroy() }));
+    this.portaSW = null;
+    const iPorta = this.obstaculos.indexOf(this.obstPortaSW); if (iPorta >= 0) this.obstaculos.splice(iPorta, 1);   // (sem a porta na lista, não tira outro obstáculo por engano)
     this.cameras.main.shake(600, .01);
     if (revanche) { this.lutaSW = false; this.fimRevanche('sw'); }
     else this.faixa('O Robson acabou com o Skinwalker!', 3000);

@@ -213,7 +213,7 @@ export const sistemaCenas = {
       await c.fala(npc.nome, 'Então venha. E não fique para trás.');
       // abre o portal na floresta ao sul e começa a guiar
       this.encapuzadoSeguido = true;
-      this.interativos.splice(this.interativos.indexOf(npc.inter), 1);
+      { const _i = this.interativos.indexOf(npc.inter); if (_i >= 0) this.interativos.splice(_i, 1); }
       this.portal = this.criarPortal(PORTAL_SUL.x*T + 16, PORTAL_SUL.y*T + 16);
       this.guia = { npc, pontos: [[85, 31], [85, 40], [PORTAL_SUL.x - 1.2, PORTAL_SUL.y]].map(([x, y]) => ({ x: x*T + 16, y: y*T + 16 })), i: 0, fim: 'portalSul' };
       this.faixa('Siga o encapuzado.', 3000);
@@ -295,7 +295,7 @@ export const sistemaCenas = {
       this.tweens.add({ targets: npc.b.c, scale: 0, alpha: 0, duration: 500 });
       await c.espera(600);
       this.fecharPortal(s);
-      npc.b.destruir(); this.npcs.splice(this.npcs.indexOf(npc), 1);
+      npc.b.destruir(); { const _i = this.npcs.indexOf(npc); if (_i >= 0) this.npcs.splice(_i, 1); }
       await c.espera(800);
       await c.fala(this.h.nome, 'Ei! Espera! ...Ele me deixou aqui sozinho.');
       this.faixa('Você está sozinho. Explore o laboratório abandonado.', 4000);

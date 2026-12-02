@@ -386,6 +386,7 @@ export const sistemaToadRaivoso = {
     this.irParaArea('toad', npc.x, npc.y + 60); this.posicionarGrupo(npc.x, npc.y + 60, 46);
     npc.b.c.setVisible(true); npc.escondido = false;
     this.cameras.main.startFollow(this.boneco.c, true, .12, .12); this.cameras.main.fadeIn(600, 0, 0, 0);
+    this.textoMissaoToad();   // a missão do reino volta a aparecer
   },
 
   // O grupo todo caiu na arena: ele joga todo mundo de volta para cima (dá para tentar de novo com o cogumelo dourado).

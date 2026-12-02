@@ -65,7 +65,7 @@ export const sistemaEquipamentos = {
       * (arma && arma.multDanoArma ? arma.multDanoArma : 1) * (this.p.berserk > 0 ? 2 : 1) * (arma && arma.arma && this.p.corteRapido > 0 ? .6 : 1));   // corte rápido: acerta sempre, mas com 40% menos dano
   },
 
-  // Distância do golpe: a lança alcança 50% mais longe; o corte rápido do Lucas aumenta o alcance das armas em 50%.
+  // Distância do golpe: a lança e a marreta alcançam 50% mais longe; o corte rápido do Lucas aumenta o alcance das armas em 50%.
   alcanceGolpe(){
     const arma = this.itemEquipado(), armado = !!(arma && arma.arma);
     return 52 * (armado && arma.alcance ? arma.alcance : 1) * (armado && this.p.corteRapido > 0 ? 1.5 : 1);

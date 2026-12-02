@@ -80,7 +80,7 @@ export const sistemaInimigos = {
   repovoarMonstros(){
     for (const e of [...this.inimigos]) {
       if (!e.zona || !ZONAS[e.zona]) continue;   // chefes, lobos da arena e lutadores ficam como estão
-      e.s.destroy(); e.sb.destroy(); this.inimigos.splice(this.inimigos.indexOf(e), 1);
+      e.s.destroy(); e.sb.destroy(); { const _i = this.inimigos.indexOf(e); if (_i >= 0) this.inimigos.splice(_i, 1); }
     }
     for (const zona in ZONAS) for (const tipo in ZONAS[zona]) for (let i = 0; i < ZONAS[zona][tipo]; i++) this.criarInimigo(tipo, zona);
   },
