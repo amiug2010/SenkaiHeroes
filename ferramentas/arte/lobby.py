@@ -54,9 +54,10 @@ def quadro(tempo=0.0, DUR=8.0):
     for _ in range(70):
         x, y = rnd.randrange(W), rnd.randrange(int(H * .35))
         c = rnd.choice([(255, 255, 255), (200, 220, 255), (255, 240, 200)])
-        if rnd.random() < .25 and math.sin(tempo * 2.4 + x * .7 + y) > .3: continue   # pisca
+        pisca, cruz = rnd.random() < .25, rnd.random() < .12   # (sorteia tudo antes: o resto do cenário não pode mudar de um quadro para outro)
+        if pisca and math.sin(tempo * 2.4 + x * .7 + y) > .3: continue
         d.point((x, y), fill=c)
-        if rnd.random() < .12: d.point((x + 1, y), fill=c); d.point((x - 1, y), fill=c); d.point((x, y + 1), fill=c); d.point((x, y - 1), fill=c)
+        if cruz: d.point((x + 1, y), fill=c); d.point((x - 1, y), fill=c); d.point((x, y + 1), fill=c); d.point((x, y - 1), fill=c)
     # o rasgo roxo da outra dimensão, no céu à direita
     cx, cy = 392, 52
     for r in range(34, 0, -2):
