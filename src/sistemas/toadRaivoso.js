@@ -157,7 +157,7 @@ export const sistemaToadRaivoso = {
     const C = A.centro, cx = C.x*T + 16, cy = C.y*T + 16, R = A.raio*T;
     const piso = this.add.tileSprite(cx, cy, R*2 + 64, R*2 + 64, 'pisoArenaToad').setDepth(-95400);
     const mask = this.make.graphics({ add: false }); mask.fillStyle(0xffffff).fillCircle(cx, cy, R + 6);
-    piso.setMask(mask.createGeometryMask());
+    piso.setMask(mask.createGeometryMask()); piso.espelhoCirculo = { cx, cy, r: R + 6 };   // (Normal online: o convidado refaz a máscara)
     const decor = [piso];
     for (let i = 0; i < 26; i++) {   // parede de cogumelos gigantes
       const a = i/26*Math.PI*2, x = cx + Math.cos(a)*(R + 18), y = cy + Math.sin(a)*(R + 10);

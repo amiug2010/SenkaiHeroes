@@ -114,12 +114,15 @@ export const sistemaDialogo = {
     if (this.boxe) alvo = null;   // no ringue não dá para interagir com nada
     const acao = { fogo: 'descansar na fogueira', bau: 'abrir o baú', portal: 'entrar no portal', pilar: 'tocar no pilar', piao: 'pegar o pião', achado: 'pegar o objeto perdido', exposicao: 'ver a exposição' };
     const txt = alvo ? (alvo.tipo === 'fonte' ? this.textoFonte() : acao[alvo.tipo] || ((LOJAS[alvo.npc.id] && !this.falasMissaoVila(alvo.npc) && !(alvo.npc.toad && this.falasMissaoToad(alvo.npc))) ? 'ver a loja de ' : 'conversar com ') + alvo.npc.nome) : '';
-    if (this.jogadores) {   // 2 jogadores: um aviso para cada um (J1 aperta E; J2 aperta U)
+    if (this.onlineNormal && this.jogadores) {   // Normal online: cada convidado recebe o aviso dele; aqui aparece só o do anfitrião
+      (this._avisosOn = this._avisosOn || [])[idx] = alvo ? txt : '';
+      if (idx === 0) { this.hud('aviso', 'h', alvo ? '<span class="tecla">E</span> ' + txt : ''); this.hud('aviso', 'd', alvo && !this.modoCelular ? 'block' : 'none'); }
+    } else if (this.jogadores) {   // 2 jogadores: um aviso para cada um (J1 aperta E; J2 aperta U)
       (this._avisos = this._avisos || [])[idx] = alvo ? `<span class="tecla">${idx ? 'U' : 'E'}</span> ${idx ? 'J2' : 'J1'}: ${txt}` : '';
       if (idx === 1) { const t = this._avisos.filter(Boolean).join(' &nbsp; '); this.hud('aviso', 'h', t); this.hud('aviso', 'd', t ? 'block' : 'none'); }
       else if (this.dadosJogador(1).p.morto) { this.hud('aviso', 'h', this._avisos[0]); this.hud('aviso', 'd', this._avisos[0] ? 'block' : 'none'); }
     } else { this.hud('aviso', 'h', alvo ? '<span class="tecla">E</span> ' + txt : ''); this.hud('aviso', 'd', alvo && !this.modoCelular ? 'block' : 'none'); }
-    this.atualizarBotoesToque(alvo ? txt.charAt(0).toUpperCase() + txt.slice(1) : null);
+    if (!(this.onlineNormal && idx)) this.atualizarBotoesToque(alvo ? txt.charAt(0).toUpperCase() + txt.slice(1) : null);
     const tocou = this.toqueInteragir; this.toqueInteragir = false;
     const apertou = J(k.E);   // (lê sempre, para o aperto não ficar guardado para depois)
     if (alvo && this.tumulos && this.tumulos.some(t => Math.hypot(t.x - p.x, t.y - p.y) < 34)) alvo = null;   // em cima de um túmulo, o E é para reviver

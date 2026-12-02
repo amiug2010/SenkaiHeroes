@@ -327,6 +327,8 @@ export const sistemaMinigames = {
   // Abre o minigame e devolve uma Promise: true se o herói aprendeu, false se desistiu.
   // opcoes.rodada: festival (1 a 3). Aí não tem "tentar de novo": devolve true (venceu), false (perdeu) ou null (desistiu antes de jogar).
   abrirMinigame(tipo, opcoes = {}){
+    const remoto = this.pedirAoConvidado && this.pedirAoConvidado('mg', { tipo, opcoes });   // Normal online: o treino abre na tela do convidado
+    if (remoto) return remoto;
     const def = JOGOS[tipo], I = this.h.I, f = facilidade(I), cor = this.corSenkai, rodada = opcoes.rodada;
     const cv = $('mgCanvas'), ctx = cv.getContext('2d');
     this.minigameAberto = true; this.inicioMenu = performance.now();

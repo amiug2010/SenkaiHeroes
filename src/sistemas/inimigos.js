@@ -43,7 +43,7 @@ export const sistemaInimigos = {
     const sb = this.add.image(x, y, 'sombra').setScale(M.raio/14);
     if (tipo !== 'chefe' && zona !== 'sw') this.tweens.add({ targets: s, scaleY: tipo === 'golem' ? .97 : .95, scaleX: 1.02, duration: 380 + Math.random()*120, yoyo: true, repeat: -1 });
     // 2 jogadores: monstros +50% de vida e de força; os chefes, o dobro (N vezes, com N jogadores)
-    const mult = !this.coop ? 1 : tipo === 'chefe' ? 2 : tipo === 'boxeador' ? 1 : 1.5;
+    const mult = !(this.coop || (this.onlineNormalCfg && Object.keys(this.onlineNormalCfg.jogadores || {}).length > 1)) ? 1 : tipo === 'chefe' ? 2 : tipo === 'boxeador' ? 1 : 1.5;
     const e = { tipo, zona, M, x, y, r: M.raio, vida: M.vida*mult, max: M.vida*mult, multGrupo: mult, s, sb, kx: 0, ky: 0, alvo: null, tAlvo: 0, flash: 0 };
     this.inimigos.push(e); return e;
   },

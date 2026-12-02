@@ -19,7 +19,7 @@ import { CHECKPOINTS } from './save.js';
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
 
 const NOMES_TECLAS = ['W', 'A', 'S', 'D', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'J', 'SPACE', 'Q', 'E', 'R', 'F', 'Z', 'X', 'C', 'M', 'SHIFT', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'DASH'];
-const tecladoBot = () => Object.fromEntries(NOMES_TECLAS.map(n => [n, { isDown: false, _justDown: false }]));
+export const tecladoBot = () => Object.fromEntries(NOMES_TECLAS.map(n => [n, { isDown: false, _justDown: false }]));
 const IA = {
   alcanceVisao: 380,     // distância (do aliado ou do líder) em que ele vê um inimigo para atacar
   distSeguir: 58,        // fica a essa distância do líder quando não há luta (atrás dele, em fila aberta)

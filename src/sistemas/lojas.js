@@ -33,6 +33,7 @@ export const sistemaLojas = {
   precoVenda(id){ return PRECO[id] && !NAO_VENDE.has(id) ? Math.max(1, Math.floor(PRECO[id]*.4)) : 0; },
 
   abrirLoja(npc){
+    if (this.bloquearMenuRemoto && this.bloquearMenuRemoto()) return;
     const L = LOJAS[npc.id]; if (!L) return;
     this.lojaAberta = { npc, L, aba: 'comprar' }; this.inicioMenu = performance.now();
     this.scene.pause(); $('loja').classList.add('on'); som('menu');

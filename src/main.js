@@ -39,7 +39,7 @@ document.querySelectorAll('.carta').forEach(b => b.addEventListener('click', ev 
 $('bDeNovo').addEventListener('click', () => jogo.scene.getScene('Jogo').tentarDeNovo());
 
 $('bPronto').addEventListener('click', () => jogo.scene.getScene('Jogo').fecharAtributos());
-$('bTrocar').addEventListener('click', () => { const c = jogo.scene.getScene('Jogo'); if (c.onlineDados) { c.sairOnline(); return; } c.scene.restart({ tela: c.pvpDados ? 'lobby' : 'escolha' }); });
+$('bTrocar').addEventListener('click', () => { const c = jogo.scene.getScene('Jogo'); if (c.onlineDados) { c.sairOnline(); return; } if (c.onlineNormal) { c.sairNormalOnline(); return; } c.scene.restart({ tela: c.pvpDados ? 'lobby' : 'escolha' }); });
 document.querySelectorAll('#itens .slot').forEach((el, i) => el.addEventListener('click', ev => { ev.stopPropagation(); jogo.scene.getScene('Jogo').selecionarSlot(i); }));
 $('dialogo').addEventListener('click', () => { const c = jogo.scene.getScene('Jogo'); if (c.estado === 'dialogo') c.avancarDialogo(); else if (c.estado === 'cena') c.avancarCena(); });
 
@@ -62,7 +62,7 @@ window.addEventListener('keydown', ev => {
   else if ($('pausa').classList.contains('controles')) $('pausa').classList.remove('controles');
   else if (c.menuAtributos) c.fecharAtributos();
   else if (c.pausado) c.continuar();
-  else if (c.estado === 'fim') { if (c.onlineDados) c.sairOnline(); else c.scene.restart({ tela: c.pvpDados ? 'lobby' : 'escolha' }); }
+  else if (c.estado === 'fim') { if (c.onlineDados) c.sairOnline(); else if (c.onlineNormal) c.sairNormalOnline(); else c.scene.restart({ tela: c.pvpDados ? 'lobby' : 'escolha' }); }
   else if (c.estado === 'escolha') c.mostrarTela('lobby');
   else c.pausar();
 });
@@ -79,7 +79,7 @@ $('bEquip').addEventListener('click', () => cena().abrirEquipamentos());
 $('mgFechar').addEventListener('click', () => { const c = cena(); if (c.fecharMinigame) c.fecharMinigame(); });
 $('bControles').addEventListener('click', () => $('pausa').classList.add('controles'));
 $('bFecharControles').addEventListener('click', () => $('pausa').classList.remove('controles'));
-$('bLobbyPausa').addEventListener('click', () => { const c = cena(); c.continuar(); if (c.onlineDados) { c.sairOnline(true); return; } c.scene.restart({ tela: 'lobby' }); });
+$('bLobbyPausa').addEventListener('click', () => { const c = cena(); c.continuar(); if (c.onlineDados) { c.sairOnline(true); return; } if (c.onlineNormal) { c.sairNormalOnline(); return; } c.scene.restart({ tela: 'lobby' }); });
 // PvP: desistir (online: vira espectador; presencial: quem desiste perde a rodada)
 $('bMouse').addEventListener('click', () => { trocarMouse(); cena().textoBotaoMouse(); });
 $('bDesistir').addEventListener('click', () => { const c = cena(); c.continuar(); if (c.onlineDados) c.desistirOnline(); });
@@ -109,7 +109,8 @@ $('bPresNormal').addEventListener('click', () => presencial(true));
 $('bPresPvp').addEventListener('click', () => presencial('pvp'));
 // online: salas no Firebase (src/ui/salaOnline.js)
 montarSalaOnline(() => cena());
-$('bOnPvp').addEventListener('click', () => abrirPainelOnline());
+$('bOnPvp').addEventListener('click', () => abrirPainelOnline('pvp'));
+$('bOnNormal').addEventListener('click', () => abrirPainelOnline('normal'));
 $('bVoltarEscolha').addEventListener('click', () => { modoEscolhaCoop(false); cena().mostrarTela('lobby'); });
 $('bOpcoes').addEventListener('click', () => { $('lobby').className = 'camada on opcoes'; });
 $('bComoJogar').addEventListener('click', () => { $('lobby').className = 'camada on como'; });

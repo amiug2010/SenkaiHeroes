@@ -1176,7 +1176,7 @@ export const sistemaReinoToad = {
     this.estado = 'cena';
     const el = $('fimTemporada'); el.classList.add('on');
     const sair = fn => { el.classList.remove('on'); fn(); };
-    const continuar = cp => { this.checkpoint = cp; this.salvar(cp); this.scene.restart({ heroi: this.heroiId, heroi2: this.heroi2, carregar: true, partida: this.idPartida }); };
+    const continuar = cp => { this.checkpoint = cp; this.salvar(cp); this.scene.restart({ heroi: this.heroiId, heroi2: this.heroi2, carregar: true, partida: this.idPartida, ...this.paramsOnline() }); };
     $('ftToad').onclick = () => sair(() => continuar('toad'));
     $('ftVila').onclick = () => sair(() => continuar('vila'));
     $('ftLobby').onclick = () => sair(() => this.scene.restart({ tela: 'lobby' }));

@@ -76,6 +76,7 @@ export const sistemaSave = {
   // Salva o progresso. Com um checkpoint, ele passa a ser o ponto de volta.
   // Não salva no meio da luta contra o skinwalker nem depois do game over.
   salvar(checkpoint){
+    if (this.onlineNormal && this.onlineNormal.convidado) return;   // Normal online: o save é do anfitrião
     if (this.jogadores && this.jogAtivo !== 0) { this.comJogador(0, () => this.salvar(checkpoint)); return; }   // o save é do Jogador 1
     if (checkpoint) this.checkpoint = checkpoint;
     if (!this.checkpoint || this.lutaSW || this.estado === 'fim' || this.modoDev || this.modoPvp) return;   // no modo desenvolvedor não salva
@@ -90,6 +91,7 @@ export const sistemaSave = {
     const antigo = lerSave(this.heroiId), j2 = this.dadosSaveJ2 ? this.dadosSaveJ2() : null;
     dados.grupo = { ...((antigo && antigo.partida === this.idPartida && antigo.grupo) || (this.dadosSave && this.dadosSave.grupo) || {}) };
     if (j2) dados.grupo[j2.heroi] = j2.dados;
+    if (this.onlineNormal) for (const g of this.dadosSaveGrupo()) dados.grupo[g.heroi] = g.dados;   // Normal online: cada convidado, por herói
     try { localStorage.setItem(chave(this.heroiId), JSON.stringify(dados)); } catch { return; }
     enviarSaveNuvem(lerSaves());   // com login, uma cópia de todos os saves vai para a nuvem
     atualizarRanking();

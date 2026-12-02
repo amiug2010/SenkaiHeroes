@@ -121,6 +121,7 @@ export const sistemaDiario = {
 
   // ---------- diário (mapa grande, missões, bestiário) ----------
   abrirDiario(aba = 'mapa'){
+    if (this.bloquearMenuRemoto && this.bloquearMenuRemoto()) return;
     if (this.estado !== 'jogando' || this.pausado || this.diarioAberto) return;
     this.diarioAberto = true; this.inicioMenu = performance.now(); this.scene.pause();
     $('diario').classList.add('on'); this.abaDiario(aba); som('menu');

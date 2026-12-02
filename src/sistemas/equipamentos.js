@@ -86,13 +86,14 @@ export const sistemaEquipamentos = {
   },
 
   // ---------- menu de equipamentos (dentro da pausa) ----------
-  abrirEquipamentos(){ this.menuEquip = true; this.desenharEquipamentos(); $('equipamentos').classList.add('on'); },
+  abrirEquipamentos(){ if (this.bloquearMenuRemoto && this.bloquearMenuRemoto()) return; this.menuEquip = true; this.desenharEquipamentos(); $('equipamentos').classList.add('on'); },
   fecharEquipamentos(){
     this.menuEquip = false; $('equipamentos').classList.remove('on'); $('dicaItem').classList.remove('on'); this.salvar();
     if (this.equipDireto) { this.equipDireto = false; this.continuar(); }   // aberto pela tecla R: volta direto ao jogo
   },
   // Tecla R: abre a mochila e os equipamentos sem passar pelo menu de pausa.
   abrirInventario(){
+    if (this.bloquearMenuRemoto && this.bloquearMenuRemoto()) return;
     if (this.estado !== 'jogando' || this.pausado) return;
     this.pausar(); $('pausa').classList.remove('on'); this.equipDireto = true; this.abrirEquipamentos(); som('menu');
   },

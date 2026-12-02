@@ -72,6 +72,16 @@ export const sistemaProgresso = {
   // ---------- pontos de atributo (só depois de descansar) ----------
   abrirAtributos(){
     if (this.pontos <= 0 || this.menuAtributos) return;
+    const jg = this.jogadores && this.jogadores[this.jogAtivo];
+    if (jg && jg.remoto) {   // Normal online: os pontos do convidado se distribuem na tela dele
+      if (jg.atribPendente) return;
+      jg.atribPendente = true;
+      this.pedirAoConvidado('atrib', { pontos: this.pontos }).then(v => {
+        jg.atribPendente = false; if (!v) return;
+        Object.assign(this.h, v.h); this.pontos = v.pontos; this.salvar();
+      });
+      return;
+    }
     this.menuAtributos = true; this.inicioMenu = performance.now();
     this.scene.pause();
     this.desenharAtributos();
@@ -98,6 +108,7 @@ export const sistemaProgresso = {
     this.p.ultimoCombate += pausa; this.p.ultimoDano += pausa;
     this.input.keyboard.resetKeys();
     this.scene.resume();
+    if (this.respostaAtributos) this.respostaAtributos();   // Normal online: o convidado devolve os pontos para o anfitrião
     this.salvar();
   },
 };

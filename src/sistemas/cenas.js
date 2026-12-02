@@ -140,7 +140,7 @@ export const sistemaCenas = {
   // ---------- abertura em grupo (2 ou mais jogadores): todos acordam juntos na praia ----------
   // A conversa muda conforme quem está no grupo e quantos são (de 2 a 5; o online usa os mesmos textos).
   cenaAberturaGrupo(){
-    const g = this.jogadores ? [0, 1].map(i => { const d = this.dadosJogador(i); return { id: d.heroiId, nome: d.h.nome, b: d.boneco, p: d.p }; }) : [];
+    const g = this.jogadores ? this.humanos().map(i => { const d = this.dadosJogador(i); return { id: d.heroiId, nome: d.h.nome, b: d.boneco, p: d.p }; }) : [];
     if (g.length < 2) { this.cenaAbertura(); return; }
     if (this.retentativa) return;
     const cam = this.cameras.main, n = g.length, [lider, ...outros] = g;

@@ -23,6 +23,7 @@ export const sistemaHud = {
 
   // Os cantos da tela piscam: vermelho = dano, branco rápido = concentração falhou, verde = Senkai concentrado.
   piscarTela(cor, tipo = 'unico'){
+    if (this.eventoDoRemoto && this.eventoDoRemoto(['fl', cor, tipo])) return;   // Normal online: pisca na tela do convidado
     const fl = $('flashTela'); fl.style.setProperty('--cor', cor);
     fl.className = ''; void fl.offsetWidth; fl.className = tipo;   // reinicia a animação
   },

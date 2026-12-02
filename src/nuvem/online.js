@@ -6,7 +6,11 @@
 //   salas/CODIGO/dano/id     golpes recebidos (cada um some depois de aplicado)
 // Cada jogador manda só no próprio herói: anda, ataca e diz em quem acertou; quem leva o golpe desconta a própria vida.
 // As regras do banco (no console do Firebase) só liberam leitura e escrita dentro de "salas".
-import { getDatabase, ref, set, update, get, push, remove, onValue, onChildAdded, onDisconnect, serverTimestamp, runTransaction } from 'firebase/database';
+import * as firebaseDb from 'firebase/database';
+import * as bancoTeste from './redeTeste.js';
+// (localStorage.redeTeste = '1': banco de mentira no próprio navegador, para testar sem internet)
+const B = (() => { try { return localStorage.redeTeste === '1' ? bancoTeste : firebaseDb; } catch { return firebaseDb; } })();
+const { getDatabase, ref, set, update, get, push, remove, onValue, onChildAdded, onDisconnect, serverTimestamp, runTransaction } = B;
 import { appFirebase } from './conta.js';
 
 const URL_DB = 'https://senkai-heroes-default-rtdb.firebaseio.com';
@@ -35,6 +39,7 @@ export async function entrarSala(cod, eu){
   if (!info) throw new Error('Sala não encontrada. Confira o código.');
   const jog = (await get(r(`salas/${cod}/jogadores`))).val() || {};
   if (!jog[meuId] && Object.keys(jog).length >= MAX_SALA) throw new Error('Essa sala já está cheia (5 pessoas).');
+  if (info.modo === 'normal' && Object.entries(jog).some(([id, j]) => id !== meuId && j.heroi === eu.heroi)) throw new Error('Alguém já está com esse herói nessa sala. Escolha outro herói.');
   if (nomeRepetido(jog, eu.nome)) throw new Error(`Já tem alguém chamado "${eu.nome}" nessa sala. Escolha outro nome.`);
   await set(r(`salas/${cod}/jogadores/${meuId}`), { nome: eu.nome, heroi: eu.heroi, vitorias: (jog[meuId] && jog[meuId].vitorias) || 0, entrou: serverTimestamp() });
   onDisconnect(r(`salas/${cod}/jogadores/${meuId}`)).remove();
@@ -74,4 +79,21 @@ export function anfitriao(jogadores){
   const ids = Object.keys(jogadores || {});
   ids.sort((a, b) => ((jogadores[a].entrou || 0) - (jogadores[b].entrou || 0)) || a.localeCompare(b));
   return ids[0] || null;
+}
+
+// ---------- Normal online (src/sistemas/onlineNormal.js) ----------
+//   salas/CODIGO/ent/id      o que o convidado está apertando e onde o herói dele está (~15 vezes por segundo)
+//   salas/CODIGO/tela/id     pacotes do anfitrião para cada convidado (o que mudou na tela, HUD, sons...), em fila
+//   salas/CODIGO/resp        respostas dos convidados (ex.: resultado de um treino com o Robson), em fila
+export const enviarEntrada = (cod, estado) => set(r(`salas/${cod}/ent/${meuId}`), JSON.stringify(estado)).catch(() => {});
+export const ouvirEntradas = (cod, fn) => onValue(r(`salas/${cod}/ent`), s => { const v = s.val() || {}, o = {}; for (const k in v) { try { o[k] = JSON.parse(v[k]); } catch {} } fn(o); });
+// (vai como texto JSON: o banco não guarda listas vazias nem nulos dentro de listas)
+export const enviarTela = (cod, id, pacote) => push(r(`salas/${cod}/tela/${id}`), { j: JSON.stringify(pacote) }).catch(() => {});
+export const ouvirTela = (cod, fn) => onChildAdded(r(`salas/${cod}/tela/${meuId}`), s => { const v = s.val(); remove(s.ref).catch(() => {}); if (v && v.j) { try { fn(JSON.parse(v.j)); } catch (e) { console.warn(e); } } });
+export const limparTela = (cod, id) => remove(r(`salas/${cod}/tela/${id || meuId}`)).catch(() => {});
+export const enviarResposta = (cod, dados) => push(r(`salas/${cod}/resp`), { de: meuId, ...dados }).catch(() => {});
+export const ouvirRespostas = (cod, fn) => onChildAdded(r(`salas/${cod}/resp`), s => { const v = s.val(); remove(s.ref).catch(() => {}); if (v) fn(v); });
+export function prepararSaidaNormal(cod){
+  onDisconnect(r(`salas/${cod}/ent/${meuId}`)).remove();
+  onDisconnect(r(`salas/${cod}/tela/${meuId}`)).remove();
 }

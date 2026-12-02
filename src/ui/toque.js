@@ -68,6 +68,10 @@ export const sistemaToque = {
     if (acao === 'senkai') toque.espaco = apertou;   // segurar = block
     if (!apertou) return;
     if (acao === 'pausa') { this.pausar(); return; }
+    if (this.ehConvidado && this.ehConvidado()) {   // Normal online: o botão vai para o anfitrião
+      const b = { interagir: 'e', descanso: 'f', ataque: 'atk', tecnica: 'z', senkai: 'esp', cura: 'cura', dash: 'dash', mochila: 'mochila' }[acao];
+      if (b) this.botaoConvidado(b); return;
+    }
     if (this.estado === 'dialogo') { this.avancarDialogo(); return; }
     if (this.estado === 'cena') { this.avancarCena(); return; }
     if (this.estado !== 'jogando') return;

@@ -236,6 +236,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 #palco.coop #habilidades{right:auto;left:calc(50% - 8px);top:14px;bottom:auto;transform:translateX(-100%);flex-direction:row}
 #palco.coop #habilidades2{position:absolute;top:14px;left:calc(50% + 8px);display:flex;flex-direction:row;gap:6px;pointer-events:none;zoom:var(--esc,1);z-index:4}
 #palco.pvp #linhaXp,#palco.pvp #hPontos,#palco.pvp #linhaOuro,#palco.pvp #hud2 .linha2{display:none!important}   /* PvP: sem nível, XP e moedas */
+#palco.convidado #fim .botoes,#palco.convidado #bTrocarPausa,#palco.convidado #bEquip,#palco.convidado #bDiario,#pausa.online #bTrocarPausa{display:none}#palco.convidado #fim::after{content:'Esperando o anfitrião...';display:block;margin-top:14px;opacity:.8}   /* Normal online */
 #palco.coop #habilidades2 .hab{border-color:#ffd34d66}#palco.coop .hab{width:62px;height:56px}
 #palco.coop #atalhos{bottom:14px}#palco.coop #itens2{top:190px;transform:none}
 #palco.coop #atalhos2{position:absolute;right:14px;bottom:14px;background:#0d1b23c4;border-radius:10px;padding:6px 10px;font-size:12px;color:var(--suave);display:flex;flex-direction:column;gap:3px;pointer-events:none;max-width:260px;zoom:var(--esc,1);text-align:right}
@@ -430,13 +431,13 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
         <b class="devTitulo">Presencial: 2 jogadores no mesmo teclado</b>
         <div class="botoes devBotoes"><button class="btn" id="bPresNormal" title="A história em dupla (o save é do Jogador 1)">Normal</button><button class="btn" id="bPresPvp" title="Os dois escolhem um herói (pode ser o mesmo) e lutam até um cair">PvP</button></div>
         <b class="devTitulo">Online: até 5 pessoas</b>
-        <div class="botoes devBotoes"><button class="btn" disabled title="Em breve">Normal (em breve)</button><button class="btn" id="bOnPvp">PvP</button></div>
-        <p class="devNota">PvP online: crie uma sala e passe o código para os amigos (até 5 pessoas). O Normal online vem depois.</p>
+        <div class="botoes devBotoes"><button class="btn" id="bOnNormal">Normal</button><button class="btn" id="bOnPvp">PvP</button></div>
+        <p class="devNota">Online: crie uma sala e passe o código para os amigos (até 5 pessoas). No Normal, quem cria a sala é o anfitrião: o jogo e o save são dele.</p>
         <p class="devNota" id="avisoMulti"></p>
         <button class="btn bVoltarLobby">Voltar</button>
       </div>
       <div class="painelLobby" id="lobbyOnline">
-        <h3>PvP online</h3>
+        <h3 id="tituloOnline">PvP online</h3>
         <div class="devLinha"><label>Nome <input id="onNome" maxlength="14" placeholder="Seu nome"></label><label>Herói <select id="onHeroi"></select></label></div>
         <div id="onInicio" class="onBloco">
           <button class="btn" id="bCriarSala">Criar sala</button>
@@ -446,7 +447,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
           <p class="onCodigoTxt">Código da sala: <b id="onCodigoSala"></b></p>
           <ol id="onLista"></ol>
           <p class="devNota" id="onEspera"></p>
-          <div class="botoes devBotoes"><button class="btn" id="bComecarLuta">Começar luta</button><button class="btn" id="bSairSala">Sair da sala</button></div>
+          <div class="botoes devBotoes"><button class="btn" id="bComecarLuta">Começar luta</button><button class="btn" id="bContinuarNormal" style="display:none">Continuar save</button><button class="btn" id="bSairSala">Sair da sala</button></div>
         </div>
         <p class="devNota" id="onMsg"></p>
         <button class="btn bVoltarLobby">Voltar</button>

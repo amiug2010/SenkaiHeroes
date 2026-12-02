@@ -47,6 +47,7 @@ import { sistemaConquistas } from '../sistemas/conquistas.js';
 import { sistemaMundo } from '../sistemas/mundo.js';
 import { sistemaDiario } from '../sistemas/diario.js';
 import { sistemaSuperball } from '../sistemas/superball.js';
+import { sistemaOnlineNormal } from '../sistemas/onlineNormal.js';
 import { ITENS } from '../sistemas/missoes.js';
 import { ARMADURAS, MOCHILAS } from '../sistemas/equipamentos.js';
 
@@ -103,6 +104,7 @@ export class Jogo extends Phaser.Scene {
     this.telaInicial = (d && d.tela) || 'lobby';
     this.pvpDados = d && d.pvp && d.heroi2 ? { placar: d.placar || [0, 0] } : null; this.modoPvp = false; this.pvpAlvos = null;
     this.onlineDados = d && d.online ? { ...d.online } : null;   // PvP online (src/sistemas/online.js)   // PvP presencial (src/sistemas/pvp.js)
+    this.onlineNormalCfg = (d && d.onlineNormal) || null; this.onlineNormal = null;   // Normal online (src/sistemas/onlineNormal.js)
     this.dev = d && d.dev; this.modoDev = false; this.devInvencivel = false; this.voltandoLobby = false;   // opções de desenvolvedor (src/sistemas/dev.js)   // sem herói: lobby (tela inicial) ou direto a escolha de herói
   }
 
@@ -197,6 +199,7 @@ export class Jogo extends Phaser.Scene {
     this.desabou = false; this.mouseAtivo = false; this.conversa = null;
     this.input.on('pointermove', () => { if (!this.modoCelular) this.mouseAtivo = true; });   // no celular, a mira segue o joystick
     this.input.on('pointerdown', ptr => {
+      if (this.onlineNormal && this.onlineNormal.convidado) { this.cliqueConvidado(ptr); return; }   // convidado do Normal online
       if (this.estado === 'dialogo') { this.avancarDialogo(); return; }
       if (this.estado === 'cena') { this.avancarCena(); return; }
       if (this.estado !== 'jogando' || this.modoCelular) return;   // no celular, tocar na tela não ataca (há botões)
@@ -215,12 +218,15 @@ export class Jogo extends Phaser.Scene {
     this.agora = this.time.now / 1000;
     this.atualizarHud();
     const temSave = !this.dev && this.dadosSave && this.dadosSave.heroi === this.heroiId;
+    const cfgOn = this.onlineNormalCfg;
     if (this.dev) this.iniciarDev(this.dev);
+    else if (cfgOn && cfgOn.convidado) { this.iniciarConvidadoNormal(cfgOn); return; }   // convidado: o jogo de verdade roda no anfitrião
     else if (temSave) this.carregarSave(this.dadosSave);
+    if (cfgOn && cfgOn.anfitriao) this.iniciarAnfitriaoNormal(cfgOn);
     if (this.coop) this.criarJogador2(this.heroi2, this.dadosSave && this.dadosSave.grupo);   // 2 jogadores (src/sistemas/coop.js)
     if (this.onlineDados) this.iniciarOnline();
     else if (this.pvpDados && this.coop) this.iniciarPvp();
-    else if (!this.dev && !temSave) { if (this.coop) this.cenaAberturaGrupo(); else this.cenaAbertura(); }   // abertura: sozinho ou em grupo
+    else if (!this.dev && !temSave) { if (this.coop || (cfgOn && this.humanos().length > 1)) this.cenaAberturaGrupo(); else this.cenaAbertura(); }   // abertura: sozinho ou em grupo
     this.atualizarTrancaArena(); this.atualizarTextoVila(); this.montarEstadoFestival();   // arena do lobisomem trancada até a última missão (src/sistemas/vila.js)
     this.conquistar('acordar'); this.registrarHeroiJogado();
   }
@@ -254,6 +260,8 @@ export class Jogo extends Phaser.Scene {
 
   // Ordem de cada quadro do jogo. Cada etapa fica no seu sistema (pasta src/sistemas).
   update(_, delta){
+    if (this.onlineNormal && this.onlineNormal.convidado) { this.atualizarConvidado(delta); return; }   // convidado do Normal online
+    if (this.onlineNormal) this.entradasRemotas();   // anfitrião: botões dos convidados
     tocarMusica(this.temaMusica());
     if (this.modoCelular) this.hud('toque', 'c', this.estado === 'jogando' ? 'on' : 'on parado');   // controles de toque somem em conversas e cenas
     if (this.jogadores) {   // 2 jogadores: quem "manda" agora (quem abriu a conversa ou o menu; senão, o Jogador 1)
@@ -294,8 +302,9 @@ export class Jogo extends Phaser.Scene {
     if (this.onlineDados) { this.novaRodadaOnline(); return; }   // PvP online: só o anfitrião começa outra rodada
     if (this.pvpDados) { this.revanchePvp(); return; }   // PvP: revanche com os mesmos heróis
     if (this.dev) { this.scene.restart({ heroi: this.heroiId, dev: this.dev }); return; }   // teste de desenvolvedor: recomeça o mesmo teste
+    if (this.onlineNormal && this.onlineNormal.convidado) return;   // no Normal online, quem recomeça é o anfitrião
     const s = lerSave(this.heroiId), temCp = s && s.partida === this.idPartida;
-    this.scene.restart({ heroi: this.heroiId, heroi2: this.heroi2 || undefined, carregar: temCp, partida: this.idPartida });
+    this.scene.restart({ heroi: this.heroiId, heroi2: this.heroi2 || undefined, carregar: temCp, partida: this.idPartida, ...this.paramsOnline() });
   }
 
   // Teclas que valem em qualquer situação. Devolve true quando o quadro deve parar aqui.
@@ -308,6 +317,7 @@ export class Jogo extends Phaser.Scene {
     if (this.estado === 'fim') { if (J(k.R)) this.tentarDeNovo(); return true; }
     if (this.estado === 'dialogo') { if (J(k.E) || J(k.SPACE) || J(k.J)) this.avancarDialogo(); return true; }
     if (this.estado === 'cena') {   // cutscene: avançar fala ou escolher opção (1, 2)
+      const k = this.onlineNormal ? this.dadosJogador(0).teclas : this.teclas;   // Normal online: só o anfitrião passa as falas das cenas
       if (this.cenaEscolher) { if (J(k.ONE)) this.cenaEscolher(0); else if (J(k.TWO)) this.cenaEscolher(1); else if (J(k.THREE)) this.cenaEscolher(2); }
       else if (J(k.E) || J(k.SPACE) || J(k.J)) this.avancarCena();
       return false;
@@ -332,4 +342,4 @@ export class Jogo extends Phaser.Scene {
 
 Object.assign(Jogo.prototype,
   sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave,
-  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoToad, sistemaToadRaivoso, sistemaPvp, sistemaOnline);
+  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoToad, sistemaToadRaivoso, sistemaPvp, sistemaOnline, sistemaOnlineNormal);

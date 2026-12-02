@@ -275,6 +275,7 @@ export const sistemaMapa = {
   fecharTunel(){
     if (this.tunelFechado) return;
     this.tunelFechado = true;
+    if (this.onlineNormal && this.onlineNormal.anfitriao) this.onlineNormal.evs.push(['tunel']);   // convidados: o chão muda também
     (this.pedrasTunel || []).forEach(s => s.destroy()); this.pedrasTunel = [];
     for (let y = 0; y < MH; y++) for (let x = 0; x < MUNDO_W; x++) {
       if (this.mapa[y][x] !== 5 && this.mapa[y][x] !== 6) continue;

@@ -49,7 +49,7 @@ export const sistemaJogador = {
         .setFlipX(this.boneco.corpo.flipX).setAlpha(.4).setTint(p.cortante ? 0xfff1a8 : this.corSenkai).setDepth(p.y - 2);
       this.tweens.add({ targets: fant, alpha: 0, duration: 220, onComplete: () => fant.destroy() });
     } else if (p.descanso === null) {
-      const vel = REGRA.velocidade(this.h.V) * (this.h.multVel || 1) * this.multVelEquip() * (p.berserk > 0 ? 2 : 1) * (this.critico() ? .75 : 1) * (p.golpe > 0 ? .5 : 1) * (p.agachado ? REGRA.multAgachado : 1) * (p.carga > 0 ? .4 : 1) * (p.curaT > 0 ? .5 : 1) * (p.ferida ? FERIDA.lentidao : 1);
+      const vel = this.velocidadeHeroi() * (p.golpe > 0 ? .5 : 1) * (p.agachado ? REGRA.multAgachado : 1);
       const ax0 = p.x, ay0 = p.y;
       this.mover(p, (mx*vel + p.kx)*dt, (my*vel + p.ky)*dt);
       this._anda = anda && Math.hypot(p.x - ax0, p.y - ay0) > .2; this._vel = vel;
@@ -74,6 +74,12 @@ export const sistemaJogador = {
     this.atualizarCura(dt);
     this.atualizarVeneno(dt);
 
+  },
+
+  // Velocidade de andar agora (sem contar o golpe e o agachar). O Normal online manda esse número para o convidado.
+  velocidadeHeroi(){
+    const p = this.p;
+    return REGRA.velocidade(this.h.V) * (this.h.multVel || 1) * this.multVelEquip() * (p.berserk > 0 ? 2 : 1) * (this.critico() ? .75 : 1) * (p.carga > 0 ? .4 : 1) * (p.curaT > 0 ? .5 : 1) * (p.ferida ? FERIDA.lentidao : 1);
   },
 
   // Veneno (ratos e aranhas): tira 2 de vida por segundo enquanto durar. Novas mordidas renovam o tempo.

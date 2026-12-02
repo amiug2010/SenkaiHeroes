@@ -115,7 +115,11 @@ const EFEITOS = {
 };
 const INTERVALO = { galope: .25, fogo: .4, golpe: .05, acerto: .04, dano: .12, moeda: .05, fala: .06, passo: .25, menu: .05, aviso: .3 };
 
+// Normal online: o anfitrião escuta os sons tocados para mandar aos convidados
+let ouvinte = null;
+export function ouvirSons(fn){ ouvinte = fn; }
 export function som(nome){
+  if (ouvinte) ouvinte(nome);
   const ctx = preparar(), f = EFEITOS[nome]; if (!ctx || !f || volume <= 0) return;
   const t = ctx.currentTime;
   if (ultimo[nome] !== undefined && t - ultimo[nome] < (INTERVALO[nome] ?? .03)) return;
