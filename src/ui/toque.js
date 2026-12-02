@@ -1,7 +1,7 @@
 import { $ } from '../util.js';
 
 // Versão para celular: joystick de movimento à esquerda e botões de ação à direita (atacar, dash, técnica,
-// Senkai, cura, descanso e interagir). O dash cortante sai com dois toques seguidos no dash.
+// Senkai, cura, agachar, descanso e interagir). Dash e logo depois Atacar = dash cortante; Senkai e depois Atacar = soco de Senkai.
 // A opção fica guardada no navegador; ela é ligada e desligada no lobby.
 // Os métodos de sistemaToque são juntados à cena principal (src/cenas/Jogo.js), por isso usam `this` como a cena.
 
@@ -17,10 +17,10 @@ const TROCAS = [
   [/\(clique ou J para usar\)/g, '(toque em Atacar para usar)'],
   [/Aperte o número do slot para segurar\./g, 'Toque no item, no alto da tela, para segurar.'],
   [/\(tecla R\)/g, '(botão Mochila)'], [/: tecla R\)/g, ': botão Mochila)'],
-  [/Ataque até 0,3 s antes do dash \(ou até 0,1 s depois\)/g, 'Toque duas vezes seguidas no botão Dash'],
+  [/Ataque até 0,3 s antes do dash \(ou até 0,1 s depois\)/g, 'Toque em Dash e logo depois em Atacar'],
   [/Aperte Z para usar/g, 'Toque no botão Técnica para usar'],
   [/Botão direito: dash na direção do cursor/g, 'Botão Dash: dash para onde você está andando'], [/botão direito/g, 'o botão Dash'],
-  [/aperte Espaço e o ataque juntos/gi, 'toque em Senkai e Atacar juntos'], [/Aperte o Espaço e o ataque ao mesmo tempo/g, 'Toque em Senkai e Atacar ao mesmo tempo'], [/Espaço e ataque juntos/g, 'Senkai e Atacar juntos'],
+  [/aperte Espaço e o ataque juntos/gi, 'toque em Senkai e depois em Atacar'], [/Aperte o Espaço e o ataque ao mesmo tempo/g, 'Toque em Senkai e depois em Atacar'], [/Espaço e ataque juntos/g, 'Senkai e depois Atacar'],
   [/Segurar Espaço/g, 'Segurar o botão Senkai'], [/Aperte Espaço junto com o ataque/g, 'Toque em Senkai junto com Atacar'], [/\(Espaço\)/g, '(botão Senkai)'],
   [/Segure Q/g, 'Segure o botão Cura'], [/segure Q/g, 'segure o botão Cura'],
   [/aperte E no pilar/g, 'toque em Interagir no pilar'],
@@ -54,6 +54,8 @@ export function montarToque(cena){
   const soltar = ev => { if (ev.pointerId !== dedo) return; dedo = null; toque.mx = toque.my = 0; bola.style.transform = ''; };
   base.addEventListener('pointerup', soltar); base.addEventListener('pointercancel', soltar);
 
+  // segurar o dedo num botão não abre o menu do navegador (e não para a cura)
+  $('palco').addEventListener('contextmenu', ev => { if (document.body.classList.contains('celular')) ev.preventDefault(); });
   document.querySelectorAll('#toque [data-acao]').forEach(b => {
     b.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); b.classList.add('apertado'); const c = cena(); if (c && c.acaoToque) c.acaoToque(b.dataset.acao, true); });
     const fim = () => { b.classList.remove('apertado'); const c = cena(); if (c && c.acaoToque) c.acaoToque(b.dataset.acao, false); };
@@ -66,10 +68,11 @@ export const sistemaToque = {
   acaoToque(acao, apertou){
     if (acao === 'cura') toque.cura = apertou;
     if (acao === 'senkai') toque.espaco = apertou;   // segurar = block
+    if (acao === 'interagir') toque.interagir = apertou;   // segurar em cima do túmulo = reviver
     if (!apertou) return;
     if (acao === 'pausa') { this.pausar(); return; }
     if (this.ehConvidado && this.ehConvidado()) {   // Normal online: o botão vai para o anfitrião
-      const b = { interagir: 'e', descanso: 'f', ataque: 'atk', tecnica: 'z', senkai: 'esp', cura: 'cura', dash: 'dash', mochila: 'mochila' }[acao];
+      const b = { interagir: 'e', descanso: 'f', ataque: 'atk', tecnica: 'z', senkai: 'esp', cura: 'cura', dash: 'dash', mochila: 'mochila', agachar: 'agachar' }[acao];
       if (b) this.botaoConvidado(b); return;
     }
     if (this.estado === 'dialogo') { this.avancarDialogo(); return; }
@@ -85,11 +88,8 @@ export const sistemaToque = {
     else if (acao === 'tecnica') this.usarTecnica();
     else if (acao === 'senkai') this.apertarEspaco();   // perfect block na hora do golpe; junto com o ataque, soco de Senkai
     else if (acao === 'cura') this.iniciarCura();
-    else if (acao === 'dash') {
-      // dois toques seguidos (até 0,5 s): o segundo vira o ataque do dash cortante
-      if (p.dashT > 0 || this.agora - (p.tInicioDash ?? -9) <= .5) { if (!p.tentouCortante) this.tentarDashCortante(); }   // segundo toque em até 0,5 s
-      else this.iniciarDash();
-    }
+    else if (acao === 'dash') this.iniciarDash();   // dash e logo depois Atacar = dash cortante; Senkai e depois Dash = dash cortante de Senkai
+    else if (acao === 'agachar') this.alternarAgachar();
   },
 
   // Mostra só os botões das habilidades já aprendidas (e o de interagir quando há algo perto).

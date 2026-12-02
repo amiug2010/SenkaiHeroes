@@ -86,7 +86,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 /* ---------- versão para celular ---------- */
 #toque{display:none;position:absolute;inset:0;pointer-events:none;z-index:5;touch-action:none}
 #palco.celular #toque.on{display:block}
-#toque.parado #joy,#toque.parado #botoesToque,#toque.parado .bDescanso,#toque.parado .bMochila{opacity:0;pointer-events:none}   /* em conversas e cenas, só a pausa fica */
+#toque.parado #joy,#toque.parado #botoesToque,#toque.parado .bDescanso,#toque.parado .bMochila,#toque.parado .bAgachar{opacity:0;pointer-events:none}   /* em conversas e cenas, só a pausa fica */
 #palco.celular #atalhos,#palco.celular #habilidades{display:none!important}
 #palco.celular #itens{top:10px;left:58px;transform:none;flex-direction:row}
 #palco.celular #itens .slot{width:46px;height:46px}#palco.celular #itens .slot img{width:30px;height:30px}
@@ -250,6 +250,8 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 #minimapa{position:absolute;left:14px;top:14px;display:none;flex-direction:column;align-items:flex-start;gap:2px;zoom:var(--esc,1);cursor:pointer;z-index:4}
 #minimapa.on{display:flex}
 #mmCanvas{width:150px;height:100px;border:2px solid #2c5568;border-radius:10px;background:#05040a;image-rendering:pixelated;box-shadow:0 4px 12px #0006}
+#mgAoVivo{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:4px;background:#0b141ae6;border:1px solid #ffd34d88;border-radius:10px;padding:6px 8px;z-index:6;zoom:var(--esc,1);pointer-events:none}#mgAoVivo.on{display:flex}#mgAoVivo b{font-size:12px;color:#ffd34d}#mgAoVivo img{width:240px;border-radius:6px;image-rendering:auto}   /* Normal online: minigame de outro jogador */
+#mmSala{font-size:11px;color:#ffd34d;background:#0d1b23c4;border-radius:6px;padding:0 6px;font-weight:700;letter-spacing:1px}#mmSala:empty{display:none}
 #mmHora{font-size:11px;color:var(--suave);background:#0d1b23c4;border-radius:6px;padding:0 6px}#mmHora:empty{display:none}
 #palco.celular #minimapa{top:72px;left:10px}#palco.celular #conquistaAviso{bottom:auto;top:60px;right:50%;transform:translateX(50%)}#palco.celular #mmCanvas{width:120px;height:80px}
 #missaoVila{display:block;font-size:12px;color:#c9f0b0;font-weight:700}#missaoVila:empty{display:none}
@@ -289,6 +291,9 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 #listaRanking li b{margin-right:8px}#listaRanking li span{font-size:12px;color:var(--suave)}#listaRanking li i{float:right;font-style:normal;color:#ffd34d;font-weight:800}
 #msgCompartilhar{font-size:13px;color:var(--suave);margin:0;max-width:520px;word-break:break-word}
 #toque .bMochila{right:auto;left:34px;bottom:230px;width:54px;height:54px;font-size:11px}
+#toque .bAgachar{right:auto;left:34px;bottom:292px;width:54px;height:54px;font-size:11px}
+#toque .bAgachar.lig{border-color:#ffd34d;color:#ffd34d}
+#toque,#toque *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none}   /* segurar o botão não abre o menu do navegador */
 #lobby.conq #lobbyMenu,#lobby.rank #lobbyMenu{display:none}#lobby.rank #lobbyRanking{display:flex}
 .opcaoLinha{display:flex;gap:8px;align-items:center}
 
@@ -336,7 +341,8 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
       <div class="barra" id="linhaOuro"><span>Ouro</span><div class="ouro"><img src="assets/itens/moeda.png" alt=""><b id="tOuro">0</b></div></div>
     </div>
     <div id="estado"><span id="tEstado"></span><span id="missao"></span><span id="missaoVila"></span></div>
-    <div id="minimapa" title="Mapa (M)"><canvas id="mmCanvas" width="150" height="100"></canvas><span id="mmHora"></span></div>
+    <div id="minimapa" title="Mapa (M)"><canvas id="mmCanvas" width="150" height="100"></canvas><span id="mmHora"></span><span id="mmSala"></span></div>
+    <div id="mgAoVivo"><b></b><img alt=""></div>
     <div id="conquistaAviso"></div>
     <div id="atalhos"></div>
     <div id="habilidades"></div>
@@ -357,6 +363,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
       <div id="joy"><div id="joyBola"></div></div>
       <button class="bt bDescanso" data-acao="descanso">Descansar</button>
       <button class="bt bMochila" data-acao="mochila">Mochila</button>
+      <button class="bt bAgachar" id="bt_agachar" data-acao="agachar">Agachar</button>
       <div id="botoesToque">
         <button class="bt bInteragir" id="bt_interagir" data-acao="interagir"><b>E</b> <span id="bt_interagirTxt">Interagir</span></button>
         <button class="bt bAtaque" data-acao="ataque">Atacar</button>

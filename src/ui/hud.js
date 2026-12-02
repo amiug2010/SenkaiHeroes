@@ -153,6 +153,7 @@ export const sistemaHud = {
       else txt = !this.senkai ? (this.tutorial === 0 ? 'Explore o mapa.' : '') : p.sk >= h.sk ? 'Senkai cheio' : falta > 0 ? `Senkai volta a recuperar em ${Math.ceil(falta)} s` : 'Recuperando Senkai: +1 sk por segundo';
     }
     this.hud('tEstado', 'c', cls); this.hud('tEstado', 't', txt);
+    if (this.modoCelular) this.hud('bt_agachar', 'c', p.agachadoLig ? 'bt bAgachar lig' : 'bt bAgachar');
     this.hud('vinheta', 'c', this.critico() && this.estado !== 'cena' ? 'on' : '');
     // escuridão dentro do túnel
     const dentro = this.tile(p.x, p.y) === 5 || this.tile(p.x, p.y) === 6;

@@ -59,6 +59,9 @@ export const sistemaCombate = {
     if (melhor) p.ang = Math.atan2(melhor.y - 8 - (p.y - 12), melhor.x - p.x);
   },
 
+  // Quem está jogando agora usa os botões da tela do celular? (no Normal online, vale o aparelho do convidado)
+  jogandoNoCelular(){ return this.jogadorRemoto && this.jogadorRemoto() ? !!this.entradaRemota('cel') : !!this.modoCelular; },
+
   atacar(){
     if (this.p.comoToad) { this.texto(this.p.x, this.p.y - 56, 'O Toad 1 não sabe lutar!', '#9fb8bf'); return; }
     const p = this.p;
@@ -66,12 +69,14 @@ export const sistemaCombate = {
     const item = this.itemEquipado();
     if (item && item.consumivel) { if (p.recarga <= 0 && this.usarItem(this.slot)) p.recarga = .4; return; }   // cookie na mão: atacar = comer
     // dash cortante pelo outro lado: dash primeiro e ataque até 0,1 s depois
-    if (this.agora - (p.tInicioDash ?? -9) <= REGRA.janelaDashPrimeiro && this.tentarDashCortante()) return;
+    const toque = this.jogandoNoCelular();   // celular: os botões são tocados um de cada vez, então as janelas são maiores
+    if (this.agora - (p.tInicioDash ?? -9) <= (toque ? REGRA.janelaDashToque : REGRA.janelaDashPrimeiro) && this.tentarDashCortante()) return;
     p.tAtaqueInput = this.agora;   // se o dash vier até 0,3 s depois deste ataque, vira uma tentativa de dash cortante
     if (p.recarga > 0 || (p.atkPendente !== null && p.atkPendente !== undefined)) return;
     // soco de Senkai (aprendido no treino com o Robson): Espaço + ataque com até 0,1 s de diferença, de mãos vazias
     if (this.senkai && !(item && (item.arma || item.bola)) && !this.boxe && !p.ferida) {
-      if (this.agora - (p.tEspaco ?? -9) <= REGRA.janelaSocoSenkai) { this.golpear('senkai'); return; }
+      if (this.agora - (p.tEspaco ?? -9) <= (toque ? REGRA.janelaSocoSenkaiToque : REGRA.janelaSocoSenkai)) { p.tEspaco = -9; this.golpear('senkai'); return; }
+      if (toque) { this.golpear('normal'); return; }   // no celular, o Senkai vem antes (toque em Senkai e depois em Atacar)
       p.atkPendente = this.agora; return;   // espera até 0,1 s: se o Espaço vier, vira soco de Senkai (jogador.js)
     }
     this.golpear('normal');
@@ -82,7 +87,9 @@ export const sistemaCombate = {
     const p = this.p, item = this.itemEquipado();
     if (p.recarga > 0 || this.estado !== 'jogando' || p.morto) return;
     const bolaPvp = this.modoPvp && item && item.bola;   // no PvP, a superball vai para onde o herói está virado (sem mira automática)
-    if ((this.modoCelular || !this.usaMouse()) && !bolaPvp) this.mirarInimigoProximo();   // sem mouse (teclado ou celular): o golpe vai na direção do inimigo mais perto
+    const remoto = this.jogadorRemoto && this.jogadorRemoto();
+    const autoMira = remoto ? !this.entradaRemota('mo') : (this.modoCelular || !this.usaMouse());
+    if (autoMira && !bolaPvp) this.mirarInimigoProximo();   // sem mouse (teclado ou celular): o golpe vai na direção do inimigo mais perto
     if (item && item.bola) { if (!this.bolaFora) { p.recarga = .35; p.golpe = .18; this.lancarBola(); } return; }   // superball do Gatovei (src/sistemas/superball.js)
     if (this.heroiId === 'yone' && !p.golpeYoneSaindo) {   // o Yone prepara o golpe antes de bater, e demora mais para repetir (em todo o jogo)
       p.recarga = REGRA.yonePvpDelay + REGRA.yonePvpRecarga;

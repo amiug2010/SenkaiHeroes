@@ -17,6 +17,7 @@ export const REGRA = {
   staminaMax: 100, custoDash: 25, custoDashSk: 1, janelaDashCortante: .3, janelaDashPrimeiro: .1, larguraCorte: 40, alcanceSocoFinal: 58, multDistCortante: 1.5, sobraReserva: .1, multDanoCritico: 2, empurraoInvestida: 760, duracaoEmpurrao: .35, atordoaHeroi: 1, duracaoCriticoSenkai: 10, chanceDashCortante: .5, chanceDashCortanteSenkai: .75, chanceDashCortanteArma: .75, atordoaDashCortante: 1, recStamina: 22, esperaStamina: .8, velDash: 640, duracaoDash: .16,
   // soco de Senkai: Espaço + ataque juntos (até 0,1 s de diferença). 1/3 erra, 1/3 acerta normal (1 sk), 1/3 acerta com Senkai (2 sk)
   yonePvpDelay: .3, yonePvpRecarga: .5,   // o golpe do Yone (em todo o jogo) sai 0,3 s depois do botão; depois que ele bate, mais 0,5 s até o próximo
+  janelaSocoSenkaiToque: 1.5, janelaDashToque: .5,   // celular: Senkai "arma" o próximo ataque ou dash por 1,5 s; ataque até 0,5 s depois do dash = dash cortante
   janelaSocoSenkai: .1, chanceSocoErro: 1/3, chanceSocoNormal: 1/3, custoSocoNormal: 1, custoSocoSenkai: 2,
   // dash cortante de Senkai: Espaço + ataque + dash juntos. 40% erra, 30% acerta normal (2 sk), 30% acerta com Senkai (3 sk)
   chanceDashSkErro: .4, chanceDashSkNormal: .3, custoDashSkNormal: 2, custoDashSkSenkai: 3,

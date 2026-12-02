@@ -5,6 +5,7 @@ import { HEROIS, COR_SENKAI, SENKAI_DE } from '../dados/herois.js';
 import { HeroiSprite } from '../entidades/HeroiSprite.js';
 import { ITENS } from './missoes.js';
 import { som } from '../audio/efeitos.js';
+import { toque } from '../ui/toque.js';
 
 // Modo de 2 jogadores no mesmo computador (presencial).
 // O jogo inteiro foi escrito para um herói (this.p, this.h, this.itens...). Em vez de reescrever tudo,
@@ -117,7 +118,7 @@ export const sistemaCoop = {
   ehBot(i = this.jogAtivo){ return !!(this.jogadores && this.jogadores[i] && this.jogadores[i].bot); },
 
   // O mouse é do Jogador 1 (o Jogador 2 mira no inimigo mais perto ou para onde anda); os aliados do computador não usam.
-  usaMouse(){ return this.mouseAtivo && !(this.coop && mouseDesligado()) && this.jogAtivo === (this.idxMouse || 0); },
+  usaMouse(){ return !this.modoCelular && !(this.jogadorRemoto && this.jogadorRemoto()) && this.mouseAtivo && !(this.coop && mouseDesligado()) && this.jogAtivo === (this.idxMouse || 0); },
 
   // Roda um trecho com o jogador i ativo e volta para o anterior.
   comJogador(i, fn){ const antes = this.jogAtivo; this.usar(i); try { return fn(); } finally { this.usar(antes); } },
@@ -291,7 +292,8 @@ export const sistemaCoop = {
       let ajudando = null;
       for (const i of this.heroisVivos()) {   // jogador segurando interagir, ou aliado do computador revivendo
         const d = this.dadosJogador(i);
-        if (Math.hypot(d.p.x - t.x, d.p.y - t.y) < REVIVER.raio && (d.bot ? d.p.revivendo === t : d.teclas.E.isDown)) ajudando = d;
+        const segura = d.teclas.E.isDown || (i === 0 && this.modoCelular && toque.interagir);   // (no celular: segurando o botão Interagir)
+        if (Math.hypot(d.p.x - t.x, d.p.y - t.y) < REVIVER.raio && (d.bot ? d.p.revivendo === t : segura)) ajudando = d;
       }
       if (!ajudando) { t.progresso = Math.max(0, t.progresso - dt); continue; }
       const total = ajudando.heroiId === 'kaiser' ? REVIVER.tempoKaiser : REVIVER.tempo;

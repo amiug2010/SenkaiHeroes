@@ -36,7 +36,7 @@ export const sistemaLojas = {
     const L = LOJAS[npc.id]; if (!L) return;
     if (this.jogadorRemoto && this.jogadorRemoto()) { this.avisarConvidado('loja', { npc: npc.id }); return; }   // Normal online: a loja abre na tela do convidado
     this.lojaAberta = { npc, L, aba: 'comprar' }; this.inicioMenu = performance.now();
-    this.scene.pause(); $('loja').classList.add('on'); som('menu');
+    if (!this.onlineNormal) this.scene.pause(); $('loja').classList.add('on'); som('menu');   // (no Normal online o jogo não para para os outros)
     this.desenharLoja();
   },
 
@@ -44,7 +44,7 @@ export const sistemaLojas = {
     if (!this.lojaAberta) return;
     this.lojaAberta = null; $('loja').classList.remove('on');
     const pausa = (performance.now() - this.inicioMenu)/1000;
-    this.p.ultimoCombate += pausa; this.p.ultimoDano += pausa;
+    if (!this.onlineNormal) { this.p.ultimoCombate += pausa; this.p.ultimoDano += pausa; }
     this.input.keyboard.resetKeys(); this.scene.resume(); this.salvar();
   },
 

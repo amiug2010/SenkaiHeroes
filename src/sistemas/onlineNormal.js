@@ -42,6 +42,14 @@ export const sistemaOnlineNormal = {
   ehAnfitriaoOnline(){ return !!(this.onlineNormal && this.onlineNormal.anfitriao); },
   // o jogador ativo (ou o i) é um convidado do Normal online?
   jogadorRemoto(i = this.jogAtivo){ return !!(this.onlineNormal && this.jogadores && this.jogadores[i] && this.jogadores[i].remoto); },
+  menuLocalAberto(){ return !!(this.lojaAberta || this.diarioAberto || this.menuAtributos || this.minigameAberto || this.menuEquip || this.pausado); },
+
+  // o que o convidado ativo está mandando (ex.: 'cel' = joga no celular, 'mo' = mira pelo mouse)
+  entradaRemota(k){
+    const O = this.onlineNormal; if (!O || !O.remotos) return undefined;
+    const R = Object.values(O.remotos).find(r => r.idx === this.jogAtivo);
+    return R && R.ent ? R.ent[k] : undefined;
+  },
   // menus que o convidado ainda não abre pela internet
   bloquearMenuRemoto(){
     if (!this.jogadorRemoto()) return false;
@@ -76,10 +84,11 @@ export const sistemaOnlineNormal = {
       O.relogio.onmessage = () => { if (document.hidden && this.onlineNormal === O && this.sys.isActive()) this.game.loop.tick(); };
     } catch {}
     this.events.once('shutdown', () => {
-      ouvirSons(null); this.events.off('postupdate', this.enviarTelas, this);
+      ouvirSons(null); this.events.off('postupdate', this.enviarTelas, this); this.mostrarMinigameAoVivo(null);
       if (O.relogio) O.relogio.terminate(); O.solta.forEach(f => { try { f(); } catch {} }); O.solta = [];
     });
     this.faixa(`Normal online: sala ${O.cod}. Os amigos entram com esse código.`, 4000);
+    $('mmSala').textContent = 'Sala ' + O.cod;
   },
 
   // A lista de pessoas da sala mudou: entra quem chegou, sai quem saiu.
@@ -186,7 +195,7 @@ export const sistemaOnlineNormal = {
     for (const id of DOM_ESPELHO) { const el = $(id); if (el) dom[id] = [el.className, el.style.cssText, el.innerHTML]; }
     const cam = this.cameras.main, tema = this.temaMusica();
     this._missoesOn = this.comJogador(0, () => this.listaMissoes ? this.listaMissoes() : []);   // (para o diário dos convidados)
-    const mov = { af: this.arenaFechada ? 1 : 0, sw: this.lutaSW ? 1 : 0, tr: this.arenaTrancada ? 1 : 0 };
+    const mov = { ds: this.desabou ? 1 : 0, af: this.arenaFechada ? 1 : 0, sw: this.lutaSW ? 1 : 0, tr: this.arenaTrancada ? 1 : 0 };
     for (const R of Object.values(O.remotos)) {
       const d = this.dadosJogador(R.idx), p = d.p, e = R.ent || {};
       const cx = e.cx ?? p.x, cy = e.cy ?? p.y, vw = (e.vw || 1200)/2 + 420, vh = (e.vh || 800)/2 + 420;
@@ -196,12 +205,13 @@ export const sistemaOnlineNormal = {
       const pacote = {
         s: O.sess, q: ++R.q, v: diferencas(this, R.est, { x0: cx - vw, y0: cy - vh, x1: cx + vw, y1: cy + vh }, pular),
         h: this.hudMudou(R, this.hudRemoto(R, d)), d: dd, e: O.evs, a: this.area, m: tema, c: R.ctl, x: Math.round(p.x*10)/10, y: Math.round(p.y*10)/10, tp: R.tp,
-        cam: this.estado === 'cena' ? [Math.round(cam.midPoint.x), Math.round(cam.midPoint.y)] : 0, mv: { ...mov, bx: this.boxe && this.boxe.p === p ? 1 : 0 },
+        cam: this.estado === 'cena' && !cam._follow ? [Math.round(cam.midPoint.x), Math.round(cam.midPoint.y)] : 0, mv: { ...mov, bx: this.boxe && this.boxe.p === p ? 1 : 0, tn: this.alguemForaDoTunel(p) ? 1 : 0 },
         r: R.reqs.length ? R.reqs : 0,
       };
       if (R.evs && R.evs.length) { pacote.e = [...O.evs, ...R.evs]; R.evs = []; }
       R.reqs = [];
       if (R.obstVer !== O.obstVer) { R.obstVer = O.obstVer; pacote.ob = O.obstLista; }
+      if ((R.mgVer || 0) !== (O.mgVer || 0)) { R.mgVer = O.mgVer; pacote.mg = O.mgTela && O.mgTela.de !== R.id ? O.mgTela : 0; }
       enviarTela(O.cod, R.id, pacote);
     }
     O.evs = [];
@@ -260,6 +270,11 @@ export const sistemaOnlineNormal = {
 
   respostaConvidado(v){
     const O = this.onlineNormal; if (!O) return;
+    if (v.mgTela !== undefined) {   // tela do minigame de um convidado
+      const R = O.remotos[v.de]; if (!R) return;
+      this.mudarTelaMinigame(v.mgTela ? { ...v.mgTela, n: this.dadosJogador(R.idx).h.nome, de: v.de } : null);
+      return;
+    }
     if (v.op) {   // mudança nos menus do convidado: repete no herói dele
       const R = O.remotos[v.de], [nome, ...args] = v.op;
       if (!R || !OPS.includes(nome)) return;
@@ -306,7 +321,7 @@ export const sistemaOnlineNormal = {
   iniciarConvidadoNormal(cfg){
     const O = this.onlineNormal = { cod: cfg.cod, convidado: true, anfitriaoId: cfg.anfitriaoId, espelho: new Map(), sess: null, tp: 0, ctl: 'h', hx: null, hy: null,
       cont: {}, tEnt: 0, mus: null, cam: 0, vel: 150, solta: [], itStr: '', reqAtrib: null };
-    $('palco').classList.add('convidado');
+    $('palco').classList.add('convidado'); $('mmSala').textContent = 'Sala ' + O.cod;
     // o mundo daqui vira só o chão: tudo o que se mexe vem do anfitrião
     const manter = new Set([this.boneco.c, this.seta, this.arco, this.gTec, this.particulas, ...(this.chaoRT || []).map(c => c.rt)]);
     for (const o of this.children.list) if (!manter.has(o) && o.setVisible) { o.setVisible(false); o.espelhoLocal = true; }
@@ -320,7 +335,7 @@ export const sistemaOnlineNormal = {
     this.listaMissoes = () => O.missoes || [];   // diário: as missões do grupo vêm do anfitrião
     O.solta.push(ouvirTela(O.cod, pk => this.pacoteDoAnfitriao(pk)));
     prepararSaidaNormal(O.cod);
-    this.events.once('shutdown', () => { for (const n of [...OPS, 'listaMissoes']) delete this[n]; $('palco').classList.remove('convidado'); O.solta.forEach(f => { try { f(); } catch {} }); O.solta = []; });
+    this.events.once('shutdown', () => { this.mostrarMinigameAoVivo(null); for (const n of [...OPS, 'listaMissoes']) delete this[n]; $('palco').classList.remove('convidado'); O.solta.forEach(f => { try { f(); } catch {} }); O.solta = []; });
     this.faixa('Conectando ao jogo do anfitrião...', 3000);
   },
 
@@ -384,10 +399,11 @@ export const sistemaOnlineNormal = {
     if (pk.tp !== O.tp) { O.tp = pk.tp; p.x = pk.x; p.y = pk.y; p.dashT = 0; }   // levado para outro lugar
     if (O.ctl === 'h' && pk.c === 'c') { p.x = pk.x; p.y = pk.y; }   // voltou a andar: começa de onde o anfitrião deixou
     O.ctl = pk.c;
-    if (pk.mv) { this.arenaFechada = !!pk.mv.af; this.lutaSW = !!pk.mv.sw; this.arenaTrancada = !!pk.mv.tr; this.boxe = pk.mv.bx ? { p } : null; }
+    if (pk.mv) { this.convidadoEspera = !!pk.mv.tn; this.desabou = !!pk.mv.ds; this.arenaFechada = !!pk.mv.af; this.lutaSW = !!pk.mv.sw; this.arenaTrancada = !!pk.mv.tr; this.boxe = pk.mv.bx ? { p } : null; }
     if (pk.ob) this._grade = null;
     if (pk.ob) this.obstaculos = pk.ob.map(o => o[0] ? { ret: true, x1: o[1], y1: o[2], x2: o[3], y2: o[4] } : { x: o[1], y: o[2], r: o[3] });
     for (const [req, tipo, dados] of pk.r || []) this.pedidoDoAnfitriao(req, tipo, dados);
+    if (pk.mg !== undefined) this.mostrarMinigameAoVivo(pk.mg || null);
   },
 
   // O anfitrião pediu algo que abre na tela do convidado.
@@ -419,7 +435,7 @@ export const sistemaOnlineNormal = {
     this.agora = this.time.now/1000;
     if (O.mus !== undefined) tocarMusica(O.mus);
     suavizarEspelho(O.espelho, dt);
-    const menu = this.pausado || this.menuEquip;   // com um menu aberto, o herói fica parado
+    const menu = this.menuLocalAberto();   // com um menu aberto, o herói fica parado
     const solto = O.ctl === 'c' && !p.morto && !menu;
     if (!menu) for (const [b, nomes] of Object.entries(TECLAS_CONV)) for (const n of nomes) if (k[n] && J(k[n])) this.botaoConvidado(b);
     // andar
@@ -452,11 +468,12 @@ export const sistemaOnlineNormal = {
     if (this.agora - O.tEnt >= ENVIO_ENT) {
       O.tEnt = this.agora;
       let bits = 0;
-      const segura = { esp: k.SPACE.isDown || !!toque.espaco, cura: k.Q.isDown, e: k.E.isDown, atk: k.J.isDown || k.C.isDown || (this.input.activePointer.leftButtonDown() && this.mouseAtivo) };
+      const segura = { esp: k.SPACE.isDown || !!toque.espaco, cura: k.Q.isDown || !!toque.cura, e: k.E.isDown || !!toque.interagir, atk: k.J.isDown || k.C.isDown || (this.input.activePointer.leftButtonDown() && this.mouseAtivo) };
       if (!menu) SEGURA.forEach((b, i) => { if (segura[b]) bits |= 1 << i; });
       const v = cam.worldView;
       enviarEntrada(O.cod, { x: Math.round(p.x*10)/10, y: Math.round(p.y*10)/10, a: Math.round(p.ang*1000)/1000, k: bits, c: O.cont, ack: O.tp,
-        cx: Math.round(v.centerX), cy: Math.round(v.centerY), vw: Math.round(v.width), vh: Math.round(v.height) });
+        cx: Math.round(v.centerX), cy: Math.round(v.centerY), vw: Math.round(v.width), vh: Math.round(v.height),
+        cel: this.modoCelular ? 1 : 0, mo: !this.modoCelular && this.mouseAtivo ? 1 : 0 });
     }
     this.atualizarHud(); this.atualizarMinimapa(dt);
   },
@@ -476,8 +493,36 @@ export const sistemaOnlineNormal = {
     }
   },
 
+  // ---------- assistir ao minigame de quem está treinando ----------
+  // Quem está jogando manda uma foto pequena da tela do minigame ~3 vezes por segundo; os outros veem num quadro no alto.
+  transmitirMinigame(cv, titulo, agora){
+    const O = this.onlineNormal; if (!O) return;
+    if (!cv) { O.tMg = 0; if (O.convidado) enviarResposta(O.cod, { mgTela: 0 }); else this.mudarTelaMinigame(null); return; }
+    if (agora - (O.tMg || 0) < 330) return;
+    O.tMg = agora;
+    const peq = O.cvMg || (O.cvMg = document.createElement('canvas')); peq.width = 240; peq.height = Math.round(240*cv.height/cv.width);
+    peq.getContext('2d').drawImage(cv, 0, 0, peq.width, peq.height);
+    const t = { u: peq.toDataURL('image/jpeg', .5), t: titulo };
+    if (O.convidado) enviarResposta(O.cod, { mgTela: t });
+    else this.mudarTelaMinigame({ ...t, n: this.dadosJogador(0).h.nome, de: meuId });
+  },
+  // Anfitrião: guarda a tela do minigame que está acontecendo (para mandar aos convidados) e mostra aqui se não for o dele.
+  mudarTelaMinigame(t){
+    const O = this.onlineNormal; if (!O || !O.anfitriao) return;
+    O.mgTela = t; O.mgVer = (O.mgVer || 0) + 1;
+    this.mostrarMinigameAoVivo(t && t.de !== meuId ? t : null);
+  },
+  mostrarMinigameAoVivo(t){
+    const el = $('mgAoVivo'); if (!el) return;
+    if (!t) { el.classList.remove('on'); return; }
+    el.classList.add('on');
+    el.querySelector('b').textContent = `${t.n} está no ${t.t.replace(/^(Treino|Festival): /, '')}`;
+    el.querySelector('img').src = t.u;
+  },
+
   // Clique do mouse no convidado: esquerdo ataca, direito dá dash (o anfitrião faz o golpe de verdade).
   cliqueConvidado(ptr){
+    if (this.modoCelular) return;   // no celular, tocar na tela não ataca (há botões)
     this.mouseAtivo = true; this.mirar();
     this.botaoConvidado(ptr.button === 2 ? 'dash' : 'atk');
   },

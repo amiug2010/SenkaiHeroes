@@ -83,7 +83,7 @@ export const sistemaProgresso = {
       return;
     }
     this.menuAtributos = true; this.inicioMenu = performance.now();
-    this.scene.pause();
+    if (!this.onlineNormal) this.scene.pause();   // (no Normal online o jogo não para para os outros)
     this.desenharAtributos();
     $('atributos').classList.add('on');
   },
@@ -105,7 +105,7 @@ export const sistemaProgresso = {
     if (!this.menuAtributos) return;
     this.menuAtributos = false; $('atributos').classList.remove('on');
     const pausa = (performance.now() - this.inicioMenu)/1000;
-    this.p.ultimoCombate += pausa; this.p.ultimoDano += pausa;
+    if (!this.onlineNormal) { this.p.ultimoCombate += pausa; this.p.ultimoDano += pausa; }
     this.input.keyboard.resetKeys();
     this.scene.resume();
     if (this.respostaAtributos) this.respostaAtributos();   // Normal online: o convidado devolve os pontos para o anfitrião

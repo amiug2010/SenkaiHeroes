@@ -164,7 +164,7 @@ export class Jogo extends Phaser.Scene {
     this.barras = this.add.graphics().setDepth(90001);
     this.particulas = this.add.particles(0, 0, 'faisca', { speed: { min: 60, max: 180 }, lifespan: 450, scale: { start: 1, end: 0 }, emitting: false }).setDepth(90002);
     ['toque', 'atalhos', 'habilidades', 'auraSenkai', 'lobby', 'escolha', 'fim', 'equipamentos', 'minigame', 'dialogo', 'hud', 'escuro', 'vinheta', 'chefe', 'itens', 'estado', 'pausa', 'atributos', 'loja', 'diario', 'minimapa', 'noite'].forEach(id => $(id).classList.remove('on')); this._aura = null; this._habChave = null;
-    $('faixa').style.display = 'none'; $('aviso').style.display = 'none'; $('chefe').classList.remove('furia');
+    $('faixa').style.display = 'none'; $('aviso').style.display = 'none'; $('mmSala').textContent = ''; $('chefe').classList.remove('furia');
     $('palco').classList.remove('coop', 'pvp'); $('hud2').classList.remove('on');   // (volta a ser coop em iniciarCoop, com 2 jogadores)
     if (this.estado === 'escolha') { mostrarContinuarSave(); this.mostrarTela(this.telaInicial); cam.centerOn(this.inicio.x + 300, this.inicio.y); this.time.delayedCall(50, () => carregou('jogo')); return; }
     $('hud').classList.add('on'); $('estado').classList.add('on'); $('atalhos').classList.add('on'); $('habilidades').classList.add('on');
@@ -268,7 +268,8 @@ export class Jogo extends Phaser.Scene {
       if (this.estado === 'jogando') this.contextoPadrao = 0;
       this.usar(this.contextoPadrao);
     }
-    const parar = this.lerAtalhos();
+    const menuAqui = this.onlineNormal && this.menuLocalAberto();   // Normal online: com um menu aberto aqui, o jogo segue, mas o herói daqui fica parado
+    const parar = menuAqui ? false : this.lerAtalhos();
     if (this.jogadores) this.usar(0);
     if (parar) return;
     const dt = Math.min(delta, 50) / 1000;
@@ -277,7 +278,7 @@ export class Jogo extends Phaser.Scene {
     this.atualizarMinimapa(dt);
     if (this.jogadores) { this.atualizarCameraCoop(); this.atualizarSetasCoop(); }
     if (this.estado === 'cena') { this.atualizarHud(); this.atualizarHudJ2(); this.fimQuadroCoop(); return; }
-    if (!this.p.morto) this.atualizarJogador(dt);
+    if (!this.p.morto && !menuAqui) this.atualizarJogador(dt);
     if (this.estado !== 'jogando') { this.fimQuadroCoop(); return; }
     if (!this.p.morto) { this.atualizarSenkai(dt); this.atualizarTecnicas(dt); }
     if (this.jogadores) { this.atualizarJogador2(dt); if (this.estado !== 'jogando' || this.scene.isPaused()) { this.fimQuadroCoop(); return; } this.atualizarTumulos(dt); this.juntarJogadores(); }
@@ -289,7 +290,7 @@ export class Jogo extends Phaser.Scene {
     if (this.estado !== 'jogando') { this.fimQuadroCoop(); return; }
     if (!this.p.morto) this.desenharJogador(dt);
     if (this.verificarTunel()) return;
-    if (!this.p.morto) this.atualizarInteracao(0);
+    if (!this.p.morto && !menuAqui) this.atualizarInteracao(0);
     this.atualizarHud(); this.atualizarHudJ2();
     this.fimQuadroCoop();
   }

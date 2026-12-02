@@ -13,7 +13,7 @@ function remendo(a, b){
   const r = {}; let n = 0;
   for (let i = 0; i < b.length; i++) {
     if (a[i] === b[i]) continue;
-    if (Array.isArray(a[i]) && Array.isArray(b[i]) && a[i].length === b[i].length && b[i].length > 3) { const sub = remendo(a[i], b[i]); r[i] = sub ? { r: sub } : b[i]; }
+    if (Array.isArray(a[i]) && Array.isArray(b[i]) && a[i].length === b[i].length && b[i].length > 3) { const sub = remendo(a[i], b[i]); if (sub && !Object.keys(sub).length) continue; r[i] = sub ? { r: sub } : b[i]; }
     else if (JSON.stringify(a[i]) !== JSON.stringify(b[i])) r[i] = b[i]; else continue;
     n++;
   }
@@ -53,7 +53,7 @@ export function descrever(o){
     const cb = o.commandBuffer;
     if (!cb.length) return ['g', base(o), []];
     for (const v of cb) if (!primitivo(v)) return null;   // (desenho com textura: não vai)
-    return ['g', base(o), cb];
+    return ['g', base(o), cb.slice()];   // (cópia: o desenho é refeito em cima da mesma lista)
   }
   if (t === 'Container') {
     const filhos = [];

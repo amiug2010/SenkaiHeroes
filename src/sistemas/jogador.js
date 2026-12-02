@@ -24,7 +24,7 @@ export const sistemaJogador = {
     const anda = mx || my;
     if (anda) { const l = Math.hypot(mx, my); mx /= l; my /= l; }
     if (p.descanso !== null && (anda || k.J.isDown || k.SPACE.isDown)) { p.descanso = null; this.texto(p.x, p.y - 56, 'Descanso interrompido', '#9fb8bf'); }
-    if (Phaser.Input.Keyboard.JustDown(k.SHIFT)) { p.agachadoLig = !p.agachadoLig; som(p.agachadoLig ? 'agachar' : 'levantar'); this.texto(p.x, p.y - 56, p.agachadoLig ? 'Agachado' : 'De pé', '#c9d4d8'); }   // agachar: aperta uma vez abaixa, outra vez levanta
+    if (Phaser.Input.Keyboard.JustDown(k.SHIFT)) this.alternarAgachar();   // agachar: aperta uma vez abaixa, outra vez levanta
     p.agachado = !!p.agachadoLig && p.dashT <= 0;
     p.tSt += dt; if (p.tSt >= REGRA.esperaStamina) p.st = Math.min(REGRA.staminaMax, p.st + REGRA.recStamina*(2 - this.fatorVelocidade())*dt);   // Velocidade alta: stamina volta mais rápido
     p.dashCd -= dt;
@@ -75,6 +75,8 @@ export const sistemaJogador = {
     this.atualizarVeneno(dt);
 
   },
+
+  alternarAgachar(){ const p = this.p; p.agachadoLig = !p.agachadoLig; som(p.agachadoLig ? 'agachar' : 'levantar'); this.texto(p.x, p.y - 56, p.agachadoLig ? 'Agachado' : 'De pé', '#c9d4d8'); },
 
   // Velocidade de andar agora (sem contar o golpe e o agachar). O Normal online manda esse número para o convidado.
   velocidadeHeroi(){
@@ -134,6 +136,7 @@ export const sistemaJogador = {
     p.tentouCortante = false; p.cortante = null; p.tInicioDash = this.agora; p.dashIni = { x: p.x, y: p.y }; p.dashDir = a;
     // dash cortante: ataque até 0,3 s antes do dash (o outro jeito, ataque até 0,1 s depois, fica em atacar())
     if (this.agora - (p.tAtaqueInput ?? -9) <= REGRA.janelaDashCortante) this.tentarDashCortante();
+    else if (this.jogandoNoCelular() && this.agora - (p.tEspaco ?? -9) <= REGRA.janelaSocoSenkaiToque) { if (this.tentarDashCortante()) p.tEspaco = -9; }   // celular: Senkai e depois Dash = dash cortante de Senkai
   },
 
   // Dash + ataque juntos: 50% de chance (75% com o Senkai nas mãos) de cortar tudo pelo caminho e dar um soco no fim.
@@ -145,7 +148,7 @@ export const sistemaJogador = {
     if (p.ferida) return false;   // ferida grave: sem Senkai
     if (!this.senkai || !this.podeUsar(REGRA.custoDashSk)) { this.texto(p.x, p.y - 60, 'Senkai insuficiente para o dash cortante', '#8fa7ad'); return false; }
     // Espaço junto (três botões: Espaço + ataque + dash): dash cortante de Senkai. 40% erra, 30% normal (2 sk), 30% com Senkai (3 sk)
-    const tres = this.agora - (p.tEspaco ?? -9) <= REGRA.janelaSocoSenkai + .05, item = this.itemEquipado(), arma = !!(item && item.arma);
+    const tres = this.agora - (p.tEspaco ?? -9) <= (this.jogandoNoCelular() ? REGRA.janelaSocoSenkaiToque : REGRA.janelaSocoSenkai + .05), item = this.itemEquipado(), arma = !!(item && item.arma);
     let senkai = false;
     if (tres) {
       if (!this.podeUsar(REGRA.custoDashSkSenkai)) { this.texto(p.x, p.y - 60, 'Senkai insuficiente para o dash cortante de Senkai', '#8fa7ad'); return false; }
@@ -246,6 +249,7 @@ export const sistemaJogador = {
   // Espaço apertado: marca a hora (block perfeito e soco de Senkai). Se um golpe chegou há pouquíssimo tempo, vira perfect block.
   apertarEspaco(){
     const p = this.p; p.tEspaco = this.agora;
+    if (this.jogandoNoCelular() && this.senkai && !p.morto) this.texto(p.x, p.y - 66, 'Senkai pronto! Ataque ou dash', '#8ff0ff');   // celular: arma o próximo golpe
     const g = p.ultimoGolpeRecebido;
     if (g && !g.perfeito && this.agora - g.t <= REGRA.janelaPerfect && !p.morto) {   // apertou logo depois do golpe: devolve a diferença
       const certo = Math.round(g.semBlock*(1 - REGRA.reducaoPerfect)); g.perfeito = true;
@@ -304,20 +308,24 @@ export const sistemaJogador = {
   // Descanso na fogueira (cerca de 5 s): o herói se senta virado para o fogo, a câmera se aproxima,
   // brasas sobem, "z z z" saem da cabeça dele, a noite passa (tela escura e quente) e ele acorda recuperado.
   descansar(fogo){
-    const p = this.p, cam = this.cameras.main;
+    const p = this.p, cam = this.cameras.main, idx = this.jogAtivo, boneco = this.boneco, seta = this.seta;
+    const remoto = this.jogadorRemoto && this.jogadorRemoto();   // Normal online: quem descansa é um convidado (a câmera daqui não vai até ele)
+    const noContexto = fn => this.comJogador(idx, fn);
     this.interromperCura('Cura interrompida pelo descanso');
     this.estado = 'cena'; this.descansandoFogo = true; p.descanso = null; p.carga = 0; p.energizado = false; p.dashT = 0; p.cortante = null;
     this.hud('aviso', 'd', 'none');
     const fx = fogo ? fogo.x : p.x, fy = fogo ? fogo.y : p.y;
     // senta virado para o fogo
     p.ang = Math.atan2(fy - p.y, fx - p.x);
-    this.boneco.atualizar(0, { anda: false, ang: p.ang, golpe: -1, agachado: true });
-    this.boneco.c.setPosition(p.x, p.y).setDepth(p.y).setAlpha(1);
-    this.seta.setVisible(false); this.arco.clear();
+    boneco.atualizar(0, { anda: false, ang: p.ang, golpe: -1, agachado: true });
+    boneco.c.setPosition(p.x, p.y).setDepth(p.y).setAlpha(1);
+    seta.setVisible(false); this.arco.clear();
     // câmera chega perto
-    cam.stopFollow();
-    cam.pan((p.x + fx)/2, (p.y + fy)/2 - 10, 900, 'Sine.easeInOut');
-    cam.zoomTo(1.7*this.zoomBase, 900, 'Sine.easeInOut');
+    if (!remoto) {
+      cam.stopFollow();
+      cam.pan((p.x + fx)/2, (p.y + fy)/2 - 10, 900, 'Sine.easeInOut');
+      cam.zoomTo(1.7*this.zoomBase, 900, 'Sine.easeInOut');
+    }
     // o fogo cresce e brasas sobem
     const brasas = this.add.particles(fx, fy - 8, 'faisca', {
       speedY: { min: -70, max: -30 }, speedX: { min: -18, max: 18 }, lifespan: 1500, frequency: 60,
@@ -334,25 +342,24 @@ export const sistemaJogador = {
       cam.fadeOut(900, 26, 12, 4);
       this.faixa('A noite passa junto à fogueira...', 1800); som('noite');
     });
-    this.time.delayedCall(3500, () => {
+    this.time.delayedCall(3500, () => noContexto(() => {
       // recuperado (durante a tela escura)
       p.vida = this.h.vida; p.sk = this.h.sk; p.reservaAtiva = false; p.reserva = 0; p.tCritSk = 0; p.st = REGRA.staminaMax; p.descanso = null; p.veneno = 0;
       this.amanhecer();   // a noite passou junto à fogueira
       this.repovoarMonstros();   // durante a noite, os monstros voltam
       if (this.jogadores) this.descansarParceiro(fx, fy);   // 2 jogadores: quem estiver perto da fogueira também descansa
       cam.fadeIn(1000, 26, 12, 4); som('manha');
-      cam.zoomTo(this.zoomBase, 1000, 'Sine.easeInOut');
-      cam.pan(p.x, p.y, 1000, 'Sine.easeInOut');
-    });
+      if (!remoto) { cam.zoomTo(this.zoomBase, 1000, 'Sine.easeInOut'); cam.pan(p.x, p.y, 1000, 'Sine.easeInOut'); }
+    }));
     this.time.delayedCall(4600, () => {
       brasas.stop(); this.time.delayedCall(1600, () => brasas.destroy());
       zs.remove();
-      cam.startFollow(this.boneco.c, true, .12, .12);
-      this.seta.setVisible(true);
+      if (!remoto) cam.startFollow(boneco.c, true, .12, .12);
+      seta.setVisible(true);
       this.particulas.setParticleTint(0x8dff9a); this.particulas.explode(18, p.x, p.y - 20);
       this.texto(p.x, p.y - 56, 'Descansou! Vida e Senkai cheios', '#ffd34d');
       this.estado = 'jogando'; this.descansandoFogo = false;
-      this.salvar(); this.abrirAtributos(); this.verificarDiaFestival();   // a noite passou: o festival pode começar
+      noContexto(() => { this.salvar(); this.abrirAtributos(); this.verificarDiaFestival(); });   // a noite passou: o festival pode começar
     });
   },
 

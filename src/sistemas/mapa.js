@@ -200,12 +200,27 @@ export const sistemaMapa = {
     return false;
   },
 
+  // Com mais de uma pessoa jogando, ninguém passa do meio do túnel enquanto alguém ainda não entrou nele
+  // (depois do túnel as pedras desabam e não dá mais para voltar).
+  esperaTunel(e, x, y){
+    if (!e.ehJogador || this.desabou || this.tunIni === undefined || x <= e.x) return false;
+    const meio = (this.tunIni + this.tunFim)/2*T;
+    if (x <= meio || e.x > meio || !TUN.includes(Math.floor(y/T))) return false;
+    const fora = this.ehConvidado && this.ehConvidado() ? !!this.convidadoEspera : this.alguemForaDoTunel(e);
+    if (fora && !(this.agora - (this._tAvisoTunel || -9) < 2.5)) { this._tAvisoTunel = this.agora; this.faixa('Espere seus companheiros!', 2200); }
+    return fora;
+  },
+  alguemForaDoTunel(e){
+    if (!this.jogadores) return false;
+    return this.humanos().some(i => { const d = this.dadosJogador(i); return d.p !== e && !d.p.morto && !this.jogadores[i].ausente && d.p.x < this.tunIni*T; });
+  },
+
   // Move sem atravessar obstáculos. Com a arena do chefe fechada, o jogador não sai do círculo.
   mover(e, dx, dy){
     const livre = (x, y) => !this.bloqueado(x, y, e.r) &&
       !(e.ehJogador && this.arenaFechada && Math.hypot(x - this.arenaC.x, y - this.arenaC.y) > this.arenaR - e.r) &&
       !(e.ehJogador && this.lutaSW && !this.dentroSalaoSW(x, y, e.r)) &&
-      !this.bloqueioTranca(e, x, y) &&
+      !this.bloqueioTranca(e, x, y) && !this.esperaTunel(e, x, y) &&
       !(this.boxe && (e === this.boxe.p || e.tipo === 'boxeador') && !this.dentroRingue(x, y, e.r));   // luta de boxe: dentro das cordas   // arena do lobisomem trancada (src/sistemas/vila.js)
     if (livre(e.x + dx, e.y)) e.x += dx;
     if (livre(e.x, e.y + dy)) e.y += dy;

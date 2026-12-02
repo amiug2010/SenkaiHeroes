@@ -123,7 +123,7 @@ export const sistemaDiario = {
   abrirDiario(aba = 'mapa'){
     if (this.bloquearMenuRemoto && this.bloquearMenuRemoto()) return;
     if (this.estado !== 'jogando' || this.pausado || this.diarioAberto) return;
-    this.diarioAberto = true; this.inicioMenu = performance.now(); this.scene.pause();
+    this.diarioAberto = true; this.inicioMenu = performance.now(); if (!this.onlineNormal) this.scene.pause();   // (no Normal online o jogo não para para os outros)
     $('diario').classList.add('on'); this.abaDiario(aba); som('menu');
   },
 
@@ -131,7 +131,7 @@ export const sistemaDiario = {
     if (!this.diarioAberto) return;
     this.diarioAberto = false; $('diario').classList.remove('on');
     const pausa = (performance.now() - this.inicioMenu)/1000;
-    this.p.ultimoCombate += pausa; this.p.ultimoDano += pausa;
+    if (!this.onlineNormal) { this.p.ultimoCombate += pausa; this.p.ultimoDano += pausa; }
     this.input.keyboard.resetKeys(); this.scene.resume();
   },
 

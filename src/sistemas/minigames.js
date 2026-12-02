@@ -332,7 +332,7 @@ export const sistemaMinigames = {
     const def = JOGOS[tipo], I = this.h.I, f = facilidade(I), cor = this.corSenkai, rodada = opcoes.rodada;
     const cv = $('mgCanvas'), ctx = cv.getContext('2d');
     this.minigameAberto = true; this.inicioMenu = performance.now();
-    this.scene.pause();
+    if (!this.onlineNormal) this.scene.pause();   // (no Normal online o jogo não para para os outros)
     $('mgTitulo').textContent = def.titulo;
     $('mgTexto').textContent = this.modoCelular ? paraToque(def.instrucoes) : def.instrucoes;
     $('mgInt').textContent = rodada ? `Rodada ${rodada} de 3` : `Inteligência ${I}: ${f >= .7 ? 'treino fácil' : f >= .4 ? 'treino médio' : 'treino difícil'}`;
@@ -348,10 +348,10 @@ export const sistemaMinigames = {
       let jogou = false;
       const comecar = () => { $('mgPainel').classList.remove('on'); jogo = def.criar(f, cor, rodada); ultimo = performance.now(); resultado = null; jogou = true; };
       const fechar = venceu => {
-        cancelAnimationFrame(raf); window.removeEventListener('keydown', teclado, true); window.removeEventListener('keyup', soltar, true); cv.onpointerdown = null;
+        cancelAnimationFrame(raf); if (this.transmitirMinigame) this.transmitirMinigame(null); window.removeEventListener('keydown', teclado, true); window.removeEventListener('keyup', soltar, true); cv.onpointerdown = null;
         $('minigame').classList.remove('on'); this.minigameAberto = false; this.fecharMinigame = null;
         const pausa = (performance.now() - this.inicioMenu)/1000;
-        this.p.ultimoCombate += pausa; this.p.ultimoDano += pausa;
+        if (!this.onlineNormal) { this.p.ultimoCombate += pausa; this.p.ultimoDano += pausa; }
         this.input.keyboard.resetKeys(); this.scene.resume();
         ok(rodada && !jogou ? null : venceu);
       };
@@ -379,6 +379,7 @@ export const sistemaMinigames = {
         if (!jogo.fim) jogo.atualizar(dt);
         jogo.desenhar(ctx);
         ctx.fillStyle = '#e8f4ff'; ctx.font = '700 16px "Chakra Petch", sans-serif'; ctx.textAlign = 'left'; ctx.fillText(jogo.placar(), 14, 24);
+        if (this.transmitirMinigame) this.transmitirMinigame(cv, def.titulo, agora);   // Normal online: os outros assistem
         if (jogo.fim && !resultado) {
           resultado = jogo.fim; som(resultado === 'venceu' ? 'certo' : 'falhou');
           if (rodada) mostrar(resultado === 'venceu' ? `Rodada ${rodada} vencida!` : `Você perdeu na rodada ${rodada}.`, [['Continuar (Espaço)', () => fechar(resultado === 'venceu')]]);
