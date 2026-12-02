@@ -49,7 +49,7 @@ const JOGOS = {
 
   refletir: {
     titulo: 'Treino: reflexão de ataques',
-    instrucoes: 'Esferas de energia vêm de todos os lados. Aperte Z quando uma delas estiver dentro do anel azul para devolvê-la. Reflita 8; se levar 3, o treino acaba.',
+    instrucoes: 'Esferas de energia vêm de todos os lados. Aperte Z quando uma delas estiver dentro do anel azul para devolvê-la. Apertar fora da hora deixa você 1 s atordoado. Reflita 8; se levar 3, o treino acaba.',
     criar(f, cor){
       const j = { tiros: [], t: .8, refletidos: 0, vidas: 3, flash: 0, espera: 0, anelIn: 40, anelOut: 40 + 14 + 8*f };   // anel fino
       j.atualizar = dt => {
@@ -66,7 +66,7 @@ const JOGOS = {
         // a esfera mais perto do centro que estiver dentro do anel
         const s = j.tiros.filter(s => !s.volta && s.r >= j.anelIn - 6 && s.r <= j.anelOut + 6).sort((a, b) => a.r - b.r)[0];
         if (s) { s.volta = true; j.refletidos++; if (j.refletidos >= 8) j.fim = 'venceu'; }
-        else j.espera = .4;   // apertou fora da hora: fica 0,4 s sem conseguir refletir (não dá para ficar apertando sem parar)
+        else j.espera = 1;   // apertou fora da hora: fica 1 s atordoado, sem conseguir refletir (não dá para ficar apertando sem parar)
       };
       j.clique = () => j.tecla('z');   // no celular: tocar na tela = Z
       j.desenhar = ctx => {
@@ -77,6 +77,7 @@ const JOGOS = {
         ctx.beginPath(); ctx.arc(cx, cy, j.anelOut, 0, PI2); ctx.stroke(); ctx.beginPath(); ctx.arc(cx, cy, j.anelIn, 0, PI2); ctx.stroke();
         ctx.fillStyle = j.flash > 0 ? '#ff4d6d' : '#e8f4ff'; ctx.beginPath(); ctx.arc(cx, cy, 18, 0, 7); ctx.fill();
         for (const s of j.tiros) { ctx.fillStyle = s.volta ? hex(cor) : '#ff7a4d'; ctx.beginPath(); ctx.arc(cx + Math.cos(s.a)*s.r, cy + Math.sin(s.a)*s.r, 8, 0, 7); ctx.fill(); }
+        if (j.espera > 0) { ctx.fillStyle = '#ffd34d'; ctx.font = 'bold 18px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`Atordoado! ${j.espera.toFixed(1)} s`, cx, cy - 34); }
       };
       j.placar = () => `Refletidos ${j.refletidos}/8 · Vidas ${j.vidas}`;
       return j;
