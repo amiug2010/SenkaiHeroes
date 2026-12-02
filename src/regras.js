@@ -25,3 +25,6 @@ export const REGRA = {
   reducaoBlock: .3, reducaoPerfect: .8, janelaPerfect: .08,
   descansoCampo: 10, vidaDescansoCampo: .5   // descanso fora da fogueira: 10 s, devolve o Senkai e até 50% da vida
 };
+
+// Senkai reserva do herói (usado no estado crítico): 10% do Senkai máximo, ou um valor fixo (reservaSk, ex.: Xeno 1,1 sk)
+export const reservaMax = h => h.reservaSk != null ? h.reservaSk : h.sk*REGRA.reservaPct;

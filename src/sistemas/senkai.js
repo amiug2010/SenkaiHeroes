@@ -1,4 +1,4 @@
-import { REGRA } from '../regras.js';
+import { REGRA , reservaMax } from '../regras.js';
 import { hex } from '../util.js';
 import { toque } from '../ui/toque.js';
 
@@ -21,7 +21,7 @@ export const sistemaSenkai = {
   podeUsarComReserva(custo){
     const p = this.p;
     if (this.h.semTolerancia) return (p.reservaAtiva ? p.reserva : p.sk) >= custo - 1e-9;
-    const sobra = p.reservaAtiva ? p.reserva - custo : p.sk + this.h.sk*REGRA.reservaPct - custo;
+    const sobra = p.reservaAtiva ? p.reserva - custo : p.sk + reservaMax(this.h) - custo;
     return sobra >= REGRA.sobraReserva - 1e-9;
   },
 
@@ -31,7 +31,7 @@ export const sistemaSenkai = {
     const p = this.p; p.ultimoCombate = this.agora; p.acumulo = 0;
     if (!p.reservaAtiva) {
       p.sk -= custo;
-      if (p.sk <= -REGRA.limiteCritico + 1e-9) { const falta = -p.sk; p.sk = 0; p.reservaAtiva = true; p.reserva = this.h.sk*REGRA.reservaPct - falta; }
+      if (p.sk <= -REGRA.limiteCritico + 1e-9) { const falta = -p.sk; p.sk = 0; p.reservaAtiva = true; p.reserva = reservaMax(this.h) - falta; }
     } else p.reserva -= custo;
     if (p.reservaAtiva && p.reserva <= 1e-6) {
       if (this.semMorte || this.devInvencivel) { p.reserva = .1; return; }   // depois que o skinwalker vira quimera, o Senkai fica em 0,1
@@ -42,7 +42,7 @@ export const sistemaSenkai = {
   ganharSenkai(q){
     const p = this.p;
     if (p.reservaAtiva) { // no crítico, a recuperação só enche a reserva
-      p.reserva = Math.min(this.h.sk*REGRA.reservaPct, p.reserva + q); // sai do crítico descansando, ou sozinho depois de 10 s
+      p.reserva = Math.min(reservaMax(this.h), p.reserva + q); // sai do crítico descansando, ou sozinho depois de 10 s
     } else p.sk = Math.min(this.h.sk, p.sk + q);
   },
 

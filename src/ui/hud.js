@@ -1,4 +1,4 @@
-import { REGRA } from '../regras.js';
+import { REGRA , reservaMax } from '../regras.js';
 import { $, fmt , tela } from '../util.js';
 import { xpParaSubir } from '../sistemas/progresso.js';
 import { TECNICAS, RECARGA_TECNICA } from '../sistemas/tecnicas.js';
@@ -124,7 +124,7 @@ export const sistemaHud = {
     const ch = this.chefeHud || this.chefe;   // chefeHud: o Toad Raivoso (src/sistemas/toadRaivoso.js)
     if (ch) this.hud('bChefe', 'w', pct(ch.vida/ch.max*100));
     if (p.reservaAtiva) {
-      const max = h.sk*REGRA.reservaPct;
+      const max = reservaMax(h);
       this.hud('bSk', 'c', 'reserva'); this.hud('lSk', 't', 'Reserva');
       this.hud('bSk', 'w', pct(p.reserva / max * 100)); this.hud('tSk', 't', `${fmt(p.reserva)} / ${fmt(max)} sk`);
     } else {
