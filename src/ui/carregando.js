@@ -27,3 +27,10 @@ export function carregou(parte){
 }
 // se algo travar (internet ruim), a tela não fica para sempre
 setTimeout(() => { carregou('conta'); }, 12000);
+// demorou mais de 10 s: avisa embaixo da barra para conferir a internet
+setTimeout(() => {
+  if (terminou || !$('carregando') || $('cAviso')) return;
+  const p = document.createElement('p'); p.id = 'cAviso'; p.textContent = 'Verifique se a conexão é estável';
+  p.style.cssText = 'margin:0;color:#ffd34d;font-size:14px';
+  $('carregando').appendChild(p);
+}, 10000);
