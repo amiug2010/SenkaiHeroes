@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { $ } from '../util.js';
+import { $ , tela } from '../util.js';
 import { T, MH, TOAD, MUSEU, ESTRADA, VC, ARENA_TOAD } from '../mundo/constantes.js';
 import { som } from '../audio/efeitos.js';
 import { HeroiSprite } from '../entidades/HeroiSprite.js';
@@ -39,9 +39,10 @@ export const NPCS_TOAD = [
   { id: 'toadMoradora', sprite: 'toadCidadao2', nome: 'Toad Moradora', tx: 300, ty: 22, falas: ['Bem-vindos ao Reino Toad... queria que fosse num dia mais feliz.', 'O nosso rei desapareceu faz poucos dias. Ninguém sabe se ele foi embora ou se levaram ele.'] },
   { id: 'toadVovo', sprite: 'toadIdosa', nome: 'Vovó Toad', tx: 296, ty: 31, falas: ['Já vi três reis nesse trono, meu filho. Mas um rei sumir assim, sem deixar nem um bilhete... nunca.', 'Na minha época, o museu era só um cogumelo grande com umas pedras dentro.'] },
   { id: 'toadRaivoso', nome: 'Toad Raivoso', tx: 264, ty: 4.8, fixo: true },   // segredo do reino (src/sistemas/toadRaivoso.js)
-  { id: 'toad1', nome: 'Toad 1', tx: 283, ty: 30.2, fixo: true, trigemeo: true },
-  { id: 'toad2', nome: 'Toad 2', tx: 284.4, ty: 30.2, fixo: true, trigemeo: true },
-  { id: 'toad3', nome: 'Toad 3', tx: 285.8, ty: 30.2, fixo: true, trigemeo: true },
+  // os trigêmeos ficam sentados no banco da praça (BANCO: centro do banco; cada um num lugar)
+  { id: 'toad1', nome: 'Toad 1', tx: 284.4 - 30/32 - .5, ty: 30.7 - .5 + 2/32, fixo: true, trigemeo: true, sentado: true },
+  { id: 'toad2', nome: 'Toad 2', tx: 284.4 - .5, ty: 30.7 - .5 + 2/32, fixo: true, trigemeo: true, sentado: true },
+  { id: 'toad3', nome: 'Toad 3', tx: 284.4 + 30/32 - .5, ty: 30.7 - .5 + 2/32, fixo: true, trigemeo: true, sentado: true },
   { id: 'guardaPuma', nome: 'Guarda Puma', tx: TOAD.muro - 3.4, ty: 23.6, fixo: true, falas: ['Museu Real do Reino Toad. Só entra quem tem ingresso.', 'Rei sumido ou não, as regras continuam as mesmas.'] },
   { id: 'guardaLobo', nome: 'Guarda Lobo', tx: TOAD.muro - 3.4, ty: 27, fixo: true, falas: ['Circulando. Sem ingresso, sem museu.', '...E se souberem alguma coisa do rei, avisem a guarda.'] },
 ];
@@ -477,11 +478,15 @@ export const sistemaReinoToad = {
     cabecas.forEach(s => s.destruir());
     // a carroça dos Toads chega por trás e emparelha com a nossa
     const car2 = this.add.image(CX - 700, CY + 120, 'carrocaToad').setOrigin(.5, .9).setDepth(CY + 120);
-    const piloto2 = this.figurante('toad1', car2.x + 50, car2.y - 32); piloto2.c.setDepth(CY + 121);
+    // (a carroça chega sem ninguém no banco: o cavalo conhece o caminho. O Toad 1 sobe e assume as rédeas)
+    let piloto2 = null;
     const cavalo2 = this.add.sprite(car2.x + 112, car2.y - 4, 'cavalo').setOrigin(.5, .9).setScale(1.3).setDepth(CY + 122).play('cavalo_anda'); cavalos.push(cavalo2);
-    const segue2 = this.time.addEvent({ delay: 16, loop: true, callback: () => { piloto2.c.setPosition(car2.x + 50, car2.y - 32); if (!cavalo2.solto) cavalo2.setPosition(car2.x + 112, car2.y - 4); } });
+    const segue2 = this.time.addEvent({ delay: 16, loop: true, callback: () => { if (piloto2) piloto2.c.setPosition(car2.x + 50, car2.y - 32); if (!cavalo2.solto) cavalo2.setPosition(car2.x + 112, car2.y - 4); } });
     await new Promise(ok => this.tweens.add({ targets: car2, x: CX, duration: 1600, ease: 'Sine.easeOut', onComplete: ok }));
-    toads.forEach((s, i) => this.tweens.add({ targets: s.c, x: CX - 30 + i*26, y: CY + 80, duration: 350, delay: i*80, onComplete: () => s.c.setVisible(false) }));
+    toads.forEach((s, i) => {
+      if (i === 0) { this.tweens.add({ targets: s.c, x: car2.x + 50, y: car2.y - 32, duration: 350, onComplete: () => { piloto2 = s; s.c.setDepth(CY + 121); s.atualizar(0, { anda: false, ang: 0, golpe: -1, agachado: true }); } }); return; }
+      this.tweens.add({ targets: s.c, x: CX - 30 + i*26, y: CY + 80, duration: 350, delay: i*80, onComplete: () => s.c.setVisible(false) });
+    });
     await c.espera(600);
     await acelera(260);
     this.faixa('Seguindo viagem, lado a lado...', 2500);
@@ -519,7 +524,7 @@ export const sistemaReinoToad = {
     await c.fala('Toad 1', '(bocejo) Alguém assume aqui? Eu tô morrendo de sono...');
     await c.fala(NOME('xeno'), 'Pode deixar. Conduzir uma carroça é só física básica: força, atrito e direção.');
     await c.fala('Toad 1', 'Valeu... (o Toad 1 vai deitar lá atrás)');
-    segue2.remove(); piloto2.destruir();
+    segue2.remove(); if (piloto2) piloto2.c.setVisible(false);
     const segue3 = this.time.addEvent({ delay: 16, loop: true, callback: () => { if (!cavalo2.solto) cavalo2.setPosition(car2.x + 112, car2.y - 4); } });
     const pilotoX = this.figurante('xeno', car2.x + 50, car2.y - 32); pilotoX.c.setDepth(car2.y + 1);
     await c.espera(2000);
@@ -591,7 +596,7 @@ export const sistemaReinoToad = {
     this.irParaArea('toad', A.x*T, A.y*T); this.esconderGrupo(false);
     cam.stopFollow(); cam.startFollow(this.boneco.c, true, .12, .12);
     const toads = ['toad1', 'toad2', 'toad3'].map(id => this.npcToad(id));
-    toads.forEach((n, i) => { n.x = (A.x + 2 + i)*T; n.y = (A.y - 1.5)*T; n.b.c.setPosition(n.x, n.y); });
+    toads.forEach((n, i) => { n.sentado = false; n.x = (A.x + 2 + i)*T; n.y = (A.y - 1.5)*T; n.b.c.setPosition(n.x, n.y); });
     cam.fadeIn(900, 255, 255, 255); await c.espera(900);
     await c.fala(NOME('gatovei'), 'Noooossssaaaa! Nunca vi tantos cogumelos na minha vida... que são poucos dias, mas mesmo assim!');
     await c.fala(NOME('kaiser'), 'As casas são cogumelos. Os postes são cogumelos. Até as árvores...');
@@ -602,7 +607,7 @@ export const sistemaReinoToad = {
     cam.fadeOut(500, 0, 0, 0); await c.espera(600);
     const C = TOAD.curandeiro;
     this.posicionarGrupo(C.x*T, (C.y + 2.6)*T);
-    toads.forEach((n, i) => { n.x = (C.x - 2 + i*2)*T; n.y = (C.y + 4.2)*T; n.b.c.setPosition(n.x, n.y); });
+    toads.forEach((n, i) => { n.sentado = false; n.x = (C.x - 2 + i*2)*T; n.y = (C.y + 4.2)*T; n.b.c.setPosition(n.x, n.y); });
     cam.centerOn(C.x*T, (C.y + 2)*T); cam.fadeIn(500, 0, 0, 0); await c.espera(500);
     await c.fala('Toad Curandeiro', 'Hm. Perna quebrada. Deixa eu ver isso...');
     await c.fala('Toad Curandeiro', '(Ele imobiliza a perna do Xeno, passa um unguento de cogumelo azul e enfaixa tudo.)');
@@ -616,7 +621,7 @@ export const sistemaReinoToad = {
     await c.fala('Toad 3', 'Hehe. Bom, agora que todo mundo está inteiro: se aventurem! A cidade é grande.');
     await c.fala('Toad 3', 'Quando terminarem, encontrem a gente no banco da praça. Aí vamos juntos ao museu.');
     // os trigêmeos vão para o banco
-    ['toad1', 'toad2', 'toad3'].forEach((id, i) => { const n = this.npcToad(id); n.x = (283 + i*1.4)*T + 16; n.y = 30.2*T + 16; n.cx = n.x; n.cy = n.y; n.b.c.setPosition(n.x, n.y); });
+    ['toad1', 'toad2', 'toad3'].forEach((id, i) => { const n = this.npcToad(id); n.x = 284.4*T + (i - 1)*30; n.y = 30.7*T + 2; n.cx = n.x; n.cy = n.y; n.sentado = true; n.b.c.setPosition(n.x, n.y); });
     this.arcoToad = 1; this.salvar('toad'); this.textoMissaoToad();
     this.faixa('Reino Toad! Ajude os moradores: a Quitandeira, o Curandeiro e o Carteiro precisam de você.', 6000);
   },
@@ -629,7 +634,7 @@ export const sistemaReinoToad = {
       cam.fadeOut(500, 0, 0, 0); await c.espera(600);
       const gx = (TOAD.muro - 7)*T, gy = 25*T + 16;
       this.posicionarGrupo(gx - 40, gy); cam.centerOn(gx, gy);
-      ['toad1', 'toad2', 'toad3'].forEach((id, i) => { const n = this.npcToad(id); n.x = gx - 120 + i*30; n.y = gy - 40; n.b.c.setPosition(n.x, n.y); });
+      ['toad1', 'toad2', 'toad3'].forEach((id, i) => { const n = this.npcToad(id); n.sentado = false; n.x = gx - 120 + i*30; n.y = gy - 40; n.b.c.setPosition(n.x, n.y); });
       cam.fadeIn(500, 0, 0, 0); await c.espera(500);
       await c.fala('Toad 2', 'Só tem um probleminha... vocês só têm dois ingressos.');
       await c.fala('Toad 3', 'E somos oito. Alguns de nós vão ter que entrar escondido.');
@@ -1000,7 +1005,7 @@ export const sistemaReinoToad = {
       const cam = this.telaDividida && this.cam2 && idx === 1 ? this.cam2 : this.cameras.main;
       const filtro = this.telaDividida && this.cam2 ? (cam === this.cam2 ? this.cameras.main.id : this.cam2.id) : 0;
       S.seta.cameraFilter = S.cav.cameraFilter = filtro;
-      const z = cam.zoom, w = cam.worldView, m = 34/z, bob = Math.sin(this.agora*6)*5;
+      const z = cam.zoom/tela.escala, w = cam.worldView, m = 34/z, bob = Math.sin(this.agora*6)*5;
       const naTela = e.x > w.x + m && e.x < w.right - m && e.y - 20 > w.y + m && e.y < w.bottom - m;
       if (naTela) {   // em cima da cabeça, apontando para baixo
         const yS = Math.max(e.y - 74, w.y + 52/z) + bob;   // perto da borda de cima, desce um pouco para não sumir

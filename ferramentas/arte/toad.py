@@ -75,12 +75,17 @@ def barracaToad(cor, cor2, merc):
 
 
 def banco():
-    img, d = nova(60, 30)
-    madeira, esc = (150, 100, 56, 255), (100, 64, 34, 255)
-    d.rectangle([4, 8, 56, 13], fill=madeira); d.rectangle([4, 13, 56, 15], fill=esc)   # encosto
-    d.rectangle([2, 17, 58, 22], fill=madeira); d.rectangle([2, 22, 58, 24], fill=esc)  # assento
-    for x in (6, 50):
-        d.rectangle([x, 24, x + 4, 29], fill=esc); d.rectangle([x, 4, x + 3, 17], fill=esc)
+    """Banco comprido da praça (100x30): cabem os três trigêmeos sentados lado a lado."""
+    img, d = nova(100, 30)
+    madeira, esc, claro = (150, 100, 56, 255), (100, 64, 34, 255), (178, 124, 72, 255)
+    d.rectangle([4, 7, 96, 10], fill=madeira); d.rectangle([4, 11, 96, 14], fill=madeira); d.line([(4, 10), (96, 10)], fill=esc)   # encosto (2 ripas)
+    d.line([(4, 7), (96, 7)], fill=claro); d.rectangle([4, 14, 96, 15], fill=esc)
+    d.rectangle([2, 17, 98, 20], fill=madeira); d.rectangle([2, 21, 98, 22], fill=madeira); d.line([(2, 20), (98, 20)], fill=esc)  # assento (2 ripas)
+    d.line([(2, 17), (98, 17)], fill=claro); d.rectangle([2, 23, 98, 24], fill=esc)
+    for x in (6, 47, 90):
+        d.rectangle([x, 24, x + 4, 29], fill=esc); d.rectangle([x, 4, x + 3, 17], fill=esc); d.point([(x + 1, 5)], fill=claro)
+    for x in (20, 34, 62, 76):   # veios da madeira
+        d.line([(x, 12), (x + 4, 12)], fill=esc); d.line([(x + 2, 19), (x + 6, 19)], fill=esc)
     return contornar(img)
 
 

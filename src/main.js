@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { Jogo } from './cenas/Jogo.js';
 import { montarCartas, desenharRetratos } from './ui/cartas.js';
-import { $ } from './util.js';
+import { $, tela, recorteReal, reduzirTexturaHD } from './util.js';
 import { alternarTelaCheia, atualizarBotaoTelaCheia, telaCheiaAtiva } from './sistemas/pausa.js';
 import { lerSaves, ultimoSave, apagarSave } from './sistemas/save.js';
 import { volumeMusica, mudarVolume, tocarMusica } from './audio/musica.js';
@@ -22,9 +22,41 @@ import { mostrarRanking, compartilharProgresso, atualizarRanking } from './ui/ra
 montarCartas();
 desenharRetratos();
 
+// ---------- arte em alta definição ----------
+// A arte tem 1,25x mais pixels (ARTE_HD) mas aparece do mesmo tamanho: as texturas ficam "encolhidas" (util.js)
+// e o canvas é desenhado com mais pixels que a página (tela.escala), para os detalhes aparecerem.
+// (no celular, no máximo 1,5: telas de celular têm muitos pixels e o desempenho vem primeiro)
+tela.escala = Math.min(matchMedia('(pointer: coarse)').matches ? 1.5 : 2, Math.max(1.25, window.devicePixelRatio || 1));
+// TileSprite: o padrão repetido usa a arte inteira (o Phaser usaria o recorte reduzido)
+const _tile = Phaser.GameObjects.TileSprite.prototype.updateTileTexture;
+Phaser.GameObjects.TileSprite.prototype.updateTileTexture = function(){
+  if (!this.dirty || !this.renderer) return;
+  const f = this.displayFrame, R = recorteReal(f);
+  if (!f.real || !this.renderer.gl || f.source.isRenderTexture || f.source.isGLTexture) return _tile.call(this);
+  const pot = n => Math.pow(2, Math.ceil(Math.log2(Math.max(1, n))));
+  const fw = this.potWidth = pot(R.w), fh = this.potHeight = pot(R.h), c = this.fillCanvas, ctx = this.fillContext;
+  c.width = fw; c.height = fh; ctx.clearRect(0, 0, fw, fh); ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(f.source.image, R.x, R.y, R.w, R.h, 0, 0, fw, fh);
+  this.fillPattern = this.renderer.canvasToTexture(c, this.fillPattern);
+  this.updateCanvas(); this.dirty = false;
+};
+// Texturas desenhadas por código (Graphics.generateTexture): feitas com o dobro de pixels e reduzidas como a arte
+const _gerar = Phaser.GameObjects.Graphics.prototype.generateTexture;
+Phaser.GameObjects.Graphics.prototype.generateTexture = function(key, w, h){
+  if (typeof key !== 'string' || w === undefined || this.scene.sys.textures.exists(key)) return _gerar.call(this, key, w, h);
+  const sx = this.scaleX, sy = this.scaleY; this.setScale(sx*2, sy*2);
+  _gerar.call(this, key, Math.ceil(w*2), Math.ceil(h*2)); this.setScale(sx, sy);
+  reduzirTexturaHD(this.scene.sys.textures.get(key), 2);
+  return this;
+};
+// Textos: desenhados na resolução da tela (senão ficariam borrados)
+const _texto = Phaser.GameObjects.GameObjectFactory.prototype.text;
+Phaser.GameObjects.GameObjectFactory.prototype.text = function(x, y, t, estilo){ return _texto.call(this, x, y, t, { resolution: tela.escala, ...(estilo || {}) }); };
+
 export const jogo = new Phaser.Game({
-  type: Phaser.AUTO, parent: 'jogo', backgroundColor: '#0a141a',
-  scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
+  type: Phaser.WEBGL, parent: 'jogo', backgroundColor: '#0a141a',
+  scale: { mode: Phaser.Scale.NONE, width: Math.round(innerWidth*tela.escala), height: Math.round(innerHeight*tela.escala), zoom: 1/tela.escala },
+  render: { pixelArt: true, antialias: false, roundPixels: false },
   scene: [Jogo]
 });
 // clicar numa carta continua o save daquele herói (ou começa um jogo novo); "Recomeçar do zero" apaga o save dele
@@ -123,10 +155,9 @@ document.body.classList.toggle('celular', celularLigado());
 // Escala da interface: em telas pequenas (celular), menus, textos e botões diminuem junto com o jogo.
 new ResizeObserver(() => {
   // o jogo acompanha o tamanho da área (inclusive ao entrar e sair da tela cheia); de novo um instante depois, quando o layout assenta
-  const ajustar = () => {   // o Phaser só se redimensiona sozinho quando a janela muda; aqui ele acompanha a área do jogo
-    window.dispatchEvent(new Event('resize'));
-    const w = jogo.scale.width, h = jogo.scale.height;
-    if (jogo.renderer && (jogo.renderer.width !== w || jogo.renderer.height !== h)) jogo.renderer.resize(w, h);
+  const ajustar = () => {   // o jogo acompanha a área (o canvas tem tela.escala vezes mais pixels que a página)
+    const K = tela.escala, w = Math.max(1, Math.round($('jogo').clientWidth*K)), h = Math.max(1, Math.round($('jogo').clientHeight*K));
+    if (jogo.scale.width !== w || jogo.scale.height !== h) { jogo.scale.resize(w, h); jogo.scale.setZoom(1/K); }
   };
   ajustar(); clearTimeout(window._refreshJogo); window._refreshJogo = setTimeout(ajustar, 120);
   const h = $('palco').clientHeight, w = $('palco').clientWidth, base = Math.min(h/620, w/1000);

@@ -1,6 +1,6 @@
 import { som } from '../audio/efeitos.js';
 import Phaser from 'phaser';
-import { $, fmt } from '../util.js';
+import { $, fmt , recorteReal } from '../util.js';
 import { T, ROXA } from '../mundo/constantes.js';
 import { MONSTROS } from '../dados/monstros.js';
 import { VISUAL, HEROIS, COR_SENKAI, SENKAI_DE } from '../dados/herois.js';
@@ -363,14 +363,14 @@ export const sistemaSkinwalker = {
     const fr = this.textures.getFrame(chave, 0) || this.textures.getFrame(chave);
     ctx.clearRect(0, 0, cv.width, cv.height); ctx.imageSmoothingEnabled = false;
     if (fr) {
-      const esc = Math.min(cv.width/fr.cutWidth, cv.height/fr.cutHeight), w = fr.cutWidth*esc, h = fr.cutHeight*esc, x = (cv.width - w)/2, y = (cv.height - h)/2;
-      ctx.drawImage(fr.source.image, fr.cutX, fr.cutY, fr.cutWidth, fr.cutHeight, x, y, w, h);
+      const R = recorteReal(fr), esc = Math.min(cv.width/R.w, cv.height/R.h), w = R.w*esc, h = R.h*esc, x = (cv.width - w)/2, y = (cv.height - h)/2;
+      ctx.drawImage(fr.source.image, R.x, R.y, R.w, R.h, x, y, w, h);
       if (heroi) {   // mãos do herói, pintadas na cor da pele
-        const m = this.textures.getFrame(heroi + '_maos', 0), tmp = document.createElement('canvas'); tmp.width = cv.width; tmp.height = cv.height;
+        const m = this.textures.getFrame(heroi + '_maos', 0), M = recorteReal(m), tmp = document.createElement('canvas'); tmp.width = cv.width; tmp.height = cv.height;
         const t = tmp.getContext('2d'); t.imageSmoothingEnabled = false;
-        t.drawImage(m.source.image, m.cutX, m.cutY, m.cutWidth, m.cutHeight, x, y, w, h);
+        t.drawImage(m.source.image, M.x, M.y, M.w, M.h, x, y, w, h);
         t.globalCompositeOperation = 'multiply'; t.fillStyle = '#' + VISUAL[heroi].pele.toString(16).padStart(6, '0'); t.fillRect(0, 0, tmp.width, tmp.height);
-        t.globalCompositeOperation = 'destination-in'; t.drawImage(m.source.image, m.cutX, m.cutY, m.cutWidth, m.cutHeight, x, y, w, h);
+        t.globalCompositeOperation = 'destination-in'; t.drawImage(m.source.image, M.x, M.y, M.w, M.h, x, y, w, h);
         ctx.drawImage(tmp, 0, 0);
       }
     }

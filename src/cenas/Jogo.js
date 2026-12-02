@@ -14,7 +14,7 @@ import { sistemaOnline } from '../sistemas/online.js';
 import { ZONAS } from '../dados/monstros.js';
 import { REGRA } from '../regras.js';
 import { T } from '../mundo/constantes.js';
-import { $ } from '../util.js';
+import { $, hd, reduzirTexturaHD, tela } from '../util.js';
 import { HeroiSprite, carregarHerois, criarAnimacoesHerois } from '../entidades/HeroiSprite.js';
 import { sistemaTexturas } from '../sistemas/texturas.js';
 import { sistemaMapa } from '../sistemas/mapa.js';
@@ -112,21 +112,21 @@ export class Jogo extends Phaser.Scene {
   preload(){
     this.load.on('progress', v => progressoCarregamento(v));   // tela de carregamento (src/ui/carregando.js)
     carregarHerois(this, PERSONAGENS);
-    this.load.spritesheet('chao', 'assets/mapas/chao.png', { frameWidth: 32, frameHeight: 32 });
-    this.load.spritesheet('cavalo', 'assets/objetos/cavalo.png', { frameWidth: 72, frameHeight: 56 });   // cavalos das carroças (src/sistemas/reinoToad.js)
+    this.load.spritesheet('chao', 'assets/mapas/chao.png', { frameWidth: hd(32), frameHeight: hd(32) });
+    this.load.spritesheet('cavalo', 'assets/objetos/cavalo.png', { frameWidth: hd(72), frameHeight: hd(56) });   // cavalos das carroças (src/sistemas/reinoToad.js)
     for (const k of ['arvore', 'pedra', 'casa', 'poco', 'lenha', 'chama', 'espantalho', 'pico', 'barreira', 'arvoreRoxa', 'laboratorio', 'muroLab', 'portal',
                      'livroAberto', 'bocaSW', 'barril', 'mesaLab', 'tanque', 'pilar', ...OBJ_VILA, ...OBJ_TOAD])
       this.load.image(k, `assets/objetos/${k}.png`);
-    this.load.spritesheet('bau', 'assets/objetos/bau.png', { frameWidth: 32, frameHeight: 30 });
+    this.load.spritesheet('bau', 'assets/objetos/bau.png', { frameWidth: hd(32), frameHeight: hd(30) });
     for (const k of ['lobo', 'loboAlfa', 'golem', 'rato', 'aranha']) this.load.image(k, `assets/monstros/${k}.png`);
     for (const k of ['moeda', ...ARTE_EQUIP]) this.load.image(k, `assets/itens/${k}.png`);
-    this.load.spritesheet('macaco', 'assets/monstros/macaco.png', { frameWidth: 28, frameHeight: 28 });
+    this.load.spritesheet('macaco', 'assets/monstros/macaco.png', { frameWidth: hd(28), frameHeight: hd(28) });
     this.load.image('banana', 'assets/monstros/banana.png');
-    this.load.spritesheet('loboGigante', 'assets/monstros/loboGigante.png', { frameWidth: 72, frameHeight: 88 });
-    this.load.spritesheet('loboGiganteFuria', 'assets/monstros/loboGiganteFuria.png', { frameWidth: 72, frameHeight: 88 });
-    this.load.spritesheet('quimera', 'assets/monstros/quimera.png', { frameWidth: 72, frameHeight: 88 });
+    this.load.spritesheet('loboGigante', 'assets/monstros/loboGigante.png', { frameWidth: hd(72), frameHeight: hd(88) });
+    this.load.spritesheet('loboGiganteFuria', 'assets/monstros/loboGiganteFuria.png', { frameWidth: hd(72), frameHeight: hd(88) });
+    this.load.spritesheet('quimera', 'assets/monstros/quimera.png', { frameWidth: hd(72), frameHeight: hd(88) });
     this.load.image('marreta', 'assets/objetos/marreta.png');
-    this.load.spritesheet('cobra', 'assets/monstros/cobra.png', { frameWidth: 44, frameHeight: 22 });
+    this.load.spritesheet('cobra', 'assets/monstros/cobra.png', { frameWidth: hd(44), frameHeight: hd(22) });
   }
 
   create(){
@@ -146,12 +146,14 @@ export class Jogo extends Phaser.Scene {
       this.anims.create({ key: 'quimera_andando', frames: this.anims.generateFrameNumbers('quimera', { start: 2, end: 5 }), frameRate: 10, repeat: -1 });
       this.anims.create({ key: 'cobra_rasteja', frames: this.anims.generateFrameNumbers('cobra', { start: 0, end: 1 }), frameRate: 5, repeat: -1 });
     }
+    // arte em alta resolução: as texturas carregadas passam a medir o tamanho do mundo (src/util.js)
+    for (const k of this.textures.getTextureKeys()) if (!k.startsWith('__') && this.textures.get(k).source[0] && this.textures.get(k).source[0].image instanceof HTMLImageElement) reduzirTexturaHD(this.textures.get(k));
     this.criarTexturas();
     this.gerarMapa();
     const cam = this.cameras.main;
     // Em telas pequenas (celular), a câmera se afasta para mostrar mais do mapa ao redor do herói.
     // (a câmera também acompanha o tamanho da tela: o Phaser cria a câmera com o tamanho inicial da página)
-    this.ajustarZoom = () => { cam.setSize(this.scale.width, this.scale.height); this.zoomBase = Math.max(.55, Math.min(1, this.scale.height/600)); if (!this.descansandoFogo) cam.setZoom(this.zoomBase); };
+    this.ajustarZoom = () => { cam.setSize(this.scale.width, this.scale.height); this.zoomBase = tela.escala*Math.max(.55, Math.min(1, this.scale.height/tela.escala/600)); /* (tela.escala: a tela tem mais pixels que a página) */ if (!this.descansandoFogo) cam.setZoom(this.zoomBase); };
     this.ajustarZoom(); this.scale.off('resize', this._aoRedimensionar); this._aoRedimensionar = () => { this.ajustarZoom(); if (this.refazerDivisao) this.refazerDivisao(); }; this.scale.on('resize', this._aoRedimensionar);
     this.area = 'mundo'; this.ajustarCamera();
     this.teclas = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,J,Q,E,F,SPACE,R,Z,X,C,V,M,SHIFT,ONE,TWO,THREE,FOUR,FIVE');
@@ -260,6 +262,7 @@ export class Jogo extends Phaser.Scene {
 
   // Ordem de cada quadro do jogo. Cada etapa fica no seu sistema (pasta src/sistemas).
   update(_, delta){
+    this.atualizarChao();   // pedaços do chão perto da câmera (src/sistemas/mapa.js)
     if (this.onlineNormal && this.onlineNormal.convidado) { this.atualizarConvidado(delta); return; }   // convidado do Normal online
     if (this.onlineNormal) this.entradasRemotas();   // anfitrião: botões dos convidados
     tocarMusica(this.temaMusica());

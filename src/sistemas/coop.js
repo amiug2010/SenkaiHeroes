@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { $ } from '../util.js';
+import { $, tela } from '../util.js';
 import { REGRA } from '../regras.js';
 import { HEROIS, COR_SENKAI, SENKAI_DE } from '../dados/herois.js';
 import { HeroiSprite } from '../entidades/HeroiSprite.js';
@@ -216,13 +216,13 @@ export const sistemaCoop = {
   // Põe a seta na borda da câmera, na direção do alvo (some se o alvo já aparece na tela).
   posicionarSeta(seta, cam, alvo, cor){
     if (!cam) { seta.setVisible(false); return; }
-    const v = cam.worldView, cx = v.centerX, cy = v.centerY, m = 34/cam.zoom;
+    const v = cam.worldView, cx = v.centerX, cy = v.centerY, m = 34*tela.escala/cam.zoom;
     const dentro = alvo.x > v.x + m && alvo.x < v.right - m && alvo.y - 20 > v.y + m && alvo.y < v.bottom - m;
     if (dentro) { seta.setVisible(false); return; }
     const dx = alvo.x - cx, dy = alvo.y - 16 - cy, hw = v.width/2 - m, hh = v.height/2 - m;
     const k = Math.min(Math.abs(dx) > 1e-6 ? hw/Math.abs(dx) : Infinity, Math.abs(dy) > 1e-6 ? hh/Math.abs(dy) : Infinity);
     const pulso = 1 + Math.sin(this.agora*6)*.08;
-    seta.setVisible(true).setTint(cor).setPosition(cx + dx*k, cy + dy*k).setRotation(Math.atan2(dy, dx) + Math.PI/2).setScale(1.6/cam.zoom*pulso);
+    seta.setVisible(true).setTint(cor).setPosition(cx + dx*k, cy + dy*k).setRotation(Math.atan2(dy, dx) + Math.PI/2).setScale(1.6*tela.escala/cam.zoom*pulso);
   },
 
   // A tela mudou de tamanho: refaz a divisão.

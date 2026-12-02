@@ -1,6 +1,8 @@
 import { som } from '../audio/efeitos.js';
 import Phaser from 'phaser';
 import { REGRA } from '../regras.js';
+import { ARTE_HD } from '../util.js';
+const PED = 25;   // pedaços do chão: 25x25 blocos
 import { BA, T, MW, MH, TUN, VC, BLOQ, praia, m0, m1, semente, MUNDO_W, ROXA_X0, ROXA_X1, ROXA, PORTAL_SUL } from '../mundo/constantes.js';
 
 // Mapa: geração do terreno, colisão, linha de visão, árvores derrubáveis e o desabamento do túnel.
@@ -35,25 +37,12 @@ export const sistemaMapa = {
       VAR[y][x] = raro ? (r() < (t === 2 && x <= 64 ? 0 : .08) ? 2 : Math.floor(r()*2)) : Math.floor(r()*3);   // flores só depois da montanha
     }
     this.varChao = VAR;
-    for (let c = 0; c*CH < MW; c++) {
-      // cada pedaço desenha uma coluna a mais, por baixo do próximo: assim não aparece uma linha na emenda
-      const ox = c*CH*T, xIni = c*CH, xFim = Math.min(MW, (c + 1)*CH), xDes = Math.min(MW, xFim + 1);
-      const rt = this.add.renderTexture(ox, 0, (xDes - xIni)*T, MH*T).setOrigin(0).setDepth(-100000 - c);
-      (this.chaoRT = c === 0 ? [] : this.chaoRT).push({ rt, ox, xIni, xFim });   // guardado para redesenhar blocos depois
-      const g = this.make.graphics({}, false);
-      rt.beginDraw();
-      for (let y = 0; y < MH; y++) for (let x = xIni; x < xDes; x++) {
-        const t = this.mapa[y][x], px = x*T - ox, py = y*T;
-        rt.batchDrawFrame('chao', VAR[y][x]*12 + t, px, py);
-        if (t === 4 && M(x, y + 1) !== 4) { g.fillStyle(0x4e4034, 1); g.fillRect(px, py + T - 10, T, 10); g.fillStyle(0x3b3027, 1); g.fillRect(px, py + T - 3, T, 3); }
-        if ((t === 5 || t === 6) && M(x, y - 1) === 4) { g.fillStyle(0x15110e, 1); g.fillRect(px, py, T, 9); }
-        if (t === 1 && M(x - 1, y) === 0) { g.fillStyle(0xf4f1e6, .9); g.fillRect(px, py, 3, T); g.fillStyle(0x78c4e4, .9); g.fillRect(px + 3, py, 2, T); }
-        if ((t === 2 || t === 3) && M(x - 1, y) === 1) { g.fillStyle(0x9fb860, 1); g.fillRect(px, py, 3, T); }
-        if (t === 7 && (M(x, y - 1) === 2 || M(x, y - 1) === 3)) { g.fillStyle(0x7a9a4a, 1); g.fillRect(px, py, T, 2); }
-      }
-      rt.endDraw();
-      rt.draw(g, 0, 0); g.destroy();
-    }
+    // O chão é desenhado em pedaços de 25x25 blocos, só perto da câmera (desenharPedacoChao / atualizarChao):
+    // com a arte em alta definição, o mapa inteiro de uma vez gastaria memória de vídeo demais.
+    this.chaoRT = [];
+    for (let cx = 0; cx*PED < MW; cx++) for (let cy = 0; cy*PED < MH; cy++)
+      this.chaoRT.push({ rt: null, cx, cy, xIni: cx*PED, xFim: Math.min(MW, (cx + 1)*PED), yIni: cy*PED, yFim: Math.min(MH, (cy + 1)*PED), ox: cx*PED*T, oy: cy*PED*T });
+    this.atualizarChao(true);
 
     // picos da montanha (dão a profundidade 2,5D)
     for (let y = 1; y < MH; y += 2) for (let x = 45; x < 66; x += 2) {
@@ -287,6 +276,49 @@ export const sistemaMapa = {
 
   // As pedras caem depois que o herói sai do outro lado do túnel.
   // Depois da vitória contra o lobisomem, o túnel some: vira montanha (com picos por cima).
+  // um bloco do chão mudou: redesenha nos pedaços já desenhados (os outros já nascem com o bloco novo)
+  blocoChaoMudou(x, y){
+    for (const ch of this.chaoRT || []) if (ch.rt && x >= ch.xIni && x <= ch.xFim && y >= ch.yIni && y <= ch.yFim)   // (inclui a coluna e a linha extras da emenda)
+      ch.rt.drawFrame('chao', 4, x*T - ch.ox, y*T - ch.oy);
+  },
+
+  // Desenha um pedaço do chão numa textura com 1,25x mais pixels (ARTE_HD), mostrada no tamanho do mundo.
+  desenharPedacoChao(ch){
+    const F = ARTE_HD, VAR = this.varChao, xDes = Math.min(MW, ch.xFim + 1), yDes = Math.min(MH, ch.yFim + 1);   // uma coluna e uma linha a mais, por baixo dos vizinhos: sem linha na emenda
+    const M = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH) ? 4 : this.mapa[y][x];
+    const w = (xDes - ch.xIni)*T, h = (yDes - ch.yIni)*T;
+    const rt = ch.rt = this.add.renderTexture(ch.ox, ch.oy, Math.ceil(w*F), Math.ceil(h*F)).setOrigin(0).setScale(1/F).setDepth(-100000 - ch.cx*3 - ch.cy);
+    rt.camera.setOrigin(0, 0).setZoom(F);   // desenha em coordenadas do pedaço, ampliado para a resolução da arte
+    const g = this.make.graphics({}, false);
+    rt.beginDraw();
+    for (let y = ch.yIni; y < yDes; y++) for (let x = ch.xIni; x < xDes; x++) {
+      const t = this.mapa[y][x], px = x*T - ch.ox, py = y*T - ch.oy;
+      rt.batchDrawFrame('chao', VAR[y][x]*12 + t, px, py);
+      if (t === 4 && M(x, y + 1) !== 4) { g.fillStyle(0x4e4034, 1); g.fillRect(px, py + T - 10, T, 10); g.fillStyle(0x3b3027, 1); g.fillRect(px, py + T - 3, T, 3); g.fillStyle(0x5d4d3f, 1); g.fillRect(px, py + T - 10, T, 1.6); }
+      if ((t === 5 || t === 6) && M(x, y - 1) === 4) { g.fillStyle(0x15110e, 1); g.fillRect(px, py, T, 9); g.fillStyle(0x2a211b, 1); g.fillRect(px, py + 9, T, 1.6); }
+      if (t === 1 && M(x - 1, y) === 0) { g.fillStyle(0xf4f1e6, .9); g.fillRect(px, py, 3, T); g.fillStyle(0x78c4e4, .9); g.fillRect(px + 3, py, 2, T); g.fillStyle(0xffffff, .55); for (let k = 0; k < 4; k++) g.fillRect(px + 4.8, py + ((x*13 + y*7 + k*9) % 30), 1.6, 1.6); }
+      if ((t === 2 || t === 3) && M(x - 1, y) === 1) { g.fillStyle(0x9fb860, 1); g.fillRect(px, py, 3, T); g.fillStyle(0x7f9a48, 1); for (let k = 0; k < 3; k++) g.fillRect(px + 3, py + ((x*5 + y*11 + k*11) % 30), 1.6, 2.4); }
+      if (t === 7 && (M(x, y - 1) === 2 || M(x, y - 1) === 3)) { g.fillStyle(0x7a9a4a, 1); g.fillRect(px, py, T, 2); }
+    }
+    rt.endDraw();
+    rt.draw(g, 0, 0); g.destroy();
+  },
+
+  // Mantém desenhados só os pedaços do chão perto da câmera (tudo = desenha os perto do herói no começo).
+  atualizarChao(tudo){
+    if (!this.chaoRT || !this.chaoRT.length) return;
+    const cam = this.cameras.main, v = cam.worldView, P = PED*T;
+    let x0 = v.x, y0 = v.y, x1 = v.right, y1 = v.bottom;
+    if (tudo || !v.width) { const b = this.boneco ? this.boneco.c : { x: 0, y: 0 }; x0 = b.x - 1200; x1 = b.x + 1200; y0 = b.y - 800; y1 = b.y + 800; }
+    const perto = P*.5, longe = P*1.5;
+    for (const ch of this.chaoRT) {
+      const cx0 = ch.ox, cy0 = ch.oy, cx1 = ch.ox + P, cy1 = ch.oy + P;
+      const d = Math.max(cx0 - x1, x0 - cx1, cy0 - y1, y0 - cy1, 0);
+      if (!ch.rt && d <= perto) this.desenharPedacoChao(ch);
+      else if (ch.rt && d > longe) { ch.rt.destroy(); ch.rt = null; }
+    }
+  },
+
   fecharTunel(){
     if (this.tunelFechado) return;
     this.tunelFechado = true;
@@ -295,7 +327,7 @@ export const sistemaMapa = {
     for (let y = 0; y < MH; y++) for (let x = 0; x < MUNDO_W; x++) {
       if (this.mapa[y][x] !== 5 && this.mapa[y][x] !== 6) continue;
       this.mapa[y][x] = 4;
-      for (const ch of this.chaoRT) if (x >= ch.xIni && x <= ch.xFim) ch.rt.drawFrame('chao', 4, x*T - ch.ox, y*T);   // inclui a coluna extra da emenda
+      this.blocoChaoMudou(x, y);
       if ((x + y) % 2 === 0) { const by = y*T + 30; this.add.image(x*T + 16, by, 'pico').setOrigin(.5, 1).setScale(.9 + ((x*7 + y) % 5)*.08).setDepth(by); }
     }
   },

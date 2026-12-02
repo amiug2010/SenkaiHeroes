@@ -1,4 +1,4 @@
-import { $ } from '../util.js';
+import { $ , tela } from '../util.js';
 import { T, ARENA_TOAD as A } from '../mundo/constantes.js';
 import { som } from '../audio/efeitos.js';
 import { HEROIS } from '../dados/herois.js';
@@ -60,8 +60,8 @@ export const sistemaPvp = {
   textoGrande(t){
     const cam = this.cameras.main, v = cam.worldView;
     const txt = this.add.text(v.centerX, v.centerY - 40, t, { fontFamily: '"Chakra Petch", sans-serif', fontSize: '72px', fontStyle: 'bold', color: '#ffd34d', stroke: '#0b141a', strokeThickness: 8 })
-      .setOrigin(.5).setDepth(99000).setScale(1/cam.zoom);
-    this.tweens.add({ targets: txt, scale: 1.4/cam.zoom, alpha: 0, duration: 700, onComplete: () => txt.destroy() });
+      .setOrigin(.5).setDepth(99000).setScale(tela.escala/cam.zoom);
+    this.tweens.add({ targets: txt, scale: 1.4*tela.escala/cam.zoom, alpha: 0, duration: 700, onComplete: () => txt.destroy() });
   },
 
   // cada jogador só enxerga (para mirar e acertar) o alvo do outro

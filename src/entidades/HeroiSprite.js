@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import { VISUAL } from '../dados/herois.js';
+import { hd } from '../util.js';
 
 // Folhas de sprites dos heróis (public/assets/personagens):
 // 5 linhas de direção, todas olhando para a direita; 6 colunas (2 parado + 4 andando).
 export const DIRECOES = ['frente', 'diag_frente', 'lado', 'diag_costas', 'costas'];
-const COLUNAS = 6, QUADRO_L = 32, QUADRO_A = 48;
+const COLUNAS = 6, QUADRO_L = hd(32), QUADRO_A = hd(48);   // (na imagem; no mundo, 32x48: veja ARTE_HD em src/util.js)
 
 // Os 8 setores de direção (a partir da direita, no sentido horário) → linha da folha e se espelha.
 const SETORES = [

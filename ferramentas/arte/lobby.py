@@ -17,13 +17,13 @@ def mistura(a, b, t):
     return tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
 
 
-def heroi(id_, espelha):
-    """Primeiro quadro 'de lado' do herói (linha 2 da folha), com as mãos na cor da pele."""
-    corpo = Image.open(f'public/assets/personagens/{id_}.png').convert('RGBA').crop((0, 96, 32, 144))
-    maos = Image.open(f'public/assets/personagens/{id_}_maos.png').convert('RGBA').crop((0, 96, 32, 144))
+def heroi(id_, espelha, col=0):
+    """Quadro parado 'de lado' do herói (linha 2 da folha; col 0 ou 1 = respirando), com as mãos na cor da pele."""
+    corpo = Image.open(f'public/assets/personagens/{id_}.png').convert('RGBA').crop((col * 32, 96, col * 32 + 32, 144))
+    maos = Image.open(f'public/assets/personagens/{id_}_maos.png').convert('RGBA').crop((col * 32, 96, col * 32 + 32, 144))
     px = maos.load()
-    for y in range(48):
-        for x in range(32):
+    for y in range(maos.height):
+        for x in range(maos.width):
             r, g, b, a = px[x, y]
             if a:
                 p = PELE[id_]; px[x, y] = (r * p[0] // 255, g * p[1] // 255, b * p[2] // 255, a)
@@ -31,10 +31,17 @@ def heroi(id_, espelha):
     return corpo.transpose(Image.FLIP_LEFT_RIGHT) if espelha else corpo
 
 
-def gerar():
+def quadro(tempo=0.0, DUR=8.0):
+    """Uma imagem do fundo. tempo (segundos, volta a cada DUR): céu mudando de cor, estrelas piscando, fogo e respiração."""
+    global rnd
+    rnd = random.Random(7)
+    fase = math.sin(2 * math.pi * tempo / DUR)   # -1..1
     img = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(img)
     # céu: noite em cima, pôr do sol laranja e rosa perto do horizonte (em faixas, como pixel art)
     paradas = [(0, (10, 18, 38)), (.35, (38, 34, 78)), (.6, (150, 70, 110)), (.75, (240, 130, 90)), (.82, (255, 190, 120))]
+    outra = [(0, (14, 14, 46)), (.35, (52, 30, 92)), (.6, (170, 64, 120)), (.75, (250, 120, 100)), (.82, (255, 176, 130))]
+    k_ = (fase + 1) / 2 * .8
+    paradas = [(a[0], mistura(a[1], b[1], k_)) for a, b in zip(paradas, outra)]
     for y in range(H):
         t = y / (H * .82)
         for i in range(len(paradas) - 1):
@@ -47,6 +54,7 @@ def gerar():
     for _ in range(70):
         x, y = rnd.randrange(W), rnd.randrange(int(H * .35))
         c = rnd.choice([(255, 255, 255), (200, 220, 255), (255, 240, 200)])
+        if rnd.random() < .25 and math.sin(tempo * 2.4 + x * .7 + y) > .3: continue   # pisca
         d.point((x, y), fill=c)
         if rnd.random() < .12: d.point((x + 1, y), fill=c); d.point((x - 1, y), fill=c); d.point((x, y + 1), fill=c); d.point((x, y - 1), fill=c)
     # o rasgo roxo da outra dimensão, no céu à direita
@@ -80,20 +88,26 @@ def gerar():
         d.ellipse([fx - r * 1.6, fy - r * .45, fx + r * 1.6, fy + r * .45], fill=c)
     # fogueira: lenha e chamas
     d.line([(fx - 12, fy + 4), (fx + 12, fy - 1)], fill=(96, 60, 34), width=3); d.line([(fx - 12, fy - 1), (fx + 12, fy + 4)], fill=(120, 76, 40), width=3)
-    d.polygon([(fx - 9, fy), (fx, fy - 22), (fx + 9, fy)], fill=(255, 120, 40))
-    d.polygon([(fx - 6, fy), (fx + 1, fy - 15), (fx + 6, fy)], fill=(255, 190, 70))
-    d.polygon([(fx - 3, fy), (fx, fy - 8), (fx + 3, fy)], fill=(255, 240, 170))
+    tremor = [0, 2, -1, 3, 1, -2, 2, 0][int(tempo * 6) % 8]; lado = [0, 1, -1, 1, 0, -1][int(tempo * 5) % 6]
+    d.polygon([(fx - 9, fy), (fx + lado, fy - 22 - tremor), (fx + 9, fy)], fill=(255, 120, 40))
+    d.polygon([(fx - 6, fy), (fx + 1 - lado, fy - 15 - tremor // 2), (fx + 6, fy)], fill=(255, 190, 70))
+    d.polygon([(fx - 3, fy), (fx, fy - 8 - (tremor > 1)), (fx + 3, fy)], fill=(255, 240, 170))
     for _ in range(14):   # brasas subindo
         x, y = fx + rnd.randint(-14, 14), fy - rnd.randint(24, 70)
+        y = fy - 24 - ((fy - 24 - y) + tempo * 9) % 46; x += round(math.sin(tempo * 1.7 + y * .2) * 2)
         d.point((x, y), fill=rnd.choice([(255, 190, 90), (255, 140, 60)]))
     # os cinco heróis em volta do fogo (esquerda olhando para a direita, direita espelhados)
     lugares = [('xeno', 150, False), ('gatovei', 178, False), ('kaiser', 205, False), ('lucas', 275, True), ('yone', 304, True)]
-    for id_, x, esp in lugares:
-        s = heroi(id_, esp)
+    for k, (id_, x, esp) in enumerate(lugares):
+        s = heroi(id_, esp, int((tempo * 1.5 + k * .37) % 2))   # respirando (cada um no seu ritmo)
         sombra = Image.new('RGBA', (24, 6)); ImageDraw.Draw(sombra).ellipse([0, 0, 23, 5], fill=(0, 0, 0, 90))
         img.alpha_composite(sombra, (x - 12, 253))
         img.alpha_composite(s, (x - 16, 210))
-    img.save('public/assets/lobby.png')
+    return img
+
+
+def gerar():
+    quadro(0).save('public/assets/lobby.png')
 
 
 if __name__ == '__main__':

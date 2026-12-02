@@ -1,5 +1,5 @@
 import { REGRA } from '../regras.js';
-import { $, fmt } from '../util.js';
+import { $, fmt , tela } from '../util.js';
 import { xpParaSubir } from '../sistemas/progresso.js';
 import { TECNICAS, RECARGA_TECNICA } from '../sistemas/tecnicas.js';
 
@@ -159,7 +159,7 @@ export const sistemaHud = {
     const dentro = this.tile(p.x, p.y) === 5 || this.tile(p.x, p.y) === 6;
     this.noTunel = dentro; this.hud('escuro', 'c', dentro ? 'on' : '');
     if (dentro) {   // o círculo de luz acompanha o herói na tela (contando o afastamento da câmera no celular)
-      const cam = this.cameras.main, v = cam.worldView, z = cam.zoom, x = Math.round((p.x - v.x)*z), y = Math.round((p.y - 14 - v.y)*z);
+      const cam = this.cameras.main, v = cam.worldView, z = cam.zoom/tela.escala, x = Math.round((p.x - v.x)*z), y = Math.round((p.y - 14 - v.y)*z);   // (em pixels da página)
       $('escuro').style.background = `radial-gradient(circle at ${x}px ${y}px, transparent ${Math.round(50*z)}px, rgba(4,3,2,.9) ${Math.round(190*z)}px)`;
     }
   }

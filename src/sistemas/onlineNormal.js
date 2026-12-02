@@ -8,7 +8,7 @@ import { HeroiSprite } from '../entidades/HeroiSprite.js';
 import { ITENS } from './missoes.js';
 import { T } from '../mundo/constantes.js';
 import { tecladoBot } from './bots.js';
-import { diferencas, aplicarEspelho, suavizarEspelho } from './espelho.js';
+import { diferencas, aplicarEspelho, suavizarEspelho, recortarEspelho } from './espelho.js';
 import { meuId, enviarEntrada, ouvirEntradas, enviarTela, ouvirTela, limparTela, enviarResposta, ouvirRespostas, prepararSaidaNormal, mudarInfo } from '../nuvem/online.js';
 import { sairDaSalaOnline, salaAtual } from '../ui/salaOnline.js';
 import { toque } from '../ui/toque.js';
@@ -323,8 +323,9 @@ export const sistemaOnlineNormal = {
       cont: {}, tEnt: 0, mus: null, cam: 0, vel: 150, solta: [], itStr: '', reqAtrib: null };
     $('palco').classList.add('convidado'); $('mmSala').textContent = 'Sala ' + O.cod;
     // o mundo daqui vira só o chão: tudo o que se mexe vem do anfitrião
-    const manter = new Set([this.boneco.c, this.seta, this.arco, this.gTec, this.particulas, ...(this.chaoRT || []).map(c => c.rt)]);
-    for (const o of this.children.list) if (!manter.has(o) && o.setVisible) { o.setVisible(false); o.espelhoLocal = true; }
+    const manter = new Set([this.boneco.c, this.seta, this.arco, this.gTec, this.particulas, ...(this.chaoRT || []).filter(c => c.rt).map(c => c.rt)]);
+    // (saem da lista de desenho, mas continuam existindo para o que ainda olha para eles, como o minimapa)
+    for (const o of [...this.children.list]) if (!manter.has(o)) { if (o.setVisible) o.setVisible(false); o.espelhoLocal = true; this.children.remove(o); }
     for (const e of this.inimigos) { if (e.boneco) e.boneco.destruir(); }
     this.inimigos = []; this.chefe = null; this.interativos = []; this.moedasChao = []; this.macacos = [];
     this.tutorial = 3; $('missao').textContent = '';
@@ -425,16 +426,18 @@ export const sistemaOnlineNormal = {
     for (let y = 0; y < this.mapa.length; y++) for (let x = 0; x < this.mapa[y].length; x++) {
       if (this.mapa[y][x] !== 5 && this.mapa[y][x] !== 6) continue;
       this.mapa[y][x] = 4;
-      for (const ch of this.chaoRT) if (x >= ch.xIni && x <= ch.xFim) ch.rt.drawFrame('chao', 4, x*T - ch.ox, y*T);
+      this.blocoChaoMudou(x, y);
     }
   },
 
   // Quadro a quadro do convidado: só o próprio herói (andar, dash, mira) e o espelho do resto.
   atualizarConvidado(delta){
+    this.atualizarChao();
     const O = this.onlineNormal, p = this.p, k = this.teclas, J = Phaser.Input.Keyboard.JustDown, dt = Math.min(delta, 50)/1000;
     this.agora = this.time.now/1000;
     if (O.mus !== undefined) tocarMusica(O.mus);
     suavizarEspelho(O.espelho, dt);
+    if (this.agora - (O.tRecorte || 0) > .2) { O.tRecorte = this.agora; recortarEspelho(O.espelho, this.cameras.main); }
     const menu = this.menuLocalAberto();   // com um menu aberto, o herói fica parado
     const solto = O.ctl === 'c' && !p.morto && !menu;
     if (!menu) for (const [b, nomes] of Object.entries(TECLAS_CONV)) for (const n of nomes) if (k[n] && J(k[n])) this.botaoConvidado(b);

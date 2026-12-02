@@ -75,8 +75,10 @@ export function descrever(o){
 function aplicarBase(o, b, novo){
   const [x, y, sx, sy, rot, a, vis, depth, sfx, sfy, blend] = b;
   if (novo || !o._alvo || Math.hypot(o.x - x, o.y - y) > LIMIAR_LONGE) o.setPosition(x, y);
+  else if (o.x !== x || o.y !== y) movendo.add(o);   // desliza até lá (suavizarEspelho)
   o._alvo = { x, y };
-  o.setScale(sx, sy); o.setRotation(rot); o.setAlpha(a); o.setVisible(!!vis); o.setDepth(depth);
+  o._vis = !!vis;
+  o.setScale(sx, sy); o.setRotation(rot); o.setAlpha(a); o.setVisible(o._vis && o._naTela !== false); o.setDepth(depth);
   if (o.setScrollFactor) o.setScrollFactor(sfx, sfy);
   if (o.setBlendMode && o.blendMode !== blend) o.setBlendMode(blend);
 }
@@ -155,11 +157,26 @@ export function aplicarEspelho(cena, mapa, pacote){
 }
 
 // Convidado, a cada quadro: as peças deslizam até a posição recebida (os envios chegam ~10 vezes por segundo).
+// (só as peças que estão a caminho de algum lugar; as paradas não custam nada)
+const movendo = new Set();
 export function suavizarEspelho(mapa, dt){
   const k = 1 - Math.exp(-dt*14);
+  for (const o of movendo) {
+    const a = o._alvo;
+    if (!a || !o.scene) { movendo.delete(o); continue; }
+    if (Math.abs(o.x - a.x) < .3 && Math.abs(o.y - a.y) < .3) { o.setPosition(a.x, a.y); movendo.delete(o); continue; }
+    o.setPosition(o.x + (a.x - o.x)*k, o.y + (a.y - o.y)*k);
+  }
+}
+
+// Convidado, de vez em quando: o que está fora da câmera não é desenhado (o Phaser desenharia tudo, até o que não aparece).
+export function recortarEspelho(mapa, cam){
+  const v = cam.worldView, m = 160;
   for (const o of mapa.values()) {
-    const a = o._alvo; if (!a) continue;
-    if (o.x !== a.x || o.y !== a.y) o.setPosition(o.x + (a.x - o.x)*k, o.y + (a.y - o.y)*k);
+    if (o.type === 'Graphics' || o.scrollFactorX !== 1) continue;
+    const dentro = o.x > v.x - m - 200 && o.x < v.right + m + 200 && o.y > v.y - m && o.y < v.bottom + m + 260;
+    if (dentro === (o._naTela !== false)) continue;
+    o._naTela = dentro; o.setVisible(dentro && o._vis !== false);
   }
 }
 
@@ -194,11 +211,14 @@ export function diferencas(cena, est, visao, pular){
       est.enviado.set(id, { txt, d });
     }
   }
-  // peças destruídas desde o último envio
+  // peças destruídas desde o último envio, e as que ficaram muito longe do convidado
+  // (ele apaga; se ele voltar para perto, elas são mandadas de novo)
+  const L = 1400, longe = o => o.type !== 'Graphics' && o.scrollFactorX === 1 && (o.x < visao.x0 - L || o.x > visao.x1 + L || o.y < visao.y0 - L || o.y > visao.y1 + L);
   for (const id of est.enviado.keys()) {
     if (vistos.has(id)) continue;
     const o = porId.get(id);
     if (!o || !o.scene || !o.active) { x.push(id); est.enviado.delete(id); if (o && !o.scene) porId.delete(id); }
+    else if (longe(o)) { x.push(id); est.enviado.delete(id); }
   }
   return { n, x };
 }

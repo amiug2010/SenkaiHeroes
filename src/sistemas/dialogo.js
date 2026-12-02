@@ -2,7 +2,7 @@ import { som } from '../audio/efeitos.js';
 import Phaser from 'phaser';
 import { NPCS } from '../dados/npcs.js';
 import { HEROIS, VISUAL } from '../dados/herois.js';
-import { $ } from '../util.js';
+import { $, recorteReal } from '../util.js';
 import { paraToque } from '../ui/toque.js';
 import { LOJAS } from './lojas.js';
 import { NPCS_TOAD } from './reinoToad.js';
@@ -29,15 +29,15 @@ export const sistemaDialogo = {
     ctx.clearRect(0, 0, cv.width, cv.height); ctx.imageSmoothingEnabled = false;
     if (!fr) return;
     // a parte de cima do quadro (32 x 30) ampliada para caber no retrato
-    const cw = 32, ch = 30, esc = cv.width/cw;
-    ctx.drawImage(fr.source.image, fr.cutX, fr.cutY + 2, cw, ch, 0, 0, cw*esc, ch*esc);
+    const R = recorteReal(fr), cw = 40, ch = 38, esc = cv.width/cw;
+    ctx.drawImage(fr.source.image, R.x, R.y + 2, cw, ch, 0, 0, cw*esc, ch*esc);
     const m = this.textures.exists(id + '_maos') && this.textures.getFrame(id + '_maos', 0), v = VISUAL[id];
-    if (m && v) {   // mãos na cor da pele (aparecem quando estão na altura do rosto)
+    if (m && v) { const M = recorteReal(m);   // mãos na cor da pele (aparecem quando estão na altura do rosto)
       const tmp = document.createElement('canvas'); tmp.width = cv.width; tmp.height = cv.height;
       const t = tmp.getContext('2d'); t.imageSmoothingEnabled = false;
-      t.drawImage(m.source.image, m.cutX, m.cutY + 2, cw, ch, 0, 0, cw*esc, ch*esc);
+      t.drawImage(m.source.image, M.x, M.y + 2, cw, ch, 0, 0, cw*esc, ch*esc);
       t.globalCompositeOperation = 'multiply'; t.fillStyle = '#' + (v.mao ?? v.pele).toString(16).padStart(6, '0'); t.fillRect(0, 0, tmp.width, tmp.height);
-      t.globalCompositeOperation = 'destination-in'; t.drawImage(m.source.image, m.cutX, m.cutY + 2, cw, ch, 0, 0, cw*esc, ch*esc);
+      t.globalCompositeOperation = 'destination-in'; t.drawImage(m.source.image, M.x, M.y + 2, cw, ch, 0, 0, cw*esc, ch*esc);
       ctx.drawImage(tmp, 0, 0);
     }
   },
@@ -96,8 +96,9 @@ export const sistemaDialogo = {
       let anda = false;
       if (!falando && !perto && !n.fixo && n.alvo) { const ax = n.alvo.x - n.x, ay = n.alvo.y - n.y, d = Math.hypot(ax, ay); if (d > 3) { this.mover(n, ax/d*28*dt, ay/d*28*dt); n.ang = Math.atan2(ay, ax); anda = true; } }
       if ((perto || falando) && !n._anda) n.ang = Math.atan2(this.p.y - n.y, this.p.x - n.x);
+      else if (n.sentado) n.ang = Math.PI/2;   // sentado no banco: olha para a frente
       n.b.c.setPosition(n.x, n.y).setDepth(n.y);
-      n.b.atualizar(dt, { anda: anda || !!n._anda, vel: 28, ang: n.ang, golpe: -1, falando });
+      n.b.atualizar(dt, { anda: anda || !!n._anda, vel: 28, ang: n.ang, golpe: -1, falando, agachado: !!n.sentado && !n._anda });
     }
   },
 

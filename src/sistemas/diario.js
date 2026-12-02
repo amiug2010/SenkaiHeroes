@@ -1,5 +1,7 @@
 import { som } from '../audio/efeitos.js';
-import { $ } from '../util.js';
+import { $, recorteReal } from '../util.js';
+// primeiro quadro da textura, na resolução real da arte (o getBase64 do Phaser usa o tamanho reduzido)
+const imagemDoQuadro = f => { if (!f) return ''; const R = recorteReal(f), c = document.createElement('canvas'); c.width = R.w; c.height = R.h; c.getContext('2d').drawImage(f.source.image, R.x, R.y, R.w, R.h, 0, 0, R.w, R.h); return c.toDataURL(); };
 import { T, MW, MH, MUNDO_W, ROXA_X0, ROXA_X1, TOAD, MUSEU, ESTRADA, ARENA_TOAD } from '../mundo/constantes.js';
 import { MONSTROS } from '../dados/monstros.js';
 import { LOJAS } from './lojas.js';
@@ -168,7 +170,7 @@ export const sistemaDiario = {
     const img = tex => {
       if (this._imgs[tex] !== undefined) return this._imgs[tex];
       let url = '';
-      try { url = this.textures.exists(tex) ? this.textures.getBase64(tex, 0) || this.textures.getBase64(tex) : ''; } catch {}
+      try { url = this.textures.exists(tex) ? imagemDoQuadro(this.textures.getFrame(tex, 0)) : ''; } catch {}
       return (this._imgs[tex] = url);
     };
     const carta = b => {

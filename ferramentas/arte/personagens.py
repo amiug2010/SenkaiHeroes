@@ -6,6 +6,10 @@ Colunas: 0-1 parado (respirando), 2-5 andando.
 Para cada herói saem dois arquivos: <id>.png (corpo, sem mãos) e <id>_maos.png (mãos em cinza, o jogo pinta).
 """
 from PIL import Image, ImageDraw
+try:
+    from hd import _novo as _NOVO   # imagem comum, mesmo com a arte HD ligada (veja hd.py)
+except ImportError:
+    _NOVO = Image.new
 
 W, H = 32, 48
 DIRECOES = ['frente', 'diag_frente', 'lado', 'diag_costas', 'costas']
@@ -421,11 +425,88 @@ def quadro(v, direcao, anim, i):
         olhos = {'frente': (11, 18), 'diag_frente': (14, 20), 'lado': (20,)}[direcao]
         for ex in olhos:
             d.rectangle([ex, topo + 11, ex + 1, topo + 13], fill=CONTORNO); d.point([(ex, topo + 11)], fill=(255, 255, 255, 255))
+    detalhar(corpo, v, direcao, anim, i, topo, t, pe_topo, largo, th)
     return contornar(corpo), contornar(maos)
 
 
+# ---------------------------------------------------------------- detalhes finos (arte HD)
+IRIS = {'xeno': (70, 120, 210), 'gatovei': (70, 150, 80), 'kaiser': (150, 90, 200), 'lucas': (110, 66, 36), 'yone': (150, 40, 40),
+        'robson': (90, 70, 50), 'erik': (60, 130, 70), 'crianca': (80, 120, 190)}
+
+
+def _pintar(img, alvos, fn, cor):
+    """Desenha fn(desenho, escala) numa camada e pinta só onde a imagem tem uma das cores-alvo (não vaza)."""
+    real = getattr(img, 'real', img); esc = real.width / W
+    camada = _NOVO('L', real.size, 0)
+    fn(ImageDraw.ImageDraw(camada), esc)
+    pc, pr = camada.load(), real.load()
+    alvos = {a[:3] for a in alvos}
+    for y in range(real.height):
+        for x in range(real.width):
+            if pc[x, y] and pr[x, y][3] and pr[x, y][:3] in alvos:
+                pr[x, y] = cor[:3] + (pr[x, y][3],)
+
+
+def _L(d, e, pts, w=1):
+    d.line([(x * e, y * e) for x, y in pts], fill=255, width=w)
+
+
+def detalhar(img, v, direcao, anim, i, topo, t, pe_topo, largo, th):
+    real = getattr(img, 'real', img)
+    if real.width < W * 1.2:   # só na resolução nova
+        return
+    c, ce, cl = v['cabelo'] + (255,), tom(v['cabelo'], .72), tom(v['cabelo'], 1.3)
+    pele = v['pele'] + (255,)
+    roupa, rs = v['roupa'] + (255,), tom(v['roupa'], .7)
+    calca, sap = v['calca'] + (255,), v['sapato'] + (255,)
+    frente = direcao in ('frente', 'diag_frente')
+    costas = direcao in ('costas', 'diag_costas')
+    gira = {'frente': 0, 'diag_frente': 2, 'lado': 4, 'diag_costas': 1, 'costas': 0}[direcao]
+    # cabelo: mechas escuras e um brilho
+    if v['cab'] not in ('capuz', 'chapeu', 'bone', 'cogumelo', 'puma', 'lobo'):
+        if costas:
+            _pintar(img, [c], lambda d, e: [_L(d, e, [(x, topo + y0), (x + .5, topo + y1)]) for x, y0, y1 in ((10.5, 5, 11), (13.5, 8, 15), (16.5, 4, 10), (19, 9, 16), (21.5, 5, 12))], ce)
+        else:
+            _pintar(img, [c], lambda d, e: [_L(d, e, [(x + gira * .5, topo + .5), (x + 1.2 + gira * .5, topo + 5)]) for x in (9, 13.5, 18, 22)], ce)
+        _pintar(img, [c], lambda d, e: _L(d, e, [(9.5 + gira * .4, topo + 2.2), (13.5 + gira * .4, topo + .6)]), cl)
+    # olhos: pupila, íris colorida embaixo e brilho; bochechas
+    if not costas and not v.get('sem_rosto') and v['cab'] not in ('puma', 'lobo'):
+        ir = IRIS.get(v.get('id'), None)
+        olhos = {'frente': (11, 18), 'diag_frente': (14, 20), 'lado': (20,)}[direcao]
+        e = real.width / W; pr = real.load()
+        for ex in olhos:
+            x0, x1 = round(ex * e), round((ex + 2) * e) - 1
+            y0, y1 = round((topo + 11) * e), round((topo + 14) * e) - 1
+            for yy in range(y0, y1 + 1):
+                for xx in range(x0, x1 + 1):
+                    if yy >= y1 - 1 and ir: pr[xx, yy] = ir + (255,)
+                    else: pr[xx, yy] = CONTORNO
+            pr[x0, y0] = (255, 255, 255, 255)
+            if ir: pr[x1, y1] = tom(ir, 1.35)
+        if frente:
+            bx = (9.4, 20.6) if direcao == 'frente' else (12.6, 22.6)
+            _pintar(img, [pele], lambda d, e: [d.ellipse([(x - .9) * e, (topo + 14.6) * e, (x + .9) * e, (topo + 15.6) * e], fill=255) for x in bx],
+                    tuple(round(pele[k] * .9 + (230, 120, 120)[k] * .1) for k in range(3)) + (255,))
+    # roupa: dobras, botões, punhos
+    if not v.get('armadura') and not v.get('regata'):
+        x0, x1 = 10 - largo, 21 + largo
+        if direcao == 'frente':
+            _pintar(img, [roupa], lambda d, e: (_L(d, e, [(x0 + 1.5, t + 5), (x0 + 3, t + 8.5)]), _L(d, e, [(x1 - 4.5, t + 6), (x1 - 3.4, t + 9)])), tom(v['roupa'], .84))
+            _pintar(img, [rs], lambda d, e: [d.rectangle([15.3 * e, y * e, 16.4 * e, (y + .9) * e], fill=255) for y in (t + 6.2, t + 8.4)], v['detalhe'] + (255,))
+        elif direcao == 'diag_frente':
+            _pintar(img, [roupa], lambda d, e: _L(d, e, [(x0 + 4, t + 5), (x0 + 5.5, t + 9)]), tom(v['roupa'], .84))
+        elif direcao == 'lado':
+            _pintar(img, [roupa], lambda d, e: _L(d, e, [(14.5, t + 3), (15.5, t + 8)]), tom(v['roupa'], .84))
+        elif costas:
+            _pintar(img, [roupa], lambda d, e: _L(d, e, [(15.5, t + 2.5), (15.5, t + 7)]), tom(v['roupa'], .84))
+    # calça: vinco claro; sapatos: brilho em cima e sola escura
+    _pintar(img, [calca], lambda d, e: [_L(d, e, [(x, pe_topo + 1), (x, 41.5)]) for x in ((12.6, 18.6) if direcao != 'lado' else (15.6,))], tom(v['calca'], 1.18))
+    _pintar(img, [sap], lambda d, e: _L(d, e, [(0, 42.2), (W, 42.2)]), tom(v['sapato'], 1.6 if sum(v['sapato']) < 200 else 1.2))
+    _pintar(img, [sap], lambda d, e: _L(d, e, [(0, 44.6), (W, 44.6)]), tom(v['sapato'], .55))
+
+
 def gerar(hid, pasta='.'):
-    v = TODOS[hid]
+    v = dict(TODOS[hid], id=hid)
     folha = Image.new('RGBA', (W * len(QUADROS), H * len(DIRECOES)), (0, 0, 0, 0)); folha_m = folha.copy()
     for r, dr in enumerate(DIRECOES):
         for c, (anim, i) in enumerate(QUADROS):
