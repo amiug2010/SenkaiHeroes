@@ -99,6 +99,7 @@ export const sistemaEquipamentos = {
   },
 
   desenharEquipamentos(){
+    if (this._opRemota) return;   // (mudança feita pelo convidado do Normal online: o menu dele é na tela dele)
     $('dicaItem').classList.remove('on');
     const icone = it => `<img src="${it.icone}" alt="">`;
     // armaduras
@@ -126,25 +127,34 @@ export const sistemaEquipamentos = {
         dica.style.left = (ev.clientX - r.left)/z + 14 + 'px'; dica.style.top = (ev.clientY - r.top)/z + 14 + 'px'; });
       el.addEventListener('mouseleave', () => dica.classList.remove('on'));
     });
-    document.querySelectorAll('#equipConteudo [data-armadura]').forEach(b => b.addEventListener('click', () => {
-      const a = ARMADURAS[b.dataset.armadura];
-      this.vestido[a.parte] = this.vestido[a.parte] === a.id ? null : a.id; this.desenharEquipamentos();
-    }));
+    document.querySelectorAll('#equipConteudo [data-armadura]').forEach(b => b.addEventListener('click', () => this.vestirArmadura(b.dataset.armadura)));
     this.ativarArrastar();
     document.querySelectorAll('#equipConteudo [data-slot]').forEach(b => b.addEventListener('click', () => {
       if (this._arrastou) return;
-      const i = +b.dataset.slot, it = this.itens[i]; if (!it) return;
-      if (this.mochila.length >= this.capMochila()) { b.classList.add('cheio'); setTimeout(() => b.classList.remove('cheio'), 400); this.faixa('A mochila está cheia.', 1800); return; }
-      this.mochila.push(it.id); this.itens[i] = null; if (this.slot === i) this.slot = null;
-      this.desenharItens(); this.desenharEquipamentos();
+      if (this.guardarNaMochila(+b.dataset.slot) === false) { b.classList.add('cheio'); setTimeout(() => b.classList.remove('cheio'), 400); this.faixa('A mochila está cheia.', 1800); }
     }));
     document.querySelectorAll('#equipConteudo [data-mochila]').forEach(b => b.addEventListener('click', () => {
       if (this._arrastou) return;
-      const i = +b.dataset.mochila, livre = this.itens.indexOf(null);
-      if (livre < 0) { b.classList.add('cheio'); setTimeout(() => b.classList.remove('cheio'), 400); return; }   // barra cheia
-      this.itens[livre] = ITENS[this.mochila[i]]; this.mochila.splice(i, 1);
-      $('itens').classList.add('on'); this.desenharItens(); this.desenharEquipamentos();
+      if (this.tirarDaMochila(+b.dataset.mochila) === false) { b.classList.add('cheio'); setTimeout(() => b.classList.remove('cheio'), 400); }   // barra cheia
     }));
+  },
+
+  // (as mudanças da mochila são métodos para o Normal online repetir no jogo do anfitrião: src/sistemas/onlineNormal.js)
+  vestirArmadura(id){
+    const a = ARMADURAS[id]; if (!a || !this.armaduras.includes(id)) return;
+    this.vestido[a.parte] = this.vestido[a.parte] === a.id ? null : a.id; this.desenharEquipamentos();
+  },
+  guardarNaMochila(i){
+    const it = this.itens[i]; if (!it) return;
+    if (this.mochila.length >= this.capMochila()) return false;
+    this.mochila.push(it.id); this.itens[i] = null; if (this.slot === i) this.slot = null;
+    this.desenharItens(); this.desenharEquipamentos();
+  },
+  tirarDaMochila(i){
+    const livre = this.itens.indexOf(null); if (livre < 0) return false;
+    if (!this.mochila[i]) return;
+    this.itens[livre] = ITENS[this.mochila[i]]; this.mochila.splice(i, 1);
+    $('itens').classList.add('on'); this.desenharItens(); this.desenharEquipamentos();
   },
 
   // Arrastar itens: entre os espaços da barra, dentro da mochila e de uma para a outra.

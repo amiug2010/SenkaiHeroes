@@ -33,6 +33,8 @@ const DOM_ESPELHO = ['noite', 'missao', 'missaoVila', 'chefe', 'faixa', 'dialogo
 // campos do herói que o convidado controla sozinho (não vêm do anfitrião)
 const LOCAIS = new Set(['x', 'y', 'ang', 'dashT', 'dvx', 'dvy', 'dashCd', 'kx', 'ky', 'agachado', 'agachadoLig', 'golpe', 'ux', 'uy', 'idx', 'ehJogador', 'r']);
 const tecladoRemoto = () => tecladoBot();
+// o que o convidado faz nos menus dele (mochila, equipamentos, lojas) e o anfitrião repete no herói dele
+const OPS = ['vestirArmadura', 'guardarNaMochila', 'tirarDaMochila', 'moverItem', 'comprar', 'vender'];
 const primitivo = v => v === null || typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string';
 
 export const sistemaOnlineNormal = {
@@ -43,7 +45,7 @@ export const sistemaOnlineNormal = {
   // menus que o convidado ainda não abre pela internet
   bloquearMenuRemoto(){
     if (!this.jogadorRemoto()) return false;
-    this.faixa('No Normal online, a mochila, as lojas e o diário dos convidados ainda não abrem. Peça ajuda ao anfitrião!', 3500);
+    this.faixa('Esse menu abre na tela de quem está jogando com esse herói.', 2500);
     return true;
   },
 
@@ -183,6 +185,7 @@ export const sistemaOnlineNormal = {
     const dom = {};
     for (const id of DOM_ESPELHO) { const el = $(id); if (el) dom[id] = [el.className, el.style.cssText, el.innerHTML]; }
     const cam = this.cameras.main, tema = this.temaMusica();
+    this._missoesOn = this.comJogador(0, () => this.listaMissoes ? this.listaMissoes() : []);   // (para o diário dos convidados)
     const mov = { af: this.arenaFechada ? 1 : 0, sw: this.lutaSW ? 1 : 0, tr: this.arenaTrancada ? 1 : 0 };
     for (const R of Object.values(O.remotos)) {
       const d = this.dadosJogador(R.idx), p = d.p, e = R.ent || {};
@@ -228,7 +231,8 @@ export const sistemaOnlineNormal = {
       rt: d.recargaTecnica || 0, bf: d.bolaFora ? 1 : 0, bk: d.barreiraK ? Math.round(d.barreiraK.t*10)/10 : 0,
       f: { senkai: !!this.senkai, dash: !!this.dash, cura: !!this.cura, tutorial: this.tutorial || 0 },
       vel: this.comJogador(R.idx, () => this.velocidadeHeroi()), av: (this._avisosOn || [])[R.idx] || '',
-      arm: d.armaduras, ve: d.vestido, mo: d.mochila,
+      arm: d.armaduras, ve: d.vestido, mo: d.mochila, tm: d.tipoMochila,
+      ms: this._missoesOn, ab: this.abates,
     };
   },
 
@@ -248,8 +252,22 @@ export const sistemaOnlineNormal = {
     R.reqs.push([req, tipo, dados]);
     return new Promise(ok => { O.pend[req] = { ok, idx, id: R.id }; });
   },
+  // Aviso para o convidado abrir algo na tela dele, sem esperar resposta (ex.: uma loja).
+  avisarConvidado(tipo, dados){
+    const O = this.onlineNormal, R = O && Object.values(O.remotos).find(r => r.idx === this.jogAtivo);
+    if (R) R.reqs.push([0, tipo, dados]);
+  },
+
   respostaConvidado(v){
-    const O = this.onlineNormal, pd = O && O.pend[v.req]; if (!pd) return;
+    const O = this.onlineNormal; if (!O) return;
+    if (v.op) {   // mudança nos menus do convidado: repete no herói dele
+      const R = O.remotos[v.de], [nome, ...args] = v.op;
+      if (!R || !OPS.includes(nome)) return;
+      this._opRemota = true;
+      try { this.comJogador(R.idx, () => this[nome](...args)); } catch (e) { console.warn(e); } finally { this._opRemota = false; }
+      return;
+    }
+    const pd = O.pend[v.req]; if (!pd) return;
     delete O.pend[v.req];
     this.usar(pd.idx);   // a continuação (o que o treino ensina, por exemplo) vale para o herói do convidado
     pd.ok(v.v);
@@ -297,9 +315,12 @@ export const sistemaOnlineNormal = {
     this.tutorial = 3; $('missao').textContent = '';
     this.boneco.c.setVisible(false); this.seta.setVisible(false);
     this.cameras.main.startFollow(this.boneco.c, true, .12, .12);
+    // menus: o convidado mexe na tela dele e o anfitrião repete (src/sistemas/equipamentos.js, lojas.js)
+    for (const n of OPS) { const orig = this[n]; this[n] = (...a) => { O.tOp = this.agora; enviarResposta(O.cod, { op: [n, ...a] }); return orig.apply(this, a); }; }
+    this.listaMissoes = () => O.missoes || [];   // diário: as missões do grupo vêm do anfitrião
     O.solta.push(ouvirTela(O.cod, pk => this.pacoteDoAnfitriao(pk)));
     prepararSaidaNormal(O.cod);
-    this.events.once('shutdown', () => { $('palco').classList.remove('convidado'); O.solta.forEach(f => { try { f(); } catch {} }); O.solta = []; });
+    this.events.once('shutdown', () => { for (const n of [...OPS, 'listaMissoes']) delete this[n]; $('palco').classList.remove('convidado'); O.solta.forEach(f => { try { f(); } catch {} }); O.solta = []; });
     this.faixa('Conectando ao jogo do anfitrião...', 3000);
   },
 
@@ -318,12 +339,19 @@ export const sistemaOnlineNormal = {
       if (H.it) {
       for (const [k, v] of Object.entries(novo.p || {})) this.p[k] = v;
       if (!this.menuAtributos) { Object.assign(this.h, H.h); this.pontos = H.pt; }
-      const its = JSON.stringify([H.it, H.sl]);
-      if (its !== O.itStr) { O.itStr = its; this.itens = H.it.map(id => id ? ITENS[id] || null : null); this.slot = H.sl; this.desenharItens(); }
-      this.nivel = H.n; this.xp = H.xp; this.ouro = H.o; this.tecnica = H.tec; this.dashCortante = H.dc; this.recargaTecnica = H.rt;
+      const mexeu = this.agora - (O.tOp || -9) < .8;   // acabou de mexer na mochila: espera o anfitrião confirmar
+      const its = JSON.stringify([H.it, H.sl, H.mo, H.arm, H.ve, H.tm, H.o]);
+      if (its !== O.itStr && !mexeu) {
+        O.itStr = its; this.itens = H.it.map(id => id ? ITENS[id] || null : null); this.slot = H.sl;
+        this.armaduras = H.arm || []; this.vestido = H.ve || {}; this.mochila = H.mo || []; this.tipoMochila = H.tm || 'bolsa'; this.ouro = H.o;
+        this.desenharItens();
+        if (this.menuEquip) this.desenharEquipamentos();
+        if (this.lojaAberta) this.desenharLoja($('lojaMsg').textContent);
+      }
+      O.missoes = H.ms || []; if (H.ab) this.abates = H.ab;
+      this.nivel = H.n; this.xp = H.xp; this.tecnica = H.tec; this.dashCortante = H.dc; this.recargaTecnica = H.rt;
       this.bolaFora = H.bf ? {} : null; this.barreiraK = H.bk ? { t: H.bk } : null;
       this.senkai = H.f.senkai; this.dash = H.f.dash; this.cura = H.f.cura; this.tutorial = Math.max(3, H.f.tutorial);
-      this.armaduras = H.arm || []; this.vestido = H.ve || {}; this.mochila = H.mo || [];
       O.vel = H.vel;
       $('aviso').innerHTML = H.av ? '<span class="tecla">E</span> ' + H.av : ''; $('aviso').style.display = H.av && !this.modoCelular ? 'block' : 'none';
       this.atualizarBotoesToque(H.av ? H.av.charAt(0).toUpperCase() + H.av.slice(1) : null);
@@ -367,6 +395,7 @@ export const sistemaOnlineNormal = {
     const O = this.onlineNormal;
     if (tipo === 'mg') this.abrirMinigame(dados.tipo, dados.opcoes || {}).then(v => enviarResposta(O.cod, { req, v: v === undefined ? null : v }));
     else if (tipo === 'atrib') { O.reqAtrib = req; this.pontos = dados.pontos; this.abrirAtributos(); }
+    else if (tipo === 'loja') { const npc = this.npcs.find(n => n.id === dados.npc); if (npc && !this.lojaAberta) this.abrirLoja(npc); }
   },
   // (chamado ao fechar os atributos no convidado)
   respostaAtributos(){
@@ -390,8 +419,9 @@ export const sistemaOnlineNormal = {
     this.agora = this.time.now/1000;
     if (O.mus !== undefined) tocarMusica(O.mus);
     suavizarEspelho(O.espelho, dt);
-    const solto = O.ctl === 'c' && !p.morto;
-    for (const [b, nomes] of Object.entries(TECLAS_CONV)) for (const n of nomes) if (k[n] && J(k[n])) this.botaoConvidado(b);
+    const menu = this.pausado || this.menuEquip;   // com um menu aberto, o herói fica parado
+    const solto = O.ctl === 'c' && !p.morto && !menu;
+    if (!menu) for (const [b, nomes] of Object.entries(TECLAS_CONV)) for (const n of nomes) if (k[n] && J(k[n])) this.botaoConvidado(b);
     // andar
     let mx = (k.D.isDown || k.RIGHT.isDown) - (k.A.isDown || k.LEFT.isDown), my = (k.S.isDown || k.DOWN.isDown) - (k.W.isDown || k.UP.isDown);
     if (this.modoCelular && (toque.mx || toque.my)) { mx = toque.mx; my = toque.my; }   // joystick do celular
@@ -423,7 +453,7 @@ export const sistemaOnlineNormal = {
       O.tEnt = this.agora;
       let bits = 0;
       const segura = { esp: k.SPACE.isDown || !!toque.espaco, cura: k.Q.isDown, e: k.E.isDown, atk: k.J.isDown || k.C.isDown || (this.input.activePointer.leftButtonDown() && this.mouseAtivo) };
-      SEGURA.forEach((b, i) => { if (segura[b]) bits |= 1 << i; });
+      if (!menu) SEGURA.forEach((b, i) => { if (segura[b]) bits |= 1 << i; });
       const v = cam.worldView;
       enviarEntrada(O.cod, { x: Math.round(p.x*10)/10, y: Math.round(p.y*10)/10, a: Math.round(p.ang*1000)/1000, k: bits, c: O.cont, ack: O.tp,
         cx: Math.round(v.centerX), cy: Math.round(v.centerY), vw: Math.round(v.width), vh: Math.round(v.height) });
@@ -434,7 +464,8 @@ export const sistemaOnlineNormal = {
   // Um botão apertado no convidado: conta (o anfitrião vê a contagem subir) e dá a resposta imediata na tela.
   botaoConvidado(b){
     const O = this.onlineNormal, p = this.p;
-    if (b === 'mochila' || b === 'mapa') { this.faixa('No Normal online, a mochila e o diário dos convidados ainda não abrem.', 2500); return; }
+    if (b === 'mochila') { this.abrirInventario(); return; }
+    if (b === 'mapa') { this.abrirDiario(); return; }
     O.cont[b] = (O.cont[b] || 0) + 1;
     if (O.ctl !== 'c' || p.morto) return;
     if (b === 'atk' && !(p.recarga > 0)) p.golpe = .18;

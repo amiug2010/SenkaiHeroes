@@ -33,8 +33,8 @@ export const sistemaLojas = {
   precoVenda(id){ return PRECO[id] && !NAO_VENDE.has(id) ? Math.max(1, Math.floor(PRECO[id]*.4)) : 0; },
 
   abrirLoja(npc){
-    if (this.bloquearMenuRemoto && this.bloquearMenuRemoto()) return;
     const L = LOJAS[npc.id]; if (!L) return;
+    if (this.jogadorRemoto && this.jogadorRemoto()) { this.avisarConvidado('loja', { npc: npc.id }); return; }   // Normal online: a loja abre na tela do convidado
     this.lojaAberta = { npc, L, aba: 'comprar' }; this.inicioMenu = performance.now();
     this.scene.pause(); $('loja').classList.add('on'); som('menu');
     this.desenharLoja();
@@ -74,6 +74,7 @@ export const sistemaLojas = {
   },
 
   desenharLoja(msg = ''){
+    if (this._opRemota || !this.lojaAberta) return;
     const { npc, L, aba } = this.lojaAberta, desc = Math.round(this.descontoCarisma()*100);
     $('lojaTitulo').textContent = L.titulo;
     $('lojaOla').textContent = `${npc.nome}: “${L.ola}”`;
