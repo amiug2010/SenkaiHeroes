@@ -37,6 +37,9 @@ export async function entrar(){
 }
 export function sair(){ return auth ? signOut(auth) : Promise.resolve(); }
 
+// Versão dos saves: mudar este número reinicia os saves de todo mundo (veja src/sistemas/save.js).
+export const VERSAO_SAVE = 3;   // 3: reinício geral de dezembro de 2026
+
 // Saves na nuvem: os saves de todos os heróis, guardados como texto (o mesmo JSON do localStorage).
 // Devolve { heroi: save }. (O formato antigo, com um save só, vira o save do herói dele.)
 export async function baixarSaveNuvem(){
@@ -45,8 +48,8 @@ export async function baixarSaveNuvem(){
   if (!s.exists()) return null;
   try {
     const d = s.data();
-    if (d.saves) return JSON.parse(d.saves);
-    const um = JSON.parse(d.save); return um && um.heroi ? { [um.heroi]: um } : null;
+    if ((d.versao || 0) !== VERSAO_SAVE) return null;   // save de antes do último reinício geral: não vale mais
+    return d.saves ? JSON.parse(d.saves) : null;
   } catch { return null; }
 }
 
@@ -60,7 +63,7 @@ export function enviarSaveNuvem(dados){
   (async () => {
     while (pendente) {
       const d = pendente; pendente = null;
-      try { await setDoc(doc(db, 'saves', usuario.uid), { saves: JSON.stringify(d), quando: Date.now() }); }
+      try { await setDoc(doc(db, 'saves', usuario.uid), { saves: JSON.stringify(d), versao: VERSAO_SAVE, quando: Date.now() }); }
       catch (e) { console.warn('Não deu para salvar na nuvem:', e); }
     }
     enviando = false;

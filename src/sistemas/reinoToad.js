@@ -347,6 +347,16 @@ export const sistemaReinoToad = {
   irParaArea(area, x, y){
     this.area = area; this.ajustarCamera(); this.rastroLider = []; this.desenharNoite();
     this.posicionarGrupo(x, y); this.cameras.main.centerOn(x, y);
+    if (area === 'museu') this.perderDourado();
+  },
+
+  // Do museu não dá para voltar ao Reino Toad: o cogumelo dourado (que leva à luta secreta) se perde ao entrar.
+  perderDourado(){
+    let perdeu = false;
+    const tirar = () => { if (this.temItem('cogumeloDourado')) { this.tirarDeTudo('cogumeloDourado'); perdeu = true; } };
+    if (this.jogadores) this.jogadores.forEach((_, i) => this.comJogador(i, tirar)); else tirar();
+    this.desenharItens(); if (this.desenharItensJ2) this.desenharItensJ2();
+    if (perdeu) this.faixa('O cogumelo dourado se desfez em pó dourado... ele não aguenta ficar longe do bosque amarelo.', 5000);
   },
 
   figurante(id, x, y){ const s = new HeroiSprite(this, id, x, y, 0xffffff); s.atualizar(0, { anda: false, ang: Math.PI/2, golpe: -1 }); s.c.setDepth(y); return s; },
@@ -783,7 +793,7 @@ export const sistemaReinoToad = {
     for (const e of [...this.inimigos]) if (e.tipo === 'invasor' || e.invocado) this.removerInimigo(e);
     this.projToad.forEach(b => b.g.destroy()); this.projToad = [];
     if (recomeco) {
-      this.area = 'museu'; this.ajustarCamera(); this.arcoToad = 3; this.lendariosDados = true;
+      this.area = 'museu'; this.ajustarCamera(); this.arcoToad = 3; this.lendariosDados = true; this.perderDourado();
       this.posicionarGrupo((M.entrada.x + 3)*T, M.entrada.y*T);
       this.exposicao.filter(e => e.t !== 'pedestal').forEach(e => e.s.setTexture('pedestal'));
       if (!this.figToad) this.figToad = ['toad1', 'toad2', 'toad3'].map((id, i) => this.figurante(id, (M.entrada.x + 1 + i)*T, (M.entrada.y - 2)*T));

@@ -35,6 +35,8 @@ export const CONQUISTAS = [
   { id: 'skinwalker',  c: 7, l: 5, pai: 'portal', icone: '👁️', nome: 'Pele trocada', desc: 'Derrote o Skinwalker.' },
   { id: 'revanche',    c: 8, l: 5, pai: 'skinwalker', icone: '⚔️', nome: 'Revanche', desc: 'Vença um chefe de novo, no pilar.' },
   { id: 'grupo',       c: 8, l: 6, pai: 'skinwalker', icone: '🤜', nome: 'Somos um grupo', desc: 'Conheça os outros viajantes na vila.' },
+  // secreta: não aparece no quadro (nem como "?") até ser conquistada, como o "How Did We Get Here?" do Minecraft
+  { id: 'raivoso',     c: 9, l: 7, pai: 'grupo', secreta: true, icone: '🍄', nome: 'Raiva enterrada', desc: 'Derrote o Toad Raivoso no porão das raízes.' },
   { id: 'festival',    c: 9, l: 6, pai: 'grupo', icone: '🎪', nome: 'Campeão do festival', desc: 'Fique em primeiro lugar na sua atração do festival.' },
 ];
 const POR_ID = Object.fromEntries(CONQUISTAS.map(c => [c.id, c]));
@@ -43,6 +45,8 @@ const ler = (k, padrao) => { try { return JSON.parse(localStorage.getItem(k)) ||
 const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 export const conquistasFeitas = () => ler(CHAVE, {});
 export const totalConquistas = () => Object.keys(conquistasFeitas()).filter(id => POR_ID[id]).length;
+// quantas o quadro mostra: as normais e as secretas já feitas
+export const conquistasVisiveis = () => { const f = conquistasFeitas(); return CONQUISTAS.filter(c => !c.secreta || f[c.id]); };
 
 // mostra o aviso "Conquista!" no canto da tela (uma de cada vez)
 let fila = [], mostrando = false;
@@ -51,7 +55,7 @@ function avisar(c){
   const proxima = () => {
     const x = fila.shift(); if (!x) { mostrando = false; return; }
     mostrando = true; som('conquista');
-    const el = $('conquistaAviso'); el.innerHTML = `<i>${x.icone}</i><div><small>Conquista!</small><b>${x.nome}</b></div>`;
+    const el = $('conquistaAviso'); el.innerHTML = `<i>${x.icone}</i><div><small>${x.secreta ? 'Conquista secreta!' : 'Conquista!'}</small><b>${x.nome}</b></div>`;
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
     setTimeout(proxima, 3200);
   };
@@ -90,21 +94,21 @@ export const sistemaConquistas = {
 // ---------- quadro de conquistas (lobby e pausa) ----------
 const LARG = 114, ALT = 76, NO_L = 98, NO_A = 62;
 export function desenharConquistas(){
-  const f = conquistasFeitas(), cols = Math.max(...CONQUISTAS.map(c => c.c)) + 1, lins = Math.max(...CONQUISTAS.map(c => c.l)) + 1;
+  const f = conquistasFeitas(), LISTA = conquistasVisiveis(), cols = Math.max(...LISTA.map(c => c.c)) + 1, lins = Math.max(...LISTA.map(c => c.l)) + 1;
   const W = cols*LARG, H = lins*ALT, cx = c => c.c*LARG + LARG/2, cy = c => c.l*ALT + ALT/2;
   // linhas em cotovelo, do pai para a filha
-  const linhas = CONQUISTAS.filter(c => c.pai).map(c => {
+  const linhas = LISTA.filter(c => c.pai).map(c => {
     const p = POR_ID[c.pai], x1 = cx(p) + NO_L/2, y1 = cy(p), x2 = cx(c) - NO_L/2, y2 = cy(c), xm = (x1 + x2)/2;
     const feita = f[c.id] && f[p.id];
     return `<path d="M${x1} ${y1} H${xm} V${y2} H${x2}" class="${feita ? 'feita' : ''}"/>`;
   }).join('');
-  const nos = CONQUISTAS.map(c => {
+  const nos = LISTA.map(c => {
     const feita = !!f[c.id], visivel = feita || !c.pai || f[c.pai];   // as que saem de uma conquista ainda trancada ficam como "?"
     return `<div class="noConq ${feita ? 'feita' : ''} ${visivel ? '' : 'oculta'}" style="left:${cx(c) - NO_L/2}px;top:${cy(c) - NO_A/2}px"
       title="${visivel ? c.desc : 'Conquiste a anterior para ver'}"><i>${visivel ? c.icone : '?'}</i><b>${visivel ? c.nome : '???'}</b><small>${visivel ? c.desc : ''}</small></div>`;
   }).join('');
   $('teiaConquistas').innerHTML = `<div class="teia" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}">${linhas}</svg>${nos}</div>`;
-  $('contaConquistas').textContent = `${totalConquistas()} de ${CONQUISTAS.length}`;
+  $('contaConquistas').textContent = `${totalConquistas()} de ${LISTA.length}`;
 }
 export function abrirConquistas(){ desenharConquistas(); $('conquistas').classList.add('on'); }
 export function fecharConquistas(){ $('conquistas').classList.remove('on'); }

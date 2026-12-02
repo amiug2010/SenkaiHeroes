@@ -3,22 +3,21 @@ import { T, VC, ROXA, TOAD, MUSEU } from '../mundo/constantes.js';
 import { ITENS } from './missoes.js';
 import { dadosDificuldade } from './mundo.js';
 import { marcarAberturaVista } from './cenas.js';
-import { enviarSaveNuvem } from '../nuvem/conta.js';
+import { enviarSaveNuvem, VERSAO_SAVE } from '../nuvem/conta.js';
 import { atualizarRanking } from '../ui/ranking.js';
 
 // Save e checkpoints. O save fica no navegador (localStorage) e, com login, também na nuvem (src/nuvem/conta.js).
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
 
-// Um save para cada herói (assim dá para zerar o jogo com todos). O save antigo, único, vira o save do herói dele.
-const CHAVE_ANTIGA = 'senkaiHeroes.save.v1', chave = heroi => 'senkaiHeroes.save.v2.' + heroi;
+// Um save para cada herói (assim dá para zerar o jogo com todos).
+// VERSAO_SAVE (src/nuvem/conta.js): mudar esse número reinicia os saves de todo mundo (os antigos são apagados do navegador e os da nuvem
+// passam a ser ignorados). Versão 3: reinício geral de dezembro de 2026.
+const chave = heroi => `senkaiHeroes.save.v${VERSAO_SAVE}.` + heroi;
 const HEROIS_SAVE = ['xeno', 'gatovei', 'kaiser', 'lucas', 'yone'];
-try {
-  const velho = JSON.parse(localStorage.getItem(CHAVE_ANTIGA));
-  if (velho && velho.heroi && !localStorage.getItem(chave(velho.heroi))) localStorage.setItem(chave(velho.heroi), JSON.stringify(velho));
-  localStorage.removeItem(CHAVE_ANTIGA);
+try {   // apaga os saves de versões anteriores
+  for (const k of Object.keys(localStorage)) if (/^senkaiHeroes\.save\.v\d/.test(k) && !k.startsWith(`senkaiHeroes.save.v${VERSAO_SAVE}.`)) localStorage.removeItem(k);
 } catch {}
-// Gatovei: as botas de agilidade foram trocadas pela superball. Tira as botas dos saves dele
-// (e, se ele já tinha ganhado o presente do Robson, dá a bola no lugar).
+// Gatovei: as botas de agilidade foram trocadas pela superball (saves antigos que ainda venham da nuvem).
 export function trocarBotasGatovei(s){
   if (!s || s.heroi !== 'gatovei') return false;
   const tinha = (s.armaduras || []).includes('botasAgilidade') || (s.vestido && s.vestido.pes === 'botasAgilidade');
@@ -29,7 +28,6 @@ export function trocarBotasGatovei(s){
   if (!temBola) { const i = (s.itens || []).indexOf(null); if (i >= 0) s.itens[i] = 'superball'; else (s.mochila = s.mochila || []).push('superball'); }
   return true;
 }
-try { const g = JSON.parse(localStorage.getItem('senkaiHeroes.save.v2.gatovei')); if (trocarBotasGatovei(g)) localStorage.setItem('senkaiHeroes.save.v2.gatovei', JSON.stringify(g)); } catch {}
 
 export const CHECKPOINTS = {
   vila: { nome: 'Vila de Robson', area: 'mundo', x: (VC.x + 2)*T + 16, y: (VC.y + 7)*T + 16 },

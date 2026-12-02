@@ -366,7 +366,7 @@ export const sistemaToadRaivoso = {
       await c.fala('Toad Raivoso', 'E levem essas moedas também. Não quero ver mais nada brilhando na minha frente hoje.');
       this.tirarDeTudo('cogumeloDourado'); this.desenharItens();
       this.ganharArmadura('peitoralCogumelo'); this.ganharOuro(RAIV.moedas); this.ganharXp(RAIV.xp);
-      $('linhaOuro').style.display = ''; som('missao'); this.raivosoVencido = true;
+      $('linhaOuro').style.display = ''; som('missao'); this.raivosoVencido = true; this.conquistar('raivoso');
       this.particulas.setParticleTint(0xffd34d); this.particulas.explode(24, this.p.x, this.p.y - 30);
       this.faixa(`Você ganhou: Peitoral de cogumelo reforçado (+9 de resistência) e ${RAIV.moedas} moedas! Vista pelo menu de equipamentos.`, 6000);
       await c.fala('Toad Raivoso', 'Agora segurem firme. Eu levo vocês lá pra cima.');

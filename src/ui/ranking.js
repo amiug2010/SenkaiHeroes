@@ -1,7 +1,7 @@
 import { $ } from '../util.js';
 import { HEROIS } from '../dados/herois.js';
 import { lerSaves } from '../sistemas/save.js';
-import { totalConquistas, CONQUISTAS } from '../sistemas/conquistas.js';
+import { totalConquistas, conquistasVisiveis } from '../sistemas/conquistas.js';
 import { enviarRanking, lerRanking, usuarioAtual } from '../nuvem/conta.js';
 
 // Ranking (com login) e "Compartilhar progresso" (para todos), no lobby.
@@ -50,7 +50,7 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 export async function compartilharProgresso(){
   const r = resumoProgresso();
-  const texto = `Senkai Heroes: ${r.conquistas} de ${CONQUISTAS.length} conquistas` + (r.melhorHeroi ? `, ${r.melhorHeroi} no nível ${r.melhorNivel}` : '') + ` (${r.pontos} pontos). Jogue também: https://amiug2010.github.io/SenkaiHeroes/`;
+  const texto = `Senkai Heroes: ${r.conquistas} de ${conquistasVisiveis().length} conquistas` + (r.melhorHeroi ? `, ${r.melhorHeroi} no nível ${r.melhorNivel}` : '') + ` (${r.pontos} pontos). Jogue também: https://amiug2010.github.io/SenkaiHeroes/`;
   const st = $('msgCompartilhar');
   try {
     if (navigator.share) { await navigator.share({ title: 'Senkai Heroes', text: texto }); st.textContent = 'Compartilhado!'; return; }
