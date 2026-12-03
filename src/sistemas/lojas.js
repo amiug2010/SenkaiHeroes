@@ -22,8 +22,8 @@ export const LOJAS = {
 const PRECO = {};
 for (const l of Object.values(LOJAS)) for (const [id, p] of l.itens) PRECO[id] = p;
 PRECO.machadinho = 8; PRECO.machadoPedra = 3;
-// peixes e comidas (vendem por 40% disto)
-Object.assign(PRECO, { peixe: 15, peixeGrande: 30, peixeDourado: 100, peixeAssado: 25, sanduichePeixe: 35, ensopado: 50, douradoAssado: 120 });
+// peixes e comidas (vendem por 40% disto; preços cortados pela metade em 03/12/2026)
+Object.assign(PRECO, { peixe: 7.5, peixeGrande: 15, peixeDourado: 50, peixeAssado: 12.5, sanduichePeixe: 17.5, ensopado: 25, douradoAssado: 60 });
 // não se vendem: presentes do Robson, frasco cheio e itens da história
 const NAO_VENDE = new Set(['espadaLendaria', 'superballReal', 'pedraTeleporte', 'ingressos', 'marretaYone', 'superball', 'adagasDuplas', 'adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'frasco', 'pata', 'grimorio', 'grimorioAceso', 'brinquedo']);
 
