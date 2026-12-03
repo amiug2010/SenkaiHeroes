@@ -280,7 +280,13 @@ export class Jogo extends Phaser.Scene {
     this.atualizarNpcs(dt);
     this.atualizarMinimapa(dt);
     if (this.jogadores) { this.atualizarCameraCoop(); this.atualizarSetasCoop(); }
-    if (this.estado === 'cena') { this.atualizarHud(); this.atualizarHudJ2(); this.fimQuadroCoop(); return; }
+    if (this.estado === 'cena') {
+      // na cutscene não sobra nada da luta: barras de vida dos monstros e o último golpe de cada herói
+      this.barras.clear();
+      if (this.jogadores) this.jogadores.forEach((j, i) => { const d = this.dadosJogador(i); if (d.arco) d.arco.clear(); if (d.gTec) d.gTec.clear(); });
+      else { this.arco.clear(); if (this.gTec) this.gTec.clear(); }
+      this.atualizarHud(); this.atualizarHudJ2(); this.fimQuadroCoop(); return;
+    }
     if (!this.p.morto && !menuAqui) this.atualizarJogador(dt);
     if (this.estado !== 'jogando') { this.fimQuadroCoop(); return; }
     if (!this.p.morto) { this.atualizarSenkai(dt); this.atualizarTecnicas(dt); }
