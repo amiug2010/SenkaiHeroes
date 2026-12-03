@@ -16,7 +16,7 @@ const facilidade = I => Math.max(0, Math.min(1, (I - 1)/9));
 
 // Cada jogo: titulo, instrucoes, e criar(f, cor) que devolve { atualizar(dt), desenhar(ctx), tecla(k), clique(x, y), placar() }
 // e marca .fim = 'venceu' | 'perdeu'.
-const JOGOS = {
+export const JOGOS = {
   dash: {
     titulo: 'Treino: dash cortante',
     instrucoes: 'O marcador corre pela barra. Aperte Espaço (ou clique) quando ele estiver na faixa dourada: é o instante exato de atacar no meio do dash. Acerte 5 vezes; 3 erros e o treino acaba.',
@@ -419,7 +419,7 @@ export const sistemaMinigames = {
         const pausa = (performance.now() - this.inicioMenu)/1000;
         if (!this.onlineNormal) { this.p.ultimoCombate += pausa; this.p.ultimoDano += pausa; }
         this.input.keyboard.resetKeys(); this.scene.resume();
-        ok(rodada && !jogou ? null : venceu);
+        ok(rodada && !jogou ? null : venceu && tipo === 'pesca' ? (JOGOS.pesca.ultimo || 'peixe') : venceu);   // pescaria: devolve o peixe (no online, vem da tela do convidado)
       };
       this.fecharMinigame = () => fechar(false);
       const soltar = ev => { if (jogo && jogo.solta && !jogo.fim) { const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key; jogo.solta(k); } };
@@ -463,11 +463,17 @@ export const sistemaMinigames = {
 
   // ---------- pescaria e comidas ----------
   async pescar(){
-    if (this.jogadorRemoto && this.jogadorRemoto()) { /* Normal online: o minigame abre na tela do convidado (pedirAoConvidado) */ }
     if (this.mochila.length >= this.capMochila() && !this.itens.some(i => !i)) { this.faixa('Sua barra e a mochila estão cheias. Guarde algo no baú da vila.', 3500); return; }
-    const venceu = await this.abrirMinigame('pesca');
-    if (!venceu) return;
-    const id = JOGOS.pesca.ultimo || 'peixe', it = ITENS[id];
+    const idx = this.jogAtivo;   // (com vários jogadores, o peixe vai para quem pescou, mesmo que outro esteja ativo quando o minigame acabar)
+    const peixe = await this.abrirMinigame('pesca');
+    if (!peixe) return;
+    const id = ITENS[peixe] ? peixe : 'peixe';
+    if (this.jogadores && idx != null && this.jogAtivo !== idx) { this.comJogador(idx, () => this.pescou(id)); return; }
+    this.pescou(id);
+  },
+
+  pescou(id){
+    const it = ITENS[id];
     this.receberItem(id, true); this.desenharItens();
     this.peixesPescados = (this.peixesPescados || 0) + 1;
     this.texto(this.p.x, this.p.y - 60, `Pescou: ${it.nome}!`, id === 'peixeDourado' ? '#ffd34d' : '#9fe0ff'); som(id === 'peixeDourado' ? 'conquista' : 'moeda');

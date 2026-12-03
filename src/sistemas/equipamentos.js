@@ -82,7 +82,7 @@ export const sistemaEquipamentos = {
     if (!(e.veneno > 0)) return;
     e.veneno -= dt; e.tVeneno += dt;
     if (e.veneno <= 0) e.s.clearTint();
-    if (e.tVeneno >= 1) { e.tVeneno -= 1; this.ferirInimigo(e, e.venenoDps, '-' + e.venenoDps, '#8dff6a', false); }
+    if (e.tVeneno >= 1) { e.tVeneno -= 1; this.ferirInimigo(e, e.venenoDps, '-' + e.venenoDps, '#8dff6a', false, true); }
   },
 
   // ---------- menu de equipamentos (dentro da pausa) ----------

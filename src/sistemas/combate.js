@@ -12,7 +12,7 @@ export const sistemaCombate = {
   // Área segura: a vila (onde os monstros não entram). De dentro dela, ninguém fere monstro.
   naAreaSegura(x, y){ return this.area === 'mundo' && Math.hypot(x/T - VC.x, y/T - VC.y) < 20; },
 
-  ferirInimigo(e, dano, txt, cor, empurra){
+  ferirInimigo(e, dano, txt, cor, empurra, semImpacto){   // semImpacto: dano contínuo (veneno), sem congelar nem tremer
     if (e.tipo === 'pvpAlvo') { this.golpePvp(e, dano, txt, cor); return; }   // PvP: o golpe vai para o outro herói (src/sistemas/pvp.js)
     const p = this.p, dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
     if (e.tipo !== 'boxeador' && this.naAreaSegura(p.x, p.y)) {
@@ -33,7 +33,7 @@ export const sistemaCombate = {
     e.vida -= dano; e.flash = .12; som('acerto');
     if (empurra) { e.kx = dx/d*260*e.M.peso; e.ky = dy/d*260*e.M.peso; }
     this.texto(e.x, e.y - e.r*2 - 8, txt, cor);
-    if (!this.ehBot || !this.ehBot()) this.impactoGolpe(e, dano, e.vida <= 0);   // congela um instante, treme e amassa (src/sistemas/impacto.js)
+    if (!semImpacto && (!this.ehBot || !this.ehBot())) this.impactoGolpe(e, dano, e.vida <= 0);   // congela um instante, treme e amassa (src/sistemas/impacto.js)
     if (e.tipo === 'skinwalker') { this.feridaSW(e); return; }   // o skinwalker não morre (veja skinwalker.js)
     if (e.tipo === 'chefe' && !e.furia && e.vida <= e.max*.1) this.enfurecer(e);   // não morre antes do modo descontrolado
     else if (e.vida <= 0) this.matar(e);

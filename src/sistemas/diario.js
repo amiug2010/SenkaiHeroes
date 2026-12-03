@@ -2,7 +2,7 @@ import { som } from '../audio/efeitos.js';
 import { $, recorteReal } from '../util.js';
 // primeiro quadro da textura, na resolução real da arte (o getBase64 do Phaser usa o tamanho reduzido)
 const imagemDoQuadro = f => { if (!f) return ''; const R = recorteReal(f), c = document.createElement('canvas'); c.width = R.w; c.height = R.h; c.getContext('2d').drawImage(f.source.image, R.x, R.y, R.w, R.h, 0, 0, R.w, R.h); return c.toDataURL(); };
-import { T, MW, MH, MUNDO_W, ROXA_X0, ROXA_X1, TOAD, MUSEU, ESTRADA, ARENA_TOAD } from '../mundo/constantes.js';
+import { T, MW, MH, MUNDO_W, ROXA_X0, ROXA_X1, TOAD, MUSEU, ESTRADA, ARENA_TOAD , MH_ARCO } from '../mundo/constantes.js';
 import { MONSTROS } from '../dados/monstros.js';
 import { LOJAS } from './lojas.js';
 import { MISSOES_VILA } from './vila.js';
@@ -44,7 +44,7 @@ export const sistemaDiario = {
 
   // ---------- imagem do terreno ----------
   baseMapa(){
-    const chave = `${this.desabou}|${this.tunelFechado}`;
+    const chave = `${this.desabou}|${this.tunelFechado}|${this.mapaEncolhido}`;   // (o mapa muda quando o túnel some)
     if (this._mmBase && this._mmChave === chave) return this._mmBase;
     const cv = this._mmBase || document.createElement('canvas'); cv.width = MW; cv.height = MH;
     const ctx = cv.getContext('2d'), img = ctx.createImageData(MW, MH);
@@ -61,14 +61,15 @@ export const sistemaDiario = {
 
   // limites (em blocos) da área onde o herói está: o mundo normal ou o mundo roxo
   // (no mundo normal, só da montanha para leste: a praia do começo fica de fora)
-  limitesArea(){ return { roxa: [ROXA_X0, ROXA_X1], toad: [TOAD.x0, TOAD.x1 + 1], museu: [MUSEU.x0, MUSEU.x1 + 1], estrada: [ESTRADA.x0, ESTRADA.x1 + 1], arenaToad: [ARENA_TOAD.x0, ARENA_TOAD.x1 + 1] }[this.area] || [MONTANHA_X, MUNDO_W]; },
+  limitesArea(){ return { roxa: [ROXA_X0, ROXA_X1], toad: [TOAD.x0, TOAD.x1 + 1], museu: [MUSEU.x0, MUSEU.x1 + 1], estrada: [ESTRADA.x0, ESTRADA.x1 + 1], arenaToad: [ARENA_TOAD.x0, ARENA_TOAD.x1 + 1] }[this.area] || [this.mapaEncolhido ? this.bordaEsquerda : MONTANHA_X, MUNDO_W]; },
+  alturaArea(){ return this.area === 'mundo' ? MH : MH_ARCO; },   // só o mundo normal desce até o fim do mapa
 
   // pontos de interesse: { x, y (em pixels do mundo), cor, forma }
   marcadores(){
     const L = [], [x0, x1] = this.limitesArea(), dentro = o => o.x/T >= x0 && o.x/T < x1;
     for (const it of this.interativos) {
       if (it.npc) continue;
-      const cor = { fogo: '#ff9a3c', fonte: '#50dcff', portal: '#b46bff', pilar: '#ff4d6d', bau: '#ffd34d', piao: '#ffe066' }[it.tipo];
+      const cor = { fogo: '#ff9a3c', fonte: '#50dcff', portal: '#b46bff', pilar: '#ff4d6d', bau: '#ffd34d', bauVila: '#ffd34d', pesca: '#9fe8ff', piao: '#ffe066' }[it.tipo];
       if (cor && dentro(it)) L.push({ x: it.x, y: it.y, cor, forma: it.tipo === 'piao' ? 'estrela' : 'ponto' });
     }
     for (const n of this.npcs || []) {
@@ -109,7 +110,7 @@ export const sistemaDiario = {
     const cv = $('mmCanvas'), ctx = cv.getContext('2d'), base = this.baseMapa(), E = MINI.esc;
     const vw = MINI.w/E, vh = MINI.h/E, [x0, x1] = this.limitesArea();
     // recorte em volta do herói, sem passar da borda da área (nunca mostra a outra área)
-    const sx = Math.max(x0, Math.min(x1 - vw, this.p.x/T - vw/2)), sy = Math.max(0, Math.min(MH - vh, this.p.y/T - vh/2));
+    const sx = Math.max(x0, Math.min(x1 - vw, this.p.x/T - vw/2)), sy = Math.max(0, Math.min(this.alturaArea() - vh, this.p.y/T - vh/2));
     ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#05040a'; ctx.fillRect(0, 0, MINI.w, MINI.h);
     ctx.drawImage(base, sx, sy, vw, vh, 0, 0, MINI.w, MINI.h);
     for (const m of this.marcadores()) {
@@ -148,14 +149,14 @@ export const sistemaDiario = {
   },
 
   desenharMapaGrande(){
-    const cv = $('mapaGrande'), [x0, x1] = this.limitesArea(), larg = x1 - x0;
-    const esc = Math.max(3, Math.floor(Math.min(640/larg, 360/MH)));
-    cv.width = larg*esc; cv.height = MH*esc;
+    const cv = $('mapaGrande'), [x0, x1] = this.limitesArea(), larg = x1 - x0, alt = this.alturaArea();
+    const esc = Math.max(3, Math.floor(Math.min(640/larg, 360/alt)));
+    cv.width = larg*esc; cv.height = alt*esc;
     const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(this.baseMapa(), x0, 0, larg, MH, 0, 0, cv.width, cv.height);
+    ctx.drawImage(this.baseMapa(), x0, 0, larg, alt, 0, 0, cv.width, cv.height);
     for (const m of this.marcadores()) this.desenharMarcador(ctx, m, (m.x/T - x0)*esc, (m.y/T)*esc, esc);
     this.desenharHeroi(ctx, (this.p.x/T - x0)*esc, (this.p.y/T)*esc, esc);
-    $('mapaLegenda').innerHTML = [['#ffffff', 'Você'], ['#ffe066', '! Missão'], ['#f2c14e', 'Loja'], ['#ff9a3c', 'Fogueira'], ['#50dcff', 'Fonte'], ['#b46bff', 'Portal'], ['#ff3b3b', 'Chefe']]
+    $('mapaLegenda').innerHTML = [['#ffffff', 'Você'], ['#ffe066', '! Missão'], ['#f2c14e', 'Loja'], ['#ff9a3c', 'Fogueira'], ['#50dcff', 'Fonte'], ['#b46bff', 'Portal'], ['#9fe8ff', 'Pescaria'], ['#ff3b3b', 'Chefe']]
       .map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('') + `<span>${this.textoHora()}</span>`;
   },
 
