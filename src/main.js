@@ -72,7 +72,11 @@ $('bDeNovo').addEventListener('click', () => jogo.scene.getScene('Jogo').tentarD
 
 $('bPronto').addEventListener('click', () => jogo.scene.getScene('Jogo').fecharAtributos());
 $('bTrocar').addEventListener('click', () => { const c = jogo.scene.getScene('Jogo'); if (c.onlineDados) { c.sairOnline(); return; } if (c.onlineNormal) { c.sairNormalOnline(); return; } c.scene.restart({ tela: c.pvpDados ? 'lobby' : 'escolha' }); });
-document.querySelectorAll('#itens .slot').forEach((el, i) => el.addEventListener('click', ev => { ev.stopPropagation(); jogo.scene.getScene('Jogo').selecionarSlot(i); }));
+// (pointerdown e não click: no celular, o "click" não acontece se outro dedo estiver na tela, como no joystick)
+document.querySelectorAll('#itens .slot').forEach((el, i) => el.addEventListener('pointerdown', ev => {
+  if (ev.button > 0) return;
+  ev.preventDefault(); ev.stopPropagation(); jogo.scene.getScene('Jogo').selecionarSlot(i);
+}));
 $('dialogo').addEventListener('click', ev => { const c = jogo.scene.getScene('Jogo');
   if (c.ehConvidado && c.ehConvidado()) {   // Normal online: o diálogo do convidado é uma cópia; o toque vira um botão mandado ao anfitrião
     const b = ev.target && ev.target.closest && ev.target.closest('#dEscolhas button');

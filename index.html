@@ -89,7 +89,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 #toque.parado #joy,#toque.parado #botoesToque,#toque.parado .bDescanso,#toque.parado .bMochila,#toque.parado .bAgachar{opacity:0;pointer-events:none}   /* em conversas e cenas, só a pausa fica */
 #palco.celular #atalhos,#palco.celular #habilidades{display:none!important}
 #palco.celular #itens{top:10px;left:58px;transform:none;flex-direction:row}
-#palco.celular #itens .slot{width:46px;height:46px}#palco.celular #itens .slot img{width:30px;height:30px}
+#palco.celular #itens .slot{width:46px;height:46px;touch-action:none;-webkit-user-select:none;user-select:none}#palco.celular #itens .slot img{width:30px;height:30px}
 #palco.celular #estado{max-width:38%;bottom:8px;font-size:12px}
 #palco.celular #hud{transform:scale(.72);transform-origin:top right}
 .fonteControles{display:none!important}
@@ -295,11 +295,13 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 #toque .bAgachar.lig{border-color:#ffd34d;color:#ffd34d}
 /* edição da posição dos botões (menu de pausa > Posição dos botões) */
 .soCelular{display:none}body.celular .soCelular{display:inline-flex}
-#editarToque{display:none;position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:6;pointer-events:auto;background:#0d1b23ee;border:2px solid var(--areia);border-radius:12px;padding:8px 12px;gap:10px;align-items:center;color:#fff;font:600 13px Nunito,sans-serif;white-space:nowrap}
+#editarToque{display:none;position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:6;pointer-events:auto;background:#0d1b23ee;border:2px solid var(--areia);border-radius:12px;padding:8px 12px;gap:8px 10px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:94%;color:#fff;font:600 13px Nunito,sans-serif}
 #editarToque.on{display:flex}#editarToque .btn{min-height:34px;padding:4px 12px;font-size:13px}
 #toque.editando .bt,#toque.editando #joy{display:flex!important;opacity:1!important;pointer-events:auto!important;outline:2px dashed #ffd34d;outline-offset:3px;cursor:grab}
 #toque.editando #joy{display:block!important}#toque.editando #botoesToque{opacity:1!important}
 #toque.editando .arrastando{outline-color:#7fe7ff;cursor:grabbing}
+#toque.editando .escolhido{outline:3px solid #7fe7ff;box-shadow:0 0 14px #7fe7ffaa}
+#editarToque .posTam{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--suave)}#editarToque .posTam input{width:110px}#editarToque .posTam span{min-width:62px;text-align:right;color:#fff}#editarToque .posTam i{font-style:normal;min-width:36px;color:#7fe7ff}
 #toque,#toque *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none}   /* segurar o botão não abre o menu do navegador */
 #lobby.conq #lobbyMenu,#lobby.rank #lobbyMenu{display:none}#lobby.rank #lobbyRanking{display:flex}
 .opcaoLinha{display:flex;gap:8px;align-items:center}
@@ -380,7 +382,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
     <div id="habilidades2"></div>
     <div id="atalhos2"></div>
     <div id="toque">
-      <div id="editarToque"><b>Arraste os botões para onde quiser</b><button class="btn" id="bPosPadrao">Posição padrão</button><button class="btn" id="bPosPronto">Pronto</button></div>
+      <div id="editarToque"><b>Arraste os botões; toque num deles para mudar o tamanho</b><label class="posTam"><span id="posEscolhido"></span><input type="range" id="posTamanho" min="60" max="170" step="5" value="100"><i id="posTamanhoTxt"></i></label><button class="btn" id="bPosPadrao">Posição padrão</button><button class="btn" id="bPosPronto">Pronto</button></div>
       <button class="bt bPausaToque" data-acao="pausa" aria-label="Pausar">II</button>
       <div id="joy"><div id="joyBola"></div></div>
       <button class="bt bDescanso" data-acao="descanso">Descansar</button>

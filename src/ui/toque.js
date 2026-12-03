@@ -71,9 +71,15 @@ const chaveDe = el => el.id === 'joy' ? 'joy' : el.dataset.acao;
 function lerPosicoes(){ try { return JSON.parse(localStorage.getItem(CHAVE_POS)) || {}; } catch { return {}; } }
 function gravarPosicoes(pos){ try { localStorage.setItem(CHAVE_POS, JSON.stringify(pos)); } catch {} }
 // (a propriedade `translate` desloca o botão a partir do lugar padrão, sem atrapalhar o `transform` de escala do CSS)
+// (e a propriedade `scale` muda o tamanho de cada um: [dx, dy, tamanho em %])
 export function aplicarPosicoes(pos = lerPosicoes()){
-  for (const el of editaveis()) { const v = pos[chaveDe(el)]; el.style.translate = v ? `${v[0]}px ${v[1]}px` : ''; }
+  for (const el of editaveis()) {
+    const v = pos[chaveDe(el)];
+    el.style.translate = v ? `${v[0]}px ${v[1]}px` : '';
+    el.style.scale = v && v[2] && v[2] !== 100 ? String(v[2]/100) : '';
+  }
 }
+const NOMES_BOTOES = { joy: 'Joystick', pausa: 'Pausa', descanso: 'Descansar', mochila: 'Mochila', agachar: 'Agachar', interagir: 'Interagir', ataque: 'Atacar', dash: 'Dash', tecnica: 'Técnica', senkai: 'Senkai', cura: 'Cura' };
 let edicao = null;
 export const estaEditandoBotoes = () => !!edicao;
 export function editarBotoes(ligar, aoFim){
@@ -81,14 +87,31 @@ export function editarBotoes(ligar, aoFim){
   if (!ligar) {
     if (!edicao) return;
     T.removeEventListener('pointerdown', edicao.pegar, true); window.removeEventListener('pointermove', edicao.mover); window.removeEventListener('pointerup', edicao.soltar);
-    T.classList.remove('editando'); $('editarToque').classList.remove('on'); edicao = null; return;
+    T.classList.remove('editando'); $('editarToque').classList.remove('on'); edicao = null;
+    T.querySelectorAll('.escolhido').forEach(e => e.classList.remove('escolhido')); return;
   }
-  const pos = lerPosicoes(); let arrasto = null;
+  const pos = lerPosicoes(); let arrasto = null, escolhido = null;
+  const tam = $('posTamanho'), txtTam = $('posTamanhoTxt'), nome = $('posEscolhido');
+  // o botão tocado por último fica escolhido, e a barra de tamanho muda só ele
+  const escolher = el => {
+    if (escolhido) escolhido.classList.remove('escolhido');
+    escolhido = el; el.classList.add('escolhido');
+    const v = pos[chaveDe(el)] || [0, 0, 100];
+    tam.disabled = false; tam.value = v[2] || 100; txtTam.textContent = `${tam.value}%`; nome.textContent = NOMES_BOTOES[chaveDe(el)] || '';
+  };
+  tam.disabled = true; tam.value = 100; txtTam.textContent = ''; nome.textContent = 'toque num botão';
+  tam.oninput = () => {
+    if (!escolhido) return;
+    const k = chaveDe(escolhido), v = pos[k] || [0, 0, 100];
+    pos[k] = [v[0], v[1], +tam.value]; txtTam.textContent = `${tam.value}%`;
+    aplicarPosicoes(pos); gravarPosicoes(pos);
+  };
   const pegar = ev => {
     const el = ev.target.closest && ev.target.closest('#toque [data-acao], #joy');
     ev.preventDefault(); ev.stopPropagation(); if (!el) return;
     // quanto o botão anda na tela para cada 1 px de `translate` (escala do celular, zoom da interface...)
-    const k = chaveDe(el), v = pos[k] || [0, 0], r0 = el.getBoundingClientRect();
+    escolher(el);
+    const k = chaveDe(el), v = pos[k] || [0, 0, 100], r0 = el.getBoundingClientRect();
     el.style.translate = `${v[0] + 100}px ${v[1]}px`; const f = Math.max(.1, (el.getBoundingClientRect().left - r0.left)/100);
     el.style.translate = `${v[0]}px ${v[1]}px`;
     arrasto = { el, k, v, f, x: ev.clientX, y: ev.clientY, r0, palco: $('palco').getBoundingClientRect() };
@@ -100,14 +123,14 @@ export function editarBotoes(ligar, aoFim){
     // o botão não sai da tela do jogo
     const dx = Math.min(Math.max(ev.clientX - A.x, P.left - A.r0.left), P.right - A.r0.right);
     const dy = Math.min(Math.max(ev.clientY - A.y, P.top - A.r0.top), P.bottom - A.r0.bottom);
-    pos[A.k] = [Math.round(A.v[0] + dx/A.f), Math.round(A.v[1] + dy/A.f)];
+    pos[A.k] = [Math.round(A.v[0] + dx/A.f), Math.round(A.v[1] + dy/A.f), A.v[2] || 100];
     A.el.style.translate = `${pos[A.k][0]}px ${pos[A.k][1]}px`;
   };
   const soltar = () => { if (!arrasto) return; arrasto.el.classList.remove('arrastando'); arrasto = null; gravarPosicoes(pos); };
   edicao = { pegar, mover, soltar };
   T.addEventListener('pointerdown', pegar, true); window.addEventListener('pointermove', mover); window.addEventListener('pointerup', soltar);
   T.classList.add('editando'); $('editarToque').classList.add('on');
-  $('bPosPadrao').onclick = () => { for (const k in pos) delete pos[k]; gravarPosicoes(pos); aplicarPosicoes(pos); };
+  $('bPosPadrao').onclick = () => { for (const k in pos) delete pos[k]; gravarPosicoes(pos); aplicarPosicoes(pos); if (escolhido) escolher(escolhido); };
   $('bPosPronto').onclick = () => { editarBotoes(false); if (aoFim) aoFim(); };
 }
 
