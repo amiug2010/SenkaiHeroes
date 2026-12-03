@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Senkai Heroes</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="icones/icone192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a141a">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Senkai Heroes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -490,6 +497,8 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
         <div class="opcaoLinha">Dificuldade: <div class="abas" id="abasDificuldade" style="margin:0"><button class="btn" data-dif="facil">Fácil</button><button class="btn" data-dif="normal">Normal</button><button class="btn" data-dif="dificil">Difícil</button></div></div>
         <small id="textoDificuldade" style="color:var(--suave);text-align:center"></small>
         <button class="btn" id="bCelular">Versão para celular: desligada</button>
+        <button class="btn" id="bInstalar">Instalar como aplicativo</button>
+        <small id="dicaInstalar" style="color:var(--suave);text-align:center;max-width:420px"></small>
         <button class="btn bTelaCheia">Tela cheia</button>
         <button class="btn bVoltarLobby">Voltar</button>
       </div>

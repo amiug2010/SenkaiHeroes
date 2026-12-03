@@ -25,6 +25,9 @@ export function carregou(parte){
   const el = $('carregando'); if (!el) return;
   el.classList.add('saindo'); setTimeout(() => el.remove(), 600);
 }
+// sem internet (aplicativo offline): não espera a conta do Google
+if (!navigator.onLine) carregou('conta');
+addEventListener('offline', () => carregou('conta'));
 // se algo travar (internet ruim), a tela não fica para sempre
 setTimeout(() => { carregou('conta'); }, 12000);
 // demorou mais de 10 s: avisa embaixo da barra para conferir a internet

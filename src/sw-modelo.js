@@ -1,0 +1,36 @@
+// Service worker do Senkai Heroes (o vite.config.js preenche a versão e a lista de arquivos ao montar o jogo).
+// - Instala: guarda todos os arquivos do jogo no celular/computador.
+// - Página (index.html): tenta a internet primeiro (para pegar atualizações) e, sem internet, usa a cópia guardada.
+// - Demais arquivos: usa a cópia guardada (são da mesma versão do jogo).
+// - Fontes do Google: guardadas na primeira vez que aparecem.
+// - Firebase (online, conta e nuvem): sempre direto pela internet.
+const VERSAO = '__VERSAO__';
+const ARQUIVOS = __ARQUIVOS__;
+const CACHE = 'senkai-' + VERSAO, CACHE_FONTES = 'senkai-fontes';
+
+self.addEventListener('install', ev => {
+  ev.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS.map(a => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', ev => {
+  ev.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('senkai-') && k !== CACHE && k !== CACHE_FONTES).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', ev => {
+  const req = ev.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    ev.respondWith(caches.open(CACHE_FONTES).then(async c => {
+      const guardada = await c.match(req);
+      const rede = fetch(req).then(r => { if (r.ok || r.type === 'opaque') c.put(req, r.clone()).catch(() => {}); return r; }).catch(() => guardada || Response.error());
+      return guardada || rede;
+    }));
+    return;
+  }
+  if (url.origin !== location.origin) return;
+  if (req.mode === 'navigate') {
+    ev.respondWith(fetch(req).then(r => { if (r.ok) { const copia = r.clone(); caches.open(CACHE).then(c => c.put('./', copia)); } return r; })
+      .catch(() => caches.match('./', { ignoreSearch: true, ignoreVary: true }).then(r => r || caches.match('index.html', { ignoreVary: true }))));
+    return;
+  }
+  ev.respondWith(caches.match(req, { ignoreSearch: true, ignoreVary: true }).then(r => r || fetch(req)));
+});

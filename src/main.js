@@ -243,6 +243,7 @@ aoMudarConta(u => {
 // tela de carregamento: espera o Google responder e, com login, o save da nuvem sincronizar
 contaPronta.then(() => sincronizando).finally(() => carregou('conta'));
 $('bEntrar').addEventListener('click', async () => {
+  if (!navigator.onLine) { $('contaStatus').textContent = 'Sem internet: dá para jogar o modo solo; o save vai para a nuvem quando a internet voltar e você entrar.'; return; }
   try { await entrar(); }
   catch (e) { $('contaStatus').textContent = e.code === 'auth/popup-closed-by-user' ? 'Login cancelado.' : 'Não deu para entrar agora. Tente de novo.'; console.warn(e); }
 });
@@ -250,3 +251,29 @@ $('bSair').addEventListener('click', () => sair());
 
 // Só durante o desenvolvimento: deixa o jogo acessível no console do navegador (F12) para testes.
 if (import.meta.env.DEV) window.jogo = jogo;
+else { try { if (localStorage.testeJogo === '1') window.jogo = jogo; } catch {} }   // (testes automáticos da versão montada)
+
+// ---------- aplicativo (PWA) ----------
+// O service worker (dist/sw.js, feito pelo vite.config.js) guarda o jogo no aparelho: ele abre sem internet
+// e o modo solo funciona offline. O botão "Instalar como aplicativo" (Opções) põe o ícone na tela inicial.
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(e => console.warn('Sem modo offline:', e)));
+}
+let pedidoInstalar = null;
+const instalado = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
+const textoInstalar = () => {
+  const b = $('bInstalar'), dica = $('dicaInstalar'), ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (instalado()) { b.style.display = 'none'; dica.textContent = 'Você está jogando pelo aplicativo. O modo solo funciona sem internet.'; return; }
+  b.style.display = pedidoInstalar ? '' : 'none';
+  dica.textContent = pedidoInstalar ? 'Cria um ícone na tela inicial; o modo solo funciona sem internet.'
+    : ios ? 'Para instalar no iPhone: toque em Compartilhar (o quadrado com a seta) e depois em "Adicionar à Tela de Início".'
+    : 'Para instalar: abra o menu do navegador e escolha "Instalar app" ou "Adicionar à tela inicial".';
+};
+addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); pedidoInstalar = ev; textoInstalar(); });
+addEventListener('appinstalled', () => { pedidoInstalar = null; textoInstalar(); });
+$('bInstalar').addEventListener('click', async () => {
+  if (!pedidoInstalar) return;
+  pedidoInstalar.prompt(); try { await pedidoInstalar.userChoice; } catch {}
+  pedidoInstalar = null; textoInstalar();
+});
+textoInstalar();

@@ -35,12 +35,14 @@ export function montarSalaOnline(cena){
     if (S.cod) mudarEu(S.cod, { nome: meuNome() });
   });
   $('bCriarSala').addEventListener('click', async () => {
+    if (!navigator.onLine) { msg('Sem internet: o online precisa de conexão. O modo solo funciona sem internet.', true); return; }
     msg('Criando a sala...');
     try { const cod = await criarSala(S.modo, { nome: meuNome(), heroi: meuHeroi() }); entrar(cod, 0, S.modo); }
     catch (e) { console.warn(e); msg('Não deu para criar a sala. Verifique a internet.', true); }
   });
   $('bEntrarSala').addEventListener('click', async () => {
     const cod = $('onCodigo').value.trim().toUpperCase(); if (cod.length !== 4) { msg('O código tem 4 letras.', true); return; }
+    if (!navigator.onLine) { msg('Sem internet: o online precisa de conexão. O modo solo funciona sem internet.', true); return; }
     msg('Entrando...');
     try {
       const r = await entrarSala(cod, { nome: meuNome(), heroi: meuHeroi(), normal: S.modo === 'normal' });
