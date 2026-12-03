@@ -153,7 +153,7 @@ export const sistemaInimigos = {
   // para os lados, sempre para o mesmo lado por um tempo; se ficar travado, troca de lado.
   desviarObstaculos(e, vx, vy, dt){
     const v = Math.hypot(vx, vy);
-    if (v < 1 || ['investindo', 'rolando', 'dashSW', 'bote'].includes(e.fase)) { e.tTravado = 0; return [vx, vy]; }
+    if (v < 1 || ['investindo', 'rolando', 'dashSW', 'esquivaSW', 'bote'].includes(e.fase)) { e.tTravado = 0; return [vx, vy]; }
     const r = Math.max(10, e.r*.8), sonda = Math.max(22, e.r + 10);
     const livre = a => !this.bloqueado(e.x + Math.cos(a)*sonda, e.y + Math.sin(a)*sonda, r);
     let a = Math.atan2(vy, vx);

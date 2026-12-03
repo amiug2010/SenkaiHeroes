@@ -521,6 +521,24 @@ export const sistemaSkinwalker = {
       if (e.tFase <= 0) e.fase = null;
       return true;
     }
+    // dash comum (sem corte): de vez em quando ele desvia para o lado quando o herói chega perto, ou encurta a distância
+    if (e.fase === 'esquivaSW') {
+      e.tFase -= dt; const v = REGRA.velDash*.85;
+      e.vSW = [Math.cos(e.dir)*v, Math.sin(e.dir)*v];
+      if (Math.random() < .5) { const fant = this.add.image(e.x, e.y, e.heroi, e.s.frame.name).setOrigin(.5, .96).setFlipX(e.s.flipX).setAlpha(.3).setDepth(e.y - 2); this.tweens.add({ targets: fant, alpha: 0, duration: 180, onComplete: () => fant.destroy() }); }
+      if (e.tFase <= 0) e.fase = null;
+      return true;
+    }
+    e.tEsqSW = (e.tEsqSW ?? 2) - dt;
+    if (e.tEsqSW <= 0 && (d < 80 || (d > 300 && d < 520))) {
+      e.tEsqSW = 3 + Math.random()*2.5;
+      if (Math.random() < .7) {
+        const perto = d < 80;
+        e.dir = Math.atan2(dy, dx) + (perto ? (Math.random() < .5 ? 1 : -1)*(1.6 + Math.random()*.9) : 0);   // perto: sai de lado/para trás; longe: vai na direção do herói
+        e.fase = 'esquivaSW'; e.tFase = perto ? .18 : .22; som('dash');
+        e.vSW = [0, 0]; return true;
+      }
+    }
     e.tDashSW -= dt; e.tTecSW -= dt;
     const C = SW.copia;
     if (e.armaSW === 'superball') {   // cópia do Gatovei: lança a bola de tempos em tempos

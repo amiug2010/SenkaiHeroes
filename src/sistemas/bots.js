@@ -101,13 +101,58 @@ export const sistemaBots = {
 
   // ---------- inteligência ----------
   // Quem deve reviver este túmulo: o Kaiser (se estiver de pé e não for ele no túmulo); senão, o aliado mais perto.
+  // Só vai reviver se for seguro: sem inimigo perigoso em cima do túmulo (senão quem vai reviver morre também, em cadeia).
+  // Enquanto não é seguro, ninguém vai: os aliados continuam lutando, o que afasta o inimigo do túmulo.
   reviverDe(t){
-    const vivos = this.heroisVivos().filter(i => this.ehBot(i));
+    if (this.agora < (t.inseguroAte ?? -9)) return null;
+    if (this.perigoPerto(t.x, t.y)) { t.inseguroAte = this.agora + .8; return null; }
+    const vivos = this.heroisVivos().filter(i => this.ehBot(i)).filter(i => { const d = this.dadosJogador(i); return d.p.vida > d.h.vida*.35 && !(d.p.ferida && d.p.vida < d.h.vida*.5); });
     const kaiser = vivos.find(i => this.dadosJogador(i).heroiId === 'kaiser');
     if (kaiser !== undefined) return kaiser;
     let melhor = null, dm = Infinity;
     for (const i of vivos) { const q = this.dadosJogador(i).p, d = Math.hypot(q.x - t.x, q.y - t.y); if (d < dm) { dm = d; melhor = i; } }
     return melhor;
+  },
+
+  // Tem inimigo perigoso perto deste ponto? (chefes contam de mais longe)
+  perigoPerto(x, y, mult = 1){
+    for (const e of this.inimigos) {
+      if (!e.s.visible || e.morto || e.caido || e.fase === 'dormindo' || e.tipo === 'pvpAlvo') continue;
+      const chefe = e.tipo === 'chefe' || e.tipo === 'skinwalker' || e.tipo === 'toadGigante';
+      const alvoPulo = e.pulo && (e.fase === 'mirandoPulo' || e.fase === 'pulando') && Math.hypot(e.pulo.ax - x, e.pulo.ay - y) < 130;
+      if (alvoPulo || Math.hypot(e.x - x, e.y - y) < (chefe ? 150 : 90)*mult + e.r) return e;
+    }
+    return null;
+  },
+
+  // Dash do aliado do computador (só se ele já aprendeu o dash e tem stamina sobrando).
+  dashBot(ang, guardar = 0){
+    const p = this.p;
+    if (!this.dash || p.dashT > 0 || p.dashCd > 0 || p.curaT > 0 || p.carga > 0 || this.agora < (p.proxDashBot ?? -9)) return false;
+    if (p.st < this.custoDash() + guardar) return false;
+    p.ang = ang; this.iniciarDash();
+    if (!(p.dashT > 0)) return false;
+    p.proxDashBot = this.agora + 1.1 + Math.random()*.8;
+    return true;
+  },
+
+  // Esquiva: um inimigo perto está preparando um ataque (investida, garra, pulo, dash cortante): dash para o lado.
+  esquivarBot(){
+    const p = this.p;
+    for (const e of this.inimigos) {
+      if (!e.s.visible || e.morto) continue;
+      const prep = { preparando: 1, preparandoGarra: 1, mirandoPulo: 1, preparandoDash: 1, preparandoBote: 1 }[e.fase];
+      if (!prep) continue;
+      const d = Math.hypot(e.x - p.x, e.y - p.y);
+      const alvoPulo = e.fase === 'mirandoPulo' && e.pulo && Math.hypot(e.pulo.ax - p.x, e.pulo.ay - p.y) < 120;
+      if (!alvoPulo && d > (e.fase === 'preparando' ? 320 : 150) + e.r) continue;
+      if (p.esquivaDe === e && p.esquivaFase === e.fase) continue;   // decide uma vez por ataque
+      p.esquivaDe = e; p.esquivaFase = e.fase;
+      if (Math.random() > (this.critico() || p.vida < this.h.vida*.4 ? .85 : .55)) continue;   // nem sempre (mais vezes quando está mal)
+      const a = alvoPulo ? Math.atan2(p.y - e.pulo.ay, p.x - e.pulo.ax) : Math.atan2(p.y - e.y, p.x - e.x) + (Math.random() < .5 ? 1.3 : -1.3);
+      if (this.dashBot(a)) return true;
+    }
+    return false;
   },
 
   // Quem está revivendo alguém agora (os chefes às vezes vão atrás dele).
@@ -229,9 +274,12 @@ export const sistemaBots = {
     // 1) alguém caiu: o encarregado vai até o túmulo e revive
     const t = this.tumulos.find(t => this.reviverDe(t) === this.jogAtivo);
     p.revivendo = null;
-    if (t) {
+    if (t && !this.esquivarBot()) {
       const d = ir(t.x, t.y, 14);
       if (d < 24) p.revivendo = t;
+      else if (d > 220 && (vx || vy)) this.dashBot(Math.atan2(vy, vx), 25);   // longe do túmulo e o caminho é seguro: dash para chegar antes
+    } else if (t) {
+      // (esquivou: neste quadro só o dash)
     } else {
       const alvo = this.inimigoPerto(p, humano), critico = this.critico();
       const ferido = this.kaiserVaiCurar();   // o Kaiser prefere curar os companheiros a bater
@@ -242,6 +290,7 @@ export const sistemaBots = {
         else { k.Q.isDown = true; if (!(p.curaT > 0)) k.Q._justDown = true; }        // e segura a cura (cura todos em volta)
       } else if (alvo && !recuar && (alvo.tipo === 'invasor' || Math.hypot(alvo.x - humano.x, alvo.y - humano.y) <= IA.coleira + 80)) {
         const d = Math.hypot(alvo.x - p.x, alvo.y - p.y), ang = Math.atan2(alvo.y - p.y, alvo.x - p.x);
+        this.esquivarBot();   // desvia dos ataques avisados (investida, garra, pulo...)
         const temBola = this.itens[0] && this.itens[0].bola;
         // Gatovei do computador: até o fim da 1ª temporada, a superball; depois, o arco (flechas infinitas)
         if (this.heroiId === 'gatovei' && this.fimTemporada1 && !(this.itens[1] && this.itens[1].arcoFlecha)) this.itens[1] = ITENS.arco;
@@ -275,10 +324,18 @@ export const sistemaBots = {
             }
           }
         }
-      } else if (alvo && recuar) {   // pouca vida: foge do inimigo, para perto do líder
+      } else if (alvo && recuar) {   // pouca vida: foge do inimigo (com dash, se ele estiver perto) e se cura ou vai até o Kaiser
         const ax = p.x - alvo.x, ay = p.y - alvo.y, d = Math.hypot(ax, ay) || 1;
-        vx = ax/d*.7 + (humano.x - p.x)/(Math.hypot(humano.x - p.x, humano.y - p.y) || 1)*.5;
-        vy = ay/d*.7 + (humano.y - p.y)/(Math.hypot(humano.x - p.x, humano.y - p.y) || 1)*.5;
+        const kaiser = this.heroisVivos().map(i => this.dadosJogador(i)).find(q => q.heroiId === 'kaiser' && q.p !== p && q.cura);
+        const ref = kaiser && Math.hypot(kaiser.p.x - alvo.x, kaiser.p.y - alvo.y) > 160 ? kaiser.p : humano;   // o Kaiser cura quem está em volta dele
+        const dr = Math.hypot(ref.x - p.x, ref.y - p.y) || 1;
+        if (d > 230 && !(kaiser && dr > 70) && this.cura && (p.reservaAtiva ? p.reserva : p.sk) > 1.5) {   // longe o bastante: para e se cura
+          k.Q.isDown = true; if (!(p.curaT > 0)) k.Q._justDown = true;
+        } else {
+          vx = ax/d*.7 + (ref.x - p.x)/dr*.5; vy = ay/d*.7 + (ref.y - p.y)/dr*.5;
+          if (kaiser && dr <= 70 && d > 160) vx = vy = 0;   // perto do Kaiser e longe do perigo: espera a cura dele
+          if (!this.esquivarBot() && d < 150 + alvo.r) this.dashBot(Math.atan2(vy, vx));   // inimigo em cima: dash para longe
+        }
       } else {
         if (this.heroiId === 'gatovei' && this.itens[0] && this.itens[0].bola && !this.bolaFora) this.slot = 0;
         // sem luta: segue o líder, cada um num lugar em volta dele; com pouca vida, usa a cura de Senkai
@@ -299,7 +356,10 @@ export const sistemaBots = {
           if (dLider > longe) { p.tReacao = (p.tReacao ?? (.15 + Math.random()*.35)) - dt; if (p.tReacao <= 0) { p.andandoFila = true; p.tReacao = null; } }
           else p.tReacao = null;
         }
-        if (p.andandoFila) { ir(ox, oy, IA.pararEm); if (d <= IA.pararEm || dLider < IA.distSeguir*.8) p.andandoFila = false; }
+        if (p.andandoFila) {
+          ir(ox, oy, IA.pararEm); if (d <= IA.pararEm || dLider < IA.distSeguir*.8) p.andandoFila = false;
+          if (d > 260 && (vx || vy) && Math.random() < .02) this.dashBot(Math.atan2(vy, vx), 30);   // ficou muito para trás: de vez em quando, um dash
+        }
         if (!p.andandoFila && Math.hypot(humano.x - p.x, humano.y - p.y) > 16) {   // parado: vira aos poucos para o líder
           const alvoAng = Math.atan2(humano.y - p.y, humano.x - p.x), dif = Math.atan2(Math.sin(alvoAng - p.ang), Math.cos(alvoAng - p.ang));
           if (Math.abs(dif) > .9) p.ang += Math.sign(dif)*Math.min(Math.abs(dif), 5*dt);
