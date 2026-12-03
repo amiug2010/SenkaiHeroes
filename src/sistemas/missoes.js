@@ -91,7 +91,7 @@ export const sistemaMissoes = {
       return { falas: ['Graças a você a floresta está mais tranquila. Volte sempre, herói!'] };
     }
     const entrega = { quem: this.h.nome, texto: '(Você entrega a pata do Lobo Gigante.)' };
-    const premio = 'Tome essas moedas. E leve um cookie, que a Lavradora assou hoje.';
+    const premio = this.jogadores && this.humanos().length > 1 ? 'Tomem essas moedas. E um cookie pra cada um, que a Lavradora assou hoje.' : 'Tome essas moedas. E leve um cookie, que a Lavradora assou hoje.';
     const tecnica = this.tecnica ? [] : ['E agora que você provou do que é capaz, eu posso te ensinar a sua técnica especial. Fale comigo quando quiser treinar.'];
     if (this.temPata) return {
       falas: this.missaoLobo === 'aceita'
@@ -133,10 +133,14 @@ export const sistemaMissoes = {
     this.ganharOuro(15); this.conquistar('capitulo1'); this.registrarFimCapitulo();
     const i = this.itens.findIndex(it => it && it.id === 'pata');   // a pata fica com o Robson
     if (i >= 0) { this.itens[i] = null; if (this.slot === i) this.slot = null; } this.temPata = false;
-    this.receberItem('cookie', true);
+    // um cookie para CADA herói do grupo (as moedas já vão para todos em ganharOuro)
+    const grupo = this.jogadores ? this.humanos() : null;
+    if (grupo) for (const k of grupo) this.comJogador(k, () => { this.receberItem('cookie', true); this.desenharItens(); });
+    else this.receberItem('cookie', true);
+    if (this.desenharItensJ2) this.desenharItensJ2();
     $('linhaOuro').style.display = ''; $('itens').classList.add('on');
     this.salvar();
-    this.faixa('Você recebeu 15 moedas de ouro e um Cookie! (com o cookie na mão, clique para comer)', 5000);
+    this.faixa(grupo && grupo.length > 1 ? 'Cada um recebeu 15 moedas de ouro e um Cookie! (com o cookie na mão, clique para comer)' : 'Você recebeu 15 moedas de ouro e um Cookie! (com o cookie na mão, clique para comer)', 5000);
     this.particulas.setParticleTint(0xffd34d); this.particulas.explode(20, this.p.x, this.p.y - 30);
   },
 
