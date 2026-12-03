@@ -192,9 +192,9 @@ const JOGOS = {
     instrucoes: 'Deixe a fúria tomar conta! Aperte A e D alternando, o mais rápido que puder, para encher a barra de fúria antes que o tempo acabe. Ela esvazia sozinha se você parar.',
     criar(f, cor){
       const j = { furia: 0, t: 10, ultima: '' };
-      j.atualizar = dt => { j.t -= dt; j.furia = Math.max(0, j.furia - (.25 - .12*f)*dt); /* (um pouco mais fácil: esvaziava .3 - .15*f por segundo e cada tecla dava .065) */ if (j.t <= 0) j.fim = 'perdeu'; };
+      j.atualizar = dt => { j.t -= dt; j.furia = Math.max(0, j.furia - (.3 - .15*f)*dt); if (j.t <= 0) j.fim = 'perdeu'; };
       j.tecla = k => {
-        if ((k === 'a' || k === 'd') && k !== j.ultima) { j.ultima = k; j.furia += .075 + .015*f; if (j.furia >= 1) { j.furia = 1; j.fim = 'venceu'; } }
+        if ((k === 'a' || k === 'd') && k !== j.ultima) { j.ultima = k; j.furia += .065 + .015*f; if (j.furia >= 1) { j.furia = 1; j.fim = 'venceu'; } }
       };
       j.clique = () => j.tecla(j.ultima === 'a' ? 'd' : 'a');   // no celular: cada toque conta como a próxima tecla
       j.desenhar = ctx => {
@@ -285,7 +285,7 @@ const JOGOS = {
     titulo: 'Festival: martelo de força',
     instrucoes: 'O ponteiro corre pelo arco colorido. Aperte Espaço (ou clique) quando ele estiver no meio, na faixa verde: a pancada manda o peso até o sino. Acerte 2 de 3 marteladas.',
     criar(f, cor, r = 1){
-      const larg = .2 - r*.025, vel = 1 + r*.3;   // faixa verde mais estreita e ponteiro mais rápido a cada rodada (mais fácil que antes: era .13 - r*.025 e 1.45 + r*.5)
+      const larg = .23 - r*.025, vel = .9 + r*.27;   // faixa verde mais estreita e ponteiro mais rápido a cada rodada (já facilitado duas vezes: era .13 - r*.025 e 1.45 + r*.5, depois .2 - r*.025 e 1 + r*.3)
       const j = { ang: 0, dir: 1, batidas: 0, acertos: 0, subida: 0, alvoSub: 0, mostra: 0, msg: '' };
       j.atualizar = dt => {
         j.ang += j.dir*vel*dt; if (j.ang > 1) { j.ang = 1; j.dir = -1; } if (j.ang < 0) { j.ang = 0; j.dir = 1; }
