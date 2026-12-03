@@ -3,7 +3,6 @@
 Saída:
   public/assets/itens/   adagaVenenosa.png 18x18 | adagaXeno.png 18x18 (cada mão do Xeno segura uma) | adagasDuplas.png 18x18 (ícone) | espadaEnferrujada.png 24x24 | lancaFerro.png 30x30
                          duasEspadas.png 24x24 (ícone) | espadaKaiser.png 24x24 (cada mão segura uma)
-                         botasAgilidade.png 20x20
   public/assets/objetos/ pilar.png 34x60 (pilar de pedra com runas, no meio das arenas)
 As armas ficam na diagonal, com o cabo embaixo à esquerda (como o machadinho), para o herói segurar pelo cabo.
 
@@ -111,16 +110,6 @@ def lancaFerro():
     return contornar(img)
 
 
-def botasAgilidade():
-    img, d = nova(22, 20)
-    couro, claro, escuro = (60, 140, 200), (130, 200, 240), (34, 84, 130)
-    for dx in (0, 11):
-        d.rectangle([1 + dx, 4, 5 + dx, 13], fill=couro); d.rectangle([1 + dx, 4, 2 + dx, 13], fill=claro)
-        d.rectangle([1 + dx, 13, 9 + dx, 16], fill=escuro); d.rectangle([1 + dx, 17, 9 + dx, 18], fill=(30, 30, 40))
-        d.polygon([(5 + dx, 5), (8 + dx, 1), (7 + dx, 8)], fill=(240, 240, 255))   # asinha
-    return contornar(img)
-
-
 def frasco(cheio=True):
     """Frasco de água de Senkai (16x18): vidro com rolha; cheio, o líquido brilha em ciano."""
     img, d = nova(16, 18)
@@ -153,7 +142,7 @@ def pilar():
 if __name__ == '__main__':
     itens = 'public/assets/itens'
     for nome, f in [('adagaVenenosa', adagaVenenosa), ('adagaXeno', adagaXeno), ('adagasDuplas', adagasDuplas), ('espadaEnferrujada', espadaEnferrujada), ('espadaKaiser', espadaKaiser),
-                    ('duasEspadas', duasEspadas), ('lancaFerro', lancaFerro), ('botasAgilidade', botasAgilidade),
+                    ('duasEspadas', duasEspadas), ('lancaFerro', lancaFerro),
                     ('frasco', frasco), ('frascoVazio', lambda: frasco(False))]:
         f().save(f'{itens}/{nome}.png')
     pilar().save('public/assets/objetos/pilar.png')

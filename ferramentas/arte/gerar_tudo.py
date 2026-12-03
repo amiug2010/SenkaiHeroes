@@ -59,4 +59,7 @@ for h in personagens.TODOS:
 # ---- itens e objetos (cada script salva nas pastas certas) ----
 for s in ('equipamentos', 'loja', 'vila', 'extras', 'toad', 'toadRaivoso'):
     runpy.run_path(os.path.join(AQUI, s + '.py'), run_name='__main__')
+# ---- armaduras vestidas nos heróis e ícones das armaduras (desenha direto na resolução final, sem a camada HD) ----
+import subprocess  # noqa: E402
+subprocess.run([sys.executable, os.path.join(AQUI, 'armaduras.py')], check=True)
 print('ok')

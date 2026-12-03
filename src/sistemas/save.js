@@ -17,18 +17,6 @@ const HEROIS_SAVE = ['xeno', 'gatovei', 'kaiser', 'lucas', 'yone'];
 try {   // apaga os saves de versões anteriores
   for (const k of Object.keys(localStorage)) if (/^senkaiHeroes\.save\.v\d/.test(k) && !k.startsWith(`senkaiHeroes.save.v${VERSAO_SAVE}.`)) localStorage.removeItem(k);
 } catch {}
-// Gatovei: as botas de agilidade foram trocadas pela superball (saves antigos que ainda venham da nuvem).
-export function trocarBotasGatovei(s){
-  if (!s || s.heroi !== 'gatovei') return false;
-  const tinha = (s.armaduras || []).includes('botasAgilidade') || (s.vestido && s.vestido.pes === 'botasAgilidade');
-  if (!tinha) return false;
-  s.armaduras = (s.armaduras || []).filter(id => id !== 'botasAgilidade');
-  if (s.vestido && s.vestido.pes === 'botasAgilidade') delete s.vestido.pes;
-  const temBola = ['superball', 'superballReal'].some(b => (s.itens || []).includes(b) || (s.mochila || []).includes(b));
-  if (!temBola) { const i = (s.itens || []).indexOf(null); if (i >= 0) s.itens[i] = 'superball'; else (s.mochila = s.mochila || []).push('superball'); }
-  return true;
-}
-
 export const CHECKPOINTS = {
   vila: { nome: 'Vila de Robson', area: 'mundo', x: (VC.x + 2)*T + 16, y: (VC.y + 7)*T + 16 },
   dr:   { nome: 'Entrada da dimensão roxa', area: 'roxa', x: (ROXA.chegada.x + 2)*T + 16, y: ROXA.chegada.y*T + 16 },
@@ -62,7 +50,7 @@ export function apagarSave(heroi){ try { localStorage.removeItem(chave(heroi)); 
 export function gravarSaveLocal(d){ if (d && d.heroi) try { localStorage.setItem(chave(d.heroi), JSON.stringify(d)); } catch {} }
 
 // Itens que nunca se perdem ao morrer: os presentes do Robson e os itens da história.
-const NUNCA_PERDE = new Set(['espadaLendaria', 'superballReal', 'pedraTeleporte', 'ingressos', 'marretaYone', 'superball', 'brinquedo', 'adagasDuplas', 'adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'botasAgilidade', 'frasco', 'frascoVazio', 'pata', 'grimorio', 'grimorioAceso', 'cogumeloDourado']);
+const NUNCA_PERDE = new Set(['espadaLendaria', 'superballReal', 'pedraTeleporte', 'ingressos', 'marretaYone', 'superball', 'brinquedo', 'adagasDuplas', 'adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'frasco', 'frascoVazio', 'pata', 'grimorio', 'grimorioAceso', 'cogumeloDourado']);
 
 export const sistemaSave = {
   // Punição por morrer: perde 20% das moedas e, com 50% de chance, um item aleatório (menos os do Robson e os da história).
@@ -121,7 +109,6 @@ export const sistemaSave = {
 
   // Aplica um save numa partida recém-criada (o mundo já está montado).
   carregarSave(d){
-    trocarBotasGatovei(d);   // saves antigos do Gatovei (e os que vierem da nuvem)
     marcarAberturaVista(this.heroiId);   // quem já tem save já viu a abertura
     const h = this.h, p = this.p;
     this.idPartida = d.partida; this.checkpoint = d.checkpoint;

@@ -18,8 +18,6 @@ export const ARMADURAS = {
   luvasCouro:  { id: 'luvasCouro', nome: 'Luvas de couro', icone: 'assets/itens/luvasCouro.png', parte: 'maos', R: 1, dano: 1, efeito: '+1 de dano, +1 de resistência' },
   manoplasFerro: { id: 'manoplasFerro', nome: 'Manoplas de ferro', icone: 'assets/itens/manoplasFerro.png', parte: 'maos', R: 2, dano: 3, efeito: '+3 de dano, +2 de resistência' },
   botasCouro:  { id: 'botasCouro', nome: 'Botas de couro', icone: 'assets/itens/botasCouro.png', parte: 'pes', R: 1, multVel: 1.06, efeito: '+6% de velocidade, +1 de resistência' },
-  botasAgilidade: { id: 'botasAgilidade', nome: 'Botas de agilidade', icone: 'assets/itens/botasAgilidade.png', parte: 'pes',
-                    multVel: 1.25, descontoDash: .3, R: 2, efeito: '+25% de velocidade, dash gasta 30% menos stamina, +2 de resistência' },
 };
 const PARTES = { cabeca: 'Cabeça', corpo: 'Corpo', maos: 'Mãos', pes: 'Pés' };
 // mochilas: quantos itens cabem nela (fora a barra e o que está vestido)
@@ -31,7 +29,7 @@ export const MOCHILAS = {
 
 export const sistemaEquipamentos = {
   iniciarEquipamentos(){
-    this.mochila = []; this.armaduras = []; this.vestido = {};   // vestido: { pes: 'botasAgilidade' }
+    this.mochila = []; this.armaduras = []; this.vestido = {};   // vestido: { pes: 'botasCouro' }
     this.tipoMochila = 'bolsa';
     this.menuEquip = false;
   },

@@ -13,15 +13,26 @@ const SETORES = [
   ['lado', true], ['diag_costas', true], ['costas', false], ['diag_costas', false]
 ];
 
+// Armaduras vestidas: folhas com o mesmo molde do herói (ferramentas/arte/armaduras.py), uma por peça e por herói.
+// As luvas e as manoplas só mudam a cor das mãos.
+export const HEROIS_ARMADURA = ['xeno', 'gatovei', 'kaiser', 'lucas', 'yone'];
+export const PECAS_ARMADURA = ['gibaoCouro', 'cotaMalha', 'peitoralCogumelo', 'elmoCouro', 'elmoFerro', 'botasCouro'];
+const COR_LUVA = { luvasCouro: 0xd59a62, manoplasFerro: 0xd8dee8 };
+const chaveArmadura = (peca, id) => `arm_${peca}_${id}`;
+
 export function carregarHerois(cena, ids){
   for (const id of ids) {
     cena.load.spritesheet(id, `assets/personagens/${id}.png`, { frameWidth: QUADRO_L, frameHeight: QUADRO_A });
     cena.load.spritesheet(id + '_maos', `assets/personagens/${id}_maos.png`, { frameWidth: QUADRO_L, frameHeight: QUADRO_A });
+    if (HEROIS_ARMADURA.includes(id)) for (const peca of PECAS_ARMADURA)
+      cena.load.spritesheet(chaveArmadura(peca, id), `assets/personagens/${chaveArmadura(peca, id)}.png`, { frameWidth: QUADRO_L, frameHeight: QUADRO_A });
   }
 }
 
 export function criarAnimacoesHerois(cena, ids){
-  for (const id of ids) for (const chave of [id, id + '_maos']) {
+  for (const id of ids) {
+    if (HEROIS_ARMADURA.includes(id)) for (const peca of PECAS_ARMADURA) { const k = chaveArmadura(peca, id); if (cena.textures.exists(k)) cena.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST); }
+    for (const chave of [id, id + '_maos']) {
     cena.textures.get(chave).setFilter(Phaser.Textures.FilterMode.NEAREST); // pixel art nítida
     DIRECOES.forEach((dir, linha) => {
       const base = linha*COLUNAS;
@@ -30,6 +41,7 @@ export function criarAnimacoesHerois(cena, ids){
       if (!cena.anims.exists(`${chave}_andando_${dir}`))
         cena.anims.create({ key: `${chave}_andando_${dir}`, frames: cena.anims.generateFrameNumbers(chave, { start: base + 2, end: base + 5 }), frameRate: 9, repeat: -1 });
     });
+    }
   }
 }
 
@@ -47,8 +59,15 @@ export class HeroiSprite {
     this.arma = cena.textures.exists('machadinho') ? cena.add.image(0, 0, 'machadinho').setOrigin(.19, .88).setVisible(false) : null;
     this.arma2 = this.arma ? cena.add.image(0, 0, 'machadinho').setOrigin(.19, .88).setVisible(false) : null;   // segunda espada do Kaiser
     this.aura = cena.add.sprite(0, 2, id).setOrigin(.5, 1).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);  // berserk do Yone
+    // armaduras vestidas (por cima do corpo, por baixo das mãos): pés, corpo e cabeça; vestir() escolhe as peças
+    this.temArmadura = HEROIS_ARMADURA.includes(id) && cena.textures.exists(chaveArmadura('gibaoCouro', id));
+    this.armPes = cena.add.sprite(0, 2, id).setOrigin(.5, 1).setVisible(false);
+    this.armCorpo = cena.add.sprite(0, 2, id).setOrigin(.5, 1).setVisible(false);
+    this.armCabeca = cena.add.sprite(0, 2, id).setOrigin(.5, 1).setVisible(false);
+    this.pecas = { pes: this.armPes, corpo: this.armCorpo, cabeca: this.armCabeca };
+    this.vestidoChave = ''; this.corLuva = null;
     this.armaBrilho = this.arma ? cena.add.image(0, 0, 'machadinho').setOrigin(.19, .88).setBlendMode(Phaser.BlendModes.ADD).setVisible(false) : null;   // corte rápido do Lucas
-    this.c = cena.add.container(x, y, [this.sombra, this.corpo, this.aura, this.brilho, this.maos, ...(this.arma ? [this.arma2, this.arma, this.armaBrilho] : [])]);
+    this.c = cena.add.container(x, y, [this.sombra, this.corpo, this.armPes, this.armCorpo, this.armCabeca, this.aura, this.brilho, this.maos, ...(this.arma ? [this.arma2, this.arma, this.armaBrilho] : [])]);
     this.anim = '';
     // a sombra acompanha o corpo quando o herói está deitado ou caído (o container girado)
     this.escSombra = this.sombra.scaleX;
@@ -63,6 +82,19 @@ export class HeroiSprite {
     const H = 34;   // altura do corpo desenhado (o quadro tem 48 px, com folga em cima)
     const wx = H/2*sn, wy = Math.abs(sn)*5;   // centro do corpo no chão, um pouco abaixo
     this.sombra.setPosition(wx*cs + wy*sn, -wx*sn + wy*cs).setRotation(-th).setScale(this.escSombra*(1 + Math.abs(sn)*.9), this.escSombra*(1 + Math.abs(sn)*.25));
+  }
+
+  // Peças vestidas: v = { cabeca, corpo, maos, pes } com os ids das armaduras (src/sistemas/equipamentos.js).
+  vestir(v){
+    const chave = v ? `${v.cabeca || ''}|${v.corpo || ''}|${v.maos || ''}|${v.pes || ''}` : '';
+    if (chave === this.vestidoChave) return;
+    this.vestidoChave = chave;
+    for (const [parte, s] of Object.entries(this.pecas)) {
+      const peca = v && v[parte], k = peca && this.temArmadura ? chaveArmadura(peca, this.id) : null;
+      if (k && s.scene && s.scene.textures.exists(k)) { s.setTexture(k, this.corpo.frame.name).setVisible(true); s.ligada = true; }
+      else { s.setVisible(false); s.ligada = false; }
+    }
+    this.corLuva = (v && COR_LUVA[v.maos]) || null;
   }
 
   // o = { anda, vel, ang, golpe (0..1 ou -1), agachado, carregando, energizado (mãos brilhando), arma (item na mão),
@@ -91,13 +123,17 @@ export class HeroiSprite {
     if (o.carregando) { mx += (Math.random() - .5)*1.5; my += (Math.random() - .5)*1.5; }
     this.maos.setPosition(mx, 2 + my); this.brilho.setPosition(mx, 2 + my);
     this.corpo.setAngle(o.golpe >= 0 ? Math.sin(o.golpe*Math.PI)*4*Math.sign(Math.cos(o.ang) || 1) : 0);
+    for (const s of Object.values(this.pecas)) {
+      if (!s.ligada) continue;
+      s.setFrame(this.corpo.frame.name).setFlipX(espelha).setAngle(this.corpo.angle);
+    }
 
     // cor das mãos: pele normalmente; cor do Senkai quando concentrado
     if (o.energizado) {
       this.maos.setTint(this.cor);
       this.brilho.setVisible(true).setTint(this.cor).setAlpha(.6 + Math.sin(this.t*9)*.3).setScale(1.06);
     } else {
-      this.maos.setTint(this.pele);
+      this.maos.setTint(this.corLuva ?? this.pele);   // luvas e manoplas: as mãos na cor delas
       this.brilho.setVisible(!!o.carregando).setTint(this.cor).setAlpha(Math.random()*.6).setScale(1.03);
     }
     // cura: o corpo pulsa em verde
@@ -105,6 +141,7 @@ export class HeroiSprite {
     else if (o.envenenado) this.corpo.setTint(Math.sin(this.t*6) > 0 ? 0xa6ff8a : 0xd8ffcc);   // veneno: esverdeado
     else if (o.aura) this.corpo.setTint(Math.sin(this.t*10) > 0 ? this.cor : 0xffc8c8);   // berserk: o corpo pisca na cor do Senkai
     else this.corpo.clearTint();
+    for (const s of Object.values(this.pecas)) if (s.ligada) { if (this.corpo.isTinted) s.setTint(this.corpo.tintTopLeft); else s.clearTint(); }
     // item na mão: as armas são seguradas pelo cabo (e giram no golpe); os outros itens, pelo meio
     if (this.arma) {
       const it = o.arma, duas = !!(it && it.duas);

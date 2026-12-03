@@ -225,6 +225,7 @@ export const sistemaJogador = {
   desenharJogador(dt){
     const p = this.p;
     this.boneco.c.setPosition(p.x, p.y).setDepth(p.y).setAlpha(p.invul > 0 && p.dashT <= 0 && Math.floor(p.invul*12) % 2 ? .4 : 1);
+    this.boneco.vestir(this.vestido);   // armaduras vestidas aparecem no corpo (src/entidades/HeroiSprite.js)
     this.boneco.atualizar(dt, { anda: this._anda, vel: this._vel, ang: p.ang, golpe: p.golpe > 0 ? 1 - p.golpe/.18 : p.refletir > 0 ? .5 : -1,   // na reflexão, o Xeno fica com a mão estendida
       agachado: p.agachado || p.descanso !== null, carregando: p.carga > 0, curando: p.curaT > 0, envenenado: p.veneno > 0, arma: this.bolaFora ? null : this.itemEquipado(), armaBrilho: p.corteRapido > 0 || p.preciso > 0, aura: p.berserk > 0,
       energizado: (p.energizado && (p.tEnergia > 1 || Math.floor(p.tEnergia*10) % 2 === 0)) || p.refletir > 0 || p.corteRapido > 0 });
