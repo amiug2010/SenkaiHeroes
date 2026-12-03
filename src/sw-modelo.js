@@ -37,5 +37,26 @@ self.addEventListener('fetch', ev => {
       .catch(() => caches.match('./', { ignoreSearch: true, ignoreVary: true }).then(r => r || caches.match('index.html', { ignoreVary: true }))));
     return;
   }
-  ev.respondWith(caches.match(req, { ignoreSearch: true, ignoreVary: true }).then(r => r || fetch(req)));
+  // arquivos com a versão no nome (o código do jogo e as páginas do atlas): a cópia guardada nunca fica velha
+  if (/\/index-[\w-]+\.(js|css)$|-[0-9a-f]{8}\.png$/.test(url.pathname)) {
+    ev.respondWith(caches.match(req, { ignoreSearch: true, ignoreVary: true }).then(r => r || fetch(req)));
+    return;
+  }
+  // o resto (imagens soltas, sons, vídeo...): da internet quando dá (assim nunca mistura arte velha com código novo);
+  // sem internet, ou se a internet demorar mais de 4 s, a cópia guardada
+  ev.respondWith((async () => {
+    const guardada = caches.match(req, { ignoreSearch: true, ignoreVary: true });
+    try {
+      const rede = fetch(req).then(r => { if (r.ok) { const copia = r.clone(); caches.open(CACHE).then(c => c.put(req, copia)).catch(() => {}); } return r; });
+      const lento = new Promise(ok => setTimeout(() => ok(null), 4000));
+      const r = await Promise.race([rede, lento]);
+      if (r) return r;
+      return (await guardada) || await rede;
+    } catch (e) { return (await guardada) || Response.error(); }
+  })());
+});
+
+// versão nova instalada: avisa as abas abertas (no lobby, o jogo recarrega sozinho para usar tudo novo)
+self.addEventListener('activate', ev => {
+  ev.waitUntil(self.clients.matchAll({ type: 'window' }).then(cs => cs.forEach(c => c.postMessage({ tipo: 'novaVersao', versao: VERSAO }))));
 });

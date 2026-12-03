@@ -65,7 +65,13 @@ def main():
     for f in os.listdir(f'{A}/atlas'): os.remove(f'{A}/atlas/{f}')
     arqs = []
     for i, p in enumerate(paginas):
-        arq = f'atlas{i}.png'; p.save(f'{A}/atlas/{arq}', optimize=True); arqs.append(arq)
+        # o nome leva um resumo do conteúdo: quando o atlas muda, o arquivo muda de nome e nenhum aparelho
+        # (nem o modo offline, que guarda os arquivos pelo nome) mistura a imagem velha com o mapa novo
+        import hashlib, io
+        buf = io.BytesIO(); p.save(buf, format='PNG', optimize=True)
+        arq = f'atlas{i}-{hashlib.sha1(buf.getvalue()).hexdigest()[:8]}.png'
+        with open(f'{A}/atlas/{arq}', 'wb') as fp: fp.write(buf.getvalue())
+        arqs.append(arq)
     with open('src/dados/atlas.json', 'w') as fp:   # (o jogo importa direto: já sabe o que está no atlas antes de carregar)
         json.dump({'paginas': arqs, 'quadros': quadros}, fp, separators=(',', ':'))
     print(len(quadros), 'pedaços em', len(arqs), 'páginas:', [p.size for p in paginas])

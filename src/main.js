@@ -263,6 +263,16 @@ else { try { if (localStorage.testeJogo === '1') window.jogo = jogo; } catch {} 
 // e o modo solo funciona offline. O botão "Instalar como aplicativo" (Opções) põe o ícone na tela inicial.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(e => console.warn('Sem modo offline:', e)));
+  // chegou uma versão nova do jogo: no lobby, recarrega sozinho; no meio de uma partida, só avisa
+  let jaTinhaControle = !!navigator.serviceWorker.controller;
+  const novaVersao = () => {
+    const c = cena(), noLobby = !c || !c.heroiId || c.estado === 'escolha';
+    if (noLobby) { location.reload(); return; }
+    if (c && c.faixa) c.faixa('Saiu uma versão nova do jogo! Ela entra quando você voltar ao lobby ou recarregar a página.', 6000);
+    c.events.once('shutdown', () => location.reload());   // (na volta ao lobby)
+  };
+  navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.tipo === 'novaVersao' && jaTinhaControle) novaVersao(); });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (jaTinhaControle) novaVersao(); jaTinhaControle = true; });
 }
 let pedidoInstalar = null;
 const instalado = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
