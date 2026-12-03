@@ -11,9 +11,12 @@ import { som } from '../audio/efeitos.js';
 export const MISSOES_VILA = {
   lobos:     { npc: 'pescador', titulo: 'Lobos no caminho do lago', alvo: ['lobo', 'loboAlfa'], qtd: 5, moedas: 8, xp: 10,
                pedido: ['Herói, os lobos andam rondando o caminho do lago. Ninguém mais leva peixe pra vila.',
-                        'Derrota {qtd} deles pra mim? Eu pago com o que tenho.'],
+                        'Derrota {qtd} deles pra mim? Eu pago com o que tenho... e ainda te ensino a pescar.'],
                lembrete: 'Ainda tem lobo rondando por aí. Faltam {falta}.',
-               fim: ['Menos lobos no caminho! Agora eu posso voltar pro lago em paz.', 'Tome, é pouco, mas é de coração.'] },
+               fim: ['Menos lobos no caminho! Agora eu posso voltar pro lago em paz.', 'Tome, é pouco, mas é de coração.',
+                     'E promessa é promessa: vou te ensinar a pescar.',
+                     'Vá até o píer, jogue a linha e fique de olho: quando o peixe morder, puxe na hora certa. Nem antes, nem depois.',
+                     'A vara fica lá no píer. Pode usar quando quiser. Peixe cru enche a barriga, mas assado na fogueira fica bem melhor!'] },
   cobras:    { npc: 'lavradora', titulo: 'Cobras na plantação', alvo: ['cobra'], qtd: 3, moedas: 8, xp: 10, extra: 'torta',
                pedido: ['Ai, que bom que você apareceu! Tem cobra no meio da plantação, ninguém tem coragem de colher.',
                         'Elas vêm da floresta. Derrota {qtd} delas pra mim?'],
@@ -145,7 +148,9 @@ export const sistemaVila = {
     this.faixa(msg + (fimDepois ? '. A vila inteira agradece! O Robson quer falar com você.' : M.depois ? '.' : this.vilaConcluida() ? '. O Robson quer falar com você.' : '.'), 5000);
     this.particulas.setParticleTint(0xffd34d); this.particulas.explode(20, this.p.x, this.p.y - 30);
     this.atualizarTextoVila(); this.verificarMoedas(); this.salvar();
+    if (k === 'lobos') this.time.delayedCall(5200, () => this.faixa('Você aprendeu a pescar! Vá até o píer do lago, ao sul da vila.', 4500));
   },
+  sabePescar(){ return !!(this.missoesVila && this.missoesVila.lobos && this.missoesVila.lobos.estado === 'concluida'); },
 
   // um monstro derrotado conta para as missões de caça aceitas
   progressoVila(tipo){

@@ -463,6 +463,7 @@ export const sistemaMinigames = {
 
   // ---------- pescaria e comidas ----------
   async pescar(){
+    if (!this.sabePescar()) { this.texto(this.p.x, this.p.y - 60, 'Você não sabe pescar... o Pescador pode te ensinar', '#9fb8bf'); return; }   // (aprende na missão dos lobos)
     if (this.mochila.length >= this.capMochila() && !this.itens.some(i => !i)) { this.faixa('Sua barra e a mochila estão cheias. Guarde algo no baú da vila.', 3500); return; }
     const idx = this.jogAtivo;   // (com vários jogadores, o peixe vai para quem pescou, mesmo que outro esteja ativo quando o minigame acabar)
     const peixe = await this.abrirMinigame('pesca');

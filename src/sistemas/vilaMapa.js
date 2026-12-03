@@ -7,10 +7,11 @@ import { HeroiSprite } from '../entidades/HeroiSprite.js';
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
 
 // Casas (em blocos; x, y = meio da parede de baixo, onde fica a porta). A 6 é a estalagem.
+const CASA_ROBSON = 2;   // só a porta da casa do Robson dá para bater (src/sistemas/tutorial.js)
 export const CASAS = [
-  { tex: 'casaA', x: 77, y: 17 },   // 0: Robson
+  { tex: 'casaA', x: 77, y: 17 },   // 0: Pescador
   { tex: 'casaB', x: 91, y: 17 },   // 1: Armadureira
-  { tex: 'casaC', x: 71, y: 21 },   // 2: Pescador
+  { tex: 'casaC', x: 71, y: 21 },   // 2: Robson (a casa verde, a primeira na entrada da vila)
   { tex: 'casaB', x: 72, y: 30 },   // 3
   { tex: 'casaC', x: 78, y: 34 },   // 4: Lavradora e a Criança
   { tex: 'casaA', x: 91, y: 34 },   // 5: Armeiro
@@ -41,6 +42,7 @@ export const sistemaVilaMapa = {
       this.obstaculos.push({ ret: true, x1: c.x*T - larg/2 + 6, x2: c.x*T + larg/2 - 6, y1: c.y*T - alt, y2: c.y*T });
       // canteiros de flores dos dois lados da porta
       for (const lado of [-1, 1]) img('canteiro', c.x + lado*(larg/2 - 30)/T, c.y + .5);
+      if (CASAS.indexOf(c) === CASA_ROBSON) this.interativos.push({ tipo: 'porta', casa: CASAS.indexOf(c), x: c.x*T, y: c.y*T + 26, raio: 40 });   // bater na porta (src/sistemas/tutorial.js)
       return { x: c.x*T, y: c.y*T, porta: { x: c.x*T, y: c.y*T + 8 } };
     });
     for (const b of BARRACAS) { img(b.tex, b.x, b.y); this.obstaculos.push({ ret: true, x1: b.x*T - 34, x2: b.x*T + 34, y1: b.y*T - 26, y2: b.y*T }); }
@@ -73,6 +75,7 @@ export const sistemaVilaMapa = {
   // À noite, cada morador anda até a porta da casa dele e entra; de manhã, sai e volta para o lugar dele.
   // Devolve true quando o morador está cuidando disso (e não deve passear nem conversar).
   cuidarCasa(n, dt){
+    if (n.id === 'robson' && this.robsonEscondido()) { if (!n.dentro) { n.dentro = true; n.b.c.setVisible(false); } return true; }   // até o herói bater numa porta
     const casa = n.casa !== undefined && this.casas[n.casa];
     // em cutscene, ninguém começa a ir para casa (mas quem já estava voltando para o seu lugar termina o caminho)
     if (!casa || n.semCasa || (this.estado === 'cena' && !n.dentro && !n.voltando) || (this.guia && this.guia.npc === n)) return false;

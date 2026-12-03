@@ -1,7 +1,7 @@
 import { som } from '../audio/efeitos.js';
 import Phaser from 'phaser';
 import { REGRA } from '../regras.js';
-import { ARTE_HD } from '../util.js';
+import { ARTE_HD, $ } from '../util.js';
 import { HEROIS } from '../dados/herois.js';
 const PED = 25;   // pedaços do chão: 25x25 blocos
 import { BA, T, MW, MH, TUN, VC, BLOQ, praia, m0, m1, semente, MUNDO_W, ROXA_X0, ROXA_X1, ROXA, PORTAL_SUL, LAGO, MH_ARCO } from '../mundo/constantes.js';
@@ -307,6 +307,7 @@ export const sistemaMapa = {
       cam.shake(250, .004);
       await c.fala(nome, 'CADÊ O TÚNEL QUE EU ACABEI DE PASSAR?!');
       await c.fala(nome, '...Tá. Melhor nem pensar nisso. Vamos pra vila.');
+      if (!this.machadoPedra && this.robsonEscondido()) $('missao').textContent = 'Converse com os moradores da vila';
       cam.startFollow(this.jogadores ? (this.alvoCam || this.boneco.c) : this.boneco.c, true, .12, .12);
     });
   },

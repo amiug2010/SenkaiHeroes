@@ -37,7 +37,7 @@ export const CHECKPOINTS = {
 };
 // o que é salvo da partida (fora isso: herói, posição pelo checkpoint, nível, atributos, ouro e itens)
 export const FLAGS = ['senkai', 'dash', 'cura', 'tutorial', 'missaoLobo', 'chefeDerrotado', 'recompensaDada', 'temPata', 'encapuzadoSeguido',
-               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas', 'frascoDado', 'missoesVila', 'abates', 'festival', 'grupoFormado', 'festivalRes', 'festivalPremio', 'festivalTerceiro', 'grupoSegue', 'livroLido', 'modoAliados', 'arcoToad', 'missoesToad', 'achadosToad', 'fimTemporada1', 'lendariosDados', 'douradoPego', 'raivosoVencido', 'bauVila', 'codigoLab', 'bilhetesLab', 'portaLabAberta', 'peixesPescados'];
+               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas', 'frascoDado', 'missoesVila', 'abates', 'festival', 'grupoFormado', 'festivalRes', 'festivalPremio', 'festivalTerceiro', 'grupoSegue', 'livroLido', 'modoAliados', 'arcoToad', 'missoesToad', 'achadosToad', 'fimTemporada1', 'lendariosDados', 'douradoPego', 'raivosoVencido', 'bauVila', 'codigoLab', 'bilhetesLab', 'portaLabAberta', 'peixesPescados', 'machadoPedra', 'robsonConhecido'];
 
 export function lerSave(heroi){ try { return JSON.parse(localStorage.getItem(chave(heroi))); } catch { return null; } }
 // todos os saves: { xeno: {...}, lucas: {...} } (só os heróis que têm save)
@@ -109,6 +109,8 @@ export const sistemaSave = {
     this.ouro = d.ouro;
     for (const k of FLAGS) if (d.flags[k] !== undefined) this[k] = d.flags[k];
     if (d.flags.livroLido === undefined && d.flags.drConcluida) this.livroLido = true;   // saves antigos: o Senkai do livro já foi contado
+    if (this.tutorial > 0) this.machadoPedra = this.robsonConhecido = true;   // (saves de antes do encontro na porta)
+    else if (this.machadoPedra && !this.robsonConhecido) $('missao').textContent = 'Bata na porta da casa verde, na entrada da vila';
     if (this.modoAliados === 'parado') this.modoAliados = 'normal';   // a posição de espera não fica salva
     p.ferida = !!d.ferida;   // ferida grave só sara com a curandeira
     // Xeno: a adaga venenosa foi trocada pelas adagas duplas (a venenosa volta mais adiante no jogo)

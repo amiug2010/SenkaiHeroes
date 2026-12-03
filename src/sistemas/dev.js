@@ -13,7 +13,7 @@ export const sistemaDev = {
     const p = this.p, h = this.h;
     this.desabar(true);
     if (dev.liberar) {
-      this.senkai = this.dash = this.cura = this.dashCortante = this.tecnica = true; this.tutorial = 3;
+      this.senkai = this.dash = this.cura = this.dashCortante = this.tecnica = true; this.tutorial = 3; this.machadoPedra = this.robsonConhecido = true;
       h.sk += 5; p.sk = h.sk;
       const id = ARMA_DO_HEROI[this.heroiId];
       if (ARMADURAS[id]) { this.ganharArmadura(id); this.vestido[ARMADURAS[id].parte] = id; } else if (id) this.receberItem(id, true);

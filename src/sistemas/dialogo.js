@@ -55,6 +55,7 @@ export const sistemaDialogo = {
   },
 
   falar(npc, falas, aoFim = null){
+    if (!falas && this.precisaMachado(npc)) { this.conversaMachado(npc); return; }   // o primeiro morador dá o machado de pedra
     if (!falas && npc.id === 'robson') { this.conversarRobson(npc); return; }
     if (npc.atracao && !falas) { this.conversarAtracao(npc); return; }   // festival (src/sistemas/festival.js)
     if (npc.heroiGrupo && !falas) { this.conversarGrupo(npc); return; }   // os outros viajantes
@@ -87,6 +88,7 @@ export const sistemaDialogo = {
 
   atualizarNpcs(dt){
     for (const n of this.npcs) {
+      if (n.emCena) continue;   // uma cutscene está mexendo nele
       if (this.cuidarCasa(n, dt)) continue;   // à noite, os moradores entram em casa (src/sistemas/vilaMapa.js)
       const falando = this.conversa && this.conversa.npc === n, perto = Math.hypot(this.p.x - n.x, this.p.y - n.y) < 70;
       if (!falando && !perto && !n.fixo) {
@@ -109,11 +111,12 @@ export const sistemaDialogo = {
     let alvo = null, melhor = Infinity;
     for (const it of this.interativos) {
       if (it.npc && (it.npc.dentro || it.npc.voltando || !it.npc.b.c.visible)) continue;   // morador dentro de casa
+      if (it.tipo === 'porta' && !this.podeBaterNaPorta()) continue;   // as portas só valem antes de conhecer o Robson (src/sistemas/tutorial.js)
       const ix = it.npc ? it.npc.x : it.x, iy = it.npc ? it.npc.y : it.y, d = Math.hypot(p.x - ix, p.y - iy);
       if (d < it.raio && d < melhor) { melhor = d; alvo = it; }
     }
     if (this.boxe) alvo = null;   // no ringue não dá para interagir com nada
-    const acao = { fogo: 'descansar na fogueira', bau: 'abrir o baú', bauVila: 'abrir o baú da vila', pesca: 'pescar', painelLab: 'usar o painel da porta', bilhete: 'pegar o papel', portal: 'entrar no portal', pilar: 'tocar no pilar', piao: 'pegar o pião', achado: 'pegar o objeto perdido', exposicao: 'ver a exposição' };
+    const acao = { fogo: 'descansar na fogueira', bau: 'abrir o baú', bauVila: 'abrir o baú da vila', pesca: 'pescar', painelLab: 'usar o painel da porta', bilhete: 'pegar o papel', portal: 'entrar no portal', pilar: 'tocar no pilar', piao: 'pegar o pião', achado: 'pegar o objeto perdido', exposicao: 'ver a exposição', porta: 'bater na porta' };
     const txt = alvo ? (alvo.tipo === 'fonte' ? this.textoFonte() : alvo.tipo === 'fogo' && this.receitasPossiveis().length ? 'cozinhar ou descansar' : acao[alvo.tipo] || ((LOJAS[alvo.npc.id] && !this.falasMissaoVila(alvo.npc) && !(alvo.npc.toad && this.falasMissaoToad(alvo.npc))) ? 'ver a loja de ' : 'conversar com ') + alvo.npc.nome) : '';
     if (this.onlineNormal && this.jogadores) {   // Normal online: cada convidado recebe o aviso dele; aqui aparece só o do anfitrião
       (this._avisosOn = this._avisosOn || [])[idx] = alvo ? txt : '';
@@ -134,6 +137,7 @@ export const sistemaDialogo = {
       else if (alvo.tipo === 'portal') this.viajarPortal(alvo); else if (alvo.tipo === 'fonte') this.usarFonte(); else if (alvo.tipo === 'pilar') this.usarPilar(alvo);
       else if (alvo.tipo === 'piao') this.pegarPiao();
       else if (alvo.tipo === 'achado') this.pegarAchado(alvo); else if (alvo.tipo === 'exposicao') this.verExposicao();
+      else if (alvo.tipo === 'porta') this.baterNaPorta(alvo);
       else this.falar(alvo.npc);
     }
   }

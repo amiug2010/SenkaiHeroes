@@ -5,6 +5,7 @@ import { som } from '../audio/efeitos.js';
 export const ITENS = {
   // arma: vai na mão (barra de itens). machado: derruba árvores. alcance: multiplica a distância do golpe.
   // veneno: envenena o inimigo atingido. multDanoArma: multiplica o dano do golpe.
+  machadoPedra: { id: 'machadoPedra', nome: 'Machado de pedra', icone: 'assets/itens/machadoPedra.png', arma: true, machado: true, bonusDano: 2, desc: '+2 de dano. Derruba árvores' },   // presente de um morador, na chegada à vila
   machadinho: { id: 'machadinho', nome: 'Machadinho de ferro', icone: 'assets/itens/machadinho.png', arma: true, machado: true, bonusDano: 5 },
   // adagas duplas (arma do Xeno): (dano + 3) x 2 e golpes 1,2x mais rápidos. velAtaque: multiplica a velocidade dos golpes.
   adagasDuplas:      { id: 'adagasDuplas', nome: 'Adagas duplas', icone: 'assets/itens/adagasDuplas.png', arma: true, bonusDano: 3, multDanoArma: 2, velAtaque: 1.2, mao: 'adagaXeno', duas: true },
@@ -90,7 +91,7 @@ export const sistemaMissoes = {
       return { falas: ['Graças a você a floresta está mais tranquila. Volte sempre, herói!'] };
     }
     const entrega = { quem: this.h.nome, texto: '(Você entrega a pata do Lobo Gigante.)' };
-    const premio = 'Tome essas moedas e meu machadinho de ferro. E leve um cookie, que a Lavradora assou hoje.';
+    const premio = 'Tome essas moedas. E leve um cookie, que a Lavradora assou hoje.';
     const tecnica = this.tecnica ? [] : ['E agora que você provou do que é capaz, eu posso te ensinar a sua técnica especial. Fale comigo quando quiser treinar.'];
     if (this.temPata) return {
       falas: this.missaoLobo === 'aceita'
@@ -132,10 +133,10 @@ export const sistemaMissoes = {
     this.ganharOuro(15); this.conquistar('capitulo1'); this.registrarFimCapitulo();
     const i = this.itens.findIndex(it => it && it.id === 'pata');   // a pata fica com o Robson
     if (i >= 0) { this.itens[i] = null; if (this.slot === i) this.slot = null; } this.temPata = false;
-    this.receberItem('machadinho', true); this.receberItem('cookie', true);
+    this.receberItem('cookie', true);
     $('linhaOuro').style.display = ''; $('itens').classList.add('on');
     this.salvar();
-    this.faixa('Você recebeu 15 moedas de ouro, um Machadinho de ferro e um Cookie! (1 e 2 selecionam; com o cookie na mão, clique para comer)', 5000);
+    this.faixa('Você recebeu 15 moedas de ouro e um Cookie! (com o cookie na mão, clique para comer)', 5000);
     this.particulas.setParticleTint(0xffd34d); this.particulas.explode(20, this.p.x, this.p.y - 30);
   },
 

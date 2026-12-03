@@ -1,7 +1,7 @@
 """Gera a pixel art dos itens das lojas da vila (armas, armaduras, mochilas, comidas e utilidades) e do brinquedo perdido.
 
 Saída: public/assets/itens/<id>.png
-  armas (na diagonal, cabo embaixo à esquerda): espadaAco 24x24 | machadoGuerra 24x24 | lancaAco 30x30
+  armas (na diagonal, cabo embaixo à esquerda): espadaAco 24x24 | machadoGuerra 24x24 | machadoPedra 24x24 | lancaAco 30x30
   armaduras 20x20: elmoCouro, elmoFerro, gibaoCouro, cotaMalha, luvasCouro, manoplasFerro, botasCouro
   mochilas 20x20: mochilaCouro, mochilaViagem
   comidas e utilidades 18x18: pao, torta, bandagem, tonico | brinquedo (pião de madeira) 16x16
@@ -28,6 +28,25 @@ def machadoGuerra():
     d.polygon([(14, 3), (21, 1), (20, 3)], fill=FERRO_CLARO)
     d.polygon([(11, 9), (6, 7), (8, 14)], fill=FERRO_ESCURO)
     d.line([(21, 1), (23, 8)], fill=FERRO_CLARO)
+    return contornar(img)
+
+
+def machadoPedra():
+    """Machado de pedra (24x24): cabo de galho, pedra lascada amarrada com tiras de couro."""
+    img, d = nova(24, 24)
+    for i in range(18):   # cabo (um galho meio torto)
+        d.point((3 + i, 21 - i), fill=MADEIRA); d.point((4 + i, 21 - i), fill=MADEIRA_ESCURA)
+    d.point((9, 14), fill=MADEIRA_ESCURA); d.point((15, 7), fill=MADEIRA)
+    # pedra lascada (cinza, com uma face clara)
+    PEDRA, PEDRA_CLARA, PEDRA_ESCURA = (128, 124, 116), (176, 170, 158), (82, 78, 72)
+    d.polygon([(13, 4), (19, 0), (23, 5), (21, 11), (16, 12), (12, 8)], fill=PEDRA)
+    d.polygon([(19, 0), (23, 5), (20, 5), (17, 2)], fill=PEDRA_CLARA)
+    d.polygon([(12, 8), (16, 12), (14, 12)], fill=PEDRA_ESCURA)
+    d.point((18, 7), fill=PEDRA_ESCURA); d.point((20, 9), fill=PEDRA_ESCURA)
+    # tiras de couro amarrando a pedra no cabo
+    for (x, y) in [(15, 6), (16, 7), (14, 7), (15, 8), (17, 5)]:
+        d.point((x, y), fill=COURO_ESCURO)
+    d.point((16, 6), fill=COURO_CLARO)
     return contornar(img)
 
 
@@ -191,7 +210,7 @@ def brinquedo():
 if __name__ == '__main__':
     p = 'public/assets/itens'
     feitos = {
-        'espadaAco': espadaAco(), 'machadoGuerra': machadoGuerra(), 'lancaAco': lancaAco(),
+        'espadaAco': espadaAco(), 'machadoGuerra': machadoGuerra(), 'machadoPedra': machadoPedra(), 'lancaAco': lancaAco(),
         'elmoCouro': elmo(COURO, COURO_CLARO, COURO_ESCURO), 'elmoFerro': elmo(FERRO, FERRO_CLARO, FERRO_ESCURO, True),
         'gibaoCouro': tronco(COURO, COURO_CLARO, COURO_ESCURO), 'cotaMalha': tronco(FERRO, FERRO_CLARO, FERRO_ESCURO, True),
         'luvasCouro': luvas(COURO, COURO_CLARO, COURO_ESCURO), 'manoplasFerro': luvas(FERRO, FERRO_CLARO, FERRO_ESCURO, True),

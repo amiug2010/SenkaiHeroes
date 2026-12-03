@@ -2,14 +2,14 @@
 // casa: em qual casa da vila o morador dorme (índice em CASAS, src/sistemas/vilaMapa.js); à noite ele entra nela.
 // fixo: fica parado no lugar (quem cuida de uma barraca).
 export const NPCS = [
-  { id:'robson', nome:'Robson', tex:'robson', tx:85, ty:20, casa:0, falas:[
+  { id:'robson', nome:'Robson', tex:'robson', tx:85, ty:20, casa:2, falas:[
     'Ei! Rosto novo na vila? Não lembro de ter te visto por aqui.',
     'A vila é pequena: todo mundo aqui se conhece. Por isso estranhei você.',
     'Eu sou o Robson. A vila nem tem nome, então todo mundo chama de Vila de Robson.',
     'Precisando levantar alguma coisa pesada, é só me chamar.' ] },
-  { id:'pescador', nome:'Pescador', tex:'npc_pescador', tx:75, ty:26, casa:2, falas:[
+  { id:'pescador', nome:'Pescador', tex:'npc_pescador', tx:75, ty:26, casa:0, falas:[
     'O lago anda cheio de peixe esses dias. Dizem que é sinal de mudança.',
-    'Gosta de pescar? O lago fica logo ali, ao sul da vila. Tem uma vara no píer pra quem quiser.' ] },
+    'Lembra do que eu te ensinei: no píer, espere o peixe morder e puxe na hora certa. O lago fica logo ali, ao sul da vila.' ] },
   { id:'lavradora', nome:'Lavradora', tex:'npc_lavradora', tx:81, ty:28.6, casa:4, fixo:true, falas:[
     'Bem-vindo! Aqui a vida é simples: planta, colhe e descansa.',
     'A fogueira da praça é de todo mundo. Pode descansar quando quiser.' ] },

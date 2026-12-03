@@ -21,7 +21,7 @@ export const LOJAS = {
 // preço base de cada item (para vender)
 const PRECO = {};
 for (const l of Object.values(LOJAS)) for (const [id, p] of l.itens) PRECO[id] = p;
-PRECO.machadinho = 8;
+PRECO.machadinho = 8; PRECO.machadoPedra = 3;
 // peixes e comidas (vendem por 40% disto)
 Object.assign(PRECO, { peixe: 15, peixeGrande: 30, peixeDourado: 100, peixeAssado: 25, sanduichePeixe: 35, ensopado: 50, douradoAssado: 120 });
 // não se vendem: presentes do Robson, frasco cheio e itens da história
