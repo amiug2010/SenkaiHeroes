@@ -113,6 +113,7 @@ document.addEventListener('fullscreenchange', () => {
   const c = cena(); if (c && !telaCheiaAtiva()) c.pausar();
 });
 document.querySelectorAll('.bTelaCheia').forEach(b => b.addEventListener('click', () => alternarTelaCheia()));
+atualizarBotaoTelaCheia();   // (desenha o ícone do botão do lobby)
 $('bContinuar').addEventListener('click', () => cena().continuar());
 // botão clicado perde o foco (senão o Enter apertaria o botão de novo em vez de pausar)
 document.addEventListener('click', ev => { const b = ev.target && ev.target.closest && ev.target.closest('button'); if (b) { b.blur(); if (b.closest('#lobby, #pausa, #fim, #escolha')) som('clique'); } });   // (clique dos botões dos menus)

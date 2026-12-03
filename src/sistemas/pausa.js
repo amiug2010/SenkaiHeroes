@@ -53,7 +53,14 @@ export function alternarTelaCheia(){
   pedir.call($('palco')).then(() => { screen.orientation?.lock?.('landscape').catch(() => {}); }).catch(imitar);   // no celular, tenta deitar a tela
 }
 
+// Ícones do botão do lobby: setas para fora (entrar na tela cheia) e setas para dentro (sair)
+const SETAS = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const ICONE_ENTRAR = SETAS('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
+const ICONE_SAIR = SETAS('M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5');
 export function atualizarBotaoTelaCheia(){
-  const t = telaCheiaAtiva() ? 'Sair da tela cheia' : 'Tela cheia';
-  document.querySelectorAll('.bTelaCheia').forEach(b => { b.textContent = t; });
+  const cheia = telaCheiaAtiva(), t = cheia ? 'Sair da tela cheia' : 'Tela cheia';
+  document.querySelectorAll('.bTelaCheia').forEach(b => {
+    if (b.classList.contains('bTelaCheiaIcone')) { b.innerHTML = cheia ? ICONE_SAIR : ICONE_ENTRAR; b.title = t; b.setAttribute('aria-label', t); }
+    else b.textContent = t;
+  });
 }

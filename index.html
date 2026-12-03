@@ -200,6 +200,8 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 #dQuem{font:700 19px "Chakra Petch",sans-serif;color:var(--areia)}
 #dFala{font-size:17px;margin:4px 0 6px;min-height:52px}
 #dDica{font-size:13px;color:var(--suave);text-align:right}
+.bTelaCheiaIcone{position:absolute;top:12px;right:12px;z-index:2;width:44px;height:44px;padding:9px;border-radius:12px;border:2px solid #ffffff44;background:#0d1b23cc;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.bTelaCheiaIcone:hover{border-color:#7fe7ff;color:#7fe7ff}.bTelaCheiaIcone svg{width:100%;height:100%}
 .camada{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;padding:16px;background:#071017c4;overflow:auto}
 .camada.on{display:flex}
 .camada h2{font:700 clamp(24px,3vw,34px)/1.1 "Chakra Petch",sans-serif;margin:0 0 4px;text-align:center}
@@ -415,6 +417,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
     <div id="dialogo"><canvas id="dRetrato" width="64" height="60"></canvas><div id="dQuem"></div><div id="dFala"></div><div id="dEscolhas"></div><div id="dDica">E, Espaço ou clique para continuar</div></div>
     <video id="fundoVideo" autoplay muted loop playsinline preload="auto" poster="assets/lobby.png" aria-hidden="true"><source src="assets/lobby.webm" type="video/webm"><source src="assets/lobby.mp4" type="video/mp4"></video>
     <div class="camada on" id="lobby">
+      <button class="bTelaCheia bTelaCheiaIcone" aria-label="Tela cheia" title="Tela cheia"></button>
       <div class="logo">Senkai <span>Heroes</span></div>
       <div class="botoes coluna" id="lobbyMenu">
         <div id="conta"><button class="btn google" id="bEntrar"><b>G</b> Entrar com Google</button>
