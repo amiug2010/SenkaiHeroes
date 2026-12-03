@@ -1,5 +1,6 @@
 import { $ } from '../util.js';
 import { som } from '../audio/efeitos.js';
+import { HEROIS } from '../dados/herois.js';
 
 // Progresso do herói: XP, níveis, pontos de atributo e moedas que caem dos monstros.
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
@@ -13,6 +14,7 @@ export const ATRIBUTOS = [                         // a Resistência só sobe co
   { k: 'C', nome: 'Carisma', efeito: 'desconto nas lojas (3% por ponto)' },
 ];
 const MAX_ATRIBUTO = 10;
+const TIRAR_ATE = 2;   // dá para tirar pontos até o valor inicial do herói menos 2 (o ponto volta para distribuir)
 
 export const sistemaProgresso = {
   iniciarProgresso(){
@@ -91,15 +93,23 @@ export const sistemaProgresso = {
   desenharAtributos(){
     const h = this.h;
     $('ptsAtributos').textContent = this.pontos;
-    $('notaAtributos').textContent = `Cada atributo vai até ${MAX_ATRIBUTO}. A Resistência (${h.R}) só sobe com armaduras.`;
+    $('notaAtributos').textContent = `Cada atributo vai até ${MAX_ATRIBUTO}. Com o "-", dá para tirar até ${TIRAR_ATE} pontos do valor inicial do herói e usar em outro. A Resistência (${h.R}) só sobe com armaduras.`;
     $('listaAtributos').innerHTML = ATRIBUTOS.map(a => `
-      <div class="attr"><b>${a.nome}</b><span>${a.efeito}</span><i>${h[a.k]}</i>
+      <div class="attr"><b>${a.nome}</b><span>${a.efeito}</span>
+      <button class="btn menos" data-k="${a.k}" ${h[a.k] <= this.minimoAtributo(a.k) ? 'disabled' : ''} title="Mínimo: ${this.minimoAtributo(a.k)}">-</button><i>${h[a.k]}</i>
       <button class="btn mais" data-k="${a.k}" ${this.pontos <= 0 || h[a.k] >= MAX_ATRIBUTO ? 'disabled' : ''}>+</button></div>`).join('');
     document.querySelectorAll('#listaAtributos .mais').forEach(b => b.addEventListener('click', () => {
-      if (this.pontos <= 0) return;
+      if (this.pontos <= 0 || this.h[b.dataset.k] >= MAX_ATRIBUTO) return;
       this.h[b.dataset.k]++; this.pontos--; this.desenharAtributos();
     }));
+    document.querySelectorAll('#listaAtributos .menos').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.k; if (this.h[k] <= this.minimoAtributo(k)) return;
+      this.h[k]--; this.pontos++; this.desenharAtributos();
+    }));
   },
+
+  // o menor valor que um atributo pode ter: o inicial do herói menos TIRAR_ATE (nunca abaixo de 1)
+  minimoAtributo(k){ const H = HEROIS[this.heroiId]; return Math.max(1, (H && H[k] != null ? H[k] : 1) - TIRAR_ATE); },
 
   fecharAtributos(){
     if (!this.menuAtributos) return;

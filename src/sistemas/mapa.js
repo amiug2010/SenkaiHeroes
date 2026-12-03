@@ -2,6 +2,7 @@ import { som } from '../audio/efeitos.js';
 import Phaser from 'phaser';
 import { REGRA } from '../regras.js';
 import { ARTE_HD, $ } from '../util.js';
+import { redesenharTexturasGeradas } from './texturasGeradas.js';
 import { HEROIS } from '../dados/herois.js';
 const PED = 25;   // pedaços do chão: 25x25 blocos
 import { BA, T, MW, MH, TUN, VC, BLOQ, praia, m0, m1, semente, MUNDO_W, ROXA_X0, ROXA_X1, ROXA, PORTAL_SUL, LAGO, MH_ARCO } from '../mundo/constantes.js';
@@ -48,8 +49,8 @@ export const sistemaMapa = {
       this.chaoRT.push({ rt: null, cx, cy, xIni: cx*PED, xFim: Math.min(MW, (cx + 1)*PED), yIni: cy*PED, yFim: Math.min(MH, (cy + 1)*PED), ox: cx*PED*T, oy: cy*PED*T });
     this.atualizarChao(true);
     // No celular, deixar a página em segundo plano pode apagar a memória de vídeo (o "contexto" do WebGL):
-    // as texturas desenhadas na hora (os pedaços do chão) somem. Na volta, eles são desenhados de novo.
-    const rd = this.renderer, redesenhar = () => this.time.delayedCall(50, () => this.redesenharChao());
+    // as texturas desenhadas na hora (os pedaços do chão, a luz das lâmpadas, as faíscas) somem. Na volta, tudo é desenhado de novo.
+    const rd = this.renderer, redesenhar = () => this.time.delayedCall(50, () => { redesenharTexturasGeradas(this); this.redesenharChao(); });
     const aoVoltar = () => { if (!document.hidden) { this._mmBase = null; redesenhar(); } };   // (o minimapa também: o navegador pode apagar o desenho dele)
     if (rd && rd.on) rd.on(Phaser.Renderer.Events.RESTORE_WEBGL, redesenhar);
     document.addEventListener('visibilitychange', aoVoltar);
