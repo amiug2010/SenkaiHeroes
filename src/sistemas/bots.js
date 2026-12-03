@@ -25,7 +25,8 @@ const IA = {
   alcanceVisao: 380,     // distância (do aliado ou do líder) em que ele vê um inimigo para atacar
   distSeguir: 58,        // fica a essa distância do líder quando não há luta (atrás dele, no caminho por onde ele passou)
   espacoFila: 40,        // distância entre um aliado e o próximo na fila
-  pararEm: 22, voltarEm: 46,   // chega no lugar e para; só volta a andar quando o líder se afasta disso
+  pararEm: 22,           // chega no lugar e para
+  soltarFila: 120,       // parado, só volta a andar quando o líder fica mais longe que isso (+ espacoFila por posição na fila)
   coleira: 300,          // em luta, não persegue um inimigo para mais longe que isso do líder
   esperaAtaque: [.6, .9],   // segundos de espera entre um ataque e outro de cada aliado
   esqueceHostil: 15,     // segundos: depois disso sem ser atacado, o grupo para de mirar aquele bicho
@@ -290,9 +291,15 @@ export const sistemaBots = {
         const bots = this.jogadores.filter(j => j.bot), k2 = Math.max(0, bots.findIndex(j => j.p === p));
         let [ox, oy] = this.pontoNoRastro(humano, IA.distSeguir + k2*IA.espacoFila);
         if (this.bloqueado(ox, oy, p.r)) { ox = humano.x; oy = humano.y; }
-        const d = Math.hypot(ox - p.x, oy - p.y);
-        if (d > IA.voltarEm) p.andandoFila = true;
-        if (p.andandoFila) { ir(ox, oy, IA.pararEm); if (d <= IA.pararEm) p.andandoFila = false; }
+        const d = Math.hypot(ox - p.x, oy - p.y), dLider = Math.hypot(humano.x - p.x, humano.y - p.y);
+        // só sai do lugar quando o líder já foi para longe (cada um com uma distância e um tempinho de reação diferentes);
+        // assim, passinhos do jogador para lá e para cá não fazem o grupo todo andar junto, como um espelho
+        const longe = IA.soltarFila + k2*IA.espacoFila;
+        if (!p.andandoFila) {
+          if (dLider > longe) { p.tReacao = (p.tReacao ?? (.15 + Math.random()*.35)) - dt; if (p.tReacao <= 0) { p.andandoFila = true; p.tReacao = null; } }
+          else p.tReacao = null;
+        }
+        if (p.andandoFila) { ir(ox, oy, IA.pararEm); if (d <= IA.pararEm || dLider < IA.distSeguir*.8) p.andandoFila = false; }
         if (!p.andandoFila && Math.hypot(humano.x - p.x, humano.y - p.y) > 16) {   // parado: vira aos poucos para o líder
           const alvoAng = Math.atan2(humano.y - p.y, humano.x - p.x), dif = Math.atan2(Math.sin(alvoAng - p.ang), Math.cos(alvoAng - p.ang));
           if (Math.abs(dif) > .9) p.ang += Math.sign(dif)*Math.min(Math.abs(dif), 5*dt);

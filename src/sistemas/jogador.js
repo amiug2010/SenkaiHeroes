@@ -28,7 +28,9 @@ export const sistemaJogador = {
     p.agachado = !!p.agachadoLig && p.dashT <= 0;
     p.tSt += dt; if (p.tSt >= REGRA.esperaStamina) p.st = Math.min(REGRA.staminaMax, p.st + REGRA.recStamina*(2 - this.fatorVelocidade())*dt);   // Velocidade alta: stamina volta mais rápido
     p.dashCd -= dt;
-    if (this.usaMouse()) this.mirar(); else if (anda) p.ang = Math.atan2(my, mx);
+    // celular: logo depois de um ataque mirado (joystick de ataque), o herói continua virado para a mira, mesmo andando
+    const travaMira = this.agora - (p.miraFixa ?? -9) < .35 || (this.jogadorRemoto && this.jogadorRemoto() && this.entradaRemota('mf'));
+    if (this.usaMouse()) this.mirar(); else if (anda && !travaMira) p.ang = Math.atan2(my, mx);
     this._anda = false;
     if (p.empurrao) {                                   // arremessado: voa até bater em algo ou o empurrão acabar
       const e = p.empurrao, ax0 = p.x, ay0 = p.y;
