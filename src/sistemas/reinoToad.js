@@ -543,14 +543,55 @@ export const sistemaReinoToad = {
     await c.fala(NOME('kaiser'), 'O cara mais inteligente do grupo... e não sabe conduzir uma carroça.');
     await c.fala(NOME('xeno'), 'Montarias e eu... nunca nos demos bem. Disso eu lembro.');
     this.faixa(`${NOME('xeno')} sofreu uma ferida grave! A roda da carroça também quebrou.`, 4000);
+    // os trigêmeos saem da carroça tombada (a câmera desce um pouco para a cena ficar acima da caixa de fala)
+    cam.stopFollow(); cam.pan(car2.x - 70, car2.y + 55, 700, 'Sine.easeInOut');
+    toads.forEach((s, i) => { s.c.setVisible(true).setAlpha(1).setAngle(0).setScale(1).setPosition(car2.x - 20 + i*30, car2.y + 20).setDepth(car2.y + 60 + i); s.atualizar(0, { anda: false, ang: Math.PI/2, golpe: -1 }); });
+    toads.forEach((s, i) => this.tweens.add({ targets: s.c, x: car2.x - 40 + i*34, y: car2.y + 56, duration: 380, delay: i*90, ease: 'Quad.easeOut' }));
+    som('pulo'); await c.espera(600);
     await c.fala('Toad 1', 'A roda quebrou... Não podemos ir andando com esses lobos no caminho.');
-    await c.fala('Toad 2', 'Eu não queria ter que usar isso... mas, dadas as circunstâncias...');
-    await c.fala('Toad 2', '(O Toad 2 tira do bolso uma pedra de teleporte, igualzinha à do Xeno.)');
+    await c.fala('Toad 1', 'Eu não queria ter que usar isso... mas, dadas as circunstâncias...');
+    // o Toad 1 tira a pedra de teleporte do bolso: ela aparece na mão dele, brilhando
+    const tPedra = toads[0], pedra = ITENS.pedraTeleporte;
+    await new Promise(ok => this.tweens.add({ targets: tPedra.c, y: tPedra.c.y + 22, duration: 300, onComplete: ok }));   // dá um passo à frente
+    tPedra.c.setDepth(tPedra.c.y + 1); tPedra.atualizar(0, { anda: false, ang: Math.PI/2, golpe: -1, arma: pedra, armaBrilho: true });
+    this.particulas.setParticleTint(0x9be7ff); this.particulas.explode(12, tPedra.c.x + 8, tPedra.c.y - 20); som('portal');
+    await c.fala('Toad 1', '(O Toad 1 tira do bolso uma pedra de teleporte, igualzinha à do Xeno.)');
     await c.fala(NOME('xeno'), 'Ei... essa pedra é igual à minha!');
     await c.fala('Toad 3', 'Essa pedra vai abrir um portal. Todo mundo entra junto, ok?');
-    const portal = this.add.image(car2.x - 90, car2.y - 10, 'portal').setOrigin(.5, .9).setScale(0).setDepth(car2.y + 2);
+    const portal = this.add.image(car2.x - 150, car2.y + 40, 'portal').setOrigin(.5, .9).setScale(0).setDepth(car2.y + 40);
     this.tweens.add({ targets: portal, scale: 1.3, duration: 700, ease: 'Back.easeOut' }); som('portal');
-    await c.espera(1000);
+    await c.espera(900);
+    tPedra.atualizar(0, { anda: false, ang: Math.PI/2, golpe: -1, arma: null });
+    // todo mundo sai da carroça tombada e entra no portal (o Yone leva o Xeno nos braços)
+    const andar = (s, x, y, ms) => new Promise(ok => {
+      const ang = Math.atan2(y - s.c.y, x - s.c.x), ev = this.time.addEvent({ delay: 16, loop: true, callback: () => { s.atualizar(.016, { anda: true, vel: 120, ang, golpe: -1 }); s.c.setDepth(s.c.y); } });
+      this.tweens.add({ targets: s.c, x, y, duration: ms, onComplete: () => { ev.remove(); s.atualizar(0, { anda: false, ang, golpe: -1 }); ok(); } });
+    });
+    const entrar = s => new Promise(ok => { som('pulo'); this.tweens.add({ targets: s.c, scale: 0, alpha: 0, angle: (s.c.angle || 0) + 180, y: portal.y - 20, duration: 450, ease: 'Quad.easeIn', onComplete: () => { s.c.setVisible(false); ok(); } }); });
+    const herois = ['lucas', 'gatovei', 'kaiser', 'yone'].map((id, i) => { const s = this.figurante(id, car2.x - 10 + i*12, car2.y + 10); s.c.setAlpha(0); return s; });
+    for (const [i, s] of herois.entries()) {   // um de cada vez pulam da carroça
+      som('pulo'); this.tweens.add({ targets: s.c, alpha: 1, x: car2.x - 60 + i*30, y: car2.y + 70 + (i % 2)*16, duration: 300, ease: 'Quad.easeOut' });
+      await c.espera(250);
+    }
+    await c.espera(300);
+    const yone = herois[3];
+    await andar(yone, pilotoX.c.x - 18, pilotoX.c.y + 4, 600);   // o Yone vai buscar o Xeno caído
+    pilotoX.c.setAngle(90).setDepth(yone.c.y + 1);
+    this.tweens.add({ targets: pilotoX.c, x: yone.c.x + 4, y: yone.c.y - 22, duration: 300, ease: 'Quad.easeOut' });   // e pega ele no colo
+    await c.espera(350);
+    await c.fala(NOME('yone'), '...Segura.');
+    await c.fala(NOME('xeno'), 'Ai, ai... devagar com a perna!');
+    const noColo = this.time.addEvent({ delay: 16, loop: true, callback: () => { pilotoX.c.setPosition(yone.c.x + 4, yone.c.y - 22).setDepth(yone.c.y + 1); } });
+    const filaPortal = [...herois.slice(0, 3), ...toads.slice(1), tPedra];
+    const destino = (k) => [portal.x - 20 + (k % 3)*20, portal.y + 14];
+    for (const [k, s] of filaPortal.entries()) { andar(s, ...destino(k), 900 + k*130).then(() => entrar(s)); await c.espera(260); }
+    await andar(yone, portal.x + 6, portal.y + 14, 1300);
+    noColo.remove();
+    entrar(yone); await new Promise(ok => this.tweens.add({ targets: pilotoX.c, scale: 0, alpha: 0, y: portal.y - 20, duration: 450, ease: 'Quad.easeIn', onComplete: ok }));
+    await c.espera(500);
+    this.tweens.add({ targets: portal, scale: 0, duration: 500, ease: 'Back.easeIn' }); som('portal');
+    await c.espera(500);
+    herois.forEach(s => s.destruir());
     cam.fadeOut(900, 255, 255, 255); await c.espera(1000);
     [car2, portal, roda].forEach(o => o.destroy()); pilotoX.destruir(); toads.forEach(s => s.destruir()); this.tirarPaisagem(L); galope.remove(); trote.remove();
     if (this.devAtePortal) { this.fimTesteDev(); return; }   // modo desenvolvedor: a viagem termina no portal
@@ -1130,7 +1171,11 @@ export const sistemaReinoToad = {
       const portal = this.add.image(px + 40, py, 'portal').setOrigin(.5, .9).setScale(0).setDepth(89997);
       this.tweens.add({ targets: portal, scale: 1.4, duration: 600, ease: 'Back.easeOut' }); som('portal');
       await c.fala(NOME('xeno'), 'TODO MUNDO NO PORTAL! AGORA!');
-      const todos = [...(this.jogadores ? this.jogadores.map((_, i) => this.dadosJogador(i).boneco) : [this.boneco]), ...(this.figToad || [])];
+      await c.fala('Arqueiro Encapuzado', 'Me levem com vocês! Por favor!');
+      await c.fala(NOME('kaiser'), 'Vem logo!');
+      // o arqueiro (que se rendeu) também entra no portal, por último
+      const todos = [...(this.jogadores ? this.jogadores.map((_, i) => this.dadosJogador(i).boneco) : [this.boneco]), ...(this.figToad || []), ...(arq && arq.boneco ? [arq.boneco] : [])];
+      if (luzA) this.tweens.add({ targets: luzA, alpha: 0, duration: 400, delay: (todos.length - 1)*90 });
       todos.forEach((b, i) => this.tweens.add({ targets: b.c, x: px + 40, y: py - 10, scale: 0, duration: 500, delay: i*90 }));
       await c.espera(1200);
       cam.fadeOut(400, 255, 255, 255); await c.espera(500);

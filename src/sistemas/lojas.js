@@ -10,9 +10,9 @@ import { som } from '../audio/efeitos.js';
 
 export const LOJAS = {
   vendedor:    { titulo: 'Armas do Armeiro', ola: 'Lâmina boa não sai barato, mas salva a vida. Dá uma olhada.',
-                 itens: [['espadaAco', 60], ['machadoGuerra', 55], ['lancaAco', 65]] },
+                 itens: [['espadaAco', 120], ['machadoGuerra', 110], ['lancaAco', 130]] },
   armadureira: { titulo: 'Armaduras da Armadureira', ola: 'Tudo batido aqui mesmo, na minha bigorna. Proteção de verdade.',
-                 itens: [['elmoCouro', 35], ['gibaoCouro', 45], ['luvasCouro', 30], ['botasCouro', 25], ['elmoFerro', 70], ['cotaMalha', 90], ['manoplasFerro', 75]] },
+                 itens: [['elmoCouro', 70], ['gibaoCouro', 90], ['luvasCouro', 60], ['botasCouro', 50], ['elmoFerro', 140], ['cotaMalha', 180], ['manoplasFerro', 150]] },
   mascate:     { titulo: 'Bugigangas do Mascate', ola: 'Andei por muitas terras! Mochila, remédio, frasco... tenho de tudo um pouco.',
                  itens: [['mochilaCouro', 20], ['mochilaViagem', 45], ['bandagem', 4], ['tonico', 12], ['frascoVazio', 40]] },
   lavradora:   { titulo: 'Quitanda da Lavradora', ola: 'Comida fresquinha, feita hoje! Saco vazio não para em pé.',
@@ -86,7 +86,7 @@ export const sistemaLojas = {
         const it = dados(id), preco = this.precoCompra(base), tem = this.jaTem(id);
         const info = it.desc || it.efeito || (it.cap ? `Leva ${it.cap} itens na mochila` : '');
         return `<button class="equipItem ${tem ? 'vestido' : ''}" data-comprar="${id}" data-base="${base}" ${tem ? 'disabled' : ''}>
-          <img src="${it.icone}" alt=""><span>${it.nome}<small>${info}</small></span><i class="${!tem && this.ouro < preco ? 'caro' : ''}">${tem ? 'Já tem' : preco + ' 🪙'}</i></button>`;
+          <img src="${it.icone}" alt=""><span>${it.nome}<small>${info}</small></span><i class="${!tem && this.ouro < preco ? 'caro' : ''}">${tem ? 'Já tem' : (preco < base ? `<s class="precoAntigo">${base}</s> ` : '') + preco + ' 🪙'}</i></button>`;   // com desconto: o preço original riscado, em vermelho, do lado
       }).join('');
     } else {
       const lista = [...this.itens.map((it, i) => it && { id: it.id, lugar: 'barra', i }), ...this.mochila.map((id, i) => ({ id, lugar: 'mochila', i }))].filter(Boolean);

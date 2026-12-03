@@ -5,6 +5,7 @@ import { HeroiSprite } from '../entidades/HeroiSprite.js';
 import { ITENS } from './missoes.js';
 import { PRESENTE_DO_ROBSON, PREMIO_FESTIVAL } from './portais.js';
 import { som } from '../audio/efeitos.js';
+import { CURA_KAISER } from './senkai.js';
 import { CHECKPOINTS } from './save.js';
 
 // Aliados controlados pelo computador: depois do festival, os heróis que ninguém está jogando seguem o grupo,
@@ -182,6 +183,23 @@ export const sistemaBots = {
     return [Math.cos(a), Math.sin(a)];
   },
 
+  // Kaiser do computador: quem ele deve ir curar agora (o companheiro mais ferido), ou null.
+  // Começa quando alguém fica abaixo de 75% da vida e continua (já curando) até todos passarem de 95%.
+  kaiserVaiCurar(){
+    const p = this.p;
+    if (this.heroiId !== 'kaiser' || !this.cura || p.ferida || p.reservaAtiva || this.modoPvp) return null;
+    if (p.sk < (p.curaT > 0 ? .3 : 1.5)) return null;
+    const limite = p.curaT > 0 ? .95 : .75;
+    let pior = null, menor = 1;
+    for (let i = 0; i < this.jogadores.length; i++) {
+      const d = this.dadosJogador(i), q = d.p;
+      if (q.morto || this.jogadores[i].ausente) continue;
+      const f = q.vida/d.h.vida;
+      if (f < limite && f < menor) { menor = f; pior = d; }
+    }
+    return pior;
+  },
+
   // Um quadro de um aliado do computador (o pacote dele está ativo).
   atualizarBot(dt){
     const p = this.p, k = this.teclas, h = this.h;
@@ -200,14 +218,21 @@ export const sistemaBots = {
       if (d < 24) p.revivendo = t;
     } else {
       const alvo = this.inimigoPerto(p, humano), critico = this.critico();
+      const ferido = this.kaiserVaiCurar();   // o Kaiser prefere curar os companheiros a bater
       const recuar = this.heroiId === 'yone' ? critico : critico || p.vida < h.vida*IA.recuarAbaixo;   // o Yone é o tanque
-      if (alvo && !recuar && (alvo.tipo === 'invasor' || Math.hypot(alvo.x - humano.x, alvo.y - humano.y) <= IA.coleira + 80)) {
+      if (ferido) {
+        const d = Math.hypot(ferido.p.x - p.x, ferido.p.y - p.y);
+        if (d > CURA_KAISER.raio*.55 && !(p.curaT > 0)) ir(ferido.p.x, ferido.p.y, 10);   // vai até quem está ferido
+        else { k.Q.isDown = true; if (!(p.curaT > 0)) k.Q._justDown = true; }        // e segura a cura (cura todos em volta)
+      } else if (alvo && !recuar && (alvo.tipo === 'invasor' || Math.hypot(alvo.x - humano.x, alvo.y - humano.y) <= IA.coleira + 80)) {
         const d = Math.hypot(alvo.x - p.x, alvo.y - p.y), ang = Math.atan2(alvo.y - p.y, alvo.x - p.x);
         const temBola = this.itens[0] && this.itens[0].bola;
-        if (this.heroiId === 'gatovei' && temBola && !this.bolaFora && d > 70) {   // Gatovei: lança a bola e depois entra no soco
+        if (this.heroiId === 'gatovei' && temBola) {   // Gatovei com a superball: briga de longe (lança, espera a bola voltar e lança de novo)
           if (this.slot !== 0) this.slot = 0;
           if (d > IA.bolaLonge) ir(alvo.x, alvo.y);
-          else { p.ang = ang; if (p.recarga <= 0 && !(p.tAtkBot > 0)) { k.J._justDown = true; p.tAtkBot = IA.esperaAtaque[0] + Math.random()*(IA.esperaAtaque[1] - IA.esperaAtaque[0]); } }
+          else if (d < IA.bolaPerto) { const fx = p.x - alvo.x, fy = p.y - alvo.y, n = Math.hypot(fx, fy) || 1; ir(p.x + fx/n*60, p.y + fy/n*60, 4); }   // perto demais: recua
+          if (!vx && !vy) p.ang = ang;
+          if (!this.bolaFora && d <= IA.bolaLonge && p.recarga <= 0 && !(p.tAtkBot > 0)) { p.ang = ang; k.J._justDown = true; p.tAtkBot = IA.esperaAtaque[0] + Math.random()*(IA.esperaAtaque[1] - IA.esperaAtaque[0]); }
         } else {
           if (this.heroiId === 'gatovei' && temBola) this.slot = this.bolaFora ? null : 0;   // com a bola no ar, briga na mão
           if (this.heroiId === 'gatovei' && !this.bolaFora && d <= 70) this.slot = null;
