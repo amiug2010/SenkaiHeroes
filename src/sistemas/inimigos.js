@@ -85,6 +85,7 @@ export const sistemaInimigos = {
       e.s.destroy(); e.sb.destroy(); { const _i = this.inimigos.indexOf(e); if (_i >= 0) this.inimigos.splice(_i, 1); }
     }
     for (const zona in ZONAS) for (const tipo in ZONAS[zona]) for (let i = 0; i < ZONAS[zona][tipo]; i++) this.criarInimigo(tipo, zona);
+    if (this.repovoarMacacos) this.repovoarMacacos();   // os macacos voltam para as árvores (src/sistemas/macacos.js)
   },
 
   atualizarInimigos(dt){

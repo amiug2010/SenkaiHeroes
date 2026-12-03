@@ -120,6 +120,21 @@ export const sistemaMacacos = {
     this.bananas.push(b);
   },
 
+  // Depois de dormir: os macacos derrubados voltam para as árvores deles (a árvore cresce de novo, se tiver caído).
+  // Macaco cuja árvore sumiu do mapa (o lado da praia, depois do túnel) não volta.
+  repovoarMacacos(){
+    for (const m of this.macacos || []) {
+      if (m.vivo) continue;
+      const o = m.arvore;
+      if (!o || !this.obstaculos.includes(o) || !o.spr || !o.spr.scene) continue;
+      if (o.ativo === false) { o.ativo = true; o.spr.setVisible(true).setAngle(0).setAlpha(1); }
+      if (m.spr && m.spr.scene) m.spr.destroy();
+      m.vivo = true; m.x = o.x; m.y = o.y - MACACO.alturaCopa; m.t = 1 + Math.random(); m.tPose = 0; m.hostil = 0; m.atacou = null; m.alvoBot = null;
+      m.spr = this.add.sprite(m.x, m.y, 'macaco', 0).setOrigin(.5, .8).setDepth(o.y + 2);
+      o.macaco = m;
+    }
+  },
+
   // Chamado quando a árvore cai: o macaco despenca junto.
   derrubarMacaco(m, lado){
     if (!m.vivo) return;

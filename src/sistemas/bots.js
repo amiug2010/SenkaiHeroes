@@ -73,7 +73,7 @@ export const sistemaBots = {
     const arma = PRESENTE_DO_ROBSON[heroi] || (this.festivalPremio ? PREMIO_FESTIVAL[heroi] : null);   // a do festival só depois da premiação
     this.jogadores.push({ bot: true,
       p, h, heroiId: heroi, corSenkai: cor, boneco: new HeroiSprite(this, heroi, x, y, cor), seta: this.add.image(0, 0, 'seta').setVisible(false),
-      itens: [ITENS[arma] || null, heroi === 'gatovei' ? ITENS.arco : null, null], slot: ITENS[arma] ? 0 : null, mochila: [], tipoMochila: 'bolsa', armaduras: [], vestido: {},
+      itens: [ITENS[arma] || null, heroi === 'gatovei' && this.fimTemporada1 ? ITENS.arco : null, null], slot: ITENS[arma] ? 0 : null, /* o arco só depois da 1ª temporada */ mochila: [], tipoMochila: 'bolsa', armaduras: [], vestido: {},
       tecnica: false, dashCortante: false, recargaTecnica: 0, barreiraK: null, bolaFora: null, nivel: lider.nivel, xp: 0, pontos: 0, ouro: 0,
       _anda: false, _vel: 0, teclas: tecladoBot(), gTec: this.add.graphics().setDepth(90000), arco: this.add.graphics().setDepth(90000), tFaiscaTec: 0 });
   },
@@ -242,12 +242,17 @@ export const sistemaBots = {
       } else if (alvo && !recuar && (alvo.tipo === 'invasor' || Math.hypot(alvo.x - humano.x, alvo.y - humano.y) <= IA.coleira + 80)) {
         const d = Math.hypot(alvo.x - p.x, alvo.y - p.y), ang = Math.atan2(alvo.y - p.y, alvo.x - p.x);
         const temBola = this.itens[0] && this.itens[0].bola;
-        const temArco = this.itens[1] && this.itens[1].arcoFlecha;
-        if (this.heroiId === 'gatovei' && temBola) {   // Gatovei com a superball: briga de longe (lança, espera a bola voltar e lança de novo)
-          // com a bola no ar, atira flechas (as dele nunca acabam); com a bola na mão, volta para ela
-          const usarArco = !!(this.bolaFora && temArco);
-          if (this.slot !== (usarArco ? 1 : 0)) this.slot = usarArco ? 1 : 0;
-          if (usarArco && d <= IA.bolaLonge + 60 && p.recarga <= 0 && !(p.tAtkBot > 0)) { p.ang = ang; k.J._justDown = true; p.tAtkBot = .3; }
+        // Gatovei do computador: até o fim da 1ª temporada, a superball; depois, o arco (flechas infinitas)
+        if (this.heroiId === 'gatovei' && this.fimTemporada1 && !(this.itens[1] && this.itens[1].arcoFlecha)) this.itens[1] = ITENS.arco;
+        const usarArco = this.heroiId === 'gatovei' && this.fimTemporada1;
+        if (usarArco) {   // com o arco: fica de longe e atira
+          if (this.slot !== 1) this.slot = 1;
+          if (d > IA.bolaLonge + 40) ir(alvo.x, alvo.y);
+          else if (d < IA.bolaPerto) { const fx = p.x - alvo.x, fy = p.y - alvo.y, n = Math.hypot(fx, fy) || 1; ir(p.x + fx/n*60, p.y + fy/n*60, 4); }
+          if (!vx && !vy) p.ang = ang;
+          if (d <= IA.bolaLonge + 60 && p.recarga <= 0 && !(p.tAtkBot > 0)) { p.ang = ang; k.J._justDown = true; p.tAtkBot = .35; }
+        } else if (this.heroiId === 'gatovei' && temBola) {   // Gatovei com a superball: briga de longe (lança, espera a bola voltar e lança de novo)
+          if (this.slot !== 0) this.slot = 0;
           if (d > IA.bolaLonge) ir(alvo.x, alvo.y);
           else if (d < IA.bolaPerto) { const fx = p.x - alvo.x, fy = p.y - alvo.y, n = Math.hypot(fx, fy) || 1; ir(p.x + fx/n*60, p.y + fy/n*60, 4); }   // perto demais: recua
           if (!vx && !vy) p.ang = ang;

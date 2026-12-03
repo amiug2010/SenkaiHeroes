@@ -91,7 +91,9 @@ export const sistemaCombate = {
     const bolaPvp = this.modoPvp && item && item.bola;   // no PvP, a superball vai para onde o herói está virado (sem mira automática)
     const remoto = this.jogadorRemoto && this.jogadorRemoto();
     const mirou = this.agora - (p.miraFixa ?? -9) < .3 || (remoto && this.entradaRemota('mf'));   // celular: o jogador mirou com o joystick de ataque
-    const autoMira = !mirou && (remoto ? !this.entradaRemota('mo') : (this.modoCelular || !this.usaMouse()));
+    // celular: o golpe vai para onde o herói está andando (ou virado); só o teclado sem mouse usa a mira automática
+    const celular = !(this.ehBot && this.ehBot()) && (remoto ? !!this.entradaRemota('cel') : !!this.modoCelular);
+    const autoMira = !mirou && !celular && (remoto ? !this.entradaRemota('mo') : !this.usaMouse());
     if (autoMira && !bolaPvp) this.mirarInimigoProximo();   // sem mouse (teclado ou celular): o golpe vai na direção do inimigo mais perto
     if (item && item.bola) { if (!this.bolaFora) { p.recarga = .35; p.golpe = .18; this.lancarBola(); } return; }
     if (item && item.arcoFlecha) { if (this.dispararFlecha()) { p.recarga = ARCO.recarga; p.golpe = .18; } return; }   // arco do Gatovei (src/sistemas/arco.js)   // superball do Gatovei (src/sistemas/superball.js)
