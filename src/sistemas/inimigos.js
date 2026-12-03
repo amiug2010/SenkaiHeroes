@@ -146,6 +146,30 @@ export const sistemaInimigos = {
     }
   },
 
+  // Andando (não nos ataques em linha reta), desvia de obstáculos: sonda um pouco à frente e, se bater, tenta ângulos
+  // para os lados, sempre para o mesmo lado por um tempo; se ficar travado, troca de lado.
+  desviarObstaculos(e, vx, vy, dt){
+    const v = Math.hypot(vx, vy);
+    if (v < 1 || ['investindo', 'rolando', 'dashSW', 'bote'].includes(e.fase)) { e.tTravado = 0; return [vx, vy]; }
+    const r = Math.max(10, e.r*.8), sonda = Math.max(22, e.r + 10);
+    const livre = a => !this.bloqueado(e.x + Math.cos(a)*sonda, e.y + Math.sin(a)*sonda, r);
+    let a = Math.atan2(vy, vx);
+    if (e.tDesvio > 0) { e.tDesvio -= dt; if (livre(a + e.angDesvio)) a += e.angDesvio; }
+    else if (!livre(a)) {
+      const lado = e.ladoDesvio || (e.ladoDesvio = Math.random() < .5 ? 1 : -1);
+      for (const off of [.6, 1.1, 1.6, 2.1, 2.6]) {
+        if (livre(a + off*lado)) { e.angDesvio = off*lado; break; }
+        if (livre(a - off*lado)) { e.angDesvio = -off*lado; break; }
+      }
+      if (e.angDesvio) { a += e.angDesvio; e.tDesvio = .35; }
+    } else e.angDesvio = 0;
+    // travado (quase não andou): troca de lado e insiste um pouco mais
+    const mov = Math.hypot(e.x - (e.ux ?? e.x), e.y - (e.uy ?? e.y)); e.ux = e.x; e.uy = e.y;
+    e.tTravado = mov < v*dt*.25 ? (e.tTravado || 0) + dt : 0;
+    if (e.tTravado > .5) { e.ladoDesvio = -(e.ladoDesvio || 1); e.angDesvio = 1.4*e.ladoDesvio; e.tDesvio = .7; e.tTravado = 0; }
+    return [Math.cos(a)*v, Math.sin(a)*v];
+  },
+
   // Persegue ou passeia, respeita a própria região, causa dano por contato e desenha a barra de vida.
   atualizarInimigo(e, dt){
     if (e.tipo === 'pvpAlvo') return;   // PvP: só acompanha o herói (src/sistemas/pvp.js)
@@ -162,6 +186,7 @@ export const sistemaInimigos = {
     else if (d < e.M.alcance * (p.agachado ? REGRA.alcanceAgachado : 1)) { const v = e.M.vel*(e.berserk > 0 ? COPIA_SW.berserkVel : 1); vx = dx/d*v; vy = dy/d*v; }   // berserk (cópia do Yone): mais rápido
     else { e.tAlvo -= dt; if (e.tAlvo <= 0 || !e.alvo) { e.alvo = { x: e.x + (Math.random() - .5)*160, y: e.y + (Math.random() - .5)*160 }; e.tAlvo = 2 + Math.random()*2; }
       const ax = e.alvo.x - e.x, ay = e.alvo.y - e.y, ad = Math.hypot(ax, ay); if (ad > 4) { vx = ax/ad*30; vy = ay/ad*30; } }
+    if (e.tipo === 'skinwalker') [vx, vy] = this.desviarObstaculos(e, vx, vy, dt);   // não fica preso atrás dos tubos e mesas do laboratório
     if (e.tStun > 0) { e.tStun -= dt; vx = vy = 0; }   // atordoado: não anda nem ataca
     this.atualizarVenenoInimigo(e, dt); if (!e.s.visible || this.estado !== 'jogando') return;
     const ax0 = e.x, ay0 = e.y;

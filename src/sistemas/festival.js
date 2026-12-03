@@ -239,7 +239,7 @@ export const sistemaFestival = {
         e.vida = e.max = B.vida; e.heroi = B.id; e.B = B; e.tSoco = 1.2; e.semContato = true;
         e.s.setTexture(B.id, 0).setOrigin(.5, .96); e.sb.setScale(.8);
         e.maos = this.add.sprite(e.x, e.y, B.id + '_maos', 0).setOrigin(.5, .96).setTint(0xd23c3c);   // luvas vermelhas
-        $('nomeChefe').textContent = `${B.nome} (rodada ${rodada})`; $('chefe').classList.add('on');
+        $('nomeChefe').textContent = `${B.nome} (rodada ${rodada})`; $('chefe').classList.add('on'); this.chefeHud = e;   // a barra de chefe mostra a vida do lutador
         this.boxe = { e, rodada, ok, fim: false, p }; this.limparMonstrosBoxe();
         this.estado = 'jogando';   // a luta acontece no meio da cutscene do festival: o jogador controla o herói
         this.faixa(`Rodada ${rodada}: ${B.nome}! Só vale soco.`, 2500);
@@ -250,6 +250,7 @@ export const sistemaFestival = {
   // Movimento do lutador: chega perto, prepara o soco (pisca) e soca. Devolve true (velocidade em e.vBox).
   movimentoBoxe(e, dt, dx, dy, d){
     const B = e.B;
+    if (!this.boxe || this.boxe.fim) { e.vBox = [0, 0]; e.fase = null; e.s.clearTint(); return true; }   // nocaute: ninguém anda nem bate mais
     if (e.fase === 'preparandoSoco') {
       e.tFase -= dt; e.s.setTint(Math.floor(e.tFase*14) % 2 ? 0xffd34d : 0xffffff); e.vBox = [0, 0];
       if (e.tFase <= 0) {
@@ -292,7 +293,7 @@ export const sistemaFestival = {
       this.time.delayedCall(450, () => {
         const i = this.inimigos.indexOf(e); if (i >= 0) this.inimigos.splice(i, 1);
         e.s.destroy(); e.sb.destroy(); e.maos.destroy();
-        $('chefe').classList.remove('on');
+        $('chefe').classList.remove('on'); if (this.chefeHud === e) this.chefeHud = null;
         const p = this.p; p.vida = this.h.vida;
         const v = this.voltaBoxe; p.x = v.x; p.y = v.y; this.boneco.c.setPosition(p.x, p.y);
         cam.centerOn(p.x, p.y); cam.fadeIn(400, 0, 0, 0);

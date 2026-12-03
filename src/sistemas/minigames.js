@@ -192,9 +192,9 @@ const JOGOS = {
     instrucoes: 'Deixe a fúria tomar conta! Aperte A e D alternando, o mais rápido que puder, para encher a barra de fúria antes que o tempo acabe. Ela esvazia sozinha se você parar.',
     criar(f, cor){
       const j = { furia: 0, t: 10, ultima: '' };
-      j.atualizar = dt => { j.t -= dt; j.furia = Math.max(0, j.furia - (.3 - .15*f)*dt); if (j.t <= 0) j.fim = 'perdeu'; };
+      j.atualizar = dt => { j.t -= dt; j.furia = Math.max(0, j.furia - (.25 - .12*f)*dt); /* (um pouco mais fácil: esvaziava .3 - .15*f por segundo e cada tecla dava .065) */ if (j.t <= 0) j.fim = 'perdeu'; };
       j.tecla = k => {
-        if ((k === 'a' || k === 'd') && k !== j.ultima) { j.ultima = k; j.furia += .065 + .015*f; if (j.furia >= 1) { j.furia = 1; j.fim = 'venceu'; } }
+        if ((k === 'a' || k === 'd') && k !== j.ultima) { j.ultima = k; j.furia += .075 + .015*f; if (j.furia >= 1) { j.furia = 1; j.fim = 'venceu'; } }
       };
       j.clique = () => j.tecla(j.ultima === 'a' ? 'd' : 'a');   // no celular: cada toque conta como a próxima tecla
       j.desenhar = ctx => {
