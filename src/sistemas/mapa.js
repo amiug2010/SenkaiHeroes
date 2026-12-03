@@ -47,6 +47,13 @@ export const sistemaMapa = {
     for (let cx = 0; cx*PED < MW; cx++) for (let cy = 0; cy*PED < MH; cy++)
       this.chaoRT.push({ rt: null, cx, cy, xIni: cx*PED, xFim: Math.min(MW, (cx + 1)*PED), yIni: cy*PED, yFim: Math.min(MH, (cy + 1)*PED), ox: cx*PED*T, oy: cy*PED*T });
     this.atualizarChao(true);
+    // No celular, deixar a página em segundo plano pode apagar a memória de vídeo (o "contexto" do WebGL):
+    // as texturas desenhadas na hora (os pedaços do chão) somem. Na volta, eles são desenhados de novo.
+    const rd = this.renderer, redesenhar = () => this.time.delayedCall(50, () => this.redesenharChao());
+    const aoVoltar = () => { if (!document.hidden) { this._mmBase = null; redesenhar(); } };   // (o minimapa também: o navegador pode apagar o desenho dele)
+    if (rd && rd.on) rd.on(Phaser.Renderer.Events.RESTORE_WEBGL, redesenhar);
+    document.addEventListener('visibilitychange', aoVoltar);
+    this.events.once('shutdown', () => { if (rd && rd.off) rd.off(Phaser.Renderer.Events.RESTORE_WEBGL, redesenhar); document.removeEventListener('visibilitychange', aoVoltar); });
 
     // picos da montanha (dão a profundidade 2,5D)
     for (let y = 1; y < MH; y += 2) for (let x = 45; x < 66; x += 2) {
@@ -369,6 +376,13 @@ export const sistemaMapa = {
     }
     rt.endDraw();
     rt.draw(g, 0, 0); g.destroy();
+  },
+
+  // Joga fora os pedaços do chão já desenhados e desenha de novo os que estão perto da câmera.
+  redesenharChao(){
+    if (!this.chaoRT || !this.sys || !this.sys.isActive()) return;
+    for (const ch of this.chaoRT) if (ch.rt) { ch.rt.destroy(); ch.rt = null; }
+    this.atualizarChao();
   },
 
   // Mantém desenhados só os pedaços do chão perto da câmera (tudo = desenha os perto do herói no começo).
