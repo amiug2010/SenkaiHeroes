@@ -113,8 +113,8 @@ export const sistemaDialogo = {
       if (d < it.raio && d < melhor) { melhor = d; alvo = it; }
     }
     if (this.boxe) alvo = null;   // no ringue não dá para interagir com nada
-    const acao = { fogo: 'descansar na fogueira', bau: 'abrir o baú', portal: 'entrar no portal', pilar: 'tocar no pilar', piao: 'pegar o pião', achado: 'pegar o objeto perdido', exposicao: 'ver a exposição' };
-    const txt = alvo ? (alvo.tipo === 'fonte' ? this.textoFonte() : acao[alvo.tipo] || ((LOJAS[alvo.npc.id] && !this.falasMissaoVila(alvo.npc) && !(alvo.npc.toad && this.falasMissaoToad(alvo.npc))) ? 'ver a loja de ' : 'conversar com ') + alvo.npc.nome) : '';
+    const acao = { fogo: 'descansar na fogueira', bau: 'abrir o baú', bauVila: 'abrir o baú da vila', pesca: 'pescar', painelLab: 'usar o painel da porta', bilhete: 'pegar o papel', portal: 'entrar no portal', pilar: 'tocar no pilar', piao: 'pegar o pião', achado: 'pegar o objeto perdido', exposicao: 'ver a exposição' };
+    const txt = alvo ? (alvo.tipo === 'fonte' ? this.textoFonte() : alvo.tipo === 'fogo' && this.receitasPossiveis().length ? 'cozinhar ou descansar' : acao[alvo.tipo] || ((LOJAS[alvo.npc.id] && !this.falasMissaoVila(alvo.npc) && !(alvo.npc.toad && this.falasMissaoToad(alvo.npc))) ? 'ver a loja de ' : 'conversar com ') + alvo.npc.nome) : '';
     if (this.onlineNormal && this.jogadores) {   // Normal online: cada convidado recebe o aviso dele; aqui aparece só o do anfitrião
       (this._avisosOn = this._avisosOn || [])[idx] = alvo ? txt : '';
       if (idx === 0) { this.hud('aviso', 'h', alvo ? '<span class="tecla">E</span> ' + txt : ''); this.hud('aviso', 'd', alvo && !this.modoCelular ? 'block' : 'none'); }
@@ -129,7 +129,8 @@ export const sistemaDialogo = {
     if (alvo && this.tumulos && this.tumulos.some(t => Math.hypot(t.x - p.x, t.y - p.y) < 34)) alvo = null;   // em cima de um túmulo, o E é para reviver
     if (alvo && (apertou || tocou)) {
       if (this.jogadores) this.contextoPadrao = idx;   // quem abriu a conversa é quem passa as falas
-      if (alvo.tipo === 'fogo') this.descansar(alvo); else if (alvo.tipo === 'bau') this.abrirBau(alvo);
+      if (alvo.tipo === 'fogo') this.menuFogueira(alvo); else if (alvo.tipo === 'bau') this.abrirBau(alvo);
+      else if (alvo.tipo === 'bauVila') this.abrirBauVila(); else if (alvo.tipo === 'pesca') this.pescar(); else if (alvo.tipo === 'painelLab') this.usarPainelLab(); else if (alvo.tipo === 'bilhete') this.pegarBilhete(alvo);
       else if (alvo.tipo === 'portal') this.viajarPortal(alvo); else if (alvo.tipo === 'fonte') this.usarFonte(); else if (alvo.tipo === 'pilar') this.usarPilar(alvo);
       else if (alvo.tipo === 'piao') this.pegarPiao();
       else if (alvo.tipo === 'achado') this.pegarAchado(alvo); else if (alvo.tipo === 'exposicao') this.verExposicao();

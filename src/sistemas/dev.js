@@ -24,11 +24,11 @@ export const sistemaDev = {
     const acao = dev.acao;
     if (acao === 'lobo') ir(BA.x, BA.y + 6);   // perto o bastante para o Lobo Gigante acordar
     else if (acao === 'sw') {
-      roxa(); this.temGrimorio = true; this.moribundoVisto = true; this.bauAberto = true; this.receberItem('grimorio', true);
+      roxa(); this.temGrimorio = true; this.moribundoVisto = true; this.bauAberto = true; this.receberItem('grimorio', true); this.abrirPortaLab(true);
       ir(ROXA.paredeB + 2, ROXA.sw.centro.y);   // já dentro do salão: a cena do skinwalker começa
     } else if (acao === 'revancheLobo' || acao === 'revancheSW') {
       this.chefeDerrotado = true; this.drConcluida = true; this.armasDadas = true; this.removerChefeDormindo();
-      this.erguerPilar('lobo'); this.erguerPilar('sw'); this.abrirPortaisFixos(false);
+      this.erguerPilar('lobo'); this.erguerPilar('sw'); this.abrirPortaisFixos(false); this.abrirPortaLab(true);
       if (acao === 'revancheLobo') ir(BA.x, BA.y + 2); else { roxa(); ir(ROXA.sw.centro.x, ROXA.sw.centro.y + 1); }
       this.faixa('Modo desenvolvedor: aperte E no pilar para começar a revanche.', 4000);
     } else if (acao === 'festival') {   // festival já começado, com o grupo formado

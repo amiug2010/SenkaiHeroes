@@ -3,6 +3,7 @@ import { $, hex } from '../util.js';
 import { TECNICAS } from './tecnicas.js';
 import { tocarMusica } from '../audio/musica.js';
 import { paraToque } from '../ui/toque.js';
+import { ITENS } from './missoes.js';
 
 // Minigames de treino com o Robson: é assim que o herói aprende o dash cortante e a técnica especial dele (tecla Z).
 // A Inteligência deixa cada desafio mais fácil (janelas maiores, coisas mais lentas, mais tempo).
@@ -208,6 +209,62 @@ const JOGOS = {
       return j;
     },
   },
+  // ---------- pescaria no lago (src/sistemas/minigames.js: pescar) ----------
+  // 1) espere a boia afundar e aperte na hora; 2) segure Espaço para subir a faixa verde e mantenha o peixe dentro dela até a barra encher.
+  pesca: {
+    titulo: 'Pescaria no lago',
+    instrucoes: 'Espere a boia afundar e aperte Espaço (ou toque) na hora! Depois, segure Espaço para subir a faixa verde e solte para ela descer: mantenha o peixe dentro da faixa até a barra encher.',
+    criar(f){
+      const sorteio = Math.random(), tipo = sorteio < .07 ? 'peixeDourado' : sorteio < .35 ? 'peixeGrande' : 'peixe';
+      const forca = { peixe: 1, peixeGrande: 1.45, peixeDourado: 2.1 }[tipo];
+      JOGOS.pesca.ultimo = tipo;
+      const j = { fase: 'espera', t: 1.6 + Math.random()*3, peixeY: .5, alvo: .5, tAlvo: 0, caixa: .45, vCaixa: 0, alt: .26 + .08*f, prog: .3, segura: false, msg: '' };
+      j.atualizar = dt => {
+        if (j.fase === 'espera') { j.t -= dt; if (j.t <= 0) { j.fase = 'mordeu'; j.t = .75; som('pulo'); } return; }
+        if (j.fase === 'mordeu') { j.t -= dt; if (j.t <= 0) { j.msg = 'O peixe escapou...'; j.fim = 'perdeu'; } return; }
+        // puxando: o peixe nada para cima e para baixo; a faixa sobe enquanto segura e cai quando solta
+        j.tAlvo -= dt; if (j.tAlvo <= 0) { j.alvo = Math.random(); j.tAlvo = (.6 + Math.random()*1.2)/forca; }
+        j.peixeY += (j.alvo - j.peixeY)*Math.min(1, dt*1.6*forca);
+        j.vCaixa += (j.segura ? -2.6 : 2.2)*dt; j.vCaixa *= Math.pow(.25, dt); j.caixa += j.vCaixa*dt;
+        if (j.caixa < 0) { j.caixa = 0; j.vCaixa = 0; } if (j.caixa > 1 - j.alt) { j.caixa = 1 - j.alt; j.vCaixa = 0; }
+        const dentro = j.peixeY >= j.caixa && j.peixeY <= j.caixa + j.alt;
+        j.prog += (dentro ? .32 : -.22/(1 + f))*dt;
+        if (j.prog >= 1) j.fim = 'venceu'; else if (j.prog <= 0) { j.msg = 'A linha arrebentou!'; j.fim = 'perdeu'; }
+      };
+      j.tecla = (k, solta) => {
+        if (k !== ' ' && k !== 'clique') return;
+        if (j.fase === 'espera' && !solta) { j.msg = 'Cedo demais! O peixe fugiu.'; j.fim = 'perdeu'; return; }
+        if (j.fase === 'mordeu' && !solta) { j.fase = 'puxando'; j.segura = true; som('acerto'); return; }
+        if (j.fase === 'puxando') j.segura = !solta;
+      };
+      j.solta = k => j.tecla(k, true);
+      j.clique = () => j.tecla('clique');
+      j.cliqueSolto = () => j.tecla('clique', true);
+      j.desenhar = ctx => {
+        // lago com a boia
+        ctx.fillStyle = '#1d5f86'; ctx.fillRect(40, 60, 360, 300);
+        ctx.fillStyle = '#2b7aa8'; for (let i = 0; i < 6; i++) ctx.fillRect(60 + ((i*67 + performance.now()/30) % 320), 90 + i*44, 26, 3);
+        const ond = Math.sin(performance.now()/300)*3, afunda = j.fase === 'mordeu' ? 10 : 0;
+        ctx.strokeStyle = '#e8f4ff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(40, 60); ctx.lineTo(220, 200 + ond + afunda); ctx.stroke();
+        ctx.fillStyle = '#f04646'; ctx.beginPath(); ctx.arc(220, 200 + ond + afunda, 9, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(220, 200 + ond + afunda, 9, 0, Math.PI); ctx.fill();
+        if (j.fase === 'mordeu') { ctx.fillStyle = '#ffd34d'; ctx.font = '700 46px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', 220, 160); }
+        if (j.fase === 'espera') { ctx.fillStyle = '#c9d4d8'; ctx.font = '16px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Esperando o peixe morder...', 220, 330); }
+        // barra de puxar
+        const bx = 470, by = 50, bh = 300;
+        ctx.fillStyle = '#0a1a21'; ctx.fillRect(bx, by, 50, bh);
+        if (j.fase === 'puxando') {
+          ctx.fillStyle = '#4dff7c66'; ctx.fillRect(bx + 3, by + j.caixa*bh, 44, j.alt*bh);
+          const iy = by + j.peixeY*bh; ctx.fillStyle = tipo === 'peixeDourado' ? '#ffd34d' : tipo === 'peixeGrande' ? '#9db86a' : '#7fb4dc';
+          ctx.beginPath(); ctx.ellipse(bx + 25, iy, 14, 7, 0, 0, Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.moveTo(bx + 37, iy); ctx.lineTo(bx + 46, iy - 6); ctx.lineTo(bx + 46, iy + 6); ctx.fill();
+        }
+        ctx.fillStyle = '#0a1a21'; ctx.fillRect(bx + 60, by, 12, bh); ctx.fillStyle = '#ffd34d'; ctx.fillRect(bx + 60, by + bh*(1 - Math.max(0, j.prog)), 12, bh*Math.max(0, j.prog));
+        if (j.fim === 'perdeu' && j.msg) { ctx.fillStyle = '#ff8f8f'; ctx.font = '700 20px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(j.msg, 220, 40); }
+      };
+      j.placar = () => j.fase === 'puxando' ? 'Puxe! Segure Espaço para subir a faixa' : j.fase === 'mordeu' ? 'AGORA!' : 'Paciência...';
+      return j;
+    },
+  },
   // ---------- festival da vila (3 rodadas; r = rodada, de 1 a 3) ----------
   bebida: {
     titulo: 'Festival: competição de bebidas',
@@ -324,6 +381,14 @@ const JOGOS = {
   },
 };
 
+// Receitas da fogueira (a primeira que der certo aparece no menu da fogueira)
+export const RECEITAS = [
+  { faz: 'douradoAssado', usa: ['peixeDourado'] },
+  { faz: 'sanduichePeixe', usa: ['peixe', 'pao'] },
+  { faz: 'ensopado', usa: ['peixeGrande'] },
+  { faz: 'peixeAssado', usa: ['peixe'] },
+];
+
 export const sistemaMinigames = {
   // Abre o minigame e devolve uma Promise: true se o herói aprendeu, false se desistiu.
   // opcoes.rodada: festival (1 a 3). Aí não tem "tentar de novo": devolve true (venceu), false (perdeu) ou null (desistiu antes de jogar).
@@ -336,9 +401,9 @@ export const sistemaMinigames = {
     if (!this.onlineNormal) this.scene.pause();   // (no Normal online o jogo não para para os outros)
     $('mgTitulo').textContent = def.titulo;
     $('mgTexto').textContent = this.modoCelular ? paraToque(def.instrucoes) : def.instrucoes;
-    $('mgInt').textContent = rodada ? `Rodada ${rodada} de 3` : `Inteligência ${I}: ${f >= .7 ? 'treino fácil' : f >= .4 ? 'treino médio' : 'treino difícil'}`;
+    $('mgInt').textContent = tipo === 'pesca' ? `Pescados até agora: ${this.peixesPescados || 0}` : rodada ? `Rodada ${rodada} de 3` : `Inteligência ${I}: ${f >= .7 ? 'treino fácil' : f >= .4 ? 'treino médio' : 'treino difícil'}`;
     $('minigame').classList.add('on'); tocarMusica('treino');
-    $('mgFechar').textContent = rodada ? 'Desistir' : 'Sair do treino';
+    $('mgFechar').textContent = rodada ? 'Desistir' : tipo === 'pesca' ? 'Parar de pescar' : 'Sair do treino';
     return new Promise(ok => {
       let jogo = null, ultimo = 0, raf = 0, resultado = null;
       const mostrar = (titulo, botoes) => {
@@ -349,7 +414,7 @@ export const sistemaMinigames = {
       let jogou = false;
       const comecar = () => { $('mgPainel').classList.remove('on'); jogo = def.criar(f, cor, rodada); ultimo = performance.now(); resultado = null; jogou = true; };
       const fechar = venceu => {
-        cancelAnimationFrame(raf); if (this.transmitirMinigame) this.transmitirMinigame(null); window.removeEventListener('keydown', teclado, true); window.removeEventListener('keyup', soltar, true); cv.onpointerdown = null;
+        cancelAnimationFrame(raf); if (this.transmitirMinigame) this.transmitirMinigame(null); window.removeEventListener('keydown', teclado, true); window.removeEventListener('keyup', soltar, true); cv.onpointerdown = null; cv.onpointerup = null;
         $('minigame').classList.remove('on'); this.minigameAberto = false; this.fecharMinigame = null;
         const pausa = (performance.now() - this.inicioMenu)/1000;
         if (!this.onlineNormal) { this.p.ultimoCombate += pausa; this.p.ultimoDano += pausa; }
@@ -368,6 +433,7 @@ export const sistemaMinigames = {
         if (!ev.repeat && !jogo.fim) jogo.tecla(k);
       };
       window.addEventListener('keydown', teclado, true); window.addEventListener('keyup', soltar, true);
+      cv.onpointerup = () => { if (jogo && !jogo.fim && jogo.cliqueSolto) jogo.cliqueSolto(); };
       cv.onpointerdown = ev => {
         if (!jogo || jogo.fim || ev.button === 2) return;   // (o botão direito não conta)
         const r = cv.getBoundingClientRect(); jogo.clique((ev.clientX - r.left)/r.width*W, (ev.clientY - r.top)/r.height*H);
@@ -393,6 +459,42 @@ export const sistemaMinigames = {
       mostrar('Pronto?', [['Começar (Espaço)', comecar], ['Sair', () => fechar(false)]]);
       raf = requestAnimationFrame(quadro);
     });
+  },
+
+  // ---------- pescaria e comidas ----------
+  async pescar(){
+    if (this.jogadorRemoto && this.jogadorRemoto()) { /* Normal online: o minigame abre na tela do convidado (pedirAoConvidado) */ }
+    if (this.mochila.length >= this.capMochila() && !this.itens.some(i => !i)) { this.faixa('Sua barra e a mochila estão cheias. Guarde algo no baú da vila.', 3500); return; }
+    const venceu = await this.abrirMinigame('pesca');
+    if (!venceu) return;
+    const id = JOGOS.pesca.ultimo || 'peixe', it = ITENS[id];
+    this.receberItem(id, true); this.desenharItens();
+    this.peixesPescados = (this.peixesPescados || 0) + 1;
+    this.texto(this.p.x, this.p.y - 60, `Pescou: ${it.nome}!`, id === 'peixeDourado' ? '#ffd34d' : '#9fe0ff'); som(id === 'peixeDourado' ? 'conquista' : 'moeda');
+    if (id === 'peixeDourado') this.faixa('Um peixe dourado! Vale uma fortuna... ou um prato especial na fogueira.', 4000);
+    this.salvar && this.salvar();
+  },
+
+  // Fogueira: descansar ou cozinhar (quando há o que cozinhar).
+  menuFogueira(alvo){
+    const receitas = this.receitasPossiveis();
+    if (!receitas.length || this.jogadores && this.jogAtivo !== 0 && this.jogadorRemoto && this.jogadorRemoto()) { this.descansar(alvo); return; }
+    this.rodarCena(async c => {
+      const ops = ['Descansar', ...receitas.map(r => `Cozinhar: ${ITENS[r.faz].nome} (${r.usa.map(u => ITENS[u].nome).join(' + ')})`), 'Nada'];
+      const i = await c.escolha('Fogueira', 'O que você quer fazer?', ops);
+      if (i === 0) { this.estado = 'jogando'; this.time.delayedCall(30, () => this.descansar(alvo)); return; }
+      const r = receitas[i - 1]; if (!r) return;
+      for (const u of r.usa) this.tirarItem(u);
+      this.receberItem(r.faz, true); this.desenharItens(); som('fogo');
+      this.particulas.setParticleTint(0xffa040); this.particulas.explode(16, alvo.x, alvo.y - 20);
+      this.texto(this.p.x, this.p.y - 60, `${ITENS[r.faz].nome}!`, '#ffd08a');
+      await c.espera(400);
+    });
+  },
+
+  receitasPossiveis(){
+    const tem = id => this.temItem(id), conta = id => this.itens.filter(i => i && i.id === id).length + this.mochila.filter(m => m === id).length;
+    return RECEITAS.filter(r => r.usa.every(u => conta(u) >= r.usa.filter(x => x === u).length) && tem(r.usa[0]));
   },
 
   // Nome do treino da técnica do herói (para o menu do Robson).

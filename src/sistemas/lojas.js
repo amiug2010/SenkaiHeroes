@@ -14,7 +14,7 @@ export const LOJAS = {
   armadureira: { titulo: 'Armaduras da Armadureira', ola: 'Tudo batido aqui mesmo, na minha bigorna. Proteção de verdade.',
                  itens: [['elmoCouro', 70], ['gibaoCouro', 90], ['luvasCouro', 60], ['botasCouro', 50], ['elmoFerro', 140], ['cotaMalha', 180], ['manoplasFerro', 150]] },
   mascate:     { titulo: 'Bugigangas do Mascate', ola: 'Andei por muitas terras! Mochila, remédio, frasco... tenho de tudo um pouco.',
-                 itens: [['mochilaCouro', 20], ['mochilaViagem', 45], ['bandagem', 4], ['tonico', 12], ['frascoVazio', 40]] },
+                 itens: [['mochilaCouro', 45], ['mochilaViagem', 100], ['bandagem', 4], ['tonico', 12], ['frascoVazio', 40]] },
   lavradora:   { titulo: 'Quitanda da Lavradora', ola: 'Comida fresquinha, feita hoje! Saco vazio não para em pé.',
                  itens: [['pao', 2], ['cookie', 4], ['torta', 7]] },
 };
@@ -22,6 +22,8 @@ export const LOJAS = {
 const PRECO = {};
 for (const l of Object.values(LOJAS)) for (const [id, p] of l.itens) PRECO[id] = p;
 PRECO.machadinho = 8;
+// peixes e comidas (vendem por 40% disto)
+Object.assign(PRECO, { peixe: 15, peixeGrande: 30, peixeDourado: 100, peixeAssado: 25, sanduichePeixe: 35, ensopado: 50, douradoAssado: 120 });
 // não se vendem: presentes do Robson, frasco cheio e itens da história
 const NAO_VENDE = new Set(['espadaLendaria', 'superballReal', 'pedraTeleporte', 'ingressos', 'marretaYone', 'superball', 'adagasDuplas', 'adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'frasco', 'pata', 'grimorio', 'grimorioAceso', 'brinquedo']);
 
@@ -73,8 +75,51 @@ export const sistemaLojas = {
     this.ouro += valor; $('linhaOuro').style.display = ''; this.desenharItens(); som('moeda');
   },
 
+  // ---------- baú da vila (ao lado da fogueira): guarda itens que não estão sendo usados ----------
+  // Usa a mesma janela da loja, com as abas "Pegar" e "Guardar". O que fica no baú vai no save (flag bauVila).
+  abrirBauVila(){
+    if (this.jogadorRemoto && this.jogadorRemoto()) { this.texto(this.p.x, this.p.y - 56, 'Só o anfitrião mexe no baú', '#9fb8bf'); return; }
+    this.bauVila = this.bauVila || [];
+    this.lojaAberta = { bau: true, aba: 'comprar' }; this.inicioMenu = performance.now();
+    if (!this.onlineNormal) this.scene.pause(); $('loja').classList.add('on'); som('bau');
+    this.desenharLoja();
+  },
+
+  desenharBauVila(msg = ''){
+    const aba = this.lojaAberta.aba, B = this.bauVila;
+    $('lojaTitulo').textContent = 'Baú da vila';
+    $('lojaOla').textContent = 'Guarde aqui o que você não está usando. O baú não tem fundo... mas também não tem fechadura.';
+    $('lojaOuro').innerHTML = `${B.length} ite${B.length === 1 ? 'm' : 'ns'} guardado${B.length === 1 ? '' : 's'}`;
+    const abas = document.querySelectorAll('#lojaAbas button'); abas[0].textContent = 'Pegar'; abas[1].textContent = 'Guardar';
+    abas.forEach(b => b.classList.toggle('sel', b.dataset.aba === aba));
+    let html;
+    if (aba === 'comprar') {
+      html = B.length ? B.map((id, i) => { const it = ITENS[id]; return it ? `<button class="equipItem" data-pegar="${i}"><img src="${it.icone}" alt=""><span>${it.nome}<small>${it.desc || it.efeito || ''}</small></span><i>Pegar</i></button>` : ''; }).join('')
+        : '<span class="vazio">O baú está vazio.</span>';
+    } else {
+      const lista = [...this.itens.map((it, i) => it && { id: it.id, lugar: 'barra', i }), ...this.mochila.map((id, i) => ({ id, lugar: 'mochila', i }))].filter(Boolean);
+      html = lista.length ? lista.map(o => { const it = ITENS[o.id]; return `<button class="equipItem" data-guardar="${o.lugar}" data-i="${o.i}"><img src="${it.icone}" alt=""><span>${it.nome}<small>${o.lugar === 'barra' ? 'Na barra' : 'Na mochila'}</small></span><i>Guardar</i></button>`; }).join('')
+        : '<span class="vazio">Você não tem itens para guardar.</span>';
+    }
+    $('lojaLista').innerHTML = html; $('lojaMsg').textContent = msg;
+    document.querySelectorAll('#lojaLista [data-pegar]').forEach(b => b.addEventListener('click', () => {
+      const i = +b.dataset.pegar, id = B[i];
+      const onde = this.receberItem(id);
+      if (onde === 'cheia') { this.desenharLoja('Sua barra e a mochila estão cheias.'); return; }
+      B.splice(i, 1); this.desenharItens(); som('menu'); this.desenharLoja(`Pegou: ${ITENS[id].nome}.`);
+    }));
+    document.querySelectorAll('#lojaLista [data-guardar]').forEach(b => b.addEventListener('click', () => {
+      const i = +b.dataset.i, lugar = b.dataset.guardar, id = lugar === 'barra' ? this.itens[i] && this.itens[i].id : this.mochila[i];
+      if (!id) return;
+      if (lugar === 'barra') { this.itens[i] = null; if (this.slot === i) this.slot = null; } else this.mochila.splice(i, 1);
+      B.push(id); this.desenharItens(); som('menu'); this.desenharLoja(`Guardou: ${ITENS[id].nome}.`);
+    }));
+  },
+
   desenharLoja(msg = ''){
     if (this._opRemota || !this.lojaAberta) return;
+    if (this.lojaAberta.bau) { this.desenharBauVila(msg); return; }
+    { const abas = document.querySelectorAll('#lojaAbas button'); abas[0].textContent = 'Comprar'; abas[1].textContent = 'Vender'; }
     const { npc, L, aba } = this.lojaAberta, desc = Math.round(this.descontoCarisma()*100);
     $('lojaTitulo').textContent = L.titulo;
     $('lojaOla').textContent = `${npc.nome}: “${L.ola}”`;

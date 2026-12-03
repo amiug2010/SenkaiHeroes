@@ -9,11 +9,11 @@ import { som } from '../audio/efeitos.js';
 
 // alvo: tipos de monstro que contam; qtd: quantos derrotar. busca: item a achar no mapa.
 export const MISSOES_VILA = {
-  lobos:     { npc: 'pescador', titulo: 'Lobos no caminho do píer', alvo: ['lobo', 'loboAlfa'], qtd: 5, moedas: 8, xp: 10,
-               pedido: ['Herói, os lobos andam rondando a estrada da praia. Ninguém mais leva peixe pra vila.',
+  lobos:     { npc: 'pescador', titulo: 'Lobos no caminho do lago', alvo: ['lobo', 'loboAlfa'], qtd: 5, moedas: 8, xp: 10,
+               pedido: ['Herói, os lobos andam rondando o caminho do lago. Ninguém mais leva peixe pra vila.',
                         'Derrota {qtd} deles pra mim? Eu pago com o que tenho.'],
                lembrete: 'Ainda tem lobo rondando por aí. Faltam {falta}.',
-               fim: ['Menos lobos na estrada! Agora eu posso voltar pro mar em paz.', 'Tome, é pouco, mas é de coração.'] },
+               fim: ['Menos lobos no caminho! Agora eu posso voltar pro lago em paz.', 'Tome, é pouco, mas é de coração.'] },
   cobras:    { npc: 'lavradora', titulo: 'Cobras na plantação', alvo: ['cobra'], qtd: 3, moedas: 8, xp: 10, extra: 'torta',
                pedido: ['Ai, que bom que você apareceu! Tem cobra no meio da plantação, ninguém tem coragem de colher.',
                         'Elas vêm da floresta. Derrota {qtd} delas pra mim?'],
@@ -41,10 +41,10 @@ export const MISSOES_VILA = {
                lembrete: 'A forja está esperando. Faltam {falta} golens.',
                fim: ['Que pedra boa! É perfeita para a forja.', 'Tome, e obrigado. Minhas armas vão ficar ainda melhores.'] },
   alfas:     { npc: 'pescador', titulo: 'A matilha dos alfas', alvo: ['loboAlfa'], qtd: 6, moedas: 15, xp: 25, extra: 'torta', depois: true,
-               pedido: ['Os lobos comuns sumiram, mas os alfas ficaram mais ousados. Chegam até a beira do rio!',
+               pedido: ['Os lobos comuns sumiram, mas os alfas ficaram mais ousados. Chegam até a beira do lago!',
                         'Derrota {qtd} lobos alfa? Aí sim a pesca volta ao normal.'],
-               lembrete: 'Os alfas ainda rondam o rio. Faltam {falta}.',
-               fim: ['Os alfas sumiram! Agora sim, mar e rio em paz.', 'Moedas e uma torta da Lavradora, que ela mandou pra você.'] },
+               lembrete: 'Os alfas ainda rondam o lago. Faltam {falta}.',
+               fim: ['Os alfas sumiram! Agora sim, o lago em paz.', 'Moedas e uma torta da Lavradora, que ela mandou pra você.'] },
 };
 const ORDEM_VILA = ['lobos', 'cobras', 'brinquedo'];               // capítulo 1: liberam o Lobo Gigante
 const ORDEM_DEPOIS = ['ratos', 'aranhas', 'golens', 'alfas'];       // depois do festival (com o grupo)

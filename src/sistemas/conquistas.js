@@ -21,7 +21,7 @@ export const CONQUISTAS = [
   { id: 'nivel5',      c: 1, l: 7, pai: 'acordar', icone: '⭐', nome: 'Experiente', desc: 'Chegue ao nível 5.' },
   { id: 'dash',        c: 2, l: 2, pai: 'senkai', icone: '💨', nome: 'Pés ligeiros', desc: 'Aprenda o dash.' },
   { id: 'cura',        c: 2, l: 3, pai: 'senkai', icone: '💚', nome: 'Feridas fechadas', desc: 'Aprenda a cura de Senkai.' },
-  { id: 'vila',        c: 2, l: 4, pai: 'senkai', icone: '🏘️', nome: 'Vila de Robson', desc: 'Chegue à vila do outro lado da montanha.' },
+  { id: 'vila',        c: 2, l: 4, pai: 'senkai', icone: '🏘️', nome: 'Vila de Robson', desc: 'Chegue à Vila de Robson.' },
   { id: 'dashCortante',c: 3, l: 1, pai: 'dash', icone: '🗡️', nome: 'Corte no vento', desc: 'Aprenda o dash cortante.' },
   { id: 'frasco',      c: 3, l: 2, pai: 'cura', icone: '🧪', nome: 'Água da fonte', desc: 'Beba água de Senkai.' },
   { id: 'missaoVila',  c: 3, l: 4, pai: 'vila', icone: '🤝', nome: 'Mão amiga', desc: 'Conclua uma missão da vila.' },

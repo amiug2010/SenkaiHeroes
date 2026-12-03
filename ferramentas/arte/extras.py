@@ -47,3 +47,69 @@ def moeda():
 
 if __name__ == '__main__':
     cookie().save(f'{I}/cookie.png'); machadinho().save(f'{I}/machadinho.png'); moeda().save(f'{I}/moeda.png')
+
+
+# ---------------------------------------------------------------- peixes e comidas (16x16)
+def _peixe(d, cor, clara, escura, x0=2, y0=5, comp=12, alt=6):
+    d.ellipse([x0, y0, x0 + comp - 3, y0 + alt], fill=cor)
+    d.polygon([(x0 + comp - 4, y0 + alt/2), (x0 + comp, y0), (x0 + comp, y0 + alt)], fill=escura)   # rabo
+    d.line([(x0 + 2, y0 + 1), (x0 + comp - 6, y0 + 1)], fill=clara)
+    d.line([(x0 + 2, y0 + alt - 1), (x0 + comp - 6, y0 + alt - 1)], fill=escura)
+    d.point([(x0 + 2, y0 + 2)], fill=(20, 20, 28, 255))   # olho
+    d.polygon([(x0 + 5, y0), (x0 + 7, y0 - 2), (x0 + 8, y0)], fill=escura)   # barbatana
+
+
+def peixe():
+    img, d = nova(16, 16); _peixe(d, (110, 160, 200, 255), (190, 220, 240, 255), (60, 100, 140, 255)); return contornar(img)
+
+
+def peixeGrande():
+    img, d = nova(16, 16); _peixe(d, (120, 140, 90, 255), (190, 205, 150, 255), (70, 85, 50, 255), 1, 4, 15, 8)
+    for x in (5, 8): d.point([(x, 8)], fill=(70, 85, 50, 255))
+    return contornar(img)
+
+
+def peixeDourado():
+    img, d = nova(16, 16); _peixe(d, (240, 190, 50, 255), (255, 240, 150, 255), (190, 120, 20, 255))
+    d.point([(4, 4), (12, 3)], fill=(255, 255, 230, 255))   # brilhos
+    return contornar(img)
+
+
+def _prato(d):
+    d.ellipse([1, 9, 14, 14], fill=(230, 226, 214, 255)); d.ellipse([3, 10, 12, 13], fill=(205, 200, 186, 255))
+
+
+def peixeAssado():
+    img, d = nova(16, 16); _prato(d); _peixe(d, (190, 120, 60, 255), (230, 170, 90, 255), (120, 70, 30, 255), 2, 5, 12, 6)
+    for x in (5, 7, 9): d.line([(x, 6), (x - 1, 10)], fill=(90, 50, 25, 255))   # marcas da grelha
+    return contornar(img)
+
+
+def douradoAssado():
+    img, d = nova(16, 16); _prato(d); _peixe(d, (230, 150, 40, 255), (255, 210, 110, 255), (160, 90, 20, 255), 2, 5, 12, 6)
+    for x in (5, 8): d.line([(x, 6), (x - 1, 10)], fill=(120, 60, 15, 255))
+    d.point([(3, 3), (13, 4), (8, 2)], fill=(255, 250, 200, 255))
+    return contornar(img)
+
+
+def sanduichePeixe():
+    img, d = nova(16, 16)
+    d.rounded_rectangle([1, 3, 14, 7], radius=2, fill=(222, 170, 96, 255)); d.line([(3, 4), (11, 4)], fill=(244, 204, 140, 255))   # pão de cima
+    d.rectangle([1, 8, 14, 9], fill=(110, 180, 70, 255))                     # alface
+    d.rectangle([2, 10, 13, 11], fill=(200, 130, 70, 255))                   # peixe
+    d.rounded_rectangle([1, 11, 14, 14], radius=2, fill=(204, 150, 80, 255))  # pão de baixo
+    return contornar(img)
+
+
+def ensopado():
+    img, d = nova(16, 16)
+    d.ellipse([1, 6, 14, 15], fill=(120, 80, 50, 255)); d.ellipse([2, 6, 13, 10], fill=(200, 120, 60, 255))   # tigela e caldo
+    d.point([(5, 8), (9, 7), (11, 9)], fill=(240, 210, 150, 255)); d.point([(7, 9)], fill=(90, 160, 70, 255))
+    for x in (5, 8, 11): d.line([(x, 4), (x + 1, 1)], fill=(230, 230, 240, 180))   # vapor
+    return contornar(img)
+
+
+if __name__ == '__main__':
+    for n, f in [('peixe', peixe), ('peixeGrande', peixeGrande), ('peixeDourado', peixeDourado), ('peixeAssado', peixeAssado),
+                 ('douradoAssado', douradoAssado), ('sanduichePeixe', sanduichePeixe), ('ensopado', ensopado)]:
+        f().save(f'{I}/{n}.png')

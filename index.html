@@ -321,6 +321,15 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 #palco:has(#dialogo.on) #habilidades,#palco:has(#dialogo.on) #atalhos{display:none!important}
 #fimTemporada{z-index:30;background:radial-gradient(circle at 50% 40%,#3a0e06ee,#070304f7)}#fimTemporada h2{font-size:34px;color:#ffb35a;text-shadow:0 0 18px #ff5a1f}#fimTemporada p{max-width:520px;text-align:center;opacity:.85}
 .precoAntigo{color:#ff5a5a;text-decoration:line-through;text-decoration-thickness:2px;font-weight:600;margin-right:6px;opacity:.9}
+#painelCodigo{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:#050a0ecc}
+#painelCodigo .pc{background:#0f1c24;border:2px solid #3d5a66;border-radius:12px;padding:18px 24px;text-align:center;color:#e8f4ff;min-width:300px}
+#painelCodigo .pc.treme{animation:pcTreme .35s}
+@keyframes pcTreme{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+#painelCodigo h3{margin:0 0 6px}#painelCodigo p{margin:6px 0;color:#c9d4d8}#painelCodigo small{color:#7f98a3}
+.pcDig{display:flex;gap:10px;justify-content:center;margin:10px 0}.pcDig div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.pcDig b{font:700 34px "Chakra Petch",monospace;background:#071017;color:#4dff7c;width:46px;padding:4px 0;border-radius:6px;border:2px solid #24343c}
+.pcDig b.sel{border-color:#4dff7c}.pcDig button{background:#24343c;color:#e8f4ff;border:0;border-radius:6px;width:46px;cursor:pointer}
+#pcMsg{color:#ff8f8f!important;min-height:1em}.pcBot{display:flex;gap:10px;justify-content:center;margin:8px 0}
 </style>
 </head>
 <body>

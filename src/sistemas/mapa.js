@@ -2,8 +2,9 @@ import { som } from '../audio/efeitos.js';
 import Phaser from 'phaser';
 import { REGRA } from '../regras.js';
 import { ARTE_HD } from '../util.js';
+import { HEROIS } from '../dados/herois.js';
 const PED = 25;   // pedaços do chão: 25x25 blocos
-import { BA, T, MW, MH, TUN, VC, BLOQ, praia, m0, m1, semente, MUNDO_W, ROXA_X0, ROXA_X1, ROXA, PORTAL_SUL } from '../mundo/constantes.js';
+import { BA, T, MW, MH, TUN, VC, BLOQ, praia, m0, m1, semente, MUNDO_W, ROXA_X0, ROXA_X1, ROXA, PORTAL_SUL, LAGO, MH_ARCO } from '../mundo/constantes.js';
 
 // Mapa: geração do terreno, colisão, linha de visão, árvores derrubáveis e o desabamento do túnel.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
@@ -20,7 +21,10 @@ export const sistemaMapa = {
         if (y === 24 && x > VC.x && x < BA.x - 5) t = 7;                       // trilha até a clareira do chefe
         const dA = Math.hypot(x - BA.x, y - BA.y);
         if (dA < 7.5) t = dA < 4.6 + Math.sin(x*2.3 + y)*.6 ? 7 : 3;            // clareira pisoteada
-        if (x >= MUNDO_W) t = x >= ROXA_X1 ? this.tileExtra(x, y) : this.tileRoxo(x, y);   // vazio, mundo roxo e o arco do Reino Toad (src/sistemas/reinoToad.js)
+        { const dL = Math.hypot((x + .5 - LAGO.x)/LAGO.rx, (y + .5 - LAGO.y)/LAGO.ry) + Math.sin(x*1.7 + y*2.1)*.06;   // laguinho (pescaria)
+          if (dL < 1) t = 0; else if (dL < 1.32 && x < MUNDO_W) t = 1;
+          if (x === LAGO.pier.x && y >= LAGO.pier.y0 && y <= LAGO.pier.y1) t = 7; }   // píer de madeira (por cima da água)
+        if (x >= MUNDO_W) t = y >= MH_ARCO ? 10 : x >= ROXA_X1 ? this.tileExtra(x, y) : this.tileRoxo(x, y);   // (as outras áreas não descem além da linha 50)   // vazio, mundo roxo e o arco do Reino Toad (src/sistemas/reinoToad.js)
         L.push(t); }
       this.mapa.push(L); }
     this.tunFim = Math.max(...TUN.map(y => Math.ceil(m1(y)) - 1));
@@ -58,6 +62,12 @@ export const sistemaMapa = {
     this.interativos = [];
     this.fogueira(this.inicio.x + 110, this.inicio.y + 30);
     this.fogueira((VC.x + 3)*T, (VC.y + 3)*T);
+    { // baú da vila, ao lado da fogueira: guarda itens (src/sistemas/lojas.js: abrirBauVila)
+      const bx = (VC.x + 4.7)*T, by = (VC.y + 2.3)*T;
+      this.bauVilaSpr = this.add.sprite(bx, by, 'bau', 0).setOrigin(.5, .85).setDepth(by);
+      this.obstaculos.push({ x: bx, y: by - 4, r: 12 });
+      this.interativos.push({ tipo: 'bauVila', x: bx, y: by, raio: 46 });
+    }
     // vila: casas, praça, barracas, lampiões e enfeites (src/sistemas/vilaMapa.js)
     this.montarVila();
     this.add.image(VC.x*T, VC.y*T + 16, 'poco').setOrigin(.5, .8).setDepth(VC.y*T + 16);
@@ -72,15 +82,17 @@ export const sistemaMapa = {
       const pertoVila = Math.hypot(x - VC.x, y - VC.y) < 17 || Math.hypot(x - BA.x, y - BA.y) < 9.5 || (x > VC.x && Math.abs(y - 24) < 2.5)
               || (x >= 91 && x <= 107 && y >= 24 && y <= 36),   // campo do festival
             pertoTunel = TUN.includes(y) || (Math.abs(y - 24) < 4 && x > 44 && x < 70),
-            trilhaPortal = Math.abs(x - PORTAL_SUL.x) < 3 && y > VC.y && y <= PORTAL_SUL.y + 3;   // caminho livre até o portal
+            trilhaPortal = Math.abs(x - PORTAL_SUL.x) < 3 && y > VC.y && y <= PORTAL_SUL.y + 3,   // caminho livre até o portal
+            pertoLago = Math.hypot((x - LAGO.x)/(LAGO.rx + 3), (y - LAGO.y)/(LAGO.ry + 3)) < 1 || (Math.abs(x - LAGO.x) < 2 && y < LAGO.y && y > VC.y + 6);   // margem livre e trilha até o píer
       const dens = x > 64 ? .12 : .075; // floresta mais fechada do outro lado da montanha
-      if ((t === 2 || t === 3) && !pertoVila && !pertoTunel && !trilhaPortal && rnd() < dens && longe(cx, cy, 200) && !this.bloqueado(cx, cy, 30)) {
+      if ((t === 2 || t === 3) && !pertoVila && !pertoTunel && !trilhaPortal && !pertoLago && rnd() < dens && longe(cx, cy, 200) && !this.bloqueado(cx, cy, 30)) {
         this.obstaculos.push({ x: cx, y: cy, r: 13, arvore: true, ativo: true, spr: this.add.image(cx, cy + 4, 'arvore').setOrigin(.5, .95).setDepth(cy) }); }
-      else if ((t === 1 || t === 2) && !pertoVila && !pertoTunel && !trilhaPortal && rnd() < .01 && longe(cx, cy, 120) && !this.bloqueado(cx, cy, 20)) {
+      else if ((t === 1 || t === 2) && !pertoVila && !pertoTunel && !trilhaPortal && !pertoLago && rnd() < .01 && longe(cx, cy, 120) && !this.bloqueado(cx, cy, 20)) {
         this.obstaculos.push({ x: cx, y: cy, r: 12 }); this.add.image(cx, cy, 'pedra').setOrigin(.5, .7).setDepth(cy); }
     }
     this.montarMundoRoxo(rnd);
     this.montarArcoToad(rnd2);   // Reino Toad, museu e estrada (src/sistemas/reinoToad.js)
+    this.montarLago();
     for (let i = 0; i < 50; i++) {
       const x = rnd()*16*T, y = rnd()*MH*T;
       if (this.tile(x, y) !== 0) continue;
@@ -101,7 +113,7 @@ export const sistemaMapa = {
   montarMundoRoxo(rnd){
     const L = ROXA.lab, C = ROXA.chegada, P = ROXA.porta;
     this.arvoresRoxas = [];
-    for (let y = 1; y < MH - 1; y++) for (let x = ROXA_X0 + 1; x < ROXA_X1 - 1; x++) {
+    for (let y = 1; y < MH_ARCO - 1; y++) for (let x = ROXA_X0 + 1; x < ROXA_X1 - 1; x++) {
       const noLab = x >= L.x0 - 2 && x <= L.x1 + 2 && y >= L.y0 - 2 && y <= L.y1 + 2;
       const caminho = Math.abs(y - C.y) < 3.5 && x < L.x0;                    // trilha da chegada até o portão
       const chegada = Math.hypot(x - C.x, y - C.y) < 4.5;
@@ -130,9 +142,10 @@ export const sistemaMapa = {
     // entulho: barris tóxicos, mesas com frascos e tanques rachados
     // barris, mesas e tanques podem ser quebrados (e soltam gás venenoso)
     const coisa = (k, tx, ty, r) => { const x = tx*T + 16, y = ty*T + 16; const spr = this.add.image(x, y, k).setOrigin(.5, .9).setDepth(y); this.obstaculos.push({ x, y: y - 4, r, quebravel: true, ativo: true, spr }); };
-    [[181, 20], [189, 34], [183, 41], [190, 21], [196, 38], [206, 14], [203, 41], [212, 9], [224, 42]].forEach(([x, y]) => coisa('barril', x, y, 10));
-    [[180, 30], [186, 37], [195, 18], [205, 33], [180, 12], [189, 12]].forEach(([x, y]) => coisa('mesaLab', x, y, 16));
-    [[194, 31], [207, 21], [207, 29], [196, 13], [214, 13], [214, 38], [224, 13], [224, 37]].forEach(([x, y]) => coisa('tanque', x, y, 12));
+    [[181, 20], [189, 34], [183, 41], [190, 21], [196, 38], [206, 14], [203, 41], [212, 9], [224, 42], [170, 22], [174, 31], [168, 37], [176, 12]].forEach(([x, y]) => coisa('barril', x, y, 10));
+    [[180, 30], [186, 37], [195, 18], [205, 33], [180, 12], [189, 12], [171, 12], [172, 27], [176, 40]].forEach(([x, y]) => coisa('mesaLab', x, y, 16));
+    [[194, 31], [207, 29], [196, 13], [214, 13], [214, 38], [224, 13], [224, 37], [169, 33], [178, 21]].forEach(([x, y]) => coisa('tanque', x, y, 12));
+    this.montarPortaLab();   // porta trancada do salão leste: painel de 4 números + encaixe do livro (src/sistemas/skinwalker.js)
     // baú com o grimório
     const B = ROXA.bau, bx = B.x*T + 16, by = B.y*T + 16;
     this.bau = this.add.sprite(bx, by, 'bau', 0).setOrigin(.5, .85).setDepth(by);
@@ -144,6 +157,22 @@ export const sistemaMapa = {
   dentroSalaoSW(x, y, r){
     const S = ROXA.sw;
     return x > (ROXA.paredeB + .6)*T + r && x < (S.x1 + 1)*T - r && y > S.y0*T + r && y < (S.y1 + 1)*T - r;
+  },
+
+  // Laguinho: tábuas do píer, ondinhas e o lugar de pescar (ponta do píer).
+  montarLago(){
+    const P = LAGO.pier, g = this.add.graphics().setDepth(-9000);
+    const x0 = P.x*T + 4, x1 = P.x*T + T - 4, ya = P.y0*T - 6, yb = (P.y1 + 1)*T;
+    g.fillStyle(0x5a3a22, 1).fillRect(x0 - 2, ya + 4, x1 - x0 + 4, yb - ya);                                 // sombra
+    for (let y = ya; y < yb; y += 7) { g.fillStyle(((y/7) | 0) % 2 ? 0xa87447 : 0x9a6a3f, 1).fillRect(x0, y, x1 - x0, 6); g.fillStyle(0x6b4428, 1).fillRect(x0, y + 6, x1 - x0, 1); }
+    for (const px of [x0 + 1, x1 - 3]) { g.fillStyle(0x5a3a22, 1).fillRect(px, yb - 6, 3, 10); }               // estacas
+    for (let i = 0; i < 9; i++) {
+      const a = i/9*Math.PI*2, x = (LAGO.x + Math.cos(a)*LAGO.rx*.55)*T, y = (LAGO.y + Math.sin(a)*LAGO.ry*.5)*T;
+      if (this.tile(x, y) !== 0) continue;
+      const o = this.add.image(x, y, 'onda').setAlpha(0).setDepth(-99999);
+      this.tweens.add({ targets: o, alpha: .5, x: x + 5, duration: 1500 + i*120, yoyo: true, repeat: -1, delay: i*230 });
+    }
+    this.interativos.push({ tipo: 'pesca', x: P.x*T + 16, y: (P.y1 + .4)*T, raio: 40 });
   },
 
   fogueira(x, y){
@@ -255,23 +284,59 @@ export const sistemaMapa = {
     this.time.delayedCall(REGRA.respawnArvore*1000, voltar);
   },
 
-  // silencioso: ao carregar um save, as pedras já aparecem no lugar, sem cena.
+  // Depois do túnel: a câmera vai até a vila ("Nossa, uma vila!") e, enquanto a montanha está fora da tela,
+  // o mapa encolhe: tudo à esquerda (praia, montanha e túnel) some. A câmera volta e o herói não acredita.
+  // silencioso: ao carregar um save, o mapa já começa encolhido, sem cena.
   desabar(silencioso){
     this.desabou = true;
-    if (!silencioso) { this.estado = 'cena'; this.cameras.main.shake(1100, .012); som('explosao'); }
-    const xs = [this.tunFim - 2, this.tunFim - 1, this.tunFim];
-    for (const ty of TUN) for (const tx of xs) {
-      if (this.mapa[ty][tx] !== 5) continue;
-      this.mapa[ty][tx] = 6;
-      for (let k = 0; k < 2; k++) {
-        const x = tx*T + 8 + Math.random()*16, y = ty*T + 10 + Math.random()*14;
-        const s = this.add.image(x, silencioso ? y : y - 320, 'pedra').setOrigin(.5, .7).setScale(1.1 + Math.random()*.7).setAngle(Math.random()*40 - 20).setDepth(y);
-        (this.pedrasTunel = this.pedrasTunel || []).push(s);
-        if (!silencioso) this.tweens.add({ targets: s, y, duration: 500 + Math.random()*500, delay: Math.random()*500, ease: 'Bounce.easeOut',
-          onComplete: () => { this.particulas.setParticleTint(0xa89a88); this.particulas.explode(6, x, y); } });
-      }
+    if (silencioso) { this.encolherMapa(); return; }
+    this.rodarCena(async c => {
+      const cam = this.cameras.main, p = this.p, nome = HEROIS[this.jogadores ? this.dadosJogador(0).heroiId : this.heroiId].nome;
+      // centro da vila, mas longe o bastante para a montanha ficar fora da tela (telas largas)
+      const cx = Math.max(VC.x*T, (this.tunFim + 2)*T + cam.worldView.width/2 + 48);
+      cam.stopFollow(); cam.pan(cx, VC.y*T, 1500, 'Sine.easeInOut');
+      await c.espera(1600);
+      await c.fala(nome, 'Nossa... uma vila!');
+      this.encolherMapa();   // (a montanha está fora da tela agora)
+      await c.espera(300);
+      cam.pan(p.x + 120, p.y, 1300, 'Sine.easeInOut');
+      await c.espera(1400);
+      if (this.boneco) this.boneco.atualizar(0, { anda: false, ang: Math.PI, golpe: -1 });   // olha para trás
+      await c.espera(500);
+      cam.shake(250, .004);
+      await c.fala(nome, 'CADÊ O TÚNEL QUE EU ACABEI DE PASSAR?!');
+      await c.fala(nome, '...Tá. Melhor nem pensar nisso. Vamos pra vila.');
+      cam.startFollow(this.jogadores ? (this.alvoCam || this.boneco.c) : this.boneco.c, true, .12, .12);
+    });
+  },
+
+  // Tudo à esquerda do fim do túnel vira vazio: chão, árvores, pedras, ondas, monstros e a própria montanha.
+  encolherMapa(){
+    if (this.mapaEncolhido) return;
+    this.mapaEncolhido = true; this.tunelFechado = true;
+    let L = this.tunFim + 2;
+    for (let y = 0; y < MH; y++) L = Math.max(L, Math.ceil(m1(y)));   // primeira coluna sem montanha em nenhuma linha
+    this.bordaEsquerda = L; const Lpx = L*T;
+    for (let y = 0; y < MH; y++) for (let x = 0; x < L; x++) this.mapa[y][x] = 10;
+    for (let i = 0; i < (this.jogadores ? this.jogadores.length : 1); i++) { const d = this.jogadores ? this.dadosJogador(i) : this; if (d.p.x < Lpx + 20) { d.p.x = Lpx + 24; d.boneco.c.setPosition(d.p.x, d.p.y); } }
+    for (const ch of this.chaoRT || []) if (ch.ox < Lpx && ch.rt) { ch.rt.destroy(); ch.rt = null; }   // redesenha sozinho (atualizarChao)
+    const fora = o => (o.ret ? o.x2 : o.x) < Lpx + 4;
+    for (const o of this.obstaculos.filter(fora)) if (o.spr) o.spr.destroy();
+    this.obstaculos = this.obstaculos.filter(o => !fora(o));
+    (this.pedrasTunel || []).forEach(s => s.destroy()); this.pedrasTunel = [];
+    for (const e of [...this.inimigos]) if (e.x < Lpx || e.zona === 'praia') {
+      e.s.destroy(); e.sb.destroy(); if (e.maos) e.maos.destroy();
+      const i = this.inimigos.indexOf(e); if (i >= 0) this.inimigos.splice(i, 1);
     }
-    if (!silencioso) this.time.delayedCall(1300, () => { this.estado = 'jogando'; this.faixa('As pedras desabaram! Não dá mais para voltar pelo túnel.', 3500); });
+    this.interativos = this.interativos.filter(o => o.x >= Lpx);
+    // enfeites soltos (ondas, picos, pedras): imagens e sprites do mundo que ficaram do lado de lá
+    const herois = new Set((this.jogadores ? this.jogadores.map((_, i) => this.dadosJogador(i).boneco.c) : [this.boneco && this.boneco.c]));
+    for (const o of [...this.children.list]) {
+      if (herois.has(o) || o.scrollFactorX !== 1 || !(o.type === 'Image' || o.type === 'Sprite')) continue;
+      if (o.x < Lpx - 4 && o.y >= 0 && o.y <= MH*T) o.destroy();
+    }
+    this._grade = null;
+    if (this.area === 'mundo') this.ajustarCamera();   // a câmera não passa mais da borda nova
   },
 
   // As pedras caem depois que o herói sai do outro lado do túnel.
@@ -320,7 +385,7 @@ export const sistemaMapa = {
   },
 
   fecharTunel(){
-    if (this.tunelFechado) return;
+    if (this.tunelFechado || this.mapaEncolhido) { this.tunelFechado = true; return; }   // (com o mapa encolhido, não há mais túnel)
     this.tunelFechado = true;
     if (this.onlineNormal && this.onlineNormal.anfitriao) this.onlineNormal.evs.push(['tunel']);   // convidados: o chão muda também
     (this.pedrasTunel || []).forEach(s => s.destroy()); this.pedrasTunel = [];

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { $ , tela } from '../util.js';
-import { T, MH, TOAD, MUSEU, ESTRADA, VC, ARENA_TOAD } from '../mundo/constantes.js';
+import { T, MH, MH_ARCO, TOAD, MUSEU, ESTRADA, VC, ARENA_TOAD } from '../mundo/constantes.js';
 import { som } from '../audio/efeitos.js';
 import { HeroiSprite } from '../entidades/HeroiSprite.js';
 import { HEROIS } from '../dados/herois.js';
@@ -88,7 +88,7 @@ export const sistemaReinoToad = {
     if (x < TOAD.x0) return 10;
     if (x <= TOAD.x1 + 2) {
       if (x >= TOAD.muro) return Math.abs(y - 25) <= 1 ? 7 : 3;                         // atrás do muro: o caminho até a porta do museu
-      if (y <= 1 || y >= MH - 2) return 3;
+      if (y <= 1 || y >= MH_ARCO - 2) return 3;
       if (Math.hypot(x - TOAD.praca.x, (y - TOAD.praca.y)*1.1) < 7.5) return 7;         // praça
       if (Math.abs(y - 25) <= 1 && x >= TOAD.x0 + 3) return 7;                          // avenida até o portão do museu
       if (Math.abs(x - TOAD.praca.x) <= 1 && y >= 5 && y <= 45) return 7;
@@ -122,10 +122,10 @@ export const sistemaReinoToad = {
     this.fogueira((TOAD.chegada.x + 4)*T, (TOAD.chegada.y + 3)*T);   // fogueira para descansar no reino
     // museu: muro alto perto da borda leste, com o portão no meio
     img('fachadaMuseu', TOAD.muro + 6.6, 23.9).setScale(1.35).setDepth(15*T);   // o prédio do museu, lá dentro (maior e mais para cima)
-    for (let y = 2; y <= MH - 2; y += 2) if (y < 20 || y > 30) img('muroMuseu', TOAD.muro + .5, y + 1);
+    for (let y = 2; y <= MH_ARCO - 2; y += 2) if (y < 20 || y > 30) img('muroMuseu', TOAD.muro + .5, y + 1);
     img('muroMuseu', TOAD.muro + .5, 22.2).setDepth(19*T);   // fecha o buraco entre o muro e a torre de cima do portão
     this.add.image(TOAD.muro*T - 27, 25.5*T, 'portaoLado').setDepth(20*T);   // portão visto de lado, com as folhas de ferro abertas
-    this.obstaculos.push({ ret: true, x1: TOAD.muro*T - 8, x2: (TOAD.x1 + 3)*T, y1: 0, y2: MH*T });
+    this.obstaculos.push({ ret: true, x1: TOAD.muro*T - 8, x2: (TOAD.x1 + 3)*T, y1: 0, y2: MH_ARCO*T });
     // enfeites: canteiros na frente das casas e cogumelinhos espalhados pela grama (só decoração)
     for (const [x, y] of CASAS_TOAD) for (const lado of [-1, 1]) img('canteiro', x + lado*1.6, y + .5);
     for (let n = 0; n < 140; n++) {
@@ -136,7 +136,7 @@ export const sistemaReinoToad = {
     // árvores-cogumelo (colher cogumelos) nas bordas da cidade
     this.arvoresCogu = [];
     this.montarBosqueAmarelo(rnd);
-    for (let y = 2; y < MH - 2; y++) for (let x = TOAD.x0 + 1; x < TOAD.muro - 2; x++) {
+    for (let y = 2; y < MH_ARCO - 2; y++) for (let x = TOAD.x0 + 1; x < TOAD.muro - 2; x++) {
       const borda = y < 8 || y > 42 || x < TOAD.x0 + 5 || x > TOAD.muro - 6;
       if (!borda || this.mapa[y][x] === 7 || rnd() > .16) continue;
       if (x >= 244 && x <= 263 && y <= 10) continue;   // o bosque amarelo do noroeste é só de amarelos (src/sistemas/toadRaivoso.js)
@@ -1123,7 +1123,7 @@ export const sistemaReinoToad = {
       await c.fala('Mago Encapuzado', 'Vocês acham que vai ser fácil assim? A vida de vocês acaba aqui!');
       await c.fala('Mago Encapuzado', 'ABRIR BARREIRA!');
       // a barreira: tudo fica preto, menos o mago, o arqueiro, os Toads e os heróis
-      const W = MUSEU.x1*T, preto = this.add.rectangle(MUSEU.x0*T - 200, 0, (MUSEU.x1 - MUSEU.x0 + 20)*T, MH*T, 0x000000, 1).setOrigin(0).setDepth(89980).setAlpha(0);
+      const W = MUSEU.x1*T, preto = this.add.rectangle(MUSEU.x0*T - 200, 0, (MUSEU.x1 - MUSEU.x0 + 20)*T, MH_ARCO*T, 0x000000, 1).setOrigin(0).setDepth(89980).setAlpha(0);
       this.tweens.add({ targets: preto, alpha: 1, duration: 500 });
       cam.shake(800, .02); cam.flash(300, 120, 60, 200); som('barreira'); this.musicaForcada = 'aquele';
       const espirais = this.add.particles(mago ? mago.x : W - 200, mago ? mago.y - 30 : 25*T, 'faisca', { speed: { min: 60, max: 260 }, lifespan: 1400, frequency: 40, scale: { start: 1.2, end: 0 }, tint: [0xb46bff, 0x5a1a8a, 0xffffff] }).setDepth(89985);

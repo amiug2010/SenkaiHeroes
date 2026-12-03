@@ -346,6 +346,7 @@ export const sistemaToadRaivoso = {
   },
 
   raivosoDerrotado(e){
+    this.camaraLenta();
     const L = this.lutaRaivoso; if (!L || L.fim) return;
     const x = e.x, y = e.y;
     try { this.limparLutaRaivoso(); } catch (err) { console.error(err); L.fim = true; }

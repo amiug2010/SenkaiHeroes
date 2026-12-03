@@ -13,6 +13,10 @@ export const sistemaTexturas = {
     tex('sombra', 34, 12, g => { g.fillStyle(0x000000, .28); g.fillEllipse(17, 6, 32, 10); });
     tex('seta', 12, 12, g => { g.fillStyle(0xffffff, .9); g.fillTriangle(0, 0, 12, 6, 0, 12); });
     tex('faisca', 8, 8, g => { g.fillStyle(0xffffff, 1); g.fillCircle(4, 4, 3); });
+    tex('bilhete', 14, 12, g => { g.fillStyle(0x6b5a40, 1); g.fillRect(1, 2, 13, 10); g.fillStyle(0xf2ead2, 1); g.fillRect(0, 0, 13, 10); g.fillStyle(0xd8ccae, 1); g.fillTriangle(9, 10, 13, 6, 13, 10); g.fillStyle(0x3a3a48, 1); g.fillRect(3, 3, 6, 1); g.fillRect(3, 6, 4, 1); });
+    tex('painelLab', 22, 26, g => { g.fillStyle(0x2a2f3a, 1); g.fillRoundedRect(0, 0, 22, 26, 3); g.fillStyle(0x495266, 1); g.fillRoundedRect(2, 2, 18, 22, 2);
+      for (let i = 0; i < 4; i++) { g.fillStyle(0x0d1a12, 1); g.fillRect(3 + i*4.2, 4, 3.4, 6); g.fillStyle(0x4dff7c, .8); g.fillRect(3.6 + i*4.2, 6, 2.2, 2); }
+      g.fillStyle(0x1a1410, 1); g.fillRect(6, 13, 10, 8); g.fillStyle(0xc9a34a, .7); g.fillRect(7, 14, 8, 1); g.fillRect(10.5, 14, 1, 6); });
     tex('onda', 16, 4, g => { g.fillStyle(0xffffff, .7); g.fillRoundedRect(0, 0, 16, 3, 1.5); });
     const ESC = 0x1a1420;
     const escurecer = (c, q) => Phaser.Display.Color.IntegerToColor(c).darken(q).color;

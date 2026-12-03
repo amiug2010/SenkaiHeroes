@@ -1,6 +1,8 @@
 // Medidas do mapa e formato da costa e da montanha.
 export const BA = { x: 132, y: 24 }; // clareira do chefe
-export const T = 32, MW = 492, MH = 50, TUN = [23, 24, 25], VC = { x: 84, y: 24 };
+// MH: altura do mapa. O mundo normal usa tudo (a floresta vai até o fim); as outras áreas usam só as 50 primeiras linhas (MH_ARCO).
+export const MH_ARCO = 50;
+export const T = 32, MW = 492, MH = 66, TUN = [23, 24, 25], VC = { x: 84, y: 24 };
 // O mapa tem duas áreas separadas por uma faixa de vazio (só se passa pelo portal):
 // o mundo normal (colunas 0 a 149) e o mundo roxo (colunas 153 a 239).
 export const MUNDO_W = 150, VAZIO = [150, 152], ROXA_X0 = 153, ROXA_X1 = 240;
@@ -10,20 +12,24 @@ export const MUSEU = { x0: 336, x1: 377, y0: 10, y1: 40, entrada: { x: 339, y: 2
 export const ESTRADA = { x0: 381, x1: 438, y: 25 };
 // Segredo do reino: o porão das raízes, a arena redonda onde se luta contra o Toad Raivoso gigante (src/sistemas/toadRaivoso.js).
 export const ARENA_TOAD = { x0: 442, x1: 488, centro: { x: 465, y: 25 }, raio: 16 };
+export const LAGO = { x: 74, y: 41.5, rx: 5.6, ry: 3.6, pier: { x: 74, y0: 37, y1: 40 } };   // laguinho ao sul da vila (pescaria)
 export const PORTAL_SUL = { x: 85, y: 45 };                     // portal negro na floresta ao sul da vila
 export const PORTAL_NORTE = { x: 84, y: 10 };                   // portal permanente para o mundo roxo (aberto pelo Robson depois do skinwalker)
 // Mundo roxo, de oeste para leste: floresta roxa -> portão do laboratório -> pátio -> salão central -> salão leste.
 // Todas as medidas em blocos (tiles). As portas internas ficam nas linhas 23 a 27.
 export const ROXA = {
   chegada: { x: 157, y: 25 },                                    // onde o jogador aparece no mundo roxo
-  saidaNpc: { x: 172, y: 25 },                                   // onde o encapuzado abre o portal e vai embora
-  lab: { x0: 178, x1: 226, y0: 6, y1: 44 },                      // muro externo do laboratório (portão no lado oeste)
+  saidaNpc: { x: 162, y: 25 },                                   // onde o encapuzado abre o portal e vai embora
+  lab: { x0: 166, x1: 226, y0: 4, y1: 46 },                      // muro externo do laboratório (portão no lado oeste)
   paredeA: 192,                                                  // separa o pátio do salão central
   paredeB: 209,                                                  // separa o salão central do salão leste (luta)
-  salaBau: { x0: 178, x1: 192, y1: 16, porta: [183, 187] },      // sala do baú, no canto noroeste do pátio
+  salaBau: { x0: 166, x1: 192, y1: 16, porta: [183, 187] },      // sala do baú, no canto noroeste do pátio
   bau: { x: 185, y: 10 },
   moribundo: { x: 200, y: 27 },
-  sw: { x0: 210, x1: 226, y0: 6, y1: 44, centro: { x: 218, y: 25 } },   // salão leste: arena do skinwalker
+  sw: { x0: 210, x1: 226, y0: 4, y1: 46, centro: { x: 218, y: 25 } },   // salão leste: arena do skinwalker
+  // os 4 papéis com os números da porta do skinwalker (um em cada canto do laboratório) e o painel da porta
+  bilhetes: [{ x: 169, y: 8 }, { x: 170, y: 43 }, { x: 196, y: 44 }, { x: 205, y: 7 }],
+  painel: { x: 208, y: 21.6 },
   porta: [23, 27],
 };
 export const BLOQ = new Set([0, 4, 6, 10]); // água, montanha, escombros, vazio

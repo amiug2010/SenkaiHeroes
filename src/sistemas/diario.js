@@ -26,7 +26,7 @@ const BESTIARIO = [
     { id: 'skinwalker', nome: 'Skinwalker', tex: 'quimera', info: 'Copia quem ele vê · 40 XP' }] },
 ];
 const DICAS = {
-  lobo: 'Anda em bando pela praia e pela floresta.', loboAlfa: 'Mais forte e rápido que o lobo comum.', cobra: 'Dá um bote rápido quando você chega perto.',
+  lobo: 'Anda em bando pela floresta.', loboAlfa: 'Mais forte e rápido que o lobo comum.', cobra: 'Dá um bote rápido quando você chega perto.',
   golem: 'Lento, mas cada golpe dói muito.', rato: 'Morde e envenena. Vive no mundo roxo.', aranha: 'Pula em você e envenena.',
   chefe: 'O lobisomem da clareira. Quando cai para 10% de vida, fica descontrolado.', macaco: 'Não adianta bater nele: derrube a árvore.',
   skinwalker: 'Muda de forma e copia as técnicas dos heróis.',

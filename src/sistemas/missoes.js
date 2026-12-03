@@ -24,6 +24,14 @@ export const ITENS = {
   espadaAco:     { id: 'espadaAco', nome: 'Espada de aço', icone: 'assets/itens/espadaAco.png', arma: true, bonusDano: 10, desc: '+10 de dano' },
   machadoGuerra: { id: 'machadoGuerra', nome: 'Machado de guerra', icone: 'assets/itens/machadoGuerra.png', arma: true, machado: true, bonusDano: 9, desc: '+9 de dano, derruba árvores' },
   lancaAco:      { id: 'lancaAco', nome: 'Lança de aço', icone: 'assets/itens/lancaAco.png', arma: true, bonusDano: 7, alcance: 1.6, desc: '+7 de dano, alcance 60% maior' },
+  // pescaria (lago ao sul da vila) e comidas feitas na fogueira (src/sistemas/minigames.js: pescar / cozinhar)
+  peixe:          { id: 'peixe', nome: 'Peixe', icone: 'assets/itens/peixe.png', consumivel: true, cura: 10, desc: 'Cru... recupera 10 de vida. Melhor assar na fogueira' },
+  peixeGrande:    { id: 'peixeGrande', nome: 'Peixe grande', icone: 'assets/itens/peixeGrande.png', consumivel: true, cura: 18, desc: 'Cru, recupera 18 de vida. Na fogueira vira ensopado' },
+  peixeDourado:   { id: 'peixeDourado', nome: 'Peixe dourado', icone: 'assets/itens/peixeDourado.png', consumivel: true, cura: 30, desc: 'Raríssimo! Vale muito na loja, ou vira um prato especial na fogueira' },
+  peixeAssado:    { id: 'peixeAssado', nome: 'Peixe assado', icone: 'assets/itens/peixeAssado.png', consumivel: true, cura: 40, desc: 'Recupera 40 de vida' },
+  sanduichePeixe: { id: 'sanduichePeixe', nome: 'Sanduíche de peixe', icone: 'assets/itens/sanduichePeixe.png', consumivel: true, cura: 65, desc: 'Recupera 65 de vida' },
+  ensopado:       { id: 'ensopado', nome: 'Ensopado de peixe', icone: 'assets/itens/ensopado.png', consumivel: true, cura: 75, antidoto: true, desc: 'Recupera 75 de vida e tira o veneno' },
+  douradoAssado:  { id: 'douradoAssado', nome: 'Peixe dourado assado', icone: 'assets/itens/douradoAssado.png', consumivel: true, cura: 999, desc: 'Recupera a vida toda' },
   pao:      { id: 'pao', nome: 'Pão caseiro', icone: 'assets/itens/pao.png', consumivel: true, cura: 25, desc: 'Recupera 25 de vida' },
   torta:    { id: 'torta', nome: 'Torta de frutas', icone: 'assets/itens/torta.png', consumivel: true, cura: 90, desc: 'Recupera 90 de vida' },
   bandagem: { id: 'bandagem', nome: 'Bandagem', icone: 'assets/itens/bandagem.png', consumivel: true, cura: 35, antidoto: true, desc: 'Recupera 35 de vida e tira o veneno' },
@@ -76,7 +84,7 @@ export const sistemaMissoes = {
   // Decide o que o Robson fala, conforme o andamento da missão.
   falasRobson(npc){
     if (this.recompensaDada) {
-      if (this.armasDadas && !this.grupoFormado) return { falas: ['Já falou com os viajantes que chegaram pelo túnel? Eles estão perto da estalagem.'] };
+      if (this.armasDadas && !this.grupoFormado) return { falas: ['Já falou com os viajantes que chegaram? Ninguém sabe de onde vieram. Eles estão perto da estalagem.'] };
       if (this.festival === 'preparando') return { falas: ['O festival começa amanhã! Descanse na fogueira e aproveite.'] };
       if (this.festival === 'ativo' || this.festival === 'fim') return { falas: [this.festivalRes ? 'Mandou bem no festival! A vila inteira está falando de você.' : 'Aproveite o festival! Cada um tem a sua atração: vá lá tentar a sua.'] };
       return { falas: ['Graças a você a floresta está mais tranquila. Volte sempre, herói!'] };

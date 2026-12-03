@@ -48,6 +48,7 @@ import { sistemaMundo } from '../sistemas/mundo.js';
 import { sistemaDiario } from '../sistemas/diario.js';
 import { sistemaSuperball } from '../sistemas/superball.js';
 import { sistemaOnlineNormal } from '../sistemas/onlineNormal.js';
+import { sistemaImpacto } from '../sistemas/impacto.js';
 import { ITENS } from '../sistemas/missoes.js';
 import { ARMADURAS, MOCHILAS } from '../sistemas/equipamentos.js';
 
@@ -148,7 +149,7 @@ export class Jogo extends Phaser.Scene {
     }
     // arte em alta resolução: as texturas carregadas passam a medir o tamanho do mundo (src/util.js)
     for (const k of this.textures.getTextureKeys()) if (!k.startsWith('__') && this.textures.get(k).source[0] && this.textures.get(k).source[0].image instanceof HTMLImageElement) reduzirTexturaHD(this.textures.get(k));
-    this.criarTexturas();
+    this.criarTexturas(); this.iniciarImpacto();
     this.gerarMapa();
     const cam = this.cameras.main;
     // Em telas pequenas (celular), a câmera se afasta para mostrar mais do mapa ao redor do herói.
@@ -190,7 +191,7 @@ export class Jogo extends Phaser.Scene {
     this.pedrasTranca = null; this.arenaTrancada = false; this.voltaBoxe = null; this.minigameAberto = false; this.fecharMinigame = null; this.portaSW = null; this.obstPortaSW = null;   // restos visuais da partida anterior   // a cena é reaproveitada entre partidas: nada do progresso da partida anterior (ou de um teste do modo dev) pode sobrar
     this.senkai = false; this.tutorial = 0; this.dash = false; this.cura = false;
     this.iniciarMissoes(); this.iniciarEquipamentos(); this.iniciarTecnicas(); this.iniciarPortais(); this.iniciarVila(); this.iniciarMundo(); this.iniciarDiario(); this.iniciarSuperball();
-    this.iniciarProgresso(); this.checkpoint = null; this.naVila = false; this.modoAliados = 'normal'; this.encapuzadoSeguido = false; this.drConcluida = false; this.tunelFechado = false; this.pedrasTunel = [];
+    this.iniciarProgresso(); this.checkpoint = null; this.naVila = false; this.modoAliados = 'normal'; this.encapuzadoSeguido = false; this.drConcluida = false; this.tunelFechado = false; this.mapaEncolhido = false; this.pedrasTunel = [];
     this.criarChefe();
     this.criarMacacos();
     this.iniciarLaboratorio();
@@ -275,7 +276,8 @@ export class Jogo extends Phaser.Scene {
     const parar = menuAqui ? false : this.lerAtalhos();
     if (this.jogadores) this.usar(0);
     if (parar) return;
-    const dt = Math.min(delta, 50) / 1000;
+    const [congelado, dt] = this.passarTempoImpacto(Math.min(delta, 50) / 1000);   // congelamento no impacto / câmera lenta (src/sistemas/impacto.js)
+    if (congelado) { this.atualizarHud(); this.fimQuadroCoop(); return; }
     this.agora = this.time.now / 1000;
     this.atualizarNpcs(dt);
     this.atualizarMinimapa(dt);
@@ -352,4 +354,4 @@ export class Jogo extends Phaser.Scene {
 
 Object.assign(Jogo.prototype,
   sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave,
-  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoToad, sistemaToadRaivoso, sistemaPvp, sistemaOnline, sistemaOnlineNormal);
+  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoToad, sistemaToadRaivoso, sistemaPvp, sistemaOnline, sistemaOnlineNormal, sistemaImpacto);

@@ -51,6 +51,9 @@ export const sistemaSkinwalker = {
     this.temGrimorio = false; this.bauAberto = false; this.moribundoVisto = false;
     this.swIniciado = false; this.swDerrotado = false; this.livro = null; this.avisoGrimorio = false; this.livroLido = false;
     this.lutaSW = false; this.resgate = false; this.semMorte = false;
+    // código da porta do skinwalker: 4 números sorteados a cada jogo novo (fica no save)
+    if (!this.codigoLab) this.codigoLab = Array.from({ length: 4 }, () => Math.floor(Math.random()*10)).join('');
+    this.bilhetesLab = this.bilhetesLab || [];
     // o homem quase morto, caído no salão central
     const M = ROXA.moribundo, x = M.x*T + 16, y = M.y*T + 16;
     const sangue = this.add.graphics().setDepth(y - 2);
@@ -72,6 +75,99 @@ export const sistemaSkinwalker = {
       this.texto(this.p.x, this.p.y - 60, 'Você guardou o livro velho', '#ffe9a8');
       this.salvar();
     });
+  },
+
+  // ---------- porta do salão leste: 4 números espalhados pelo laboratório + o livro ----------
+  montarPortaLab(){
+    const P = ROXA.porta, x = ROXA.paredeB*T;
+    const imgs = [];
+    for (let y = P[0]*T + 20; y <= (P[1] + 1)*T; y += 36) imgs.push(this.add.image(x, y, 'barreira').setOrigin(.5, 1).setDepth(y).setTint(0x8f9bb0));
+    const obst = { ret: true, x1: x - 30, x2: x + 30, y1: P[0]*T - 12, y2: (P[1] + 1)*T + 26 };
+    this.obstaculos.push(obst);
+    this.portaLab = { imgs, obst };
+    const Pn = ROXA.painel, px = Pn.x*T, py = Pn.y*T;
+    this.painelLabSpr = this.add.image(px, py, 'painelLab').setOrigin(.5, 1).setDepth(py);
+    this.interativos.push({ tipo: 'painelLab', x: px, y: py + 40, raio: 56 });
+    this.bilhetesSpr = ROXA.bilhetes.map((b, i) => {
+      const bx = b.x*T + 16, by = b.y*T + 16, spr = this.add.image(bx, by, 'bilhete').setDepth(by - 20).setAngle((i*37) % 30 - 15);
+      const it = { tipo: 'bilhete', i, x: bx, y: by, raio: 40, spr };
+      this.interativos.push(it); return it;
+    });
+  },
+
+  // Ao carregar o save: tira os papéis já pegos e abre a porta se ela já foi aberta.
+  ajustarLabDoSave(){
+    this.bilhetesLab = this.bilhetesLab || [];
+    for (const it of this.bilhetesSpr || []) if (this.bilhetesLab.includes(it.i)) { it.spr.destroy(); this.interativos = this.interativos.filter(o => o !== it); }
+    if (this.portaLabAberta || this.drConcluida) this.abrirPortaLab(true);
+  },
+
+  pegarBilhete(it){
+    this.interativos = this.interativos.filter(o => o !== it); it.spr.destroy(); som('menu');
+    this.bilhetesLab = [...new Set([...(this.bilhetesLab || []), it.i])];
+    const n = this.codigoLab[it.i], ord = ['primeiro', 'segundo', 'terceiro', 'quarto'][it.i];
+    this.rodarCena(async c => {
+      await c.fala(this.h.nome, `Um papel amassado... Está escrito: "${ord} número: ${n}".`);
+      if (this.bilhetesLab.length === 4) await c.fala(this.h.nome, `Achei os quatro: ${this.codigoLab.split('').join(' ')}. Deve ser o código daquela porta trancada.`);
+      else await c.fala(this.h.nome, `Já tenho ${this.bilhetesLab.length} de 4. Deve ter mais papéis assim pelo laboratório.`);
+    });
+    this.salvar && this.salvar();
+  },
+
+  abrirPortaLab(silencioso){
+    if (!this.portaLab) return;
+    const { imgs, obst } = this.portaLab; this.portaLab = null; this.portaLabAberta = true;
+    const i = this.obstaculos.indexOf(obst); if (i >= 0) this.obstaculos.splice(i, 1);
+    this.interativos = this.interativos.filter(o => o.tipo !== 'painelLab');
+    if (silencioso) { imgs.forEach(b => b.destroy()); return; }
+    imgs.forEach((b, k) => this.tweens.add({ targets: b, y: b.y + 40, alpha: 0, duration: 450, delay: k*80, onComplete: () => b.destroy() }));
+    this.cameras.main.shake(400, .006); som('portal');
+  },
+
+  usarPainelLab(){
+    const nome = this.h.nome, achados = this.bilhetesLab || [];
+    if (this.jogadorRemoto && this.jogadorRemoto()) { this.texto(this.p.x, this.p.y - 56, 'Só o anfitrião mexe no painel', '#9fb8bf'); return; }
+    if (!this.temGrimorio) {
+      this.rodarCena(async c => {
+        await c.fala(nome, 'Uma porta trancada. O painel tem quatro visores de números... e um encaixe com o formato de um livro.');
+        await c.fala(nome, achados.length ? `Os números eu vou achando (${achados.length} de 4). Mas e o livro?` : 'Preciso achar os números... e um livro que caiba aqui.');
+      });
+      return;
+    }
+    // teclado de código (4 dígitos)
+    if (!this.onlineNormal) this.scene.pause(); this.inicioMenu = performance.now(); this.minigameAberto = true;
+    const caixa = document.createElement('div'); caixa.id = 'painelCodigo';
+    const dica = [0, 1, 2, 3].map(k => achados.includes(k) ? this.codigoLab[k] : '?').join(' ');
+    caixa.innerHTML = `<div class="pc"><h3>Painel da porta</h3><p>O livro encaixou. Agora falta o código.</p><div class="pcDig">${[0, 1, 2, 3].map(k => `<div><button data-k="${k}" data-d="1">▲</button><b id="pcD${k}">0</b><button data-k="${k}" data-d="-1">▼</button></div>`).join('')}</div>
+      <p class="pcDica">Papéis achados: ${dica}</p><p id="pcMsg"></p><div class="pcBot"><button class="btn" id="pcOk">Abrir (Enter)</button><button class="btn" id="pcSair">Sair (Esc)</button></div><small>Digite os números no teclado ou use as setas.</small></div>`;
+    document.getElementById('palco').appendChild(caixa);
+    const dig = [0, 0, 0, 0]; let pos = 0;
+    const mostrar = () => dig.forEach((d, k) => { const el = document.getElementById('pcD' + k); el.textContent = d; el.classList.toggle('sel', k === pos); });
+    const fechar = () => {
+      window.removeEventListener('keydown', tecla, true); caixa.remove(); this.minigameAberto = false; this.fecharMinigame = null;
+      const pausa = (performance.now() - this.inicioMenu)/1000; this.p.ultimoCombate += pausa; this.p.ultimoDano += pausa;
+      this.input.keyboard.resetKeys(); this.scene.resume();
+    };
+    const tentar = () => {
+      if (dig.join('') === this.codigoLab) { fechar(); this.abrirPortaLab(); this.faixa('A porta se abriu!', 3000); this.salvar && this.salvar(); }
+      else { document.getElementById('pcMsg').textContent = 'Código errado. A porta não se mexe.'; som('falhou'); caixa.querySelector('.pc').classList.remove('treme'); void caixa.offsetWidth; caixa.querySelector('.pc').classList.add('treme'); }
+    };
+    const tecla = ev => {
+      ev.preventDefault(); ev.stopPropagation();
+      if (/^[0-9]$/.test(ev.key)) { dig[pos] = +ev.key; pos = Math.min(3, pos + 1); }
+      else if (ev.key === 'Backspace' || ev.key === 'ArrowLeft') pos = Math.max(0, pos - 1);
+      else if (ev.key === 'ArrowRight') pos = Math.min(3, pos + 1);
+      else if (ev.key === 'ArrowUp') dig[pos] = (dig[pos] + 1) % 10;
+      else if (ev.key === 'ArrowDown') dig[pos] = (dig[pos] + 9) % 10;
+      else if (ev.key === 'Enter') { tentar(); return; }
+      else if (ev.key === 'Escape') { fechar(); return; }
+      mostrar();
+    };
+    window.addEventListener('keydown', tecla, true); this.fecharMinigame = fechar;
+    caixa.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => { const k = +b.dataset.k; pos = k; dig[k] = (dig[k] + +b.dataset.d + 10) % 10; mostrar(); }));
+    caixa.querySelector('#pcOk').addEventListener('click', tentar);
+    caixa.querySelector('#pcSair').addEventListener('click', fechar);
+    mostrar();
   },
 
   // ---------- o homem quase morto ----------
@@ -607,6 +703,7 @@ export const sistemaSkinwalker = {
   },
 
   derrotarSW(e, revanche){
+    this.camaraLenta();
     if (e.morto) return; e.morto = true; this.desfazerBarreiraSW(e); this.armarCopia(e, null);
     this.fimTesteDev();   // teste de desenvolvedor: volta ao lobby
     this.swDerrotado = true; this.chefe = null; $('chefe').classList.remove('on', 'furia');

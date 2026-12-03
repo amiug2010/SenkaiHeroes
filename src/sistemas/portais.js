@@ -223,7 +223,7 @@ export const sistemaPortais = {
       }
       if (!this.frascoDado) await this.falasFrasco(c);
       // os outros viajantes
-      await c.fala('Robson', 'Ah, quase esqueci: hoje cedo chegou mais gente pelo túnel da montanha. Quatro pessoas.');
+      await c.fala('Robson', 'Ah, quase esqueci: hoje cedo apareceu mais gente na vila. Quatro pessoas, do nada.');
       await c.fala('Robson', 'Estão perdidas como você estava. Vai lá falar com eles, perto da estalagem.');
       rb.fixo = false; rb.cx = rb.x; rb.cy = rb.y;
       this.surgirGrupo();

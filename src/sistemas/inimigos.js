@@ -1,6 +1,6 @@
 import { MONSTROS, ZONAS } from '../dados/monstros.js';
 import { REGRA } from '../regras.js';
-import { BA, T, MH, VC, praia, m0, m1, MUNDO_W, ROXA, ROXA_X0, ESTRADA, MUSEU, ARENA_TOAD } from '../mundo/constantes.js';
+import { BA, T, MH, MH_ARCO, VC, praia, m0, m1, MUNDO_W, ROXA, ROXA_X0, ESTRADA, MUSEU, ARENA_TOAD } from '../mundo/constantes.js';
 import { $ } from '../util.js';
 import { danoChefe } from './chefe.js';
 import { COPIA_SW } from './skinwalker.js';
@@ -24,12 +24,13 @@ export const sistemaInimigos = {
   },
 
   criarInimigo(tipo, zona){
+    if (zona === 'praia' && this.mapaEncolhido) return;   // a praia sumiu junto com a montanha (src/sistemas/mapa.js: encolherMapa)
     if (this.boxe && zona !== 'boxe') { this.time.delayedCall(3000, () => this.criarInimigo(tipo, zona)); return; }   // luta de boxe: espera acabar
     const M = MONSTROS[tipo], L = ROXA.lab; let x, y, n = 0;
     // retângulo onde procurar um lugar livre, e em que chão o monstro pode nascer
     const [xi, xf, yi, yf] = zona === 'praia' ? [(praia(24) + 5)*T, 42*T, 60, MH*T - 60]
       : zona === 'laboratorio' ? [(L.x0 + 1)*T, (ROXA.paredeB - 1)*T, (ROXA.salaBau.y1 + 2)*T, L.y1*T]   // fora da sala do baú
-      : zona === 'roxa' ? [(ROXA_X0 + 2)*T, (L.x0 - 3)*T, 60, MH*T - 60]
+      : zona === 'roxa' ? [(ROXA_X0 + 2)*T, (L.x0 - 3)*T, 60, MH_ARCO*T - 60]
       : [(m1(24) + 4)*T, (MUNDO_W - 3)*T, 60, MH*T - 60];
     const chao = zona === 'laboratorio' ? [11] : zona === 'roxa' ? [8, 9] : [2, 3];
     do { x = xi + Math.random()*(xf - xi); y = yi + Math.random()*(yf - yi); n++; }
@@ -59,6 +60,7 @@ export const sistemaInimigos = {
       this.marcaPulo.clear(); this.estrelas.clear(); this.abrirArena(); this.cameras.main.shake(600, .01);
       this.fimRevanche('lobo'); this.fimTesteDev(); return;
     }
+    if (e.tipo === 'chefe') this.camaraLenta();
     if (e.tipo === 'chefe') {
       for (let i = 0; i < 4; i++) this.time.delayedCall(i*150, () => { this.particulas.setParticleTint([0x9aa0b0, 0xff3b3b, 0xffd34d][i % 3]); this.particulas.explode(30, e.x + (Math.random() - .5)*60, e.y - 20); });
       e.s.setVisible(false); e.sb.setVisible(false); this.chefe = null; $('chefe').classList.remove('on');
