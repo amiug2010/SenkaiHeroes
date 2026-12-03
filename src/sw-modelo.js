@@ -27,6 +27,11 @@ self.addEventListener('fetch', ev => {
     return;
   }
   if (url.origin !== location.origin) return;
+  // o manifesto (nome, ícone, orientação do app) vem sempre da internet quando dá: o Android precisa da versão nova
+  if (url.pathname.endsWith('/manifest.webmanifest')) {
+    ev.respondWith(fetch(req).catch(() => caches.match(req, { ignoreSearch: true, ignoreVary: true })));
+    return;
+  }
   if (req.mode === 'navigate') {
     ev.respondWith(fetch(req).then(r => { if (r.ok) { const copia = r.clone(); caches.open(CACHE).then(c => c.put('./', copia)); } return r; })
       .catch(() => caches.match('./', { ignoreSearch: true, ignoreVary: true }).then(r => r || caches.match('index.html', { ignoreVary: true }))));

@@ -156,8 +156,14 @@ function iniciarAudio(){
   setInterval(agendar, 25);   // agenda as notas um pouco à frente do tempo
   if (desejado) trocar(desejado);
 }
+// app em segundo plano (outra tela, celular bloqueado): o som para; na volta, continua de onde estava
+// (com o áudio suspenso, o relógio do áudio também para, então as notas não se acumulam)
+const pausarFundo = () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else ctx.resume().catch(() => {}); };
+document.addEventListener('visibilitychange', pausarFundo);
+window.addEventListener('pagehide', () => { if (ctx) ctx.suspend().catch(() => {}); });
+window.addEventListener('pageshow', pausarFundo);
 // o primeiro clique ou tecla destrava o som
-for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => { iniciarAudio(); if (ctx && ctx.state === 'suspended') ctx.resume(); }, { capture: true });
+for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => { iniciarAudio(); if (ctx && ctx.state === 'suspended' && !document.hidden) ctx.resume(); }, { capture: true });
 
 function nota(f, t, dur, onda, vol, saida, filtro){
   const o = ctx.createOscillator(), g = ctx.createGain();
