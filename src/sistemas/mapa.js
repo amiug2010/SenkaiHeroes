@@ -280,6 +280,7 @@ export const sistemaMapa = {
   },
 
   derrubarArvore(o, lado){
+    if (o.dourado) { if (this.baterDourado) this.baterDourado(o); return; }   // o cogumelo dourado só quebra com dash cortante
     if (o.cogu) { this.colherCogumelo(o); return; }
     o.ativo = false;
     if (o.macaco) this.derrubarMacaco(o.macaco, lado);

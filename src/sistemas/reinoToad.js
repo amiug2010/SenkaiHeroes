@@ -294,7 +294,18 @@ export const sistemaReinoToad = {
       if (s.n >= qtd) this.faixa(`${M.titulo}: pronto! Leve para ${this.npcToad(M.npc).nome}.`, 3500);
       this.atualizarTextoVila();
     } else this.texto(o.x, o.y - 70, s.estado === 'aceita' ? 'Já tem cogumelos suficientes' : 'Ninguém pediu esses cogumelos', '#c9d4d8');
-    this.time.delayedCall(45000, () => { o.ativo = true; o.spr.setAlpha(0).setScale(1); this.tweens.add({ targets: o.spr, alpha: 1, duration: 600 }); });   // nasce de novo
+    o.tVolta = this.time.delayedCall(o.cogu === 'Y' ? 20000 : 30000, () => this.renascerCogumelo(o));   // nasce de novo (os amarelos mais rápido)
+  },
+
+  renascerCogumelo(o){
+    if (o.ativo !== false || o.dourado) return;
+    o.ativo = true; o.golpes = 0; if (o.tVolta) { o.tVolta.remove(false); o.tVolta = null; }
+    o.spr.setVisible(true).setAlpha(0).setScale(1).setAngle(0); this.tweens.add({ targets: o.spr, alpha: 1, duration: 600 });
+  },
+  // depois de dormir: todas as árvores-cogumelo colhidas voltam (e o dourado, se ninguém estiver com ele)
+  repovoarCogumelos(){
+    for (const o of this.arvoresCogu || []) if (o.ativo === false && !o.dourado) this.renascerCogumelo(o);
+    if (this.ajustarDourado) this.ajustarDourado();
   },
 
   // ---------- achados e perdidos ----------
@@ -350,6 +361,7 @@ export const sistemaReinoToad = {
     this.area = area; this.ajustarCamera(); this.rastroLider = []; this.desenharNoite();
     this.posicionarGrupo(x, y); this.cameras.main.centerOn(x, y);
     if (area === 'museu') this.perderDourado();
+    if (area === 'toad' && this.ajustarDourado) this.ajustarDourado();   // o dourado volta ao bosque se tiver se perdido
   },
 
   // Do museu não dá para voltar ao Reino Toad: o cogumelo dourado (que leva à luta secreta) se perde ao entrar.

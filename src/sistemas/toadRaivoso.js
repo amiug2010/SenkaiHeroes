@@ -41,7 +41,8 @@ export const sistemaToadRaivoso = {
       if (this.mapa[Math.floor(ty)][Math.floor(tx)] === 7 || this.bloqueado(x, y, 24) || pos.some(([a, b]) => Math.hypot(a - x, b - y) < 46)) continue;
       pos.push([x, y]);
     }
-    const iDourado = 6 + Math.floor(rnd()*5);   // um do meio do bosque, sorteado (mas sempre o mesmo lugar)
+    // um do meio do bosque, sorteado (mas sempre o mesmo lugar); se couberem menos árvores, o último (antes, às vezes ele nem nascia)
+    const iDourado = Math.min(6 + Math.floor(rnd()*5), pos.length - 1);
     pos.forEach(([x, y], i) => {
       const dourado = i === iDourado;
       const o = { x, y, r: 12, cogu: 'Y', ativo: true, golpes: 0, dourado, cortes: 0,
@@ -56,8 +57,25 @@ export const sistemaToadRaivoso = {
     } });
   },
 
-  // depois de carregar o save: quem já pegou o dourado não acha outro
-  ajustarDourado(){ if (this.douradoPego && this.dourado && this.dourado.ativo !== false) this.sumirDourado(); },
+  // O dourado está no bosque enquanto ninguém do grupo estiver com ele e o Toad Raivoso não tiver sido vencido.
+  // Assim, se o cogumelo se perder (no museu, por exemplo), ele nasce de novo no mesmo lugar.
+  // Chamado ao carregar o save, ao entrar no reino e depois de dormir.
+  alguemTemDourado(){
+    if (!this.jogadores) return this.temItem('cogumeloDourado');
+    return this.jogadores.some((_, i) => this.comJogador(i, () => this.temItem('cogumeloDourado')));
+  },
+  ajustarDourado(){
+    const o = this.dourado; if (!o) return;
+    const fora = this.raivosoVencido || this.alguemTemDourado();
+    if (fora && o.ativo !== false) this.sumirDourado();
+    else if (!fora && o.ativo === false) this.reaparecerDourado();
+  },
+  reaparecerDourado(){
+    const o = this.dourado; o.ativo = true; o.cortes = 0; o.golpes = 0;
+    o.spr.setVisible(true).setTexture('arvoreCogumeloD').clearTint().setAlpha(1).setScale(1).setAngle(0);
+    if (!this.obstaculos.includes(o)) this.obstaculos.push(o);
+    if (!this.arvoresCogu.includes(o)) this.arvoresCogu.push(o);
+  },
   sumirDourado(){
     const o = this.dourado; o.ativo = false; o.spr.setVisible(false);
     this.obstaculos = this.obstaculos.filter(b => b !== o); this.arvoresCogu = this.arvoresCogu.filter(b => b !== o);
