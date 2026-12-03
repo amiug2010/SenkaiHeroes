@@ -7,6 +7,7 @@ import { HEROIS } from '../dados/herois.js';
 import { ITENS } from './missoes.js';
 import { LOJAS } from './lojas.js';
 import { CASAS } from './vilaMapa.js';
+import { LIMITE_MISSOES } from './vila.js';
 
 // Arco do Reino Toad (o fim da primeira temporada):
 //   convite do Robson -> viagem de carroça (cantoria, os trigêmeos Toad, ataque dos lobos alfa, o Xeno tomba a carroça)
@@ -221,7 +222,7 @@ export const sistemaReinoToad = {
     const k = ORDEM_TOAD.find(id => MISSOES_TOAD[id].npc === npc.id && this.missoesToad[id].estado !== 'concluida'); if (!k) return null;
     const M = MISSOES_TOAD[k], s = this.missoesToad[k];
     if (s.estado === 'nenhuma') {
-      if (this.missoesAtivas() >= 2) return { falas: [this.falaLimiteMissoes()] };   // no máximo 2 missões ao mesmo tempo
+      if (this.missoesAtivas() >= LIMITE_MISSOES) return { falas: [this.falaLimiteMissoes()] };   // no máximo 1 missão por vez
       const q = M.objetos ? M.objetos.length : M.qtd*this.multMissao();
       return { falas: M.pedido.map(f => f.replace('{qtd}', q)), aoFim: () => this.aceitarMissaoToad(k) };
     }

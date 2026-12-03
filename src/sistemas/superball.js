@@ -12,7 +12,7 @@ export const BOLA = {
   vel: 416, volta: 480, alcance: 270,   // px/s na ida e na volta (20% mais devagar que 520/600); distância máxima antes de voltar
   curva: 2.4*1.8,                       // arremesso preciso: quanto a bola vira por segundo (como a banana forte do macaco)
   alcanceMira: 420,                     // distância para escolher o alvo do arremesso preciso
-  multDano: 1.2,                        // dano: 1,2x o golpe com a bola na mão
+  multDano: 1.2*.6,                     // dano: 0,72x o golpe com a bola na mão (40% menos que os 1,2x de antes)
   inimiga: { vel: 330, volta: 380, alcance: 300, intervalo: [2.2, 3.2], dano: .8 },
 };
 

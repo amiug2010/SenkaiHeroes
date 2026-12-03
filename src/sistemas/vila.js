@@ -53,7 +53,7 @@ const ORDEM_VILA = ['lobos', 'cobras', 'brinquedo'];               // capítulo 
 const ORDEM_DEPOIS = ['ratos', 'aranhas', 'golens', 'alfas'];       // depois do festival (com o grupo)
 const TODAS_VILA = [...ORDEM_VILA, ...ORDEM_DEPOIS];
 const qtdVila = (M, s) => (s && s.qtd) || M.qtd;   // a quantidade fica guardada ao aceitar (com o grupo, multiplicada)
-export const LIMITE_MISSOES = 2;
+export const LIMITE_MISSOES = 1;   // missões secundárias ao mesmo tempo
 
 export const sistemaVila = {
   iniciarVila(){
@@ -68,13 +68,13 @@ export const sistemaVila = {
     this.missoesVila = m;
   },
 
-  // Missões secundárias em andamento (vila + Reino Toad). Só dá para ter 2 ao mesmo tempo.
+  // Missões secundárias em andamento (vila + Reino Toad). Só dá para ter LIMITE_MISSOES ao mesmo tempo (1).
   missoesAtivas(){
     let n = TODAS_VILA.filter(k => ['aceita', 'pronta'].includes(this.missoesVila[k].estado)).length;
     if (this.missoesToad) n += Object.values(this.missoesToad).filter(s => s.estado === 'aceita').length;
     return n;
   },
-  falaLimiteMissoes(){ return `Vejo que você já está ocupado com ${LIMITE_MISSOES} missões. Termine uma delas e volte aqui, que eu tenho um pedido pra você!`; },
+  falaLimiteMissoes(){ return LIMITE_MISSOES === 1 ? 'Vejo que você já está ocupado com outra missão. Termine ela e volte aqui, que eu tenho um pedido pra você!' : `Vejo que você já está ocupado com ${LIMITE_MISSOES} missões. Termine uma delas e volte aqui, que eu tenho um pedido pra você!`; },
   // Com mais de um jogador (humano), as missões de derrotar ou colher pedem mais: a quantidade é multiplicada
   // pelo número de jogadores. Os aliados do computador não contam.
   multMissao(){ return this.jogadores ? Math.max(1, this.jogadores.filter(j => !j.bot).length) : 1; },

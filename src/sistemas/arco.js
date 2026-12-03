@@ -9,7 +9,7 @@ export const ARCO = {
   vel: 512,             // px/s (20% mais devagar que os 640 de antes)
   alcance: 304,         // distância máxima (20% menor que os 380 de antes)
   recarga: .6,          // segundos entre uma flecha e outra
-  multDano: 1,          // dano da flecha: igual ao golpe com o arco na mão
+  multDano: .7,         // dano da flecha: 70% do golpe com o arco na mão (30% menos que antes)
   chanceGatovei: .9,    // o Gatovei acerta 90% (flecha e superball)
   chanceOutros: .6,     // os outros heróis, 60%
   curva: 4.3*.8,        // arremesso preciso: quanto a flecha vira por segundo (20% a menos)
