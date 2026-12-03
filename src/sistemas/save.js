@@ -125,6 +125,7 @@ export const sistemaSave = {
     const troca = id => this.heroiId === 'xeno' && id === 'adagaVenenosa' ? 'adagasDuplas' : id;
     this.itens = d.itens.map(id => id ? ITENS[troca(id)] : null);
     this.mochila = (d.mochila || []).map(troca); this.tipoMochila = d.tipoMochila || 'bolsa'; this.armaduras = d.armaduras || []; this.vestido = d.vestido || {};
+    if (this.recompensaDada) { this.itens = this.itens.map(it => it && it.id === 'pata' ? null : it); this.mochila = this.mochila.filter(id => id !== 'pata'); this.temPata = false; }   // (saves com a pata que ficou para trás)
     this.ajustarMissoesVila(); this.abates = this.abates || {};
     if (this.missoesVila.brinquedo.estado === 'aceita' && !this.temItem('brinquedo')) this.colocarPiao();
     this.atualizarTextoVila();

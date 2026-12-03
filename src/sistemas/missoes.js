@@ -135,10 +135,12 @@ export const sistemaMissoes = {
   darRecompensa(){
     this.recompensaDada = true; this.missaoLobo = 'concluida'; $('missao').textContent = '';
     this.ganharOuro(15); this.conquistar('capitulo1'); this.registrarFimCapitulo();
-    const i = this.itens.findIndex(it => it && it.id === 'pata');   // a pata fica com o Robson
-    if (i >= 0) { this.itens[i] = null; if (this.slot === i) this.slot = null; } this.temPata = false;
     // um cookie para CADA herói do grupo (as moedas já vão para todos em ganharOuro)
     const grupo = this.jogadores ? this.humanos() : null;
+    // a pata fica com o Robson: sai da barra e da mochila de todo mundo (no grupo, ela pode estar com outro herói)
+    const entregarPata = () => { while (this.temItem('pata')) this.tirarItem('pata'); this.temPata = false; };
+    entregarPata();
+    if (this.jogadores) for (let k = 0; k < this.jogadores.length; k++) this.comJogador(k, entregarPata);
     // e um arco (sem flechas) para o Gatovei: a técnica dele (arremesso preciso) também vale para as flechas
     const arcoGatovei = () => { if (this.heroiId === 'gatovei' && !this.temItem('arco')) { this.receberItem('arco', true); this.faixa('O Gatovei ganhou um Arco! As flechas se compram no Armeiro.', 4500); } };
     if (grupo) for (const k of grupo) this.comJogador(k, () => { this.receberItem('cookie', true); arcoGatovei(); this.desenharItens(); });
