@@ -96,7 +96,16 @@ export function montarToque(cena){
 const CHAVE_POS = 'senkaiHeroes.posBotoes';
 const editaveis = () => [...document.querySelectorAll('#toque [data-acao], #joy')];
 const chaveDe = el => el.id === 'joy' ? 'joy' : el.dataset.acao;
-function lerPosicoes(){ try { return JSON.parse(localStorage.getItem(CHAVE_POS)) || {}; } catch { return {}; } }
+// Posição padrão: botões da direita a 140%, os da esquerda a 100% (Mochila em cima, Agachar ao lado, Descansar embaixo)
+// e o joystick de movimento a 170%. Vale para quem nunca mexeu nos botões e para o botão "Posição padrão".
+// ([dx, dy, tamanho em %], deslocando cada botão a partir do lugar dele no CSS)
+const PADRAO = {
+  joy: [0, 22, 170],
+  mochila: [-22, -58, 100], agachar: [39, 39, 100], descanso: [-22, -44, 100],
+  tecnica: [-94, 9, 140], cura: [145, -68, 140], senkai: [-65, 77, 140], dash: [68, -3, 140], interagir: [-285, 185, 140],
+};
+const copiaPadrao = () => JSON.parse(JSON.stringify(PADRAO));
+function lerPosicoes(){ try { return JSON.parse(localStorage.getItem(CHAVE_POS)) || copiaPadrao(); } catch { return copiaPadrao(); } }
 function gravarPosicoes(pos){ try { localStorage.setItem(CHAVE_POS, JSON.stringify(pos)); } catch {} }
 // (a propriedade `translate` desloca o botão a partir do lugar padrão, sem atrapalhar o `transform` de escala do CSS)
 // (e a propriedade `scale` muda o tamanho de cada um: [dx, dy, tamanho em %])
@@ -135,6 +144,7 @@ export function editarBotoes(ligar, aoFim){
     aplicarPosicoes(pos); gravarPosicoes(pos);
   };
   const pegar = ev => {
+    if (ev.target.closest && ev.target.closest('#editarToque')) return;   // a barra de tamanho e os botões "Posição padrão" e "Pronto" funcionam normalmente
     const el = ev.target.closest && ev.target.closest('#toque [data-acao], #joy');
     ev.preventDefault(); ev.stopPropagation(); if (!el) return;
     // quanto o botão anda na tela para cada 1 px de `translate` (escala do celular, zoom da interface...)
@@ -158,7 +168,7 @@ export function editarBotoes(ligar, aoFim){
   edicao = { pegar, mover, soltar };
   T.addEventListener('pointerdown', pegar, true); window.addEventListener('pointermove', mover); window.addEventListener('pointerup', soltar);
   T.classList.add('editando'); $('editarToque').classList.add('on');
-  $('bPosPadrao').onclick = () => { for (const k in pos) delete pos[k]; gravarPosicoes(pos); aplicarPosicoes(pos); if (escolhido) escolher(escolhido); };
+  $('bPosPadrao').onclick = () => { for (const k in pos) delete pos[k]; Object.assign(pos, copiaPadrao()); gravarPosicoes(pos); aplicarPosicoes(pos); if (escolhido) escolher(escolhido); };
   $('bPosPronto').onclick = () => { editarBotoes(false); if (aoFim) aoFim(); };
 }
 
