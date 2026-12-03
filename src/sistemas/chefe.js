@@ -81,7 +81,7 @@ export const sistemaChefe = {
     if (d < ATAQUE.garra.alcance + 10) { e.fase = 'preparandoGarra'; e.tFase = tempo(e, ATAQUE.garra.preparo); return; }
     if (d < 380 && Math.random() < .5) { e.fase = 'preparando'; e.tFase = tempo(e, ATAQUE.investida.preparo); e.dir = Math.atan2(this.p.y - e.y, this.p.x - e.x); return; }
     // pulo: mira onde o jogador está agora (sem sair da arena)
-    const { x: cx, y: cy } = this.arenaC, lim = RAIO_ARENA - 40;
+    const { x: cx, y: cy } = this.arenaC, lim = RAIO_ARENA - 90;   // longe da parede: assim ele nunca cai encostado nas pedras
     let ax = this.p.x, ay = this.p.y; const da = Math.hypot(ax - cx, ay - cy);
     if (e.tipo === 'skinwalker') {   // o skinwalker pula para qualquer lugar do salão (que é retangular)
       const S = ROXA.sw; ax = Math.max((ROXA.paredeB + 1.6)*T, Math.min((S.x1 + .3)*T, ax)); ay = Math.max((S.y0 + 1)*T, Math.min((S.y1 + .5)*T, ay));

@@ -13,7 +13,7 @@ import { hex } from '../util.js';
 export const TECNICAS = {
   xeno:    { id: 'refletir',    nome: 'Reflexão de ataques', custo: 2,  dur: 3, desc: 'O próximo ataque que você receber em até 3 s volta em dobro para quem atacou, até bananas. Gasta 2 sk a cada uso, mesmo sem refletir nada.' },
   kaiser:  { id: 'barreira',    nome: 'Barreira',            custo: 7,  dur: 5, desc: 'Uma parede de tijolos de Senkai em volta de você por 5 s. Quem encosta fica imóvel até ela sumir, e você ataca por dentro. Gasta 7 sk.' },
-  gatovei: { id: 'arremessoPreciso', nome: 'Arremesso preciso', custo: 12, dur: 5, desc: 'Por 5 s, toda superball que você lançar faz curva atrás do inimigo mais perto na frente. Gasta 12 sk.' },
+  gatovei: { id: 'arremessoPreciso', nome: 'Arremesso preciso', custo: 12, dur: 5, desc: 'Por 5 s, toda superball ou flecha que você lançar faz curva atrás do inimigo mais perto na frente. Gasta 12 sk.' },
   lucas:   { id: 'corteRapido', nome: 'Corte rápido',        custo: 12, dur: 5, desc: 'Com uma arma na mão: por 5 s, o alcance dela aumenta 50% e todo golpe acerta, com 40% menos dano (meio segundo entre um golpe e outro). Gasta 12 sk.' },
   yone:    { id: 'berserk',     nome: 'Berserk',             custo: 15, dur: 5, desc: 'Fúria por 5 s: o dobro de velocidade e o dobro de dano. Gasta 15 sk.' },
 };
@@ -51,7 +51,7 @@ export const sistemaTecnicas = {
     if (ativo) { this.texto(p.x, p.y - 56, `${T.nome} já está ativo`, '#9fb8bf'); return; }
     if (this.recargaTecnica > 0) { this.texto(p.x, p.y - 56, `${T.nome} recarregando: ${Math.ceil(this.recargaTecnica)} s`, '#9fb8bf'); return; }
     const arma = this.itemEquipado();
-    if (T.id === 'arremessoPreciso' && !(arma && arma.bola)) { this.texto(p.x, p.y - 56, 'Segure a superball para usar o arremesso preciso', '#9fb8bf'); return; }
+    if (T.id === 'arremessoPreciso' && !(arma && (arma.bola || arma.arcoFlecha))) { this.texto(p.x, p.y - 56, 'Segure a superball ou o arco para usar o arremesso preciso', '#9fb8bf'); return; }
     if (T.id === 'corteRapido' && !(arma && arma.arma)) { this.texto(p.x, p.y - 56, 'Segure uma arma para usar o corte rápido', '#9fb8bf'); return; }
     if (!this.podeUsar(T.custo)) { this.texto(p.x, p.y - 56, 'Senkai insuficiente', '#9fb8bf'); return; }
     this.gastarSenkai(T.custo); if (this.estado !== 'jogando') return;

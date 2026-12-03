@@ -15,7 +15,7 @@ export const sistemaInimigos = {
     if (zona === 'estrada') return x > ESTRADA.x0*T && x < (ESTRADA.x1 + 1)*T;
     if (zona === 'arenaToad') return Math.hypot(x/T - ARENA_TOAD.centro.x, y/T - ARENA_TOAD.centro.y) < ARENA_TOAD.raio - .8;   // porão do Toad Raivoso
     if (zona === 'museu') return x > MUSEU.x0*T && x < (MUSEU.x1 + 1)*T && y > MUSEU.y0*T && y < (MUSEU.y1 + 1)*T;
-    if (zona === 'arena') return Math.hypot(x/T - BA.x, y/T - BA.y) < 8.3; // dentro da parede da arena
+    if (zona === 'arena') return Math.hypot(x/T - BA.x - .5, y/T - BA.y - .5) < 8.3; // dentro da parede da arena (centro no meio do bloco, igual ao arenaC)
     const L = ROXA.lab;
     if (zona === 'laboratorio') return x > (L.x0 + .5)*T && x < (ROXA.paredeB - .6)*T && y > (L.y0 + .5)*T && y < (L.y1 + .5)*T;   // pátio e salão central
     if (zona === 'sw') return x > (ROXA.paredeB + .6)*T && x < (L.x1 + .5)*T && y > (L.y0 + .5)*T && y < (L.y1 + .5)*T;            // salão leste
@@ -195,6 +195,11 @@ export const sistemaInimigos = {
     const ax0 = e.x, ay0 = e.y;
     this.mover(e, (vx + e.kx)*dt, (vy + e.ky)*dt); e.kx *= .85; e.ky *= .85;
     if (!this.naZona(e.x, e.y, e.zona)) { e.x = ax0; e.y = ay0; e.alvo = null; } // monstros não saem da sua região
+    // Lobo Gigante encostado na parede (depois de um pulo ou de um empurrão): escorrega para o meio da arena em vez de ficar preso
+    if (e.tipo === 'chefe' && e.zona === 'arena' && e.fase !== 'pulando' && e.fase !== 'investindo' && (this.bloqueado(e.x, e.y, e.r*.9) || !this.naZona(e.x, e.y, e.zona))) {
+      const c = this.arenaC, cd = Math.hypot(c.x - e.x, c.y - e.y) || 1, passo = Math.min(cd, 160*dt);
+      e.x += (c.x - e.x)/cd*passo; e.y += (c.y - e.y)/cd*passo;
+    }
     // investida que não avança = bateu na parede da arena (ou num obstáculo): fica atordoado
     // (no quadro em que a investida começa ele ainda está parado, então só vale quando ele tenta andar)
     const tentou = Math.hypot(vx, vy)*dt;

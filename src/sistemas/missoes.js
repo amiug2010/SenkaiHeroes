@@ -95,7 +95,7 @@ export const sistemaMissoes = {
     const entrega = { quem: this.h.nome, texto: '(Você entrega a pata do Lobo Gigante.)' };
     const premio = this.jogadores && this.humanos().length > 1 ? 'Tomem essas moedas. E um cookie pra cada um, que a Lavradora assou hoje.' : 'Tome essas moedas. E leve um cookie, que a Lavradora assou hoje.';
     const temGatovei = (this.jogadores ? this.humanos().map(i => this.dadosJogador(i).heroiId) : [this.heroiId]).includes('gatovei');
-    const arco = temGatovei ? ['E pro Gatovei, esse arco velho meu. Com essa mira de bola, flecha vai ser fácil. Mas flecha você compra no Armeiro, hein!'] : [];
+    const arco = temGatovei ? ['E pro Gatovei, esse arco velho meu. Tenho a impressão de que você leva jeito pra isso. Mas flecha você compra no Armeiro, hein!'] : [];
     const tecnica = this.tecnica ? [] : ['E agora que você provou do que é capaz, eu posso te ensinar a sua técnica especial. Fale comigo quando quiser treinar.'];
     if (this.temPata) return {
       falas: this.missaoLobo === 'aceita'

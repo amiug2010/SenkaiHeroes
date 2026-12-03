@@ -1,4 +1,4 @@
-import { ARCO } from './arco.js';
+import { chanceAcertoProjetil } from './arco.js';
 import Phaser from 'phaser';
 import { som } from '../audio/efeitos.js';
 
@@ -9,7 +9,7 @@ import { som } from '../audio/efeitos.js';
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
 
 export const BOLA = {
-  vel: 520, volta: 600, alcance: 270,   // px/s na ida e na volta; distância máxima antes de voltar
+  vel: 416, volta: 480, alcance: 270,   // px/s na ida e na volta (20% mais devagar que 520/600); distância máxima antes de voltar
   curva: 2.4*1.8,                       // arremesso preciso: quanto a bola vira por segundo (como a banana forte do macaco)
   alcanceMira: 420,                     // distância para escolher o alvo do arremesso preciso
   multDano: 1.2,                        // dano: 1,2x o golpe com a bola na mão
@@ -29,7 +29,7 @@ export const sistemaSuperball = {
     if (alvoPrec) p.ang = Math.atan2(alvoPrec.y - 14 - (p.y - 16), alvoPrec.x - p.x);
     const a = p.ang, x = p.x + Math.cos(a)*14, y = p.y - 16 + Math.sin(a)*10;
     const b = { x, y, vx: Math.cos(a)*BOLA.vel, vy: Math.sin(a)*BOLA.vel, vel: BOLA.vel, volta: BOLA.volta, alcance: BOLA.alcance, andou: 0, t: 0,
-                fase: 'ida', atingidos: new Set(), heroi: true, jog: this.jogAtivo || 0, dano: Math.round(this.danoGolpe(false)*BOLA.multDano),
+                fase: 'ida', atingidos: new Set(), heroi: true, quem: this.heroiId, jog: this.jogAtivo || 0, dano: Math.round(this.danoGolpe(false)*BOLA.multDano),
                 spr: this.add.image(x, y, (this.itemEquipado() || {}).id === 'superballReal' ? 'superballReal' : 'superball').setScale(1.3).setDepth(90001) };
     if (p.preciso > 0) {   // arremesso preciso: escolhe o inimigo mais perto na frente do herói
       b.preciso = true; b.alvo = alvoPrec || this.alvoPreciso(a);
@@ -117,7 +117,7 @@ export const sistemaSuperball = {
       if (Math.hypot(e.x - b.x, (e.y - 14) - b.y) > e.r + 12) continue;
       b.atingidos.add(e);
       if (b.fase === 'volta') continue;   // voltando: não acerta ninguém
-      if (Math.random() >= ARCO.chanceAcerto) { this.texto(e.x, e.y - e.r*2 - 8, 'Errou!', '#c9d4d8'); continue; }   // 80% de acerto (como o arco); errando, a bola segue
+      if (Math.random() >= chanceAcertoProjetil(b.quem)) { this.texto(e.x, e.y - e.r*2 - 8, 'Errou!', '#c9d4d8'); continue; }   // Gatovei 90%, os outros 60% (como o arco); errando, a bola segue
       this.ferirInimigo(e, b.dano, String(b.dano), b.preciso ? '#ffd34d' : '#ff8f8f', true); this.p.ultimoCombate = this.agora;
       this.voltarBola(b);   // acertou alguém: volta direto
     }

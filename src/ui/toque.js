@@ -22,6 +22,8 @@ const TROCAS = [
   [/Botão direito: dash na direção do cursor/g, 'Botão Dash: dash para onde você está andando'], [/botão direito/g, 'o botão Dash'],
   [/aperte Espaço e o ataque juntos/gi, 'toque em Senkai e depois em Atacar'], [/Aperte o Espaço e o ataque ao mesmo tempo/g, 'Toque em Senkai e depois em Atacar'], [/Espaço e ataque juntos/g, 'Senkai e depois Atacar'],
   [/Segurar Espaço/g, 'Segurar o botão Senkai'], [/Aperte Espaço junto com o ataque/g, 'Toque em Senkai junto com Atacar'], [/\(Espaço\)/g, '(botão Senkai)'],
+  [/E o Espaço também defende/g, 'E o botão Senkai também defende'], [/\(aperte 1 para segurar;/g, '(toque nele, no alto da tela, para segurar;'],
+  [/\(com o cookie na mão, clique para comer\)/g, '(com o cookie na mão, toque em Atacar para comer)'],
   [/Segure Q/g, 'Segure o botão Cura'], [/segure Q/g, 'segure o botão Cura'],
   [/aperte E no pilar/g, 'toque em Interagir no pilar'],
   // minigames
