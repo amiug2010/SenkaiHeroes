@@ -22,7 +22,7 @@ export const REGRA = {
   // dash cortante de Senkai: Espaço + ataque + dash juntos. 40% erra, 30% acerta normal (2 sk), 30% acerta com Senkai (3 sk)
   chanceDashSkErro: .4, chanceDashSkNormal: .3, custoDashSkNormal: 2, custoDashSkSenkai: 3,
   // block: segurar Espaço tira 30% do dano; apertar Espaço na hora do golpe (até 0,08 s) é o perfect block, que tira 80%
-  reducaoBlock: .3, reducaoPerfect: .8, janelaPerfect: .08,
+  reducaoBlock: .3, reducaoPerfect: .8, janelaPerfect: .08, esperaPerfect: .35,   // (Espaço apertado de novo antes de .35 s: sem perfect block — anti-spam)
   descansoCampo: 10, vidaDescansoCampo: .5   // descanso fora da fogueira: 10 s, devolve o Senkai e até 50% da vida
 };
 

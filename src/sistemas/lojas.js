@@ -78,7 +78,7 @@ export const sistemaLojas = {
   // ---------- baú da vila (ao lado da fogueira): guarda itens que não estão sendo usados ----------
   // Usa a mesma janela da loja, com as abas "Pegar" e "Guardar". O que fica no baú vai no save (flag bauVila).
   abrirBauVila(){
-    if (this.jogadorRemoto && this.jogadorRemoto()) { this.texto(this.p.x, this.p.y - 56, 'Só o anfitrião mexe no baú', '#9fb8bf'); return; }
+    if (this.jogadorRemoto && this.jogadorRemoto()) { this.avisarConvidado('bau', { B: this.bauVila || [] }); return; }   // Normal online: o baú abre na tela do convidado
     this.bauVila = this.bauVila || [];
     this.lojaAberta = { bau: true, aba: 'comprar' }; this.inicioMenu = performance.now();
     if (!this.onlineNormal) this.scene.pause(); $('loja').classList.add('on'); som('bau');
@@ -102,18 +102,27 @@ export const sistemaLojas = {
         : '<span class="vazio">Você não tem itens para guardar.</span>';
     }
     $('lojaLista').innerHTML = html; $('lojaMsg').textContent = msg;
-    document.querySelectorAll('#lojaLista [data-pegar]').forEach(b => b.addEventListener('click', () => {
-      const i = +b.dataset.pegar, id = B[i];
-      const onde = this.receberItem(id);
-      if (onde === 'cheia') { this.desenharLoja('Sua barra e a mochila estão cheias.'); return; }
-      B.splice(i, 1); this.desenharItens(); som('menu'); this.desenharLoja(`Pegou: ${ITENS[id].nome}.`);
-    }));
+    document.querySelectorAll('#lojaLista [data-pegar]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.pegar; this.pegarDoBau(i, B[i]); }));
     document.querySelectorAll('#lojaLista [data-guardar]').forEach(b => b.addEventListener('click', () => {
-      const i = +b.dataset.i, lugar = b.dataset.guardar, id = lugar === 'barra' ? this.itens[i] && this.itens[i].id : this.mochila[i];
-      if (!id) return;
-      if (lugar === 'barra') { this.itens[i] = null; if (this.slot === i) this.slot = null; } else this.mochila.splice(i, 1);
-      B.push(id); this.desenharItens(); som('menu'); this.desenharLoja(`Guardou: ${ITENS[id].nome}.`);
+      const i = +b.dataset.i, lugar = b.dataset.guardar;
+      this.guardarNoBau(lugar, i, lugar === 'barra' ? this.itens[i] && this.itens[i].id : this.mochila[i]);
     }));
+  },
+
+  // (no Normal online, o convidado faz isto na tela dele e o anfitrião repete no herói dele)
+  pegarDoBau(i, id){
+    const B = this.bauVila = this.bauVila || [];
+    if (B[i] !== id) i = B.indexOf(id);
+    if (!id || i < 0) return;
+    const onde = this.receberItem(id);
+    if (onde === 'cheia') { this.desenharLoja('Sua barra e a mochila estão cheias.'); return; }
+    B.splice(i, 1); this.desenharItens(); if (!this._opRemota) som('menu'); this.desenharLoja(`Pegou: ${ITENS[id].nome}.`);
+  },
+  guardarNoBau(lugar, i, id){
+    const atual = lugar === 'barra' ? this.itens[i] && this.itens[i].id : this.mochila[i];
+    if (!atual || atual !== id) return;
+    if (lugar === 'barra') { this.itens[i] = null; if (this.slot === i) this.slot = null; } else this.mochila.splice(i, 1);
+    (this.bauVila = this.bauVila || []).push(id); this.desenharItens(); if (!this._opRemota) som('menu'); this.desenharLoja(`Guardou: ${ITENS[id].nome}.`);
   },
 
   desenharLoja(msg = ''){

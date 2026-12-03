@@ -484,18 +484,34 @@ export const sistemaMinigames = {
   // Fogueira: descansar ou cozinhar (quando há o que cozinhar).
   menuFogueira(alvo){
     const receitas = this.receitasPossiveis();
-    if (!receitas.length || this.jogadores && this.jogAtivo !== 0 && this.jogadorRemoto && this.jogadorRemoto()) { this.descansar(alvo); return; }
+    if (!receitas.length) { this.descansar(alvo); return; }
+    const ops = ['Descansar', ...receitas.map(r => `Cozinhar: ${ITENS[r.faz].nome} (${r.usa.map(u => ITENS[u].nome).join(' + ')})`), 'Nada'];
+    // Normal online: o menu de um convidado abre na tela DELE; aqui só se espera a resposta
+    const remoto = this.pedirAoConvidado && this.pedirAoConvidado('esc', { quem: 'Fogueira', texto: 'O que você quer fazer?', opcoes: ops });
+    if (remoto) {
+      const idx = this.jogAtivo;
+      remoto.then(i => this.comJogador(idx, () => {
+        if (i === 0) this.descansar(alvo);
+        else if (receitas[i - 1]) this.cozinhar(receitas[i - 1], alvo);
+      }));
+      return;
+    }
     this.rodarCena(async c => {
-      const ops = ['Descansar', ...receitas.map(r => `Cozinhar: ${ITENS[r.faz].nome} (${r.usa.map(u => ITENS[u].nome).join(' + ')})`), 'Nada'];
       const i = await c.escolha('Fogueira', 'O que você quer fazer?', ops);
       if (i === 0) { this.estado = 'jogando'; this.time.delayedCall(30, () => this.descansar(alvo)); return; }
       const r = receitas[i - 1]; if (!r) return;
-      for (const u of r.usa) this.tirarItem(u);
-      this.receberItem(r.faz, true); this.desenharItens(); som('fogo');
-      this.particulas.setParticleTint(0xffa040); this.particulas.explode(16, alvo.x, alvo.y - 20);
-      this.texto(this.p.x, this.p.y - 60, `${ITENS[r.faz].nome}!`, '#ffd08a');
+      this.cozinhar(r, alvo);
       await c.espera(400);
     });
+  },
+
+  cozinhar(r, alvo){
+    if (!this.receitasPossiveis().includes(r)) return;   // (os ingredientes podem ter sumido enquanto o menu estava aberto)
+    for (const u of r.usa) this.tirarItem(u);
+    this.receberItem(r.faz, true); this.desenharItens(); som('fogo');
+    this.particulas.setParticleTint(0xffa040); this.particulas.explode(16, alvo.x, alvo.y - 20);
+    this.texto(this.p.x, this.p.y - 60, `${ITENS[r.faz].nome}!`, '#ffd08a');
+    this.salvar && this.salvar();
   },
 
   receitasPossiveis(){

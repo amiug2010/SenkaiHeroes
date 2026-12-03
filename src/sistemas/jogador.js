@@ -249,9 +249,15 @@ export const sistemaJogador = {
   // Espaço apertado: marca a hora (block perfeito e soco de Senkai). Se um golpe chegou há pouquíssimo tempo, vira perfect block.
   apertarEspaco(){
     const p = this.p; p.tEspaco = this.agora;
+    // anti-spam: apertar de novo antes de REGRA.esperaPerfect não arma o perfect block (e conta o tempo de novo).
+    // Assim, quem fica martelando o Espaço nunca acerta o perfect; só o block normal (segurando) continua valendo.
+    const spam = this.agora - (p.tUltEspaco ?? -9) < REGRA.esperaPerfect; p.tUltEspaco = this.agora;
+    p.nSpam = spam ? (p.nSpam || 0) + 1 : 0;
+    if (spam) { p.tPerfect = -9; if (p.nSpam >= 3 && !(this.agora - (p.tAvisoSpam ?? -9) < 2) && !p.morto) { p.tAvisoSpam = this.agora; this.texto(p.x, p.y - 66, 'Calma! Espaço demais', '#9fb8bf'); } }
+    else p.tPerfect = this.agora;
     if (this.jogandoNoCelular() && this.senkai && !p.morto) this.texto(p.x, p.y - 66, 'Senkai pronto! Ataque ou dash', '#8ff0ff');   // celular: arma o próximo golpe
     const g = p.ultimoGolpeRecebido;
-    if (g && !g.perfeito && this.agora - g.t <= REGRA.janelaPerfect && !p.morto) {   // apertou logo depois do golpe: devolve a diferença
+    if (g && !g.perfeito && !spam && this.agora - g.t <= REGRA.janelaPerfect && !p.morto) {   // apertou logo depois do golpe: devolve a diferença
       const certo = Math.round(g.semBlock*(1 - REGRA.reducaoPerfect)); g.perfeito = true;
       p.vida = Math.min(this.h.vida, p.vida + Math.max(0, g.dano - certo)); this.avisoBlock(true);
     }
@@ -275,7 +281,7 @@ export const sistemaJogador = {
     const mult = p.reservaAtiva ? REGRA.multDanoCritico : 1;
     let dano = Math.max(1, Math.round(bruto * mult * ((de && de.multGrupo) || 1) * this.multDanoRecebido(de) * (1 - this.resistencia()*REGRA.reducaoPorR)));   // dificuldade e noite (src/sistemas/mundo.js)
     // block: Espaço na hora do golpe = perfect block (-80%); segurando Espaço = block (-30%)
-    const semBlock = dano, perfeito = this.agora - (p.tEspaco ?? -9) <= REGRA.janelaPerfect;
+    const semBlock = dano, perfeito = this.agora - (p.tPerfect ?? -9) <= REGRA.janelaPerfect;
     if (perfeito) { dano = Math.max(0, Math.round(dano*(1 - REGRA.reducaoPerfect))); this.avisoBlock(true); }
     else if (p.bloqueando) { dano = Math.max(1, Math.round(dano*(1 - REGRA.reducaoBlock))); this.avisoBlock(false); }
     p.ultimoGolpeRecebido = { t: this.agora, dano, semBlock, perfeito };   // (Espaço logo depois do golpe também vale perfect block)

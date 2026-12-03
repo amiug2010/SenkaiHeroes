@@ -34,7 +34,7 @@ const DOM_ESPELHO = ['missao', 'missaoVila', 'chefe', 'faixa', 'dialogo', 'fim',
 const LOCAIS = new Set(['x', 'y', 'ang', 'dashT', 'dvx', 'dvy', 'dashCd', 'kx', 'ky', 'agachado', 'agachadoLig', 'golpe', 'ux', 'uy', 'idx', 'ehJogador', 'r']);
 const tecladoRemoto = () => tecladoBot();
 // o que o convidado faz nos menus dele (mochila, equipamentos, lojas) e o anfitrião repete no herói dele
-const OPS = ['vestirArmadura', 'guardarNaMochila', 'tirarDaMochila', 'moverItem', 'comprar', 'vender'];
+const OPS = ['vestirArmadura', 'guardarNaMochila', 'tirarDaMochila', 'moverItem', 'comprar', 'vender', 'pegarDoBau', 'guardarNoBau'];
 const primitivo = v => v === null || typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string';
 
 export const sistemaOnlineNormal = {
@@ -412,8 +412,33 @@ export const sistemaOnlineNormal = {
     const O = this.onlineNormal;
     if (tipo === 'mg') this.abrirMinigame(dados.tipo, dados.opcoes || {}).then(v => enviarResposta(O.cod, { req, v: v === undefined ? null : v }));
     else if (tipo === 'atrib') { O.reqAtrib = req; this.pontos = dados.pontos; this.abrirAtributos(); }
+    else if (tipo === 'esc') this.escolhaConvidado(dados).then(v => enviarResposta(O.cod, { req, v }));
+    else if (tipo === 'bau') { this.bauVila = (dados.B || []).slice(); if (!this.lojaAberta) this.abrirBauVila(); }
     else if (tipo === 'loja') { const npc = this.npcs.find(n => n.id === dados.npc); if (npc && !this.lojaAberta) this.abrirLoja(npc); }
   },
+  // Um menu de opções aberto na tela do convidado (ex.: a fogueira). Devolve o número da opção (a última = desistir).
+  escolhaConvidado({ quem, texto, opcoes }){
+    return new Promise(ok => {
+      const velho = $('escolhaOn'); if (velho) velho.remove();
+      const caixa = document.createElement('div'); caixa.id = 'escolhaOn';
+      caixa.innerHTML = `<div class="pc"><h3></h3><p></p><div class="eoBot"></div></div>`;
+      caixa.querySelector('h3').textContent = quem; caixa.querySelector('p').textContent = texto;
+      const fim = i => { window.removeEventListener('keydown', tecla, true); caixa.remove(); ok(i); };
+      const tecla = ev => {
+        const n = parseInt(ev.key, 10);
+        if (n >= 1 && n <= opcoes.length) { ev.preventDefault(); ev.stopPropagation(); fim(n - 1); }
+        else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); fim(opcoes.length - 1); }
+      };
+      opcoes.forEach((o, i) => {
+        const b = document.createElement('button'); b.className = 'btn'; b.textContent = `${i + 1}. ${o}`;
+        b.addEventListener('click', ev => { ev.stopPropagation(); fim(i); });
+        caixa.querySelector('.eoBot').appendChild(b);
+      });
+      window.addEventListener('keydown', tecla, true);
+      $('palco').appendChild(caixa);
+    });
+  },
+
   // (chamado ao fechar os atributos no convidado)
   respostaAtributos(){
     const O = this.onlineNormal; if (!O || !O.convidado || !O.reqAtrib) return;
