@@ -147,21 +147,20 @@ def corpo(heroi, folha, peca):
 
 # ---------------------------------------------------------------- cabeça
 def cabeca(heroi, folha, peca):
+    """Devolve (capacete, corpo sem o cabelo que ficaria para fora do capacete)."""
     saida = Image.new('RGBA', folha.size, (0, 0, 0, 0))
+    careca = folha.copy(); pc = careca.load()
     ferro = peca == 'elmoFerro'
     R = FERRO if ferro else COURO
     for lin, col, q in quadros(folha):
         px = q.load(); jt, _ = faixa_jaqueta(px, JAQUETA[heroi])
         off = jt - 32
         yf = 23 + off                                   # testa (onde o rosto começa)
-        topo = min((y for y in range(QA) for x in range(QL) if px[x, y][3]), default=0)
-        ytop = max(topo + 1, yf - 15)
-        lin_c = yf - 4                                  # largura da cabeça (cabelo) um pouco acima da testa
-        xs = [x for x in range(QL) if px[x, lin_c][3]]
+        ytop = yf - 13                                  # o capacete tem o tamanho da cabeça (o cabelo fica preso dentro)
+        xs = [x for x in range(QL) if px[x, yf + 7][3]]   # centro da cabeça: pelo queixo (abaixo do cabelo)
         if not xs:
             continue
-        xl, xr = min(xs) + 1, max(xs) - 1
-        hw = min(14, (xr - xl)/2); cx = (xl + xr)/2
+        hw = 11.5; cx = (min(xs) + max(xs))/2
         costas = lin in (3, 4)
         baixo = yf + (3 if costas else 1)
         mask = set()
@@ -181,6 +180,13 @@ def cabeca(heroi, folha, peca):
             for y in range(yf, yf + 4):
                 for x in (round(cx - hw), round(cx - hw) + 1, round(cx + hw) - 1, round(cx + hw)):
                     mask.add((x, y))
+        # o cabelo que sobraria para fora do capacete some do corpo (fica "preso" dentro dele)
+        x0c, y0c = col*QL, lin*QA
+        for y in range(0, QA):
+            for x in range(QL):
+                if (x, y) in mask or not pc[x0c + x, y0c + y][3]: continue
+                if y < yf or (costas and y <= baixo) or (y < yf + 7 and abs(x - cx) > hw + 1.5):
+                    pc[x0c + x, y0c + y] = (0, 0, 0, 0)
         out = Image.new('RGBA', (QL, QA), (0, 0, 0, 0)); po = out.load()
         for (x, y) in mask:
             if not (0 <= x < QL and 0 <= y < QA): continue
@@ -214,7 +220,7 @@ def cabeca(heroi, folha, peca):
                 if 0 <= x < QL and not borda(mask, x, y) and y == ytop + (yf - ytop)//2 and (x + y) % 2 == 0:
                     po[x, y] = COURO_ESC[0] + (255,)
         saida.alpha_composite(out, (col*QL, lin*QA))
-    return saida
+    return saida, careca
 
 
 # ---------------------------------------------------------------- pés
@@ -360,9 +366,11 @@ def icone_botas(R, agil):
 def main():
     for h in HEROIS:
         folha = Image.open(f'{A}/personagens/{h}.png').convert('RGBA')
-        for peca, f in (('gibaoCouro', corpo), ('cotaMalha', corpo), ('peitoralCogumelo', corpo),
-                        ('elmoCouro', cabeca), ('elmoFerro', cabeca), ('botasCouro', pes)):
+        for peca, f in (('gibaoCouro', corpo), ('cotaMalha', corpo), ('peitoralCogumelo', corpo), ('botasCouro', pes)):
             f(h, folha, peca).save(f'{A}/personagens/arm_{peca}_{h}.png')
+        for peca in ('elmoCouro', 'elmoFerro'):   # capacete + o corpo do herói sem o cabelo de fora (usado com o capacete)
+            capacete, careca = cabeca(h, folha, peca)
+            capacete.save(f'{A}/personagens/arm_{peca}_{h}.png'); careca.save(f'{A}/personagens/arm_semCabelo_{peca}_{h}.png')
     I = f'{A}/itens'
     icone_elmo(COURO, False).save(f'{I}/elmoCouro.png'); icone_elmo(FERRO, True).save(f'{I}/elmoFerro.png')
     for p in ('gibaoCouro', 'cotaMalha', 'peitoralCogumelo'): icone_tronco(p).save(f'{I}/{p}.png')
