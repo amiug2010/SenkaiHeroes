@@ -7,7 +7,7 @@ import { som } from '../audio/efeitos.js';
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
 export const ARCO = {
   vel: 512,             // px/s (20% mais devagar que os 640 de antes)
-  alcance: 380,         // distância máxima
+  alcance: 304,         // distância máxima (20% menor que os 380 de antes)
   recarga: .6,          // segundos entre uma flecha e outra
   multDano: 1,          // dano da flecha: igual ao golpe com o arco na mão
   chanceGatovei: .9,    // o Gatovei acerta 90% (flecha e superball)

@@ -216,7 +216,7 @@ export const sistemaToque = {
     const item = this.itemEquipado && this.itemEquipado(), a = m.ang, x = p.x, y = p.y - 4;
     g.setDepth(p.y - 2);
     if (item && (item.bola || item.arcoFlecha)) {   // trajetória (a superball vai e volta; a flecha segue reto)
-      const L = item.bola ? 270 : (this.alcanceArco ? this.alcanceArco() : 380), larg = item.bola ? 16 : 8;
+      const L = item.bola ? 270 : (this.alcanceArco ? this.alcanceArco() : 304), larg = item.bola ? 16 : 8;
       const nx = -Math.sin(a), ny = Math.cos(a), fx = x + Math.cos(a)*L, fy = y + Math.sin(a)*L;
       g.fillStyle(0xffffff, .22).beginPath();
       g.moveTo(x + nx*larg/2, y + ny*larg/2); g.lineTo(fx + nx*larg/2, fy + ny*larg/2); g.lineTo(fx - nx*larg/2, fy - ny*larg/2); g.lineTo(x - nx*larg/2, y - ny*larg/2);

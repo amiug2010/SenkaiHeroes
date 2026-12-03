@@ -251,7 +251,7 @@ export const sistemaBots = {
           if (d > IA.bolaLonge + 40) ir(alvo.x, alvo.y);
           else if (d < IA.bolaPerto) { const fx = p.x - alvo.x, fy = p.y - alvo.y, n = Math.hypot(fx, fy) || 1; ir(p.x + fx/n*60, p.y + fy/n*60, 4); }
           if (!vx && !vy) p.ang = ang;
-          if (d <= IA.bolaLonge + 60 && p.recarga <= 0 && !(p.tAtkBot > 0)) { p.ang = ang; k.J._justDown = true; p.tAtkBot = .35; }
+          if (d <= Math.min(IA.bolaLonge + 60, this.alcanceArco() - 10) && p.recarga <= 0 && !(p.tAtkBot > 0)) { p.ang = ang; k.J._justDown = true; p.tAtkBot = .35; }
         } else if (this.heroiId === 'gatovei' && temBola) {   // Gatovei com a superball: briga de longe (lança, espera a bola voltar e lança de novo)
           if (this.slot !== 0) this.slot = 0;
           if (d > IA.bolaLonge) ir(alvo.x, alvo.y);
