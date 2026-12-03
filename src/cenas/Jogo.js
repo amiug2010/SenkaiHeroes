@@ -40,7 +40,7 @@ import { sistemaMinigames } from '../sistemas/minigames.js';
 import { sistemaPortais } from '../sistemas/portais.js';
 import { sistemaDev } from '../sistemas/dev.js';
 import { tocarMusica } from '../audio/musica.js';
-import { sistemaToque, celularLigado } from '../ui/toque.js';
+import { sistemaToque, celularLigado, estaEditandoBotoes } from '../ui/toque.js';
 import { sistemaLojas } from '../sistemas/lojas.js';
 import { sistemaVila } from '../sistemas/vila.js';
 import { sistemaConquistas } from '../sistemas/conquistas.js';
@@ -274,7 +274,7 @@ export class Jogo extends Phaser.Scene {
     if (this.onlineNormal && this.onlineNormal.convidado) { this.atualizarConvidado(delta); return; }   // convidado do Normal online
     if (this.onlineNormal) this.entradasRemotas();   // anfitrião: botões dos convidados
     tocarMusica(this.temaMusica());
-    if (this.modoCelular) this.hud('toque', 'c', this.estado === 'jogando' ? 'on' : 'on parado');   // controles de toque somem em conversas e cenas
+    if (this.modoCelular) this.hud('toque', 'c', (this.estado === 'jogando' ? 'on' : 'on parado') + (estaEditandoBotoes() ? ' editando' : ''));   // controles de toque somem em conversas e cenas
     if (this.jogadores) {   // 2 jogadores: quem "manda" agora (quem abriu a conversa ou o menu; senão, o Jogador 1)
       if (this.estado === 'jogando') this.contextoPadrao = 0;
       this.usar(this.contextoPadrao);

@@ -293,6 +293,13 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 #toque .bMochila{right:auto;left:34px;bottom:230px;width:54px;height:54px;font-size:11px}
 #toque .bAgachar{right:auto;left:34px;bottom:292px;width:54px;height:54px;font-size:11px}
 #toque .bAgachar.lig{border-color:#ffd34d;color:#ffd34d}
+/* edição da posição dos botões (menu de pausa > Posição dos botões) */
+.soCelular{display:none}body.celular .soCelular{display:inline-flex}
+#editarToque{display:none;position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:6;pointer-events:auto;background:#0d1b23ee;border:2px solid var(--areia);border-radius:12px;padding:8px 12px;gap:10px;align-items:center;color:#fff;font:600 13px Nunito,sans-serif;white-space:nowrap}
+#editarToque.on{display:flex}#editarToque .btn{min-height:34px;padding:4px 12px;font-size:13px}
+#toque.editando .bt,#toque.editando #joy{display:flex!important;opacity:1!important;pointer-events:auto!important;outline:2px dashed #ffd34d;outline-offset:3px;cursor:grab}
+#toque.editando #joy{display:block!important}#toque.editando #botoesToque{opacity:1!important}
+#toque.editando .arrastando{outline-color:#7fe7ff;cursor:grabbing}
 #toque,#toque *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none}   /* segurar o botão não abre o menu do navegador */
 #lobby.conq #lobbyMenu,#lobby.rank #lobbyMenu{display:none}#lobby.rank #lobbyRanking{display:flex}
 .opcaoLinha{display:flex;gap:8px;align-items:center}
@@ -373,6 +380,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
     <div id="habilidades2"></div>
     <div id="atalhos2"></div>
     <div id="toque">
+      <div id="editarToque"><b>Arraste os botões para onde quiser</b><button class="btn" id="bPosPadrao">Posição padrão</button><button class="btn" id="bPosPronto">Pronto</button></div>
       <button class="bt bPausaToque" data-acao="pausa" aria-label="Pausar">II</button>
       <div id="joy"><div id="joyBola"></div></div>
       <button class="bt bDescanso" data-acao="descanso">Descansar</button>
@@ -523,6 +531,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
         <label class="volume">Efeitos <input type="range" min="0" max="100" class="volEfeitos"><b class="volValor"></b></label>
         <button class="btn bTelaCheia">Tela cheia</button>
         <button class="btn" id="bControles">Controles</button>
+        <button class="btn soCelular" id="bPosBotoes">Posição dos botões</button>
         <button class="btn" id="bTrocarPausa">Trocar herói</button>
         <button class="btn" id="bMouse">Mira pelo mouse: ligada</button>
         <button class="btn" id="bDesistir">Desistir da luta</button>

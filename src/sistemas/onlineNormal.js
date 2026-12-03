@@ -196,15 +196,18 @@ export const sistemaOnlineNormal = {
     const cam = this.cameras.main, tema = this.temaMusica();
     this._missoesOn = this.comJogador(0, () => this.listaMissoes ? this.listaMissoes() : []);   // (para o diário dos convidados)
     const mov = { h: Math.round(this.hora*1000)/1000, nf: this.noiteForcada ? 1 : 0, ds: this.desabou ? 1 : 0, af: this.arenaFechada ? 1 : 0, sw: this.lutaSW ? 1 : 0, tr: this.arenaTrancada ? 1 : 0 };
+    const cache = new Map();   // (cada peça da tela é descrita uma vez só, para todos os convidados)
     for (const R of Object.values(O.remotos)) {
       const d = this.dadosJogador(R.idx), p = d.p, e = R.ent || {};
       const cx = e.cx ?? p.x, cy = e.cy ?? p.y, vw = (e.vw || 1200)/2 + 420, vh = (e.vh || 800)/2 + 420;
       const pular = new Set([d.seta, d.arco]); if (R.ctl === 'c') pular.add(d.boneco.c);
       const dd = {};
       for (const [id, v] of Object.entries(dom)) { const s = v.join('\u0001'); if (R.dom[id] !== s) { R.dom[id] = s; dd[id] = v; } }
+      const vis = diferencas(this, R.est, { x0: cx - vw, y0: cy - vh, x1: cx + vw, y1: cy + vh }, pular, cache);
+      const hud = this.hudMudou(R, this.hudRemoto(R, d));
       const pacote = {
-        s: O.sess, q: ++R.q, v: diferencas(this, R.est, { x0: cx - vw, y0: cy - vh, x1: cx + vw, y1: cy + vh }, pular),
-        h: this.hudMudou(R, this.hudRemoto(R, d)), d: dd, e: O.evs, a: this.area, m: tema, c: R.ctl, x: Math.round(p.x*10)/10, y: Math.round(p.y*10)/10, tp: R.tp,
+        s: O.sess, q: ++R.q, v: vis,
+        h: hud, d: dd, e: O.evs, a: this.area, m: tema, c: R.ctl, x: Math.round(p.x*10)/10, y: Math.round(p.y*10)/10, tp: R.tp,
         cam: this.estado === 'cena' && !cam._follow ? [Math.round(cam.midPoint.x), Math.round(cam.midPoint.y)] : 0, mv: { ...mov, bx: this.boxe && this.boxe.p === p ? 1 : 0, tn: this.alguemForaDoTunel(p) ? 1 : 0 },
         r: R.reqs.length ? R.reqs : 0,
       };

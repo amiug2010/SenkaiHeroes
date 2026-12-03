@@ -188,7 +188,9 @@ export function idEspelho(o){ let id = idDe.get(o); if (!id) { id = proximoId++;
 export function zerarIds(){ porId.clear(); }
 
 // visao: { x0, y0, x1, y1 } (mundo); pular: Set de peças que esse convidado desenha sozinho (o próprio herói)
-export function diferencas(cena, est, visao, pular){
+// cache: um Map criado a cada envio e dividido entre os convidados (cada peça é descrita uma vez só por envio,
+// e não uma vez por convidado: com 3 ou 4 convidados isso pesava muito no anfitrião)
+export function diferencas(cena, est, visao, pular, cache = null){
   const n = [], vistos = new Set(), x = [];
   for (const o of cena.children.list) {
     if (o.espelhoNao) continue;
@@ -201,8 +203,10 @@ export function diferencas(cena, est, visao, pular){
       if (o.x < visao.x0 || o.x > visao.x1 || o.y < visao.y0 || o.y > visao.y1) continue;
     }
     if (!o.visible && !est.enviado.has(idDe.get(o))) continue;   // invisível e nunca mandado: nada a fazer
-    const d = descrever(o); if (!d) continue;
-    const id = idEspelho(o), txt = JSON.stringify(d);
+    let c = cache && cache.get(o);
+    if (!c) { const d = descrever(o); c = d ? { d, txt: JSON.stringify(d) } : { d: null }; if (cache) cache.set(o, c); }
+    if (!c.d) continue;
+    const d = c.d, id = idEspelho(o), txt = c.txt;
     vistos.add(id);
     const ant = est.enviado.get(id);
     if (!ant || ant.txt !== txt) {

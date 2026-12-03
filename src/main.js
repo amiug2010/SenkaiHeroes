@@ -11,7 +11,7 @@ import { gravarSaveLocal } from './sistemas/save.js';
 import { mostrarContinuarSave, escolherHeroi, modoEscolhaCoop } from './cenas/Jogo.js';
 import { atualizarCartasSave } from './ui/cartas.js';
 import { esquecerAbertura } from './sistemas/cenas.js';
-import { montarToque, celularLigado, ligarCelular } from './ui/toque.js';
+import { montarToque, celularLigado, ligarCelular, editarBotoes } from './ui/toque.js';
 import { montarSalaOnline, abrirPainelOnline } from './ui/salaOnline.js';
 import { trocarMouse } from './sistemas/coop.js';
 import { volumeEfeitos, mudarVolumeEfeitos, som } from './audio/efeitos.js';
@@ -115,6 +115,11 @@ document.addEventListener('click', ev => { const b = ev.target && ev.target.clos
 $('bEquip').addEventListener('click', () => cena().abrirEquipamentos());
 $('mgFechar').addEventListener('click', () => { const c = cena(); if (c.fecharMinigame) c.fecharMinigame(); });
 $('bControles').addEventListener('click', () => $('pausa').classList.add('controles'));
+// Posição dos botões (versão para celular): o menu some, os botões ficam arrastáveis e o "Pronto" volta ao menu
+$('bPosBotoes').addEventListener('click', () => {
+  $('pausa').classList.remove('on'); $('toque').classList.remove('parado');
+  editarBotoes(true, () => { if (cena().pausado) $('pausa').classList.add('on'); });
+});
 $('bFecharControles').addEventListener('click', () => $('pausa').classList.remove('controles'));
 $('bLobbyPausa').addEventListener('click', () => { const c = cena(); c.continuar(); if (c.onlineDados) { c.sairOnline(true); return; } if (c.onlineNormal) { c.sairNormalOnline(); return; } c.scene.restart({ tela: 'lobby' }); });
 // PvP: desistir (online: vira espectador; presencial: quem desiste perde a rodada)
