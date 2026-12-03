@@ -124,7 +124,8 @@ export const sistemaSuperball = {
     for (const o of this.obstaculosPerto(b.x - 20, chao - 20, b.x + 20, chao + 20)) {
       if (o.ativo === false || o.ret) continue;
       if (Math.hypot(o.x - b.x, o.y - chao) > o.r + 8) continue;
-      if (o.arvore || o.cogu) { this.derrubarArvore(o, b.vx); this.voltarBola(b); }
+      if (o.cogu) { if (b.fase === 'ida') { this.tweens.add({ targets: o.spr, angle: { from: b.vx > 0 ? 4 : -4, to: 0 }, duration: 260 }); this.voltarBola(b); } }   // árvore-cogumelo: a bola só bate e volta (não destrói)
+      else if (o.arvore) { this.derrubarArvore(o, b.vx); this.voltarBola(b); }
       else if (o.quebravel) { this.quebrarObjeto(o); this.voltarBola(b); }
       else if (b.fase === 'ida') this.voltarBola(b);   // pedra, poço...: bate e volta
     }
