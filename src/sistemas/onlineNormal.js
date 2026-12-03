@@ -240,7 +240,7 @@ export const sistemaOnlineNormal = {
     const h = d.h;
     return {
       p: pc, h: { vida: h.vida, sk: h.sk, F: h.F, I: h.I, V: h.V, C: h.C, R: h.R },
-      it: d.itens.map(it => it && it.id), sl: d.slot, n: d.nivel, xp: d.xp, pt: d.pontos, o: d.ouro, tec: !!d.tecnica, dc: !!d.dashCortante,
+      it: d.itens.map(it => it && it.id), sl: d.slot, fl: d.flechas || 0, n: d.nivel, xp: d.xp, pt: d.pontos, o: d.ouro, tec: !!d.tecnica, dc: !!d.dashCortante,
       rt: d.recargaTecnica || 0, bf: d.bolaFora ? 1 : 0, bk: d.barreiraK ? Math.round(d.barreiraK.t*10)/10 : 0,
       f: { senkai: !!this.senkai, dash: !!this.dash, cura: !!this.cura, tutorial: this.tutorial || 0 },
       vel: this.comJogador(R.idx, () => this.velocidadeHeroi()), av: (this._avisosOn || [])[R.idx] || '',
@@ -298,7 +298,7 @@ export const sistemaOnlineNormal = {
     this.jogadores.forEach((jg, i) => {
       if (i === 0 || jg.bot || !(jg.humano || jg.remotoAntes)) return;
       const d = this.dadosJogador(i), o = {};
-      for (const c of ['nivel', 'xp', 'pontos', 'ouro', 'mochila', 'tipoMochila', 'armaduras', 'vestido', 'tecnica', 'dashCortante']) o[c] = d[c];
+      for (const c of ['nivel', 'xp', 'pontos', 'ouro', 'flechas', 'mochila', 'tipoMochila', 'armaduras', 'vestido', 'tecnica', 'dashCortante']) o[c] = d[c];
       o.itens = d.itens.map(it => it && it.id); o.atrib = { F: d.h.F, I: d.h.I, V: d.h.V, C: d.h.C }; o.skMax = d.h.sk;
       L.push({ heroi: d.heroiId, dados: o });
     });
@@ -359,7 +359,8 @@ export const sistemaOnlineNormal = {
       for (const [k, v] of Object.entries(novo.p || {})) this.p[k] = v;
       if (!this.menuAtributos) { Object.assign(this.h, H.h); this.pontos = H.pt; }
       const mexeu = this.agora - (O.tOp || -9) < .8;   // acabou de mexer na mochila: espera o anfitrião confirmar
-      const its = JSON.stringify([H.it, H.sl, H.mo, H.arm, H.ve, H.tm, H.o]);
+      if (H.fl !== undefined) this.flechas = H.fl;
+      const its = JSON.stringify([H.it, H.sl, H.mo, H.arm, H.ve, H.tm, H.o, H.fl]);
       if (its !== O.itStr && !mexeu) {
         O.itStr = its; this.itens = H.it.map(id => id ? ITENS[id] || null : null); this.slot = H.sl;
         this.armaduras = H.arm || []; this.vestido = H.ve || {}; this.mochila = H.mo || []; this.tipoMochila = H.tm || 'bolsa'; this.ouro = H.o;
@@ -502,7 +503,8 @@ export const sistemaOnlineNormal = {
       const segura = { esp: k.SPACE.isDown || !!toque.espaco, cura: k.Q.isDown || !!toque.cura, e: k.E.isDown || !!toque.interagir, atk: k.J.isDown || k.C.isDown || (this.input.activePointer.leftButtonDown() && this.mouseAtivo) };
       if (!menu) SEGURA.forEach((b, i) => { if (segura[b]) bits |= 1 << i; });
       const v = cam.worldView;
-      enviarEntrada(O.cod, { x: Math.round(p.x*10)/10, y: Math.round(p.y*10)/10, a: Math.round(p.ang*1000)/1000, k: bits, c: O.cont, ack: O.tp,
+      const mf = O.miraAte && performance.now() < O.miraAte ? 1 : 0;   // ataque mirado pelo joystick de ataque (celular)
+      enviarEntrada(O.cod, { x: Math.round(p.x*10)/10, y: Math.round(p.y*10)/10, a: Math.round((mf ? O.angMira : p.ang)*1000)/1000, k: bits, c: O.cont, ack: O.tp, mf,
         cx: Math.round(v.centerX), cy: Math.round(v.centerY), vw: Math.round(v.width), vh: Math.round(v.height),
         cel: this.modoCelular ? 1 : 0, mo: !this.modoCelular && this.mouseAtivo ? 1 : 0 });
     }

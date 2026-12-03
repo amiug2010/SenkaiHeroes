@@ -39,6 +39,20 @@ export const CHECKPOINTS = {
 export const FLAGS = ['senkai', 'dash', 'cura', 'tutorial', 'missaoLobo', 'chefeDerrotado', 'recompensaDada', 'temPata', 'encapuzadoSeguido',
                'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas', 'frascoDado', 'missoesVila', 'abates', 'festival', 'grupoFormado', 'festivalRes', 'festivalPremio', 'festivalTerceiro', 'grupoSegue', 'livroLido', 'modoAliados', 'arcoToad', 'missoesToad', 'achadosToad', 'fimTemporada1', 'lendariosDados', 'douradoPego', 'raivosoVencido', 'bauVila', 'codigoLab', 'bilhetesLab', 'portaLabAberta', 'peixesPescados', 'machadoPedra', 'robsonConhecido'];
 
+// Normal online: 3 espaços de save só do online (o anfitrião escolhe um ao criar a sala; o lobby, em Opções, gerencia)
+export const ESPACOS_ONLINE = 3;
+const chaveOnline = n => `senkaiHeroes.saveOnline.v${VERSAO_SAVE}.${n}`;
+export function lerSaveOnline(n){ try { return JSON.parse(localStorage.getItem(chaveOnline(n))); } catch { return null; } }
+export function apagarSaveOnline(n){ try { localStorage.removeItem(chaveOnline(n)); } catch {} }
+function gravarSaveOnline(n, d){ try { localStorage.setItem(chaveOnline(n), JSON.stringify(d)); return true; } catch { return false; } }
+// resumo para as listas: "Gatovei, nível 4 — 3/12 14:20 (+2 no grupo)"
+export function resumoSave(d){
+  if (!d) return 'Vazio';
+  const quando = d.quando ? new Date(d.quando).toLocaleString('pt-BR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  const grupo = d.grupo ? Object.keys(d.grupo).length : 0;
+  return `${(HEROIS_NOMES[d.heroi] || d.heroi)}, nível ${d.nivel || 1}${grupo ? ` (+${grupo} no grupo)` : ''}${quando ? ' — ' + quando : ''}`;
+}
+const HEROIS_NOMES = { xeno: 'Xeno', gatovei: 'Gatovei', kaiser: 'Kaiser', lucas: 'Lucas', yone: 'Yone' };
 export function lerSave(heroi){ try { return JSON.parse(localStorage.getItem(chave(heroi))); } catch { return null; } }
 // todos os saves: { xeno: {...}, lucas: {...} } (só os heróis que têm save)
 export function lerSaves(){ const t = {}; for (const h of HEROIS_SAVE) { const s = lerSave(h); if (s) t[h] = s; } return t; }
@@ -53,8 +67,12 @@ const NUNCA_PERDE = new Set(['espadaLendaria', 'superballReal', 'pedraTeleporte'
 export const sistemaSave = {
   // Punição por morrer: perde 20% das moedas e, com 50% de chance, um item aleatório (menos os do Robson e os da história).
   // Vale para o save (é dele que o herói volta), por isso muda o save guardado. Devolve o texto do que foi perdido.
+  // o save desta partida (no Normal online, o espaço escolhido pelo anfitrião)
+  lerMeuSave(){ return this.slotOnline ? lerSaveOnline(this.slotOnline) : lerSave(this.heroiId); },
+  gravarMeuSave(d){ if (this.slotOnline) gravarSaveOnline(this.slotOnline, d); else { gravarSaveLocal(d); enviarSaveNuvem(lerSaves()); } },
+
   punirMorte(){
-    const s = lerSave(this.heroiId);
+    const s = this.lerMeuSave();
     if (!s || s.partida !== this.idPartida || this.modoDev) return '';
     const perdas = [];
     const moedas = s.ouro > 0 ? Math.ceil(s.ouro*dadosDificuldade().perdaMoedas) : 0;
@@ -69,7 +87,7 @@ export const sistemaSave = {
       }
     }
     if (!perdas.length) return '';
-    gravarSaveLocal(s); enviarSaveNuvem(lerSaves());
+    this.gravarMeuSave(s);
     return 'Você perdeu: ' + perdas.join(' e ') + '.';
   },
 
@@ -83,17 +101,20 @@ export const sistemaSave = {
     const h = this.h, dados = {
       v: 1, quando: Date.now(), partida: this.idPartida, heroi: this.heroiId, checkpoint: this.checkpoint,
       nivel: this.nivel, xp: this.xp, pontos: this.pontos, biomas: this.biomas,
-      atrib: { F: h.F, I: h.I, V: h.V, C: h.C }, skMax: h.sk, ouro: this.ouro,
+      atrib: { F: h.F, I: h.I, V: h.V, C: h.C }, skMax: h.sk, ouro: this.ouro, flechas: this.flechas || 0,
       itens: this.itens.map(it => it && it.id), mochila: this.mochila, tipoMochila: this.tipoMochila, armaduras: this.armaduras, vestido: this.vestido,
       flags: Object.fromEntries(FLAGS.map(k => [k, this[k]])), ferida: !!this.p.ferida,
     };
     // 2 jogadores: o Jogador 2 fica guardado dentro do save, por herói (dá para trocar de herói na próxima vez)
-    const antigo = lerSave(this.heroiId), j2 = this.dadosSaveJ2 ? this.dadosSaveJ2() : null;
+    const antigo = this.lerMeuSave(), j2 = this.dadosSaveJ2 ? this.dadosSaveJ2() : null;
     dados.grupo = { ...((antigo && antigo.partida === this.idPartida && antigo.grupo) || (this.dadosSave && this.dadosSave.grupo) || {}) };
     if (j2) dados.grupo[j2.heroi] = j2.dados;
     if (this.onlineNormal) for (const g of this.dadosSaveGrupo()) dados.grupo[g.heroi] = g.dados;   // Normal online: cada convidado, por herói
-    try { localStorage.setItem(chave(this.heroiId), JSON.stringify(dados)); } catch { return; }
-    enviarSaveNuvem(lerSaves());   // com login, uma cópia de todos os saves vai para a nuvem
+    if (this.slotOnline) { if (!gravarSaveOnline(this.slotOnline, dados)) return; }   // Normal online: no espaço escolhido
+    else {
+      try { localStorage.setItem(chave(this.heroiId), JSON.stringify(dados)); } catch { return; }
+      enviarSaveNuvem(lerSaves());   // com login, uma cópia de todos os saves vai para a nuvem
+    }
     atualizarRanking();
     const t = $('salvo'); t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
   },
@@ -106,7 +127,7 @@ export const sistemaSave = {
     this.idPartida = d.partida; this.checkpoint = d.checkpoint;
     Object.assign(h, d.atrib); h.sk = d.skMax;
     this.nivel = d.nivel; this.xp = d.xp; this.pontos = d.pontos; this.biomas = d.biomas;
-    this.ouro = d.ouro;
+    this.ouro = d.ouro; this.flechas = d.flechas || 0;
     for (const k of FLAGS) if (d.flags[k] !== undefined) this[k] = d.flags[k];
     if (d.flags.livroLido === undefined && d.flags.drConcluida) this.livroLido = true;   // saves antigos: o Senkai do livro já foi contado
     if (this.tutorial > 0) this.machadoPedra = this.robsonConhecido = true;   // (saves de antes do encontro na porta)
@@ -136,7 +157,7 @@ export const sistemaSave = {
     $('missao').textContent = this.temPata ? 'Leve a pata do lobisomem ao Robson'
       : this.missaoLobo === 'aceita' && !this.chefeDerrotado ? 'Missão: derrote o Lobo Gigante (clareira a leste)' : '';
     // posição: no checkpoint
-    const cp = CHECKPOINTS[this.checkpoint];
+    const cp = CHECKPOINTS[this.checkpoint] || CHECKPOINTS.vila;   // (checkpoint desconhecido: volta para a vila)
     this.area = cp.area; this.ajustarCamera();
     p.x = cp.x; p.y = cp.y; this.boneco.c.setPosition(p.x, p.y);
     this.ajustarReinoToad(); this.textoMissaoToad();   // Reino Toad (src/sistemas/reinoToad.js)

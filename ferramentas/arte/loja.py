@@ -50,6 +50,40 @@ def machadoPedra():
     return contornar(img)
 
 
+def arco():
+    """Arco de madeira (24x24): curva de madeira com corda clara, na diagonal."""
+    img, d = nova(24, 24)
+    import math
+    # madeira curvada (arco de círculo entre as pontas)
+    for i in range(0, 41):
+        t = i/40
+        x = 4 + t*16; y = 20 - t*16
+        dx, dy = -0.7, -0.7   # empurra o meio para fora da corda
+        bojo = math.sin(t*math.pi)*5
+        px, py = round(x + dx*bojo), round(y + dy*bojo)
+        d.point((px, py), fill=MADEIRA); d.point((px + 1, py), fill=MADEIRA_ESCURA)
+    d.point((4, 20), fill=MADEIRA_ESCURA); d.point((20, 4), fill=MADEIRA_ESCURA)
+    # empunhadura de couro no meio
+    for (x, y) in [(8, 9), (9, 9), (8, 10), (9, 8)]:
+        d.point((x, y), fill=COURO_ESCURO)
+    # corda
+    d.line([(5, 19), (19, 5)], fill=(232, 226, 206))
+    return contornar(img)
+
+
+def flechas():
+    """Pacote de flechas (24x24): três flechas amarradas."""
+    img, d = nova(24, 24)
+    for k, off in enumerate((-3, 0, 3)):
+        x0, y0 = 4 + off, 21
+        d.line([(x0, y0), (x0 + 14, y0 - 14)], fill=MADEIRA)
+        tx, ty = x0 + 14, y0 - 14
+        d.polygon([(tx - 1, ty + 2), (tx + 3, ty - 3), (tx - 2, ty - 1)], fill=FERRO_CLARO)
+        d.point((x0, y0 - 1), fill=(242, 234, 210)); d.point((x0 + 1, y0), fill=(242, 234, 210)); d.point((x0 - 1, y0 + 1), fill=(220, 90, 70))
+    d.line([(9, 13), (12, 16)], fill=COURO_ESCURO); d.line([(10, 12), (13, 15)], fill=COURO)
+    return contornar(img)
+
+
 def lancaAco():
     img, d = nova(30, 30)
     for i in range(22):
@@ -210,7 +244,7 @@ def brinquedo():
 if __name__ == '__main__':
     p = 'public/assets/itens'
     feitos = {
-        'espadaAco': espadaAco(), 'machadoGuerra': machadoGuerra(), 'machadoPedra': machadoPedra(), 'lancaAco': lancaAco(),
+        'espadaAco': espadaAco(), 'machadoGuerra': machadoGuerra(), 'machadoPedra': machadoPedra(), 'arco': arco(), 'flechas': flechas(), 'lancaAco': lancaAco(),
         'elmoCouro': elmo(COURO, COURO_CLARO, COURO_ESCURO), 'elmoFerro': elmo(FERRO, FERRO_CLARO, FERRO_ESCURO, True),
         'gibaoCouro': tronco(COURO, COURO_CLARO, COURO_ESCURO), 'cotaMalha': tronco(FERRO, FERRO_CLARO, FERRO_ESCURO, True),
         'luvasCouro': luvas(COURO, COURO_CLARO, COURO_ESCURO), 'manoplasFerro': luvas(FERRO, FERRO_CLARO, FERRO_ESCURO, True),

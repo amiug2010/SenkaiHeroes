@@ -23,9 +23,9 @@ import { toque } from '../ui/toque.js';
 
 // o que é de cada jogador (o resto da cena, como as missões e a história, é do grupo)
 const CHAVES = ['p', 'h', 'boneco', 'seta', 'heroiId', 'corSenkai', 'itens', 'slot', 'mochila', 'tipoMochila', 'armaduras', 'vestido',
-  'tecnica', 'dashCortante', 'recargaTecnica', 'barreiraK', 'bolaFora', 'nivel', 'xp', 'pontos', 'ouro', '_anda', '_vel', 'teclas', 'gTec', 'arco', 'tFaiscaTec'];
+  'tecnica', 'dashCortante', 'recargaTecnica', 'barreiraK', 'bolaFora', 'nivel', 'xp', 'pontos', 'ouro', 'flechas', '_anda', '_vel', 'teclas', 'gTec', 'arco', 'tFaiscaTec'];
 // o que vai para o save, por herói do Jogador 2
-const CHAVES_SAVE = ['nivel', 'xp', 'pontos', 'ouro', 'mochila', 'tipoMochila', 'armaduras', 'vestido', 'tecnica', 'dashCortante'];
+const CHAVES_SAVE = ['nivel', 'xp', 'pontos', 'ouro', 'flechas', 'mochila', 'tipoMochila', 'armaduras', 'vestido', 'tecnica', 'dashCortante'];
 export const REVIVER = { tempo: 10, tempoKaiser: 5, raio: 34, vidaVolta: .5 };
 
 // 2 jogadores: dá para desligar a mira pelo mouse no menu de pausa (o ataque vai no inimigo mais perto ou para onde o herói olha)

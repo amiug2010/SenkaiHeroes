@@ -27,7 +27,7 @@ export const sistemaPausa = {
   continuar(){
     if (!this.pausado) return;
     this.pausado = false; som('fechar');
-    $('pausa').classList.remove('on', 'controles');
+    $('pausa').classList.remove('on', 'controles', 'opcoes', 'heroi');
     // o relógio do jogo continuou andando: a pausa não pode contar como tempo longe do combate
     const pausa = (performance.now() - this.inicioPausa) / 1000;
     if (this.p) { if (!this.onlineNormal) { this.p.ultimoCombate += pausa; this.p.ultimoDano += pausa; } }

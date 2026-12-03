@@ -3,7 +3,7 @@ import { Jogo } from './cenas/Jogo.js';
 import { montarCartas, desenharRetratos } from './ui/cartas.js';
 import { $, tela, recorteReal, reduzirTexturaHD } from './util.js';
 import { alternarTelaCheia, atualizarBotaoTelaCheia, telaCheiaAtiva } from './sistemas/pausa.js';
-import { lerSaves, ultimoSave, apagarSave } from './sistemas/save.js';
+import { lerSaves, ultimoSave, apagarSave, lerSaveOnline, apagarSaveOnline, resumoSave, ESPACOS_ONLINE } from './sistemas/save.js';
 import { volumeMusica, mudarVolume, tocarMusica } from './audio/musica.js';
 import { entrar, sair, aoMudarConta, baixarSaveNuvem, enviarSaveNuvem, contaPronta } from './nuvem/conta.js';
 import { carregou } from './ui/carregando.js';
@@ -100,7 +100,8 @@ window.addEventListener('keydown', ev => {
   else if (c.lojaAberta) c.fecharLoja();
   else if (c.diarioAberto) c.fecharDiario();
   else if (c.menuEquip) c.fecharEquipamentos();
-  else if ($('pausa').classList.contains('controles')) $('pausa').classList.remove('controles');
+  else if ($('pausa').classList.contains('controles')) $('pausa').classList.remove('controles');   // Controles -> Opções
+  else if ($('pausa').classList.contains('opcoes') || $('pausa').classList.contains('heroi')) $('pausa').classList.remove('opcoes', 'heroi');
   else if (c.menuAtributos) c.fecharAtributos();
   else if (c.pausado) c.continuar();
   else if (c.estado === 'fim') { if (c.onlineDados) c.sairOnline(); else if (c.onlineNormal) c.sairNormalOnline(); else c.scene.restart({ tela: c.pvpDados ? 'lobby' : 'escolha' }); }
@@ -142,7 +143,10 @@ document.querySelectorAll('#diarioAbas button').forEach(b => b.addEventListener(
 $('minimapa').addEventListener('pointerdown', ev => { ev.stopPropagation(); ev.preventDefault(); cena().abrirDiario('mapa'); });
 document.querySelectorAll('.bAbrirConquistas').forEach(b => b.addEventListener('click', () => abrirConquistas()));
 $('bFecharConquistas').addEventListener('click', () => fecharConquistas());
-$('bTrocarPausa').addEventListener('click', () => { const c = cena(); c.continuar(); c.scene.restart({ tela: 'escolha' }); });
+// pausa: submenus Opções (controles, posição dos botões, volumes) e Herói (equipamentos, mapa e diário, conquistas)
+$('bOpcoesPausa').addEventListener('click', () => $('pausa').classList.add('opcoes'));
+$('bHeroiPausa').addEventListener('click', () => $('pausa').classList.add('heroi'));
+document.querySelectorAll('.bVoltarPausa').forEach(b => b.addEventListener('click', () => $('pausa').classList.remove('opcoes', 'heroi')));
 
 // ---------- lobby (tela inicial) ----------
 $('bNovoJogo').addEventListener('click', () => { modoEscolhaCoop(false); cena().mostrarTela('escolha'); });
@@ -278,3 +282,17 @@ $('bInstalar').addEventListener('click', async () => {
   pedidoInstalar = null; textoInstalar();
 });
 textoInstalar();
+
+// ---------- Opções do lobby > Saves do online (3 espaços; apagar pede confirmação) ----------
+function desenharSavesOnline(){
+  $('listaSavesLobby').innerHTML = Array.from({ length: ESPACOS_ONLINE }, (_, i) => {
+    const n = i + 1, d = lerSaveOnline(n);
+    return `<div class="saveEspaco ${d ? '' : 'vazio'}"><b>Save ${n}</b><span>${resumoSave(d)}</span>${d ? `<button class="btn perigo" data-apagar="${n}">Apagar</button>` : ''}</div>`;
+  }).join('');
+  document.querySelectorAll('#listaSavesLobby [data-apagar]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.confirma !== '1') { b.dataset.confirma = '1'; b.textContent = 'Apagar mesmo?'; return; }
+    apagarSaveOnline(+b.dataset.apagar); desenharSavesOnline();
+  }));
+}
+$('bSavesOnline').addEventListener('click', () => { desenharSavesOnline(); $('lobby').className = 'camada on saves'; });
+document.querySelectorAll('.bVoltarOpcoes').forEach(b => b.addEventListener('click', () => { $('lobby').className = 'camada on opcoes'; }));

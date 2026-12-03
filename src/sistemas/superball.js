@@ -1,3 +1,4 @@
+import { ARCO } from './arco.js';
 import Phaser from 'phaser';
 import { som } from '../audio/efeitos.js';
 
@@ -116,6 +117,7 @@ export const sistemaSuperball = {
       if (Math.hypot(e.x - b.x, (e.y - 14) - b.y) > e.r + 12) continue;
       b.atingidos.add(e);
       if (b.fase === 'volta') continue;   // voltando: não acerta ninguém
+      if (Math.random() >= ARCO.chanceAcerto) { this.texto(e.x, e.y - e.r*2 - 8, 'Errou!', '#c9d4d8'); continue; }   // 80% de acerto (como o arco); errando, a bola segue
       this.ferirInimigo(e, b.dano, String(b.dano), b.preciso ? '#ffd34d' : '#ff8f8f', true); this.p.ultimoCombate = this.agora;
       this.voltarBola(b);   // acertou alguém: volta direto
     }

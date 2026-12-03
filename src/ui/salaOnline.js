@@ -1,7 +1,7 @@
 import { $ } from '../util.js';
 import { HEROIS } from '../dados/herois.js';
 import { usuarioAtual } from '../nuvem/conta.js';
-import { lerSave } from '../sistemas/save.js';
+import { lerSaveOnline, resumoSave, ESPACOS_ONLINE } from '../sistemas/save.js';
 import { meuId, criarSala, entrarSala, sairSala, mudarEu, mudarInfo, ouvirInfo, ouvirJogadores, anfitriao, nomeRepetido, MAX_SALA } from '../nuvem/online.js';
 
 // Tela da sala online (no lobby, painel "Multijogador" -> Online -> PvP): criar sala, entrar com código,
@@ -21,6 +21,10 @@ export function montarSalaOnline(cena){
   sel.innerHTML = Object.entries(HEROIS).filter(([id]) => ['xeno', 'gatovei', 'kaiser', 'lucas', 'yone'].includes(id)).map(([id, h]) => `<option value="${id}">${h.nome}</option>`).join('');
   try { sel.value = localStorage.onlineHeroi || 'xeno'; $('onNome').value = localStorage.onlineNome || ''; } catch {}
   sel.addEventListener('change', () => {
+    const salvo = S.cod && S.modo === 'normal' && souAnfitriao() && S.carregarSave && S.slot && lerSaveOnline(S.slot);
+    if (salvo && sel.value !== salvo.heroi) {   // o anfitrião continua um save: o herói dele é o do save
+      msg(`Este save é do ${HEROIS[salvo.heroi].nome}. Para jogar com outro herói, escolha um save vazio.`, true); sel.value = salvo.heroi; return;
+    }
     if (S.cod && S.modo === 'normal' && heroiOcupado(sel.value)) {   // Normal online: cada herói só uma vez
       msg(`Alguém já está com o ${HEROIS[sel.value].nome}. Escolha outro herói.`, true); sel.value = (S.jogadores[meuId] && S.jogadores[meuId].heroi) || sel.value; return;
     }
@@ -34,12 +38,29 @@ export function montarSalaOnline(cena){
     msg(''); try { localStorage.onlineNome = $('onNome').value.trim(); } catch {}
     if (S.cod) mudarEu(S.cod, { nome: meuNome() });
   });
-  $('bCriarSala').addEventListener('click', async () => {
+  // Normal online: antes de criar a sala, o anfitrião escolhe um dos 3 espaços de save (cheio = continua; vazio = aventura nova)
+  $('bCriarSala').addEventListener('click', () => {
     if (!navigator.onLine) { msg('Sem internet: o online precisa de conexão. O modo solo funciona sem internet.', true); return; }
+    if (S.modo !== 'normal') { criarSalaAgora(); return; }
+    msg(''); $('onInicio').style.display = 'none'; $('onEscolherSave').style.display = '';
+    $('listaSavesSala').innerHTML = Array.from({ length: ESPACOS_ONLINE }, (_, i) => {
+      const n = i + 1, d = lerSaveOnline(n);
+      return `<button class="saveEspaco ${d ? '' : 'vazio'}" data-espaco="${n}"><b>Save ${n}</b><span>${d ? resumoSave(d) : 'Vazio — começa uma aventura nova'}</span></button>`;
+    }).join('');
+    document.querySelectorAll('#listaSavesSala [data-espaco]').forEach(b => b.addEventListener('click', () => {
+      const n = +b.dataset.espaco, d = lerSaveOnline(n);
+      S.slot = n; S.carregarSave = !!d;
+      if (d && d.heroi) { $('onHeroi').value = d.heroi; try { localStorage.onlineHeroi = d.heroi; } catch {} }   // o herói do anfitrião é o do save
+      $('onEscolherSave').style.display = 'none';
+      criarSalaAgora();
+    }));
+  });
+  $('bVoltarSaves').addEventListener('click', () => { $('onEscolherSave').style.display = 'none'; $('onInicio').style.display = ''; });
+  const criarSalaAgora = async () => {
     msg('Criando a sala...');
     try { const cod = await criarSala(S.modo, { nome: meuNome(), heroi: meuHeroi() }); entrar(cod, 0, S.modo); }
-    catch (e) { console.warn(e); msg('Não deu para criar a sala. Verifique a internet.', true); }
-  });
+    catch (e) { console.warn(e); msg('Não deu para criar a sala. Verifique a internet.', true); $('onInicio').style.display = ''; }
+  };
   $('bEntrarSala').addEventListener('click', async () => {
     const cod = $('onCodigo').value.trim().toUpperCase(); if (cod.length !== 4) { msg('O código tem 4 letras.', true); return; }
     if (!navigator.onLine) { msg('Sem internet: o online precisa de conexão. O modo solo funciona sem internet.', true); return; }
@@ -56,11 +77,11 @@ export function montarSalaOnline(cena){
   $('bSairSala').addEventListener('click', () => sair());
   $('bComecarLuta').addEventListener('click', () => {
     if (!souAnfitriao()) return;
-    if (S.modo === 'normal') { S.carregarSave = false; comecarNormal(); return; }
+    if (S.modo === 'normal') { comecarNormal(); return; }   // continua o save escolhido (ou começa uma aventura nova nele)
     if (Object.keys(S.jogadores).length < 2) return;
     mudarInfo(S.cod, { estado: 'luta', rodada: (S.info && S.info.rodada || 0) + 1, vencedor: null, desconectou: null });
   });
-  $('bContinuarNormal').addEventListener('click', () => { if (!souAnfitriao()) return; S.carregarSave = true; comecarNormal(); });
+
 }
 
 export const souAnfitriao = () => anfitriao(S.jogadores) === meuId;
@@ -73,7 +94,7 @@ export function abrirPainelOnline(modo){
   if (!S.cod && modo) S.modo = modo;
   $('tituloOnline').textContent = S.modo === 'normal' ? 'Normal online' : 'PvP online';
   $('lobby').className = 'camada on online';
-  $('onInicio').style.display = S.cod ? 'none' : ''; $('onSala').style.display = S.cod ? '' : 'none';
+  $('onInicio').style.display = S.cod ? 'none' : ''; $('onSala').style.display = S.cod ? '' : 'none'; $('onEscolherSave').style.display = 'none';
   if (S.cod) desenharSala(); else msg('');
 }
 
@@ -92,7 +113,7 @@ function entrar(cod, rodadaAgora, modo){
 }
 
 async function sair(){
-  const cod = S.cod; S.solta.forEach(f => f()); S.solta = []; S.cod = null; S.info = null; S.jogadores = {};
+  const cod = S.cod; S.solta.forEach(f => f()); S.solta = []; S.cod = null; S.info = null; S.jogadores = {}; S.slot = null; S.carregarSave = false;
   await sairSala(cod);
   const c = S.cena(); if (c && (c.onlineDados || c.onlineNormal)) c.scene.restart({ tela: 'lobby' });
   setTimeout(() => abrirPainelOnline(), 300);
@@ -125,8 +146,9 @@ function entrarNoJogoNormal(){
   S.rodadaJogando = info.rodada || 0;
   const jog = { ...S.jogadores }, anf = anfitriao(jog), eu = jog[meuId];
   if (anf === meuId) {
-    const save = S.carregarSave ? lerSave(eu.heroi) : null;
-    c.scene.restart({ heroi: eu.heroi, carregar: !!save, onlineNormal: { cod: S.cod, anfitriao: true, jogadores: jog } });
+    const save = S.carregarSave && S.slot ? lerSaveOnline(S.slot) : null;
+    S.carregarSave = true;   // da próxima vez (voltar ao lobby e começar de novo), continua deste espaço
+    c.scene.restart({ heroi: save ? save.heroi : eu.heroi, carregar: !!save, onlineNormal: { cod: S.cod, anfitriao: true, jogadores: jog, slot: S.slot || 1 } });
   } else c.scene.restart({ heroi: eu.heroi, onlineNormal: { cod: S.cod, convidado: true, anfitriaoId: anf } });
 }
 
@@ -142,11 +164,10 @@ function desenharSala(){
   const anfitriaoSou = anf === meuId, luta = S.info && S.info.estado === 'luta', normal = S.modo === 'normal';
   $('tituloOnline').textContent = normal ? 'Normal online' : 'PvP online';
   $('bComecarLuta').style.display = anfitriaoSou ? '' : 'none';
-  $('bComecarLuta').textContent = normal ? 'Começar aventura nova' : 'Começar luta';
+  const salvo = normal && anfitriaoSou && S.carregarSave && S.slot ? lerSaveOnline(S.slot) : null;
+  $('bComecarLuta').textContent = !normal ? 'Começar luta' : salvo ? `Continuar o Save ${S.slot} (${HEROIS[salvo.heroi].nome}, nível ${salvo.nivel || 1})` : `Começar aventura nova (Save ${S.slot || 1})`;
   $('bComecarLuta').disabled = !normal && ids.length < 2;
-  const meuSave = normal && anfitriaoSou && S.jogadores[meuId] && lerSave(S.jogadores[meuId].heroi);
-  $('bContinuarNormal').style.display = meuSave ? '' : 'none';
-  if (meuSave) $('bContinuarNormal').textContent = `Continuar o save do ${HEROIS[meuSave.heroi].nome} (nível ${meuSave.nivel})`;
+  $('bContinuarNormal').style.display = 'none';
   if (normal) {   // heróis que já têm dono aparecem desligados
     for (const op of $('onHeroi').options) op.disabled = heroiOcupado(op.value);
     $('onEspera').textContent = anfitriaoSou ? 'O jogo e o save são seus: os amigos entram como o grupo. Cada um com um herói diferente.' : 'Esperando o anfitrião começar a aventura...';

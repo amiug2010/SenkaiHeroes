@@ -42,6 +42,10 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 #pausa .controles{max-width:640px;justify-content:center;margin:0 0 10px;opacity:.95}
 .painelPausa{display:none;flex-direction:column;align-items:center}
 #pausa.controles .botoes.coluna,#pausa.controles h2,#pausa.controles>p{display:none}#pausa.controles #painelControles{display:flex}
+#pausa.opcoes>.botoes.coluna:not(.painelPausa),#pausa.heroi>.botoes.coluna:not(.painelPausa),#pausa.opcoes h2,#pausa.heroi h2{display:none}
+#pausa.opcoes #painelOpcoesPausa,#pausa.heroi #painelHeroiPausa{display:flex}#pausa.controles #painelOpcoesPausa{display:none}
+#pausa .painelPausa.botoes{display:none}#pausa.opcoes #painelOpcoesPausa,#pausa.heroi #painelHeroiPausa{display:flex}#pausa.controles #painelOpcoesPausa{display:none}
+.painelPausa h3{margin:0 0 4px;text-align:center}
 #atalhos{position:absolute;left:14px;bottom:14px;background:#0d1b23c4;border-radius:10px;padding:6px 10px;font-size:12px;color:var(--suave);display:none;flex-direction:column;gap:3px;pointer-events:none;max-width:260px}
 #atalhos.on{display:flex}#atalhos:empty{display:none}#atalhos .tecla{font-size:11px;min-width:18px;padding:0 5px;margin-right:4px}#atalhos b{color:var(--ink)}
 .link{background:none;border:0;padding:0;color:var(--sk);font:inherit;text-decoration:underline;cursor:pointer}
@@ -77,10 +81,16 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 .painelLobby{display:none;flex-direction:column;gap:10px;align-items:center;background:#0d1b23ee;border:2px solid #2c5568;border-radius:16px;padding:16px 20px;width:min(640px,92%);max-height:70%;overflow:auto}
 .painelLobby h3{font:700 22px "Chakra Petch",sans-serif;margin:0}
 .painelLobby .controles{padding:0;font-size:14px}
-#lobby.opcoes #lobbyMenu,#lobby.como #lobbyMenu,#bDesistir,#bDesistirJ1,#bDesistirJ2,#bMouse{display:none}#pausa.dois #bMouse{display:block}#pausa.pvp #bEquip,#pausa.pvp #bDiario,#pausa.pvp .bAbrirConquistas,#pausa.pvp #bTrocarPausa{display:none}#pausa.pvp:not(.pvpDois) #bDesistir{display:block}#pausa.pvpDois #bDesistirJ1,#pausa.pvpDois #bDesistirJ2{display:block}
+#lobby.opcoes #lobbyMenu,#lobby.como #lobbyMenu,#bDesistir,#bDesistirJ1,#bDesistirJ2,#bMouse{display:none}#pausa.dois #bMouse{display:block}#pausa.pvp #bHeroiPausa{display:none}#pausa.pvp:not(.pvpDois) #bDesistir{display:block}#pausa.pvpDois #bDesistirJ1,#pausa.pvpDois #bDesistirJ2{display:block}
 #lobby.dev #lobbyMenu,#lobby.multi #lobbyMenu,#lobby.online #lobbyMenu{display:none}#lobby.online #lobbyOnline{display:flex}
 .onBloco{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}.onBloco input,.onBloco select,#lobbyOnline input,#lobbyOnline select{font:inherit;padding:6px 10px;border-radius:8px;background:#123341;color:var(--ink);border:2px solid var(--sk)}#onCodigo{width:110px;text-transform:uppercase;letter-spacing:4px;text-align:center;font-weight:800}
-.onCodigoTxt{margin:0;font-size:16px}#onCodigoSala{font:800 26px "Chakra Petch",sans-serif;letter-spacing:6px;color:#ffd34d}#onLista{margin:0;padding:0 0 0 22px;width:100%;max-width:440px;display:flex;flex-direction:column;gap:4px;text-align:left}#onLista li{background:#12232c;border-radius:8px;padding:4px 10px}#onLista li.voce{border:2px solid #ffd34d}#onLista li span{margin-left:8px;color:var(--suave);font-size:13px}#onLista li i{float:right;font-style:normal;color:#ffd34d;font-weight:800;font-size:13px}#onLista li.vaga{opacity:.5;list-style:none}#onMsg.erro{color:#ff8f8f}#lobby.opcoes #lobbyOpcoes,#lobby.como #lobbyComo,#lobby.dev #lobbyDev,#lobby.multi #lobbyMulti{display:flex}
+.onCodigoTxt{margin:0;font-size:16px}#onCodigoSala{font:800 26px "Chakra Petch",sans-serif;letter-spacing:6px;color:#ffd34d}#onLista{margin:0;padding:0 0 0 22px;width:100%;max-width:440px;display:flex;flex-direction:column;gap:4px;text-align:left}#onLista li{background:#12232c;border-radius:8px;padding:4px 10px}#onLista li.voce{border:2px solid #ffd34d}#onLista li span{margin-left:8px;color:var(--suave);font-size:13px}#onLista li i{float:right;font-style:normal;color:#ffd34d;font-weight:800;font-size:13px}#onLista li.vaga{opacity:.5;list-style:none}#onMsg.erro{color:#ff8f8f}#lobby.saves #lobbyMenu{display:none}#lobby.saves #lobbySaves{display:flex}
+.listaSaves{display:flex;flex-direction:column;gap:8px;width:min(440px,92%)}
+.saveEspaco{display:flex;align-items:center;gap:10px;background:#12232c;border:2px solid #2c5568;border-radius:12px;padding:8px 12px;text-align:left;color:#fff}
+.saveEspaco b{font:700 14px "Chakra Petch",sans-serif;color:#7fe7ff;min-width:58px}.saveEspaco span{flex:1;font-size:13px}.saveEspaco.vazio span{opacity:.6}
+.saveEspaco .btn{min-height:32px;padding:4px 10px;font-size:12px}.saveEspaco .btn.perigo{border-color:#ff8f8f;color:#ff8f8f}
+button.saveEspaco{cursor:pointer;font:inherit}button.saveEspaco:hover{border-color:#7fe7ff}
+#lobby.opcoes #lobbyOpcoes,#lobby.como #lobbyComo,#lobby.dev #lobbyDev,#lobby.multi #lobbyMulti{display:flex}
 .devBotoes .btn:disabled{opacity:.45;cursor:not-allowed}
 .devNota{margin:0!important;font-size:13px}.devLinha{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;font-weight:700}
 .devLinha select{font:inherit;padding:4px 8px;border-radius:8px;background:#123341;color:var(--ink);border:2px solid var(--sk)}
@@ -96,6 +106,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 #toque.parado #joy,#toque.parado #botoesToque,#toque.parado .bDescanso,#toque.parado .bMochila,#toque.parado .bAgachar{opacity:0;pointer-events:none}   /* em conversas e cenas, só a pausa fica */
 #palco.celular #atalhos,#palco.celular #habilidades{display:none!important}
 #palco.celular #itens{top:10px;left:58px;transform:none;flex-direction:row}
+#itens .slot{position:relative}#itens .slot .qtd{position:absolute;right:3px;bottom:1px;font:800 11px "Chakra Petch",sans-serif;color:#ffd34d;text-shadow:0 1px 2px #000}
 #palco.celular #itens .slot{width:46px;height:46px;touch-action:none;-webkit-user-select:none;user-select:none}#palco.celular #itens .slot img{width:30px;height:30px}
 #palco.celular #estado{max-width:38%;bottom:8px;font-size:12px}
 #palco.celular #hud{transform:scale(.72);transform-origin:top right}
@@ -118,7 +129,13 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 #joy{pointer-events:auto;position:absolute;left:22px;bottom:22px;width:132px;height:132px;border-radius:50%;background:#ffffff1a;border:2px solid #ffffff44;touch-action:none}
 #joyBola{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:#ffffff66;border:2px solid #fff9}
 #botoesToque{position:absolute;right:0;bottom:0;width:260px;height:250px}
-.bAtaque{right:22px;bottom:26px;width:86px;height:86px;font-size:16px;background:#5a1a24cc;border-color:#ff8f8f}
+#toque.editando .bt.bAtaque,.bAtaque{display:none!important}   /* o ataque agora é o joystick invisível da metade direita (#zonaAtaque) */
+/* joystick de ataque (estilo Brawl Stars): toque em qualquer lugar da metade direita; arrastar mira, soltar ataca; só tocar = mira automática */
+#zonaAtaque{position:absolute;right:0;top:0;width:50%;height:100%;pointer-events:auto;touch-action:none}
+#miraBase{display:none;position:absolute;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:2px solid #ffffff38;background:#ffffff0d;pointer-events:none}
+#miraBase.on{display:block}#miraBase.mirando{border-color:#ffffff80}
+#miraBola{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#ff8f8f55;border:2px solid #ffb3b3aa}
+#toque.parado #zonaAtaque{pointer-events:none}#toque.editando #zonaAtaque{pointer-events:none}
 .bDash{right:118px;bottom:20px;width:66px;height:66px}
 .bTecnica{right:30px;bottom:122px;width:66px;height:66px;border-color:#ffd34d}
 .bSenkai{right:104px;bottom:96px;width:58px;height:58px;border-color:#7fe7ff}
@@ -245,7 +262,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 #palco.coop #habilidades{right:auto;left:calc(50% - 8px);top:14px;bottom:auto;transform:translateX(-100%);flex-direction:row}
 #palco.coop #habilidades2{position:absolute;top:14px;left:calc(50% + 8px);display:flex;flex-direction:row;gap:6px;pointer-events:none;zoom:var(--esc,1);z-index:4}
 #palco.pvp #linhaXp,#palco.pvp #hPontos,#palco.pvp #linhaOuro,#palco.pvp #hud2 .linha2{display:none!important}   /* PvP: sem nível, XP e moedas */
-#palco.convidado #fim .botoes,#palco.convidado #bTrocarPausa,#pausa.online #bTrocarPausa{display:none}#palco.convidado #fim::after{content:'Esperando o anfitrião...';display:block;margin-top:14px;opacity:.8}   /* Normal online */
+#palco.convidado #fim .botoes{display:none}#palco.convidado #fim::after{content:'Esperando o anfitrião...';display:block;margin-top:14px;opacity:.8}   /* Normal online */
 #palco.coop #habilidades2 .hab{border-color:#ffd34d66}#palco.coop .hab{width:62px;height:56px}
 #palco.coop #atalhos{bottom:14px}#palco.coop #itens2{top:190px;transform:none}
 #palco.coop #atalhos2{position:absolute;right:14px;bottom:14px;background:#0d1b23c4;border-radius:10px;padding:6px 10px;font-size:12px;color:var(--suave);display:flex;flex-direction:column;gap:3px;pointer-events:none;max-width:260px;zoom:var(--esc,1);text-align:right}
@@ -393,6 +410,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
     <div id="toque">
       <div id="editarToque"><b>Arraste os botões; toque num deles para mudar o tamanho</b><label class="posTam"><span id="posEscolhido"></span><input type="range" id="posTamanho" min="60" max="170" step="5" value="100"><i id="posTamanhoTxt"></i></label><button class="btn" id="bPosPadrao">Posição padrão</button><button class="btn" id="bPosPronto">Pronto</button></div>
       <button class="bt bPausaToque" data-acao="pausa" aria-label="Pausar">II</button>
+      <div id="zonaAtaque"><div id="miraBase"><div id="miraBola"></div></div></div>
       <div id="joy"><div id="joyBola"></div></div>
       <button class="bt bDescanso" data-acao="descanso">Descansar</button>
       <button class="bt bMochila" data-acao="mochila">Mochila</button>
@@ -484,6 +502,11 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
           <button class="btn" id="bCriarSala">Criar sala</button>
           <div class="devLinha"><input id="onCodigo" maxlength="4" placeholder="CÓDIGO"><button class="btn" id="bEntrarSala">Entrar na sala</button></div>
         </div>
+        <div id="onEscolherSave" class="onBloco" style="display:none">
+          <p class="onCodigoTxt">Selecionar save</p>
+          <div class="listaSaves" id="listaSavesSala"></div>
+          <button class="btn" id="bVoltarSaves">Voltar</button>
+        </div>
         <div id="onSala" class="onBloco" style="display:none">
           <p class="onCodigoTxt">Código da sala: <b id="onCodigoSala"></b></p>
           <ol id="onLista"></ol>
@@ -500,10 +523,17 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
         <div class="opcaoLinha">Dificuldade: <div class="abas" id="abasDificuldade" style="margin:0"><button class="btn" data-dif="facil">Fácil</button><button class="btn" data-dif="normal">Normal</button><button class="btn" data-dif="dificil">Difícil</button></div></div>
         <small id="textoDificuldade" style="color:var(--suave);text-align:center"></small>
         <button class="btn" id="bCelular">Versão para celular: desligada</button>
+        <button class="btn" id="bSavesOnline">Saves do online</button>
         <button class="btn" id="bInstalar">Instalar como aplicativo</button>
         <small id="dicaInstalar" style="color:var(--suave);text-align:center;max-width:420px"></small>
         <button class="btn bTelaCheia">Tela cheia</button>
         <button class="btn bVoltarLobby">Voltar</button>
+      </div>
+      <div class="painelLobby" id="lobbySaves">
+        <h3>Saves do online</h3>
+        <p class="devNota">Quem cria uma sala do Normal online escolhe um destes 3 espaços. O progresso dos amigos fica guardado junto.</p>
+        <div class="listaSaves" id="listaSavesLobby"></div>
+        <button class="btn bVoltarOpcoes">Voltar</button>
       </div>
       <div class="painelLobby" id="lobbyRanking">
         <h3>Ranking</h3>
@@ -535,22 +565,30 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
     <div id="copiaSW"><canvas id="copiaRetrato" width="96" height="96"></canvas><div><small>O Skinwalker copiou</small><b id="copiaNome"></b></div></div>
     <div class="camada" id="pausa">
       <h2>Pausado</h2>
-      <p>Aperte <span class="tecla">Enter</span> para voltar ao jogo</p>
       <div class="botoes coluna">
         <button class="btn" id="bContinuar">Continuar (Enter)</button>
-        <button class="btn" id="bEquip">Equipamentos (R)</button>
-        <button class="btn" id="bDiario">Mapa e diário (M)</button>
-        <button class="btn bAbrirConquistas">Conquistas</button>
-        <label class="volume">Música <input type="range" min="0" max="100" class="volMusica"><b class="volValor"></b></label>
-        <label class="volume">Efeitos <input type="range" min="0" max="100" class="volEfeitos"><b class="volValor"></b></label>
+        <button class="btn" id="bOpcoesPausa">Opções</button>
+        <button class="btn" id="bHeroiPausa">Herói</button>
         <button class="btn bTelaCheia">Tela cheia</button>
-        <button class="btn" id="bControles">Controles</button>
-        <button class="btn soCelular" id="bPosBotoes">Posição dos botões</button>
-        <button class="btn" id="bTrocarPausa">Trocar herói</button>
         <button class="btn" id="bMouse">Mira pelo mouse: ligada</button>
         <button class="btn" id="bDesistir">Desistir da luta</button>
         <button class="btn" id="bDesistirJ1">Jogador 1 desiste</button><button class="btn" id="bDesistirJ2">Jogador 2 desiste</button>
         <button class="btn" id="bLobbyPausa">Voltar ao lobby</button>
+      </div>
+      <div class="painelPausa botoes coluna" id="painelOpcoesPausa">
+        <h3>Opções</h3>
+        <button class="btn" id="bControles">Controles</button>
+        <button class="btn soCelular" id="bPosBotoes">Posição dos botões</button>
+        <label class="volume">Música <input type="range" min="0" max="100" class="volMusica"><b class="volValor"></b></label>
+        <label class="volume">Efeitos <input type="range" min="0" max="100" class="volEfeitos"><b class="volValor"></b></label>
+        <button class="btn bVoltarPausa">Voltar</button>
+      </div>
+      <div class="painelPausa botoes coluna" id="painelHeroiPausa">
+        <h3>Herói</h3>
+        <button class="btn" id="bEquip">Equipamentos (R)</button>
+        <button class="btn" id="bDiario">Mapa e diário (M)</button>
+        <button class="btn bAbrirConquistas">Conquistas</button>
+        <button class="btn bVoltarPausa">Voltar</button>
       </div>
       <div class="painelPausa" id="painelControles">
         <div class="controles" id="controlesPausa"></div>

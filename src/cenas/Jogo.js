@@ -31,7 +31,7 @@ import { sistemaMacacos } from '../sistemas/macacos.js';
 import { sistemaCenas } from '../sistemas/cenas.js';
 import { sistemaSkinwalker } from '../sistemas/skinwalker.js';
 import { sistemaProgresso } from '../sistemas/progresso.js';
-import { sistemaSave, lerSave, ultimoSave, CHECKPOINTS, FLAGS } from '../sistemas/save.js';
+import { sistemaSave, lerSave, lerSaveOnline, ultimoSave, CHECKPOINTS, FLAGS } from '../sistemas/save.js';
 import { atualizarCartasSave } from '../ui/cartas.js';
 import { sistemaHud } from '../ui/hud.js';
 import { sistemaEquipamentos } from '../sistemas/equipamentos.js';
@@ -47,6 +47,7 @@ import { sistemaConquistas } from '../sistemas/conquistas.js';
 import { sistemaMundo } from '../sistemas/mundo.js';
 import { sistemaDiario } from '../sistemas/diario.js';
 import { sistemaSuperball } from '../sistemas/superball.js';
+import { sistemaArco } from '../sistemas/arco.js';
 import { sistemaOnlineNormal } from '../sistemas/onlineNormal.js';
 import { sistemaImpacto } from '../sistemas/impacto.js';
 import { carregarAtlas, registrarAtlas } from '../sistemas/atlas.js';
@@ -102,7 +103,8 @@ export class Jogo extends Phaser.Scene {
   // d.heroi: herói escolhido; d.carregar: continuar do save; d.partida: identifica a partida (para o "tentar de novo")
   init(d){
     this.heroiId = d && d.heroi; this.estado = this.heroiId ? 'jogando' : 'escolha'; this.pausado = false; this.equipDireto = false; this.heroi2 = (d && d.heroi2) || null; this.retentativa = !!(d && d.partida && !d.carregar); this.telaDividida = false; this.cam2 = null; this.lojaAberta = null; this.diarioAberto = false;   // retentativa: "tentar de novo" sem save
-    this.dadosSave = d && d.carregar ? lerSave(d.heroi) : null;
+    this.slotOnline = (d && d.onlineNormal && d.onlineNormal.anfitriao && d.onlineNormal.slot) || null;   // Normal online: espaço de save escolhido
+    this.dadosSave = d && d.carregar ? (this.slotOnline ? lerSaveOnline(this.slotOnline) : lerSave(d.heroi)) : null;
     this.idPartida = (d && d.partida) || Date.now().toString(36);
     this.telaInicial = (d && d.tela) || 'lobby';
     this.pvpDados = d && d.pvp && d.heroi2 ? { placar: d.placar || [0, 0] } : null; this.modoPvp = false; this.pvpAlvos = null;
@@ -271,6 +273,7 @@ export class Jogo extends Phaser.Scene {
   // Ordem de cada quadro do jogo. Cada etapa fica no seu sistema (pasta src/sistemas).
   update(_, delta){
     this.atualizarChao();   // pedaços do chão perto da câmera (src/sistemas/mapa.js)
+    if (this.modoCelular) this.desenharMiraToque();   // mira do joystick de ataque (src/ui/toque.js)
     if (this.onlineNormal && this.onlineNormal.convidado) { this.atualizarConvidado(delta); return; }   // convidado do Normal online
     if (this.onlineNormal) this.entradasRemotas();   // anfitrião: botões dos convidados
     tocarMusica(this.temaMusica());
@@ -301,7 +304,7 @@ export class Jogo extends Phaser.Scene {
     if (!this.p.morto) { this.atualizarSenkai(dt); this.atualizarTecnicas(dt); }
     if (this.jogadores) { this.atualizarJogador2(dt); if (this.estado !== 'jogando' || this.scene.isPaused()) { this.fimQuadroCoop(); return; } this.atualizarTumulos(dt); this.juntarJogadores(); }
     this.atualizarMundo(dt); this.atualizarAmbiente(dt);
-    this.atualizarSuperball(dt); this.atualizarBolas(dt);
+    this.atualizarSuperball(dt); this.atualizarBolas(dt); this.atualizarFlechas(dt);
     this.atualizarInimigos(dt);
     this.atualizarProjToad(dt); this.atualizarInvasao(dt); this.setasInvasao(); this.regenToad1(dt); this.atualizarRaivoso(dt); this.atualizarPvp(); this.atualizarOnline(dt);   // invasão do museu (src/sistemas/reinoToad.js)
     if (this.estado === 'jogando') { this.atualizarMacacos(dt); this.atualizarGuia(dt); this.atualizarMundoRoxo(); this.atualizarMoedas(); this.verificarCheckpoints(); }
@@ -322,7 +325,7 @@ export class Jogo extends Phaser.Scene {
     if (this.pvpDados) { this.revanchePvp(); return; }   // PvP: revanche com os mesmos heróis
     if (this.dev) { this.scene.restart({ heroi: this.heroiId, dev: this.dev }); return; }   // teste de desenvolvedor: recomeça o mesmo teste
     if (this.onlineNormal && this.onlineNormal.convidado) return;   // no Normal online, quem recomeça é o anfitrião
-    const s = lerSave(this.heroiId), temCp = s && s.partida === this.idPartida;
+    const s = this.lerMeuSave(), temCp = s && s.partida === this.idPartida;
     this.scene.restart({ heroi: this.heroiId, heroi2: this.heroi2 || undefined, carregar: temCp, partida: this.idPartida, ...this.paramsOnline() });
   }
 
@@ -363,4 +366,4 @@ export class Jogo extends Phaser.Scene {
 
 Object.assign(Jogo.prototype,
   sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave,
-  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoToad, sistemaToadRaivoso, sistemaPvp, sistemaOnline, sistemaOnlineNormal, sistemaImpacto, sistemaAmbiente);
+  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaArco, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoToad, sistemaToadRaivoso, sistemaPvp, sistemaOnline, sistemaOnlineNormal, sistemaImpacto, sistemaAmbiente);

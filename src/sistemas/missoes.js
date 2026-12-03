@@ -37,6 +37,8 @@ export const ITENS = {
   torta:    { id: 'torta', nome: 'Torta de frutas', icone: 'assets/itens/torta.png', consumivel: true, cura: 90, desc: 'Recupera 90 de vida' },
   bandagem: { id: 'bandagem', nome: 'Bandagem', icone: 'assets/itens/bandagem.png', consumivel: true, cura: 35, antidoto: true, desc: 'Recupera 35 de vida e tira o veneno' },
   tonico:   { id: 'tonico', nome: 'Tônico de Senkai', icone: 'assets/itens/tonico.png', consumivel: true, meioSenkai: true, desc: 'Recupera metade do Senkai (não tira do crítico)' },
+  flechas: { id: 'flechas', nome: 'Flechas (30)', icone: 'assets/itens/flechas.png', pacoteFlechas: 30, desc: 'Pacote com 30 flechas para o arco' },   // (só na loja: vira o contador de flechas)
+  arco: { id: 'arco', nome: 'Arco', icone: 'assets/itens/arco.png', arma: true, arcoFlecha: true, bonusDano: 3, desc: '+3 de dano. Atira flechas de longe (compre flechas no Armeiro)' },
   superball: { id: 'superball', nome: 'Superball', icone: 'assets/itens/superball.png', arma: true, bola: true, bonusDano: 4, desc: 'Lance ao atacar: volta como bumerangue e derruba árvores' },
   // prêmios do festival da vila (src/sistemas/festival.js)
   pedraTeleporte: { id: 'pedraTeleporte', nome: 'Pedra de teleporte', icone: 'assets/itens/pedraTeleporte.png', prova: true, desc: 'Guardada para uma situação especial' },
@@ -75,7 +77,7 @@ export function dicaItem(it){
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
 export const sistemaMissoes = {
   iniciarMissoes(){
-    this.ouro = 0; this.itens = [null, null, null]; this.slot = null;
+    this.ouro = 0; this.flechas = 0; this.itens = [null, null, null]; this.slot = null;
     this.missaoLobo = 'nenhuma';           // 'nenhuma' → 'aceita' → 'concluida'
     this.chefeDerrotado = false; this.recompensaDada = false;
     $('linhaOuro').style.display = 'none'; $('itens').classList.remove('on'); $('missao').textContent = '';
@@ -92,11 +94,13 @@ export const sistemaMissoes = {
     }
     const entrega = { quem: this.h.nome, texto: '(Você entrega a pata do Lobo Gigante.)' };
     const premio = this.jogadores && this.humanos().length > 1 ? 'Tomem essas moedas. E um cookie pra cada um, que a Lavradora assou hoje.' : 'Tome essas moedas. E leve um cookie, que a Lavradora assou hoje.';
+    const temGatovei = (this.jogadores ? this.humanos().map(i => this.dadosJogador(i).heroiId) : [this.heroiId]).includes('gatovei');
+    const arco = temGatovei ? ['E pro Gatovei, esse arco velho meu. Com essa mira de bola, flecha vai ser fácil. Mas flecha você compra no Armeiro, hein!'] : [];
     const tecnica = this.tecnica ? [] : ['E agora que você provou do que é capaz, eu posso te ensinar a sua técnica especial. Fale comigo quando quiser treinar.'];
     if (this.temPata) return {
       falas: this.missaoLobo === 'aceita'
-        ? ['Você voltou! E então, e o lobisomem?', 'Palavra não basta, viu? Me mostre uma prova.', entrega, 'Por todos os... é a pata dele mesmo! Você conseguiu!', 'Promessa é promessa. ' + premio, ...tecnica]
-        : ['Que pata enorme é essa aí?!', entrega, 'É a pata do lobisomem da clareira! Você derrotou ele sem eu nem pedir?', 'Você merece uma recompensa. ' + premio, ...tecnica],
+        ? ['Você voltou! E então, e o lobisomem?', 'Palavra não basta, viu? Me mostre uma prova.', entrega, 'Por todos os... é a pata dele mesmo! Você conseguiu!', 'Promessa é promessa. ' + premio, ...arco, ...tecnica]
+        : ['Que pata enorme é essa aí?!', entrega, 'É a pata do lobisomem da clareira! Você derrotou ele sem eu nem pedir?', 'Você merece uma recompensa. ' + premio, ...arco, ...tecnica],
       aoFim: () => this.darRecompensa(),
     };
     if (this.missaoLobo === 'nenhuma' && !this.vilaConcluida()) {   // o lobisomem é a última missão do capítulo
@@ -135,8 +139,10 @@ export const sistemaMissoes = {
     if (i >= 0) { this.itens[i] = null; if (this.slot === i) this.slot = null; } this.temPata = false;
     // um cookie para CADA herói do grupo (as moedas já vão para todos em ganharOuro)
     const grupo = this.jogadores ? this.humanos() : null;
-    if (grupo) for (const k of grupo) this.comJogador(k, () => { this.receberItem('cookie', true); this.desenharItens(); });
-    else this.receberItem('cookie', true);
+    // e um arco (sem flechas) para o Gatovei: a técnica dele (arremesso preciso) também vale para as flechas
+    const arcoGatovei = () => { if (this.heroiId === 'gatovei' && !this.temItem('arco')) { this.receberItem('arco', true); this.faixa('O Gatovei ganhou um Arco! As flechas se compram no Armeiro.', 4500); } };
+    if (grupo) for (const k of grupo) this.comJogador(k, () => { this.receberItem('cookie', true); arcoGatovei(); this.desenharItens(); });
+    else { this.receberItem('cookie', true); arcoGatovei(); }
     if (this.desenharItensJ2) this.desenharItensJ2();
     $('linhaOuro').style.display = ''; $('itens').classList.add('on');
     this.salvar();
@@ -216,6 +222,8 @@ export const sistemaMissoes = {
       el.querySelector('img').src = it ? it.icone : '';
       el.querySelector('img').style.visibility = it ? 'visible' : 'hidden';
       el.title = it ? it.nome + (it.desc ? ' — ' + it.desc : '') : 'Vazio';
+      let n = el.querySelector('.qtd'); if (!n) { n = document.createElement('b'); n.className = 'qtd'; el.appendChild(n); }
+      n.textContent = it && it.arcoFlecha ? String(this.flechas || 0) : '';   // flechas que sobraram (arco)
     });
     $('tOuro').textContent = this.ouro;
   },

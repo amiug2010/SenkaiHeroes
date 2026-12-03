@@ -52,7 +52,8 @@ export const sistemaMacacos = {
 
   atualizarMacacos(dt){
     // alvo de cada macaco: o herói vivo mais perto (jogador ou aliado do computador)
-    const herois = this.jogadores ? this.heroisVivos().map(i => ({ i, p: this.dadosJogador(i).p })) : [{ i: 0, p: this.p }];
+    // quem está na área segura (a vila) não vira alvo dos macacos
+    const herois = (this.jogadores ? this.heroisVivos().map(i => ({ i, p: this.dadosJogador(i).p })) : [{ i: 0, p: this.p }]).filter(h => !this.naAreaSegura(h.p.x, h.p.y));
     const pDe = i => this.jogadores ? this.dadosJogador(i).p : this.p;
     for (const m of this.macacos) {
       if (!m.vivo) continue;
@@ -83,6 +84,7 @@ export const sistemaMacacos = {
       b.vx = Math.cos(atual + giro)*b.vel; b.vy = Math.sin(atual + giro)*b.vel;
       const bx0 = b.x, by0 = b.y; b.x += b.vx*dt; b.y += b.vy*dt; b.vida -= dt;
       if (this.cruzaBarreira && this.cruzaBarreira(bx0, by0, b.x, b.y)) b.vida = 0;   // nenhuma banana atravessa a barreira do Kaiser
+      if (!b.refletida && this.naAreaSegura(b.x, b.y)) b.vida = 0;   // nenhuma banana entra na área segura (a vila)
       b.spr.setPosition(b.x, b.y).setDepth(b.y + 30).rotation += dt*14;
       let acertou = false;
       if (b.refletida) {

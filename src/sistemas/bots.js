@@ -23,7 +23,8 @@ const NOMES_TECLAS = ['W', 'A', 'S', 'D', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'J', 'S
 export const tecladoBot = () => Object.fromEntries(NOMES_TECLAS.map(n => [n, { isDown: false, _justDown: false }]));
 const IA = {
   alcanceVisao: 380,     // distância (do aliado ou do líder) em que ele vê um inimigo para atacar
-  distSeguir: 58,        // fica a essa distância do líder quando não há luta (atrás dele, em fila aberta)
+  distSeguir: 58,        // fica a essa distância do líder quando não há luta (atrás dele, no caminho por onde ele passou)
+  espacoFila: 40,        // distância entre um aliado e o próximo na fila
   pararEm: 22, voltarEm: 46,   // chega no lugar e para; só volta a andar quando o líder se afasta disso
   coleira: 300,          // em luta, não persegue um inimigo para mais longe que isso do líder
   esperaAtaque: [.6, .9],   // segundos de espera entre um ataque e outro de cada aliado
@@ -72,7 +73,7 @@ export const sistemaBots = {
     const arma = PRESENTE_DO_ROBSON[heroi] || (this.festivalPremio ? PREMIO_FESTIVAL[heroi] : null);   // a do festival só depois da premiação
     this.jogadores.push({ bot: true,
       p, h, heroiId: heroi, corSenkai: cor, boneco: new HeroiSprite(this, heroi, x, y, cor), seta: this.add.image(0, 0, 'seta').setVisible(false),
-      itens: [ITENS[arma] || null, null, null], slot: ITENS[arma] ? 0 : null, mochila: [], tipoMochila: 'bolsa', armaduras: [], vestido: {},
+      itens: [ITENS[arma] || null, heroi === 'gatovei' ? ITENS.arco : null, null], slot: ITENS[arma] ? 0 : null, mochila: [], tipoMochila: 'bolsa', armaduras: [], vestido: {},
       tecnica: false, dashCortante: false, recargaTecnica: 0, barreiraK: null, bolaFora: null, nivel: lider.nivel, xp: 0, pontos: 0, ouro: 0,
       _anda: false, _vel: 0, teclas: tecladoBot(), gTec: this.add.graphics().setDepth(90000), arco: this.add.graphics().setDepth(90000), tFaiscaTec: 0 });
   },
@@ -164,6 +165,20 @@ export const sistemaBots = {
     if (!u || Math.hypot(u.x - lider.x, u.y - lider.y) > 22) { R.push({ x: lider.x, y: lider.y }); if (R.length > 80) R.shift(); }
   },
 
+  // Ponto do caminho do líder a `dist` px atrás dele (medido pelo próprio caminho). Sem caminho gravado: atrás dele, em linha reta.
+  pontoNoRastro(lider, dist){
+    const R = this.rastroLider || [];
+    let x = lider.x, y = lider.y, falta = dist;
+    for (let i = R.length - 1; i >= 0; i--) {
+      const q = R[i], seg = Math.hypot(q.x - x, q.y - y);
+      if (seg >= falta) { const f = falta/(seg || 1); return [x + (q.x - x)*f, y + (q.y - y)*f]; }
+      falta -= seg; x = q.x; y = q.y;
+    }
+    // o caminho acabou antes (o líder quase não andou): continua na direção de onde ele veio
+    const a = R.length ? Math.atan2(y - lider.y, x - lider.x) : lider.ang + Math.PI;
+    return [x + Math.cos(a)*falta*(R.length ? 1 : .6), y + Math.sin(a)*falta*(R.length ? 1 : .6)];
+  },
+
   // Direção para chegar em (x, y): em linha reta se der; senão pelo rastro do líder; e, se travar, desvia para o lado.
   rumo(p, x, y, dt){
     let tx = x, ty = y;
@@ -227,8 +242,12 @@ export const sistemaBots = {
       } else if (alvo && !recuar && (alvo.tipo === 'invasor' || Math.hypot(alvo.x - humano.x, alvo.y - humano.y) <= IA.coleira + 80)) {
         const d = Math.hypot(alvo.x - p.x, alvo.y - p.y), ang = Math.atan2(alvo.y - p.y, alvo.x - p.x);
         const temBola = this.itens[0] && this.itens[0].bola;
+        const temArco = this.itens[1] && this.itens[1].arcoFlecha;
         if (this.heroiId === 'gatovei' && temBola) {   // Gatovei com a superball: briga de longe (lança, espera a bola voltar e lança de novo)
-          if (this.slot !== 0) this.slot = 0;
+          // com a bola no ar, atira flechas (as dele nunca acabam); com a bola na mão, volta para ela
+          const usarArco = !!(this.bolaFora && temArco);
+          if (this.slot !== (usarArco ? 1 : 0)) this.slot = usarArco ? 1 : 0;
+          if (usarArco && d <= IA.bolaLonge + 60 && p.recarga <= 0 && !(p.tAtkBot > 0)) { p.ang = ang; k.J._justDown = true; p.tAtkBot = .3; }
           if (d > IA.bolaLonge) ir(alvo.x, alvo.y);
           else if (d < IA.bolaPerto) { const fx = p.x - alvo.x, fy = p.y - alvo.y, n = Math.hypot(fx, fy) || 1; ir(p.x + fx/n*60, p.y + fy/n*60, 4); }   // perto demais: recua
           if (!vx && !vy) p.ang = ang;
@@ -261,14 +280,18 @@ export const sistemaBots = {
         if (this.modoAliados === 'parado' && p.posParado) {   // modo parado: espera no lugar onde estava
           if (Math.hypot(p.posParado.x - p.x, p.posParado.y - p.y) > 24) ir(p.posParado.x, p.posParado.y, 10);
         } else {
-        const bots = this.jogadores.filter(j => j.bot), k2 = bots.findIndex(j => j.p === p), n = bots.length;
-        const atras = humano.ang + Math.PI + (k2 - (n - 1)/2)*.62, dist = IA.distSeguir + (k2 % 2)*18;
-        let ox = humano.x + Math.cos(atras)*dist, oy = humano.y + Math.sin(atras)*dist*.75;
+        // segue o caminho por onde o líder passou (como uma fila andando atrás dele), cada um um pouco mais para trás;
+        // assim eles andam ATRÁS do jogador, e não copiam o movimento dele (girar o herói não gira a fila)
+        const bots = this.jogadores.filter(j => j.bot), k2 = Math.max(0, bots.findIndex(j => j.p === p));
+        let [ox, oy] = this.pontoNoRastro(humano, IA.distSeguir + k2*IA.espacoFila);
         if (this.bloqueado(ox, oy, p.r)) { ox = humano.x; oy = humano.y; }
         const d = Math.hypot(ox - p.x, oy - p.y);
         if (d > IA.voltarEm) p.andandoFila = true;
         if (p.andandoFila) { ir(ox, oy, IA.pararEm); if (d <= IA.pararEm) p.andandoFila = false; }
-        if (!p.andandoFila && Math.hypot(humano.x - p.x, humano.y - p.y) > 16) p.ang = humano.ang;   // parado: olha para o mesmo lado do líder
+        if (!p.andandoFila && Math.hypot(humano.x - p.x, humano.y - p.y) > 16) {   // parado: vira aos poucos para o líder
+          const alvoAng = Math.atan2(humano.y - p.y, humano.x - p.x), dif = Math.atan2(Math.sin(alvoAng - p.ang), Math.cos(alvoAng - p.ang));
+          if (Math.abs(dif) > .9) p.ang += Math.sign(dif)*Math.min(Math.abs(dif), 5*dt);
+        }
         }
         const kaiserCura = this.aliadosFeridos().some(d => d.p.vida < d.h.vida*(p.curaT > 0 ? .95 : IA.curarAbaixo));   // o Kaiser cura o grupo em volta
         if (!vx && !vy && this.cura && (p.vida < h.vida*IA.curarAbaixo || kaiserCura) && (p.reservaAtiva ? p.reserva : p.sk) > 1.5) { k.Q.isDown = true; if (!(p.curaT > 0)) k.Q._justDown = true; }

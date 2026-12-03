@@ -10,7 +10,7 @@ import { som } from '../audio/efeitos.js';
 
 export const LOJAS = {
   vendedor:    { titulo: 'Armas do Armeiro', ola: 'Lâmina boa não sai barato, mas salva a vida. Dá uma olhada.',
-                 itens: [['espadaAco', 120], ['machadoGuerra', 110], ['lancaAco', 130]] },
+                 itens: [['espadaAco', 120], ['machadoGuerra', 110], ['lancaAco', 130], ['arco', 90], ['flechas', 10]] },
   armadureira: { titulo: 'Armaduras da Armadureira', ola: 'Tudo batido aqui mesmo, na minha bigorna. Proteção de verdade.',
                  itens: [['elmoCouro', 70], ['gibaoCouro', 90], ['luvasCouro', 60], ['botasCouro', 50], ['elmoFerro', 140], ['cotaMalha', 180], ['manoplasFerro', 150]] },
   mascate:     { titulo: 'Bugigangas do Mascate', ola: 'Andei por muitas terras! Mochila, remédio, frasco... tenho de tudo um pouco.',
@@ -23,9 +23,10 @@ const PRECO = {};
 for (const l of Object.values(LOJAS)) for (const [id, p] of l.itens) PRECO[id] = p;
 PRECO.machadinho = 8; PRECO.machadoPedra = 3;
 // peixes e comidas (vendem por 40% disto; preços cortados pela metade em 03/12/2026)
+PRECO.arco = 90;
 Object.assign(PRECO, { peixe: 7.5, peixeGrande: 15, peixeDourado: 50, peixeAssado: 12.5, sanduichePeixe: 17.5, ensopado: 25, douradoAssado: 60 });
 // não se vendem: presentes do Robson, frasco cheio e itens da história
-const NAO_VENDE = new Set(['espadaLendaria', 'superballReal', 'pedraTeleporte', 'ingressos', 'marretaYone', 'superball', 'adagasDuplas', 'adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'frasco', 'pata', 'grimorio', 'grimorioAceso', 'brinquedo']);
+const NAO_VENDE = new Set(['flechas', 'espadaLendaria', 'superballReal', 'pedraTeleporte', 'ingressos', 'marretaYone', 'superball', 'adagasDuplas', 'adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'frasco', 'pata', 'grimorio', 'grimorioAceso', 'brinquedo']);
 
 const dados = id => ITENS[id] || ARMADURAS[id] || MOCHILAS[id];
 
@@ -61,7 +62,8 @@ export const sistemaLojas = {
     const preco = this.precoCompra(base);
     if (this.jaTem(id)) return 'Você já tem.';
     if (this.ouro < preco) return `Faltam ${preco - this.ouro} moeda${preco - this.ouro > 1 ? 's' : ''}.`;
-    if (ITENS[id]) { if (this.receberItem(id) === 'cheia') return 'A barra e a mochila estão cheias.'; }
+    if (ITENS[id] && ITENS[id].pacoteFlechas) this.flechas = (this.flechas || 0) + ITENS[id].pacoteFlechas;   // flechas: vão para o contador do arco
+    else if (ITENS[id]) { if (this.receberItem(id) === 'cheia') return 'A barra e a mochila estão cheias.'; }
     else if (ARMADURAS[id]) { this.ganharArmadura(id); this.conquistar('armadura'); }
     else if (MOCHILAS[id]) { this.tipoMochila = id; this.conquistar('mochila'); }
     this.ouro -= preco; this.desenharItens(); this.conquistar('compra'); som('compra');

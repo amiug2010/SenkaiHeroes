@@ -54,6 +54,34 @@ export function montarToque(cena){
   const soltar = ev => { if (ev.pointerId !== dedo) return; dedo = null; toque.mx = toque.my = 0; bola.style.transform = ''; };
   base.addEventListener('pointerup', soltar); base.addEventListener('pointercancel', soltar);
 
+  // joystick de ataque: toque em qualquer lugar da metade direita da tela (fora dos outros botões).
+  // Arrastou: aparece a mira no chão e, ao soltar, o golpe vai para lá. Só tocou: mira automática no inimigo mais perto.
+  const zona = $('zonaAtaque'), baseM = $('miraBase'), bolaM = $('miraBola'), RM = 46, MORTO = 16;
+  let dedoA = null, ax = 0, ay = 0;
+  zona.addEventListener('pointerdown', ev => {
+    if (dedoA !== null) return;
+    ev.preventDefault(); dedoA = ev.pointerId; zona.setPointerCapture(dedoA);
+    const r = zona.getBoundingClientRect(); ax = ev.clientX; ay = ev.clientY;
+    baseM.style.left = (ev.clientX - r.left) + 'px'; baseM.style.top = (ev.clientY - r.top) + 'px';
+    baseM.classList.add('on'); baseM.classList.remove('mirando'); bolaM.style.transform = ''; toque.mira = null;
+  });
+  zona.addEventListener('pointermove', ev => {
+    if (ev.pointerId !== dedoA) return;
+    let dx = ev.clientX - ax, dy = ev.clientY - ay; const d = Math.hypot(dx, dy);
+    if (d > RM) { dx = dx/d*RM; dy = dy/d*RM; }
+    bolaM.style.transform = `translate(${dx}px, ${dy}px)`;
+    if (d > MORTO) { toque.mira = { ang: Math.atan2(dy, dx) }; baseM.classList.add('mirando'); }
+    else { toque.mira = null; baseM.classList.remove('mirando'); }
+  });
+  const soltarA = ev => {
+    if (ev.pointerId !== dedoA) return;
+    dedoA = null; baseM.classList.remove('on', 'mirando');
+    const m = toque.mira; toque.mira = null;
+    const c = cena(); if (!c || !c.acaoToque || ev.type === 'pointercancel') return;
+    if (m) c.acaoToque('ataqueMira', m.ang); else c.acaoToque('ataque', true);
+  };
+  zona.addEventListener('pointerup', soltarA); zona.addEventListener('pointercancel', soltarA);
+
   // segurar o dedo num botão não abre o menu do navegador (e não para a cura)
   $('palco').addEventListener('contextmenu', ev => { if (document.body.classList.contains('celular')) ev.preventDefault(); });
   document.querySelectorAll('#toque [data-acao]').forEach(b => {
@@ -137,6 +165,8 @@ export function editarBotoes(ligar, aoFim){
 export const sistemaToque = {
   // Um botão foi apertado (apertou = true) ou solto (false).
   acaoToque(acao, apertou){
+    let miraAng = null;   // ataque mirado pelo joystick de ataque: apertou = ângulo
+    if (acao === 'ataqueMira') { miraAng = apertou; acao = 'ataque'; apertou = true; }
     if (acao === 'cura') toque.cura = apertou;
     if (acao === 'senkai') toque.espaco = apertou;   // segurar = block
     if (acao === 'interagir') toque.interagir = apertou;   // segurar em cima do túmulo = reviver
@@ -144,6 +174,7 @@ export const sistemaToque = {
     if (acao === 'pausa') { this.pausar(); return; }
     if (this.ehConvidado && this.ehConvidado()) {   // Normal online: o botão vai para o anfitrião
       const b = { interagir: 'e', descanso: 'f', ataque: 'atk', tecnica: 'z', senkai: 'esp', cura: 'cura', dash: 'dash', mochila: 'mochila', agachar: 'agachar' }[acao];
+      if (miraAng !== null) { const O = this.onlineNormal; O.angMira = miraAng; O.miraAte = performance.now() + 400; }   // a mira vai junto na próxima entrada
       if (b) this.botaoConvidado(b); return;
     }
     if (this.estado === 'dialogo') { this.avancarDialogo(); return; }
@@ -155,12 +186,36 @@ export const sistemaToque = {
     if (acao === 'mochila') { this.abrirInventario(); return; }
     if (this.heroiPreso()) return;
     if (p.descanso !== null) { p.descanso = null; this.texto(p.x, p.y - 56, 'Descanso interrompido', '#9fb8bf'); }
-    if (acao === 'ataque') this.atacar();
+    if (acao === 'ataque') { if (miraAng !== null) { p.ang = miraAng; p.miraFixa = this.agora; } this.atacar(); }
     else if (acao === 'tecnica') this.usarTecnica();
     else if (acao === 'senkai') this.apertarEspaco();   // perfect block na hora do golpe; junto com o ataque, soco de Senkai
     else if (acao === 'cura') this.iniciarCura();
     else if (acao === 'dash') this.iniciarDash();   // dash e logo depois Atacar = dash cortante; Senkai e depois Dash = dash cortante de Senkai
     else if (acao === 'agachar') this.alternarAgachar();
+  },
+
+  // Mira no chão enquanto o joystick de ataque está puxado: a área do golpe em branco; com a superball (ou o arco), a trajetória.
+  desenharMiraToque(){
+    const g = this.gMira || (this.gMira = this.add.graphics().setDepth(5));
+    g.clear();
+    const m = toque.mira, p = this.p;
+    if (!m || !p || p.morto || this.estado !== 'jogando' || !this.modoCelular) { g.setVisible(false); return; }
+    g.setVisible(true);
+    const item = this.itemEquipado && this.itemEquipado(), a = m.ang, x = p.x, y = p.y - 4;
+    g.setDepth(p.y - 2);
+    if (item && (item.bola || item.arcoFlecha)) {   // trajetória (a superball vai e volta; a flecha segue reto)
+      const L = item.bola ? 270 : (this.alcanceArco ? this.alcanceArco() : 380), larg = item.bola ? 16 : 8;
+      const nx = -Math.sin(a), ny = Math.cos(a), fx = x + Math.cos(a)*L, fy = y + Math.sin(a)*L;
+      g.fillStyle(0xffffff, .22).beginPath();
+      g.moveTo(x + nx*larg/2, y + ny*larg/2); g.lineTo(fx + nx*larg/2, fy + ny*larg/2); g.lineTo(fx - nx*larg/2, fy - ny*larg/2); g.lineTo(x - nx*larg/2, y - ny*larg/2);
+      g.closePath().fillPath();
+      g.lineStyle(2, 0xffffff, .55).strokeCircle(fx, fy, item.bola ? 12 : 7);
+      for (let t = 40; t < L; t += 40) g.fillStyle(0xffffff, .5).fillCircle(x + Math.cos(a)*t, y + Math.sin(a)*t, 2.5);
+      return;
+    }
+    const r = this.alcanceGolpe ? this.alcanceGolpe() + 10 : 60, abre = 1.15;   // golpe na mão: o leque do ataque
+    g.fillStyle(0xffffff, .22).slice(x, y, r, a - abre, a + abre, false).fillPath();
+    g.lineStyle(2, 0xffffff, .5).beginPath().arc(x, y, r, a - abre, a + abre, false).strokePath();
   },
 
   // Mostra só os botões das habilidades já aprendidas (e o de interagir quando há algo perto).
