@@ -147,7 +147,7 @@ export const sistemaCombate = {
       this.tweens.add({ targets: this.espSpr, angle: { from: ex > 0 ? 14 : -14, to: 0 }, duration: 420, ease: 'Back.easeOut' });
       this.texto(this.esp.x, this.esp.y - 60, txt, cor);
       if (this.tutorial === 1 && res === 'senkai') this.concluirTutorial();
-      else if (this.tutorial === 1) this.texto(this.esp.x, this.esp.y - 84, 'Aperte Espaço junto com o ataque!', '#ffd34d');
+      else if (this.tutorial === 1) this.texto(this.esp.x, this.esp.y - 84, armado ? 'Guarde a arma (aperte o número dela): Senkai é de mãos vazias!' : 'Aperte Espaço junto com o ataque!', '#ffd34d');
     }
     for (const o of arvores) {
       if (res === 'senkai') this.derrubarArvore(o, o.x - p.x);

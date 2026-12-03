@@ -116,20 +116,22 @@ export const sistemaDialogo = {
       if (d < it.raio && d < melhor) { melhor = d; alvo = it; }
     }
     if (this.boxe) alvo = null;   // no ringue não dá para interagir com nada
+    // em cima do túmulo de um amigo, o botão de interagir serve para reviver (segurando); no celular, o botão precisa aparecer
+    const tumba = !p.morto && !!(this.tumulos && this.tumulos.some(t => Math.hypot(t.x - p.x, t.y - p.y) < 34));
+    if (tumba) alvo = null;
     const acao = { fogo: 'descansar na fogueira', bau: 'abrir o baú', bauVila: 'abrir o baú da vila', pesca: 'pescar', painelLab: 'usar o painel da porta', bilhete: 'pegar o papel', portal: 'entrar no portal', pilar: 'tocar no pilar', piao: 'pegar o pião', achado: 'pegar o objeto perdido', exposicao: 'ver a exposição', porta: 'bater na porta' };
-    const txt = alvo ? (alvo.tipo === 'fonte' ? this.textoFonte() : alvo.tipo === 'fogo' && this.receitasPossiveis().length ? 'cozinhar ou descansar' : acao[alvo.tipo] || ((LOJAS[alvo.npc.id] && !this.falasMissaoVila(alvo.npc) && !(alvo.npc.toad && this.falasMissaoToad(alvo.npc))) ? 'ver a loja de ' : 'conversar com ') + alvo.npc.nome) : '';
+    const txt = tumba ? 'segurar para reviver' : alvo ? (alvo.tipo === 'fonte' ? this.textoFonte() : alvo.tipo === 'fogo' && this.receitasPossiveis().length ? 'cozinhar ou descansar' : acao[alvo.tipo] || ((LOJAS[alvo.npc.id] && !this.falasMissaoVila(alvo.npc) && !(alvo.npc.toad && this.falasMissaoToad(alvo.npc))) ? 'ver a loja de ' : 'conversar com ') + alvo.npc.nome) : '';
     if (this.onlineNormal && this.jogadores) {   // Normal online: cada convidado recebe o aviso dele; aqui aparece só o do anfitrião
-      (this._avisosOn = this._avisosOn || [])[idx] = alvo ? txt : '';
-      if (idx === 0) { this.hud('aviso', 'h', alvo ? '<span class="tecla">E</span> ' + txt : ''); this.hud('aviso', 'd', alvo && !this.modoCelular ? 'block' : 'none'); }
+      (this._avisosOn = this._avisosOn || [])[idx] = txt;
+      if (idx === 0) { this.hud('aviso', 'h', txt ? '<span class="tecla">E</span> ' + txt : ''); this.hud('aviso', 'd', txt && !this.modoCelular ? 'block' : 'none'); }
     } else if (this.jogadores) {   // 2 jogadores: um aviso para cada um (J1 aperta E; J2 aperta U)
-      (this._avisos = this._avisos || [])[idx] = alvo ? `<span class="tecla">${idx ? 'U' : 'E'}</span> ${idx ? 'J2' : 'J1'}: ${txt}` : '';
+      (this._avisos = this._avisos || [])[idx] = txt ? `<span class="tecla">${idx ? 'U' : 'E'}</span> ${idx ? 'J2' : 'J1'}: ${txt}` : '';
       if (idx === 1) { const t = this._avisos.filter(Boolean).join(' &nbsp; '); this.hud('aviso', 'h', t); this.hud('aviso', 'd', t ? 'block' : 'none'); }
       else if (this.dadosJogador(1).p.morto) { this.hud('aviso', 'h', this._avisos[0]); this.hud('aviso', 'd', this._avisos[0] ? 'block' : 'none'); }
-    } else { this.hud('aviso', 'h', alvo ? '<span class="tecla">E</span> ' + txt : ''); this.hud('aviso', 'd', alvo && !this.modoCelular ? 'block' : 'none'); }
-    if (!(this.onlineNormal && idx)) this.atualizarBotoesToque(alvo ? txt.charAt(0).toUpperCase() + txt.slice(1) : null);
+    } else { this.hud('aviso', 'h', txt ? '<span class="tecla">E</span> ' + txt : ''); this.hud('aviso', 'd', txt && !this.modoCelular ? 'block' : 'none'); }
+    if (!(this.onlineNormal && idx)) this.atualizarBotoesToque(txt ? txt.charAt(0).toUpperCase() + txt.slice(1) : null);
     const tocou = this.toqueInteragir; this.toqueInteragir = false;
     const apertou = J(k.E);   // (lê sempre, para o aperto não ficar guardado para depois)
-    if (alvo && this.tumulos && this.tumulos.some(t => Math.hypot(t.x - p.x, t.y - p.y) < 34)) alvo = null;   // em cima de um túmulo, o E é para reviver
     if (alvo && (apertou || tocou)) {
       if (this.jogadores) this.contextoPadrao = idx;   // quem abriu a conversa é quem passa as falas
       if (alvo.tipo === 'fogo') this.menuFogueira(alvo); else if (alvo.tipo === 'bau') this.abrirBau(alvo);

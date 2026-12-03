@@ -336,9 +336,11 @@ export class Jogo extends Phaser.Scene {
     if (this.estado === 'fim') { if (J(k.R)) this.tentarDeNovo(); return true; }
     if (this.estado === 'dialogo') { if (J(k.E) || J(k.SPACE) || J(k.J)) this.avancarDialogo(); return true; }
     if (this.estado === 'cena') {   // cutscene: avançar fala ou escolher opção (1, 2)
-      const k = this.onlineNormal ? this.dadosJogador(0).teclas : this.teclas;   // Normal online: só o anfitrião passa as falas das cenas
-      if (this.cenaEscolher) { if (J(k.ONE)) this.cenaEscolher(0); else if (J(k.TWO)) this.cenaEscolher(1); else if (J(k.THREE)) this.cenaEscolher(2); }
-      else if (J(k.E) || J(k.SPACE) || J(k.J)) this.avancarCena();
+      // Normal online: passa as falas e escolhe quem é o anfitrião ou quem começou a cena (um convidado falando com o Robson, por exemplo)
+      const ks = this.onlineNormal ? [...new Set([0, this.contextoPadrao || 0])].map(i => this.dadosJogador(i)).filter(Boolean).map(d => d.teclas) : [this.teclas];
+      const aperta = n => ks.some(k => k[n] && J(k[n]));
+      if (this.cenaEscolher) { if (aperta('ONE')) this.cenaEscolher(0); else if (aperta('TWO')) this.cenaEscolher(1); else if (aperta('THREE')) this.cenaEscolher(2); else if (aperta('FOUR')) this.cenaEscolher(3); }
+      else if (aperta('E') || aperta('SPACE') || aperta('J')) this.avancarCena();
       return false;
     }
     if (this.estado === 'jogando' && this.p.morto) return false;   // 2 jogadores: caído não usa atalhos

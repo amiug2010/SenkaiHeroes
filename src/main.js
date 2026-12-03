@@ -73,7 +73,12 @@ $('bDeNovo').addEventListener('click', () => jogo.scene.getScene('Jogo').tentarD
 $('bPronto').addEventListener('click', () => jogo.scene.getScene('Jogo').fecharAtributos());
 $('bTrocar').addEventListener('click', () => { const c = jogo.scene.getScene('Jogo'); if (c.onlineDados) { c.sairOnline(); return; } if (c.onlineNormal) { c.sairNormalOnline(); return; } c.scene.restart({ tela: c.pvpDados ? 'lobby' : 'escolha' }); });
 document.querySelectorAll('#itens .slot').forEach((el, i) => el.addEventListener('click', ev => { ev.stopPropagation(); jogo.scene.getScene('Jogo').selecionarSlot(i); }));
-$('dialogo').addEventListener('click', () => { const c = jogo.scene.getScene('Jogo'); if (c.estado === 'dialogo') c.avancarDialogo(); else if (c.estado === 'cena') c.avancarCena(); });
+$('dialogo').addEventListener('click', ev => { const c = jogo.scene.getScene('Jogo');
+  if (c.ehConvidado && c.ehConvidado()) {   // Normal online: o diálogo do convidado é uma cópia; o toque vira um botão mandado ao anfitrião
+    const b = ev.target && ev.target.closest && ev.target.closest('#dEscolhas button');
+    c.botaoConvidado(b ? ['um', 'dois', 'tres', 'quatro'][[...b.parentNode.children].indexOf(b)] || 'e' : 'e'); return;
+  }
+  if (c.estado === 'dialogo') c.avancarDialogo(); else if (c.estado === 'cena') c.avancarCena(); });
 
 // ---------- pausa (Esc) e tela cheia ----------
 const cena = () => jogo.scene.getScene('Jogo');

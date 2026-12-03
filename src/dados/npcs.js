@@ -37,7 +37,7 @@ export const FALAS_TREINO = {
   0: ['Antes de qualquer coisa, garoto: você sabe se defender? Vem cá, vou te treinar.',
       'Sente essa energia em volta de tudo? É o Senkai. Tente usá-lo para dar um soco naquele espantalho.',
       'Aperte o Espaço e o ataque ao mesmo tempo. Se o Senkai encaixar, é um soco de Senkai.'],
-  1: ['Espaço e ataque juntos, no espantalho. Nem sempre encaixa: tente de novo até sair o soco de Senkai.'],
+  1: ['Espaço e ataque juntos, no espantalho. Nem sempre encaixa: tente de novo até sair o soco de Senkai.', 'E de mãos vazias, hein! Com arma na mão não sai Senkai.'],
   fim: ['Isso, garoto! O soco de Senkai derruba até árvore. Às vezes ele sai fraco, ou nem sai: é treino.',
         'E o Espaço também defende: segurando, você aguenta mais. Se apertar bem na hora do golpe, é um bloqueio perfeito.',
         'Mas cuidado: se o Senkai zerar, você fica em estado crítico e apanha em dobro.',

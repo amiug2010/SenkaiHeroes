@@ -24,10 +24,10 @@ import { toque } from '../ui/toque.js';
 
 const ENVIO_TELA = .1, ENVIO_ENT = 1/15;
 // botões do convidado -> teclas do jogador dele no jogo do anfitrião
-const BOTOES = { atk: 'J', dash: 'DASH', esp: 'SPACE', cura: 'Q', e: 'E', f: 'F', z: 'Z', x: 'X', um: 'ONE', dois: 'TWO', tres: 'THREE', agachar: 'SHIFT' };
+const BOTOES = { atk: 'J', dash: 'DASH', esp: 'SPACE', cura: 'Q', e: 'E', f: 'F', z: 'Z', x: 'X', um: 'ONE', dois: 'TWO', tres: 'THREE', quatro: 'FOUR', agachar: 'SHIFT' };
 const SEGURA = ['esp', 'cura', 'e', 'atk'];   // botões que contam enquanto estão apertados (bit a bit, nesta ordem)
 // teclas do convidado (no computador dele) -> botões
-const TECLAS_CONV = { atk: ['J', 'C'], dash: ['V'], esp: ['SPACE'], cura: ['Q'], e: ['E'], f: ['F'], z: ['Z'], x: ['X'], um: ['ONE'], dois: ['TWO'], tres: ['THREE'], agachar: ['SHIFT'], mochila: ['R'], mapa: ['M'] };
+const TECLAS_CONV = { atk: ['J', 'C'], dash: ['V'], esp: ['SPACE'], cura: ['Q'], e: ['E'], f: ['F'], z: ['Z'], x: ['X'], um: ['ONE'], dois: ['TWO'], tres: ['THREE'], quatro: ['FOUR'], agachar: ['SHIFT'], mochila: ['R'], mapa: ['M'] };
 // partes da página que o convidado vê igual ao anfitrião
 const DOM_ESPELHO = ['missao', 'missaoVila', 'chefe', 'faixa', 'dialogo', 'fim', 'flashTela', 'copiaSW'];
 // campos do herói que o convidado controla sozinho (não vêm do anfitrião)

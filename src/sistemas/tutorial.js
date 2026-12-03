@@ -118,9 +118,10 @@ export const sistemaTutorial = {
       const E = this.esp;
       await Promise.all([this.andarAte(rb.b, rb, E.x + 44, E.y + 26, 75), this.andarAte(b, p, E.x - 6, E.y + 62, 75)]);
       pose(-Math.PI/2); poseRb(Math.atan2(E.y - rb.y, E.x - rb.x));
+      await c.fala('Robson', 'E larga esse machado. Senkai se usa de mãos vazias.');
       await c.fala('Robson', FALAS_TREINO[0][1]);
       await c.fala('Robson', FALAS_TREINO[0][2]);
-      rb.emCena = false;
+      rb.emCena = false; b.c.setAngle(0).setPosition(p.x, p.y); p.ang = -Math.PI/2;
       $('missao').textContent = '';
       this.liberarSenkai();
       this.salvar && this.salvar();
@@ -129,6 +130,8 @@ export const sistemaTutorial = {
 
   liberarSenkai(){
     this.senkai = true; this.tutorial = 1; this.p.sk = this.h.sk; this.conquistar('senkai');
+    const it = this.itemEquipado && this.itemEquipado();
+    if (it && (it.arma || it.bola)) { this.slot = null; this.desenharItens(); }   // o soco de Senkai é de mãos vazias: guarda a arma
     this.faixa('Senkai desbloqueado! Soco de Senkai: aperte Espaço e o ataque juntos (até 0,1 s de diferença). Segurar Espaço defende (block).', 6500);
   },
 
