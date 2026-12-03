@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="versao-jogo" content="__VERSAO_JOGO__">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Senkai Heroes</title>
 <link rel="icon" href="icones/icone192.png">
@@ -74,6 +75,7 @@ body.celular .topo{display:none}body.celular .moldura{padding:4px}body.celular #
 @keyframes flutua{50%{transform:translateY(-6px)}}
 .lema{margin:0 0 10px!important}
 #lobbyMenu{display:flex;flex-direction:column;gap:10px;width:min(320px,86%)}
+#bAtualizar{border-color:#ffd34d;color:#ffd34d;animation:brilhoAtualizar 1.6s ease-in-out infinite}@keyframes brilhoAtualizar{50%{box-shadow:0 0 0 4px #ffd34d55}}
 .btn.grande{min-height:54px;font-size:19px}
 #conta{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:6px;text-align:center}
 #conta small{font-size:12px;color:var(--suave)}#contaInfo{display:none;font-weight:800}#conta.logado #contaInfo{display:block}#conta.logado #bEntrar{display:none}
@@ -438,6 +440,7 @@ button.saveEspaco{cursor:pointer;font:inherit}button.saveEspaco:hover{border-col
       <button class="bTelaCheia bTelaCheiaIcone" aria-label="Tela cheia" title="Tela cheia"></button>
       <div class="logo">Senkai <span>Heroes</span></div>
       <div class="botoes coluna" id="lobbyMenu">
+        <button class="btn" id="bAtualizar" style="display:none">Baixar atualizações novas</button>
         <div id="conta"><button class="btn google" id="bEntrar"><b>G</b> Entrar com Google</button>
           <div id="contaInfo"><span id="contaNome"></span> <button class="link" id="bSair">Sair</button></div>
           <small id="contaStatus">Entre para guardar o save na nuvem e jogar em qualquer computador.</small></div>
@@ -564,12 +567,12 @@ button.saveEspaco{cursor:pointer;font:inherit}button.saveEspaco:hover{border-col
     <div id="salvo">Jogo salvo</div>
     <div id="copiaSW"><canvas id="copiaRetrato" width="96" height="96"></canvas><div><small>O Skinwalker copiou</small><b id="copiaNome"></b></div></div>
     <div class="camada" id="pausa">
+      <button class="bTelaCheia bTelaCheiaIcone" aria-label="Tela cheia" title="Tela cheia"></button>
       <h2>Pausado</h2>
       <div class="botoes coluna">
         <button class="btn" id="bContinuar">Continuar (Enter)</button>
         <button class="btn" id="bOpcoesPausa">Opções</button>
         <button class="btn" id="bHeroiPausa">Herói</button>
-        <button class="btn bTelaCheia">Tela cheia</button>
         <button class="btn" id="bMouse">Mira pelo mouse: ligada</button>
         <button class="btn" id="bDesistir">Desistir da luta</button>
         <button class="btn" id="bDesistirJ1">Jogador 1 desiste</button><button class="btn" id="bDesistirJ2">Jogador 2 desiste</button>

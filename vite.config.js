@@ -13,18 +13,27 @@ function appOffline(){
     apply: 'build',
     configResolved(c){ saida = c.build.outDir; },
     closeBundle(){
-      const arquivos = [], hash = createHash('sha1'), modelo = readFileSync('src/sw-modelo.js', 'utf8');
-      hash.update(modelo);
+      const modelo = readFileSync('src/sw-modelo.js', 'utf8');
+      const lista = [];
       const andar = pasta => {
         for (const nome of readdirSync(pasta).sort()) {
           const f = join(pasta, nome);
           if (statSync(f).isDirectory()) { andar(f); continue; }
           const rel = relative(saida, f).split('\\').join('/');
-          if (rel === 'sw.js') continue;
-          arquivos.push(rel); hash.update(rel).update(readFileSync(f));
+          if (rel !== 'sw.js' && rel !== 'versao.json') lista.push(rel);
         }
       };
       andar(saida);
+      // versão do jogo (tudo menos a página): vai escrita na página e em versao.json; o lobby compara as duas
+      // para mostrar o botão "Baixar atualizações novas" (src/main.js)
+      const hJogo = createHash('sha1').update(modelo);
+      for (const rel of lista) if (rel !== 'index.html') hJogo.update(rel).update(readFileSync(join(saida, rel)));
+      const versaoJogo = hJogo.digest('hex').slice(0, 12);
+      const pag = join(saida, 'index.html');
+      writeFileSync(pag, readFileSync(pag, 'utf8').replace('__VERSAO_JOGO__', versaoJogo));
+      writeFileSync(join(saida, 'versao.json'), JSON.stringify({ versao: versaoJogo }));
+      const arquivos = [], hash = createHash('sha1').update(modelo);
+      for (const rel of lista) { arquivos.push(rel); hash.update(rel).update(readFileSync(join(saida, rel))); }
       writeFileSync(join(saida, 'sw.js'), modelo.replace("'__VERSAO__'", JSON.stringify(hash.digest('hex').slice(0, 12))).replace('__ARQUIVOS__;', JSON.stringify(['./', ...arquivos]) + ';'));
     },
   };

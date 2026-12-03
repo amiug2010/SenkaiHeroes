@@ -32,6 +32,11 @@ self.addEventListener('fetch', ev => {
     ev.respondWith(fetch(req).catch(() => caches.match(req, { ignoreSearch: true, ignoreVary: true })));
     return;
   }
+  // versão publicada do jogo: sempre da internet (é ela que diz se tem atualização nova)
+  if (url.pathname.endsWith('/versao.json')) {
+    ev.respondWith(fetch(req, { cache: 'no-store' }).catch(() => new Response('{}', { headers: { 'Content-Type': 'application/json' } })));
+    return;
+  }
   if (req.mode === 'navigate') {
     ev.respondWith(fetch(req).then(r => { if (r.ok) { const copia = r.clone(); caches.open(CACHE).then(c => c.put('./', copia)); } return r; })
       .catch(() => caches.match('./', { ignoreSearch: true, ignoreVary: true }).then(r => r || caches.match('index.html', { ignoreVary: true }))));

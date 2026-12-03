@@ -263,16 +263,32 @@ else { try { if (localStorage.testeJogo === '1') window.jogo = jogo; } catch {} 
 // e o modo solo funciona offline. O botão "Instalar como aplicativo" (Opções) põe o ícone na tela inicial.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(e => console.warn('Sem modo offline:', e)));
-  // chegou uma versão nova do jogo: no lobby, recarrega sozinho; no meio de uma partida, só avisa
-  let jaTinhaControle = !!navigator.serviceWorker.controller;
-  const novaVersao = () => {
-    const c = cena(), noLobby = !c || !c.heroiId || c.estado === 'escolha';
-    if (noLobby) { location.reload(); return; }
-    if (c && c.faixa) c.faixa('Saiu uma versão nova do jogo! Ela entra quando você voltar ao lobby ou recarregar a página.', 6000);
-    c.events.once('shutdown', () => location.reload());   // (na volta ao lobby)
+  // Atualizações: o lobby compara a versão desta página com a publicada (versao.json); se mudou, aparece o
+  // botão "Baixar atualizações novas". No meio de uma partida, só um aviso; o botão espera a volta ao lobby.
+  const minhaVersao = (document.querySelector('meta[name=versao-jogo]') || {}).content;
+  let avisouPartida = false;
+  const verificarAtualizacao = async () => {
+    if (!navigator.onLine || !minhaVersao || minhaVersao.startsWith('__')) return;
+    try {
+      const r = await fetch('./versao.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+      const { versao } = await r.json(); if (!versao || versao === minhaVersao) return;
+      $('bAtualizar').style.display = '';
+      const c = cena();
+      if (c && c.heroiId && c.estado !== 'escolha' && !avisouPartida && c.faixa) { avisouPartida = true; c.faixa('Saiu uma atualização do jogo! Baixe pelo botão no lobby.', 5000); }
+    } catch {}
   };
-  navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.tipo === 'novaVersao' && jaTinhaControle) novaVersao(); });
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (jaTinhaControle) novaVersao(); jaTinhaControle = true; });
+  addEventListener('load', () => setTimeout(verificarAtualizacao, 3000));
+  setInterval(verificarAtualizacao, 3*60*1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) verificarAtualizacao(); });
+  navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.tipo === 'novaVersao') verificarAtualizacao(); });
+  $('bAtualizar').addEventListener('click', async () => {
+    const b = $('bAtualizar'); b.disabled = true; b.textContent = 'Baixando...';
+    try {   // pede ao service worker a versão nova e espera ele terminar de guardar (no máximo 10 s)
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg) await Promise.race([reg.update().then(() => new Promise(ok => { const w = reg.installing || reg.waiting; if (!w) return ok(); w.addEventListener('statechange', () => { if (w.state === 'activated' || w.state === 'redundant') ok(); }); })), new Promise(ok => setTimeout(ok, 10000))]);
+    } catch {}
+    location.reload();
+  });
 }
 let pedidoInstalar = null;
 const instalado = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
