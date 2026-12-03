@@ -17,6 +17,7 @@ export const sistemaTexturas = {
     tex('painelLab', 22, 26, g => { g.fillStyle(0x2a2f3a, 1); g.fillRoundedRect(0, 0, 22, 26, 3); g.fillStyle(0x495266, 1); g.fillRoundedRect(2, 2, 18, 22, 2);
       for (let i = 0; i < 4; i++) { g.fillStyle(0x0d1a12, 1); g.fillRect(3 + i*4.2, 4, 3.4, 6); g.fillStyle(0x4dff7c, .8); g.fillRect(3.6 + i*4.2, 6, 2.2, 2); }
       g.fillStyle(0x1a1410, 1); g.fillRect(6, 13, 10, 8); g.fillStyle(0xc9a34a, .7); g.fillRect(7, 14, 8, 1); g.fillRect(10.5, 14, 1, 6); });
+    tex('folha', 6, 4, g => { g.fillStyle(0xffffff, 1); g.fillEllipse(3, 2, 6, 3.4); g.fillStyle(0x000000, .25); g.fillRect(1, 2, 4, .6); });
     tex('onda', 16, 4, g => { g.fillStyle(0xffffff, .7); g.fillRoundedRect(0, 0, 16, 3, 1.5); });
     const ESC = 0x1a1420;
     const escurecer = (c, q) => Phaser.Display.Color.IntegerToColor(c).darken(q).color;

@@ -29,7 +29,7 @@ const SEGURA = ['esp', 'cura', 'e', 'atk'];   // botões que contam enquanto est
 // teclas do convidado (no computador dele) -> botões
 const TECLAS_CONV = { atk: ['J', 'C'], dash: ['V'], esp: ['SPACE'], cura: ['Q'], e: ['E'], f: ['F'], z: ['Z'], x: ['X'], um: ['ONE'], dois: ['TWO'], tres: ['THREE'], agachar: ['SHIFT'], mochila: ['R'], mapa: ['M'] };
 // partes da página que o convidado vê igual ao anfitrião
-const DOM_ESPELHO = ['noite', 'missao', 'missaoVila', 'chefe', 'faixa', 'dialogo', 'fim', 'flashTela', 'copiaSW'];
+const DOM_ESPELHO = ['missao', 'missaoVila', 'chefe', 'faixa', 'dialogo', 'fim', 'flashTela', 'copiaSW'];
 // campos do herói que o convidado controla sozinho (não vêm do anfitrião)
 const LOCAIS = new Set(['x', 'y', 'ang', 'dashT', 'dvx', 'dvy', 'dashCd', 'kx', 'ky', 'agachado', 'agachadoLig', 'golpe', 'ux', 'uy', 'idx', 'ehJogador', 'r']);
 const tecladoRemoto = () => tecladoBot();
@@ -195,7 +195,7 @@ export const sistemaOnlineNormal = {
     for (const id of DOM_ESPELHO) { const el = $(id); if (el) dom[id] = [el.className, el.style.cssText, el.innerHTML]; }
     const cam = this.cameras.main, tema = this.temaMusica();
     this._missoesOn = this.comJogador(0, () => this.listaMissoes ? this.listaMissoes() : []);   // (para o diário dos convidados)
-    const mov = { ds: this.desabou ? 1 : 0, af: this.arenaFechada ? 1 : 0, sw: this.lutaSW ? 1 : 0, tr: this.arenaTrancada ? 1 : 0 };
+    const mov = { h: Math.round(this.hora*1000)/1000, nf: this.noiteForcada ? 1 : 0, ds: this.desabou ? 1 : 0, af: this.arenaFechada ? 1 : 0, sw: this.lutaSW ? 1 : 0, tr: this.arenaTrancada ? 1 : 0 };
     for (const R of Object.values(O.remotos)) {
       const d = this.dadosJogador(R.idx), p = d.p, e = R.ent || {};
       const cx = e.cx ?? p.x, cy = e.cy ?? p.y, vw = (e.vw || 1200)/2 + 420, vh = (e.vh || 800)/2 + 420;
@@ -400,7 +400,7 @@ export const sistemaOnlineNormal = {
     if (pk.tp !== O.tp) { O.tp = pk.tp; p.x = pk.x; p.y = pk.y; p.dashT = 0; }   // levado para outro lugar
     if (O.ctl === 'h' && pk.c === 'c') { p.x = pk.x; p.y = pk.y; }   // voltou a andar: começa de onde o anfitrião deixou
     O.ctl = pk.c;
-    if (pk.mv) { this.convidadoEspera = !!pk.mv.tn; this.desabou = !!pk.mv.ds; if (this.desabou && !this.mapaEncolhido) this.encolherMapa(); this.arenaFechada = !!pk.mv.af; this.lutaSW = !!pk.mv.sw; this.arenaTrancada = !!pk.mv.tr; this.boxe = pk.mv.bx ? { p } : null; }
+    if (pk.mv) { if (pk.mv.h != null) this.hora = pk.mv.h; this.noiteForcada = !!pk.mv.nf; this.convidadoEspera = !!pk.mv.tn; this.desabou = !!pk.mv.ds; if (this.desabou && !this.mapaEncolhido) this.encolherMapa(); this.arenaFechada = !!pk.mv.af; this.lutaSW = !!pk.mv.sw; this.arenaTrancada = !!pk.mv.tr; this.boxe = pk.mv.bx ? { p } : null; }
     if (pk.ob) this._grade = null;
     if (pk.ob) this.obstaculos = pk.ob.map(o => o[0] ? { ret: true, x1: o[1], y1: o[2], x2: o[3], y2: o[4] } : { x: o[1], y: o[2], r: o[3] });
     for (const [req, tipo, dados] of pk.r || []) this.pedidoDoAnfitriao(req, tipo, dados);
@@ -432,7 +432,7 @@ export const sistemaOnlineNormal = {
 
   // Quadro a quadro do convidado: só o próprio herói (andar, dash, mira) e o espelho do resto.
   atualizarConvidado(delta){
-    this.atualizarChao();
+    this.atualizarChao(); this.desenharNoite();   // a cor do céu, com a hora do anfitrião (src/sistemas/ambiente.js)
     const O = this.onlineNormal, p = this.p, k = this.teclas, J = Phaser.Input.Keyboard.JustDown, dt = Math.min(delta, 50)/1000;
     this.agora = this.time.now/1000;
     if (O.mus !== undefined) tocarMusica(O.mus);

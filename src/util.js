@@ -18,7 +18,7 @@ export function reduzirTexturaHD(tex, F = ARTE_HD){
     const f = tex.get(name);
     f.real = { x: f.cutX, y: f.cutY, w: f.cutWidth, h: f.cutHeight };
   }
-  for (const src of tex.source) { src.width /= F; src.height /= F; }
+  for (const src of tex.source) if (!src._hd) { src._hd = true; src.width /= F; src.height /= F; }   // (o atlas é a mesma imagem de várias texturas: divide uma vez só)
   for (const name of tex.getFrameNames(true)) {
     const f = tex.get(name), r = f.real;
     f.setSize(r.w/F, r.h/F, r.x/F, r.y/F);

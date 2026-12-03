@@ -49,6 +49,8 @@ import { sistemaDiario } from '../sistemas/diario.js';
 import { sistemaSuperball } from '../sistemas/superball.js';
 import { sistemaOnlineNormal } from '../sistemas/onlineNormal.js';
 import { sistemaImpacto } from '../sistemas/impacto.js';
+import { carregarAtlas, registrarAtlas } from '../sistemas/atlas.js';
+import { sistemaAmbiente } from '../sistemas/ambiente.js';
 import { ITENS } from '../sistemas/missoes.js';
 import { ARMADURAS, MOCHILAS } from '../sistemas/equipamentos.js';
 
@@ -112,6 +114,10 @@ export class Jogo extends Phaser.Scene {
   // Carrega os arquivos de arte (public/assets) antes da cena começar.
   preload(){
     this.load.on('progress', v => progressoCarregamento(v));   // tela de carregamento (src/ui/carregando.js)
+    carregarAtlas(this, () => this.carregarArquivos());   // o que está no atlas não é baixado de novo (src/sistemas/atlas.js)
+  }
+
+  carregarArquivos(){
     carregarHerois(this, PERSONAGENS);
     this.load.spritesheet('chao', 'assets/mapas/chao.png', { frameWidth: hd(32), frameHeight: hd(32) });
     this.load.spritesheet('cavalo', 'assets/objetos/cavalo.png', { frameWidth: hd(72), frameHeight: hd(56) });   // cavalos das carroças (src/sistemas/reinoToad.js)
@@ -131,6 +137,7 @@ export class Jogo extends Phaser.Scene {
   }
 
   create(){
+    registrarAtlas(this);
     criarAnimacoesHerois(this, PERSONAGENS);
     if (!this.anims.exists('cavalo_anda')) this.anims.create({ key: 'cavalo_anda', frames: this.anims.generateFrameNumbers('cavalo', { start: 0, end: 3 }), frameRate: 10, repeat: -1 });
     this.cenaToken = (this.cenaToken || 0) + 1;   // invalida cutscenes de uma partida anterior
@@ -149,7 +156,7 @@ export class Jogo extends Phaser.Scene {
     }
     // arte em alta resolução: as texturas carregadas passam a medir o tamanho do mundo (src/util.js)
     for (const k of this.textures.getTextureKeys()) if (!k.startsWith('__') && this.textures.get(k).source[0] && this.textures.get(k).source[0].image instanceof HTMLImageElement) reduzirTexturaHD(this.textures.get(k));
-    this.criarTexturas(); this.iniciarImpacto();
+    this.criarTexturas(); this.iniciarImpacto(); this.iniciarAmbiente();
     this.gerarMapa();
     const cam = this.cameras.main;
     // Em telas pequenas (celular), a câmera se afasta para mostrar mais do mapa ao redor do herói.
@@ -293,7 +300,7 @@ export class Jogo extends Phaser.Scene {
     if (this.estado !== 'jogando') { this.fimQuadroCoop(); return; }
     if (!this.p.morto) { this.atualizarSenkai(dt); this.atualizarTecnicas(dt); }
     if (this.jogadores) { this.atualizarJogador2(dt); if (this.estado !== 'jogando' || this.scene.isPaused()) { this.fimQuadroCoop(); return; } this.atualizarTumulos(dt); this.juntarJogadores(); }
-    this.atualizarMundo(dt);
+    this.atualizarMundo(dt); this.atualizarAmbiente(dt);
     this.atualizarSuperball(dt); this.atualizarBolas(dt);
     this.atualizarInimigos(dt);
     this.atualizarProjToad(dt); this.atualizarInvasao(dt); this.setasInvasao(); this.regenToad1(dt); this.atualizarRaivoso(dt); this.atualizarPvp(); this.atualizarOnline(dt);   // invasão do museu (src/sistemas/reinoToad.js)
@@ -354,4 +361,4 @@ export class Jogo extends Phaser.Scene {
 
 Object.assign(Jogo.prototype,
   sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave,
-  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoToad, sistemaToadRaivoso, sistemaPvp, sistemaOnline, sistemaOnlineNormal, sistemaImpacto);
+  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoToad, sistemaToadRaivoso, sistemaPvp, sistemaOnline, sistemaOnlineNormal, sistemaImpacto, sistemaAmbiente);

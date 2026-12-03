@@ -51,14 +51,7 @@ export const sistemaMundo = {
     this.desenharNoite(); this.acenderLampioes(); this.acenderLuzesToad();
   },
 
-  // Uma camada azul por cima do jogo (não pega o HUD). No mundo roxo e no túnel não há ciclo.
-  desenharNoite(){
-    const fora = ((this.area === 'mundo' && this.p && this.p.x < MUNDO_W*T && !this.noTunel) || this.area === 'toad' || this.area === 'estrada');
-    const a = this.noiteForcada ? .55 : fora ? this.escuridao()*.55 : 0, v = Math.round(a*100)/100;   // noiteForcada: viagem de carroça
-    if (v === this._noiteAlfa) return;
-    this._noiteAlfa = v;
-    const el = $('noite'); el.style.opacity = v; el.classList.toggle('on', v > 0);
-  },
+  // (a camada da noite e as luzes ficam em src/sistemas/ambiente.js: desenharNoite)
 
   textoHora(){
     const e = this.escuridao();

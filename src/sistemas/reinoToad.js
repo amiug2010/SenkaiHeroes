@@ -111,7 +111,7 @@ export const sistemaReinoToad = {
     for (const [x, y, c] of CASAS_TOAD) { img('casaCogumelo' + c, x, y); this.obstaculos.push({ ret: true, x1: x*T - 34, x2: x*T + 34, y1: y*T - 70, y2: y*T }); }
     this.luzesToad = POSTES_TOAD.map(([x, y]) => {
       img('posteCogumelo', x, y); this.obstaculos.push({ x: x*T, y: y*T - 2, r: 5 });
-      return this.add.image(x*T, y*T - 52, 'luz').setBlendMode(Phaser.BlendModes.ADD).setTint(0xffe080).setDepth(y*T + 1).setScale(.6).setAlpha(0);
+      return this.add.image(x*T, y*T - 52, 'luz').setBlendMode(Phaser.BlendModes.ADD).setTint(0xffe080).setDepth(89950).setScale(.6).setAlpha(0);
     });
     const P = TOAD.praca;
     img('fonteToad', P.x + .5, P.y + .6); this.obstaculos.push({ x: (P.x + .5)*T, y: (P.y + .2)*T, r: 34 });

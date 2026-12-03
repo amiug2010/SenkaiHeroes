@@ -282,7 +282,7 @@ export const sistemaToadRaivoso = {
     if (e.tTiro > 0 || !this.lutaRaivoso || this.lutaRaivoso.fim) return true;
     e.tTiro = RAIV.tiroMini[0] + Math.random()*(RAIV.tiroMini[1] - RAIV.tiroMini[0]);
     const alvo = this.jogAtivo || 0, p = this.p, ax = p.x - e.x, ay = (p.y - 16) - (e.y - 14), dd = Math.hypot(ax, ay) || 1;
-    const b = { x: e.x, y: e.y - 14, vx: ax/dd*RAIV.velCogumelo, vy: ay/dd*RAIV.velCogumelo, vida: 2.4, alvo, spr: this.add.image(e.x, e.y - 14, 'cogumeloMarrom') };
+    const b = { x: e.x, y: e.y - 14, vx: ax/dd*RAIV.velCogumelo, vy: ay/dd*RAIV.velCogumelo, vida: 2.4, alvo, spr: this.pegarImagem('cogumeloMarrom').setPosition(e.x, e.y - 14) };
     this.cogusMarrons.push(b);
     this.tweens.add({ targets: e.s, scaleY: .8, duration: 90, yoyo: true });
     som('lancar');
@@ -317,7 +317,7 @@ export const sistemaToadRaivoso = {
         fim = true;
         this.comJogadorSeguro(b.alvo, () => this.tomarDano(RAIV.danoCogumelo, b));
       }
-      if (fim) { this.particulas.setParticleTint(0x8a5a34); this.particulas.explode(4, b.x, b.y); b.spr.destroy(); this.cogusMarrons.splice(i, 1); }
+      if (fim) { this.particulas.setParticleTint(0x8a5a34); this.particulas.explode(4, b.x, b.y); this.soltarImagem(b.spr); this.cogusMarrons.splice(i, 1); }
     }
     if (!L || L.fim) return;
     const e = L.e; L.t += dt; e.hostil = this.agora;

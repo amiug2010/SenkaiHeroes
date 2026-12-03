@@ -17,8 +17,12 @@ const ROTULOS_J2 = { tec: 'N', sk: ',', atk: 'O', cura: 'Y', dash: 'P', soco: ',
 export const sistemaHud = {
   texto(x, y, msg, cor){
     if (this.modoCelular) msg = paraToque(msg);
-    const t = this.add.text(x, y, msg, { fontFamily: 'Chakra Petch, sans-serif', fontSize: '20px', color: cor, stroke: '#0b141a', strokeThickness: 4 }).setOrigin(.5).setDepth(90003);
-    this.tweens.add({ targets: t, y: y - 36, alpha: 0, duration: 900, onComplete: () => t.destroy() });
+    // (os textos são reaproveitados: em vez de criar e destruir um a cada golpe, voltam para uma piscina)
+    const pool = this._poolTexto && this._poolTexto.cena === this.cenaToken ? this._poolTexto : (this._poolTexto = Object.assign([], { cena: this.cenaToken }));
+    let t = null; while (pool.length && !(t && t.active)) t = pool.pop();
+    if (t && t.active) t.setText(msg).setColor(cor).setPosition(x, y).setAlpha(1).setVisible(true);
+    else t = this.add.text(x, y, msg, { fontFamily: 'Chakra Petch, sans-serif', fontSize: '20px', color: cor, stroke: '#0b141a', strokeThickness: 4 }).setOrigin(.5).setDepth(90003);
+    this.tweens.add({ targets: t, y: y - 36, alpha: 0, duration: 900, onComplete: () => { t.setVisible(false); if (pool.length < 40) pool.push(t); else t.destroy(); } });
   },
 
   // Os cantos da tela piscam: vermelho = dano, branco rápido = concentração falhou, verde = Senkai concentrado.

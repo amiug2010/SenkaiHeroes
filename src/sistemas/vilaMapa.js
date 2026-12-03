@@ -46,7 +46,7 @@ export const sistemaVilaMapa = {
     for (const b of BARRACAS) { img(b.tex, b.x, b.y); this.obstaculos.push({ ret: true, x1: b.x*T - 34, x2: b.x*T + 34, y1: b.y*T - 26, y2: b.y*T }); }
     this.luzesVila = LAMPIOES.map(([x, y]) => {
       img('lampiao', x, y); this.obstaculos.push({ x: x*T, y: y*T - 2, r: 5 });
-      return this.add.image(x*T, y*T - 42, 'luz').setBlendMode(Phaser.BlendModes.ADD).setTint(0xffc870).setDepth(y*T + 1).setScale(.7).setAlpha(0);
+      return this.add.image(x*T, y*T - 42, 'luz').setBlendMode(Phaser.BlendModes.ADD).setTint(0xffc870).setDepth(89950).setScale(.7).setAlpha(0);   // (por cima da camada da noite: src/sistemas/ambiente.js)
     });
     for (const [x, y] of CAIXOTES) { img('caixote', x, y); this.obstaculos.push({ x: x*T, y: y*T - 4, r: 10 }); }
     for (const [x, y] of CERCAS) { img('cerca', x, y); this.obstaculos.push({ ret: true, x1: x*T - 17, x2: x*T + 17, y1: y*T - 6, y2: y*T }); }

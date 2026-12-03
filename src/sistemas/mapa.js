@@ -69,7 +69,7 @@ export const sistemaMapa = {
       this.interativos.push({ tipo: 'bauVila', x: bx, y: by, raio: 46 });
     }
     // vila: casas, praça, barracas, lampiões e enfeites (src/sistemas/vilaMapa.js)
-    this.montarVila();
+    this.montarVila(); this.janelasAcesas();
     this.add.image(VC.x*T, VC.y*T + 16, 'poco').setOrigin(.5, .8).setDepth(VC.y*T + 16);
     this.obstaculos.push({ x: VC.x*T, y: VC.y*T + 12, r: 22 });
     this.esp = { x: 80*T + 16, y: 21*T + 16 };
@@ -179,6 +179,7 @@ export const sistemaMapa = {
     this.obstaculos.push({ x, y, r: 14 });
     const luz = this.add.image(x, y, 'luz').setBlendMode(Phaser.BlendModes.ADD).setDepth(y - 1).setScale(1.3);
     this.interativos.push({ tipo: 'fogo', x, y, raio: 70, luz });
+    this.luzNoturna(x, y - 12, 1.25, 0xffa050, .8);   // à noite, a fogueira brilha por cima da escuridão
     this.add.image(x, y + 4, 'lenha').setDepth(y);
     const ch = this.add.image(x, y + 2, 'chama').setOrigin(.5, 1).setDepth(y + 1);
     this.tweens.add({ targets: ch, scaleY: 1.18, scaleX: .9, duration: 260, yoyo: true, repeat: -1 });
@@ -320,7 +321,7 @@ export const sistemaMapa = {
     for (let y = 0; y < MH; y++) for (let x = 0; x < L; x++) this.mapa[y][x] = 10;
     for (let i = 0; i < (this.jogadores ? this.jogadores.length : 1); i++) { const d = this.jogadores ? this.dadosJogador(i) : this; if (d.p.x < Lpx + 20) { d.p.x = Lpx + 24; d.boneco.c.setPosition(d.p.x, d.p.y); } }
     for (const ch of this.chaoRT || []) if (ch.ox < Lpx && ch.rt) { ch.rt.destroy(); ch.rt = null; }   // redesenha sozinho (atualizarChao)
-    const fora = o => (o.ret ? o.x2 : o.x) < Lpx + 4;
+    const fora = o => !!o && (o.ret ? o.x2 : o.x) < Lpx + 4;
     for (const o of this.obstaculos.filter(fora)) if (o.spr) o.spr.destroy();
     this.obstaculos = this.obstaculos.filter(o => !fora(o));
     (this.pedrasTunel || []).forEach(s => s.destroy()); this.pedrasTunel = [];
@@ -328,7 +329,7 @@ export const sistemaMapa = {
       e.s.destroy(); e.sb.destroy(); if (e.maos) e.maos.destroy();
       const i = this.inimigos.indexOf(e); if (i >= 0) this.inimigos.splice(i, 1);
     }
-    this.interativos = this.interativos.filter(o => o.x >= Lpx);
+    this.interativos = this.interativos.filter(o => !o || o.npc || o.x == null || o.x >= Lpx);   // (moradores não têm x: ficam)
     // enfeites soltos (ondas, picos, pedras): imagens e sprites do mundo que ficaram do lado de lá
     const herois = new Set((this.jogadores ? this.jogadores.map((_, i) => this.dadosJogador(i).boneco.c) : [this.boneco && this.boneco.c]));
     for (const o of [...this.children.list]) {
