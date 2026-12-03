@@ -1,13 +1,13 @@
 import { $ } from '../util.js';
 import { som } from '../audio/efeitos.js';
-import { VERSAO_SAVE } from '../nuvem/conta.js';
+import { VERSAO_CONQUISTAS } from '../nuvem/conta.js';
 
 // Conquistas em forma de teia (como no Minecraft): cada conquista sai de outra, ligadas por linhas.
 // Elas valem para o jogo todo (não para um save): ficam no navegador e somam os cinco heróis.
 // O quadro aparece no lobby e no menu de pausa. Durante os testes de desenvolvedor nada é conquistado.
 
-// (com o sufixo da versão: um reinício geral, VERSAO_SAVE em src/nuvem/conta.js, zera as conquistas também)
-const V = VERSAO_SAVE > 2 ? '.v' + VERSAO_SAVE : '';
+// (com o sufixo da versão: mudar VERSAO_CONQUISTAS em src/nuvem/conta.js zera as conquistas)
+const V = VERSAO_CONQUISTAS > 2 ? '.v' + VERSAO_CONQUISTAS : '';
 const CHAVE = 'senkaiHeroes.conquistas' + V, CHAVE_HEROIS = 'senkaiHeroes.heroisJogados' + V, CHAVE_FINAIS = 'senkaiHeroes.capituloPor' + V;
 try { for (const k of Object.keys(localStorage)) if (/^senkaiHeroes\.(conquistas|heroisJogados|capituloPor)/.test(k) && ![CHAVE, CHAVE_HEROIS, CHAVE_FINAIS].includes(k)) localStorage.removeItem(k); } catch {}
 

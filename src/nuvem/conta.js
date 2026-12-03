@@ -38,7 +38,8 @@ export async function entrar(){
 export function sair(){ return auth ? signOut(auth) : Promise.resolve(); }
 
 // Versão dos saves: mudar este número reinicia os saves de todo mundo (veja src/sistemas/save.js).
-export const VERSAO_SAVE = 4;   // 3: reinício geral de dezembro de 2026; 4: outro reinício geral (03/12/2026) — saves, conquistas e ranking
+export const VERSAO_SAVE = 5;   // 3: reinício geral de dezembro de 2026; 4: outro reinício geral (03/12/2026); 5: só os saves (03/12/2026)
+export const VERSAO_CONQUISTAS = 4;   // conquistas e ranking: mudar este número zera os dois
 
 // Saves na nuvem: os saves de todos os heróis, guardados como texto (o mesmo JSON do localStorage).
 // Devolve { heroi: save }. (O formato antigo, com um save só, vira o save do herói dele.)
@@ -79,7 +80,7 @@ export async function enviarRanking(r){
   const linha = { nome: (usuario.displayName || 'Jogador').split(' ')[0].slice(0, 20), ...r };
   const chave = JSON.stringify(linha); if (chave === ultimoRanking) return;
   ultimoRanking = chave;
-  try { await setDoc(doc(db, 'ranking', usuario.uid), { ...linha, versao: VERSAO_SAVE, quando: Date.now() }); }
+  try { await setDoc(doc(db, 'ranking', usuario.uid), { ...linha, versao: VERSAO_CONQUISTAS, quando: Date.now() }); }
   catch (e) { ultimoRanking = ''; if (e && e.code === 'permission-denied') rankingBloqueado = true; console.warn('Não deu para enviar ao ranking:', e); }
 }
 export async function lerRanking(n = 20){
@@ -87,5 +88,5 @@ export async function lerRanking(n = 20){
   const q = query(collection(db, 'ranking'), orderBy('pontos', 'desc'), limit(300));
   const r = await getDocs(q);
   return r.docs.map(d => ({ id: d.id, voce: usuario && d.id === usuario.uid, ...d.data() }))
-    .filter(l => (l.versao || 0) === VERSAO_SAVE).slice(0, n);   // linhas de antes do último reinício geral não contam
+    .filter(l => (l.versao || 0) === VERSAO_CONQUISTAS).slice(0, n);   // linhas de antes do último reinício geral não contam
 }
