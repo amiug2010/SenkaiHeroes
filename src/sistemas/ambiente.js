@@ -90,10 +90,8 @@ export const sistemaAmbiente = {
   // ---------- vaga-lumes, folhas e poeira (chamado a cada quadro, só por quem roda o jogo) ----------
   atualizarAmbiente(dt){
     if (this.area !== 'mundo' && this.area !== 'toad') { this.limparVagalumes(); return; }
-    const cam = this.cameras.main, v = cam.worldView, e = this.escuridao();
-    this.atualizarVagalumes(dt, v, e);
-    this.atualizarFolhas(dt, v, e);
-    this.atualizarPoeira(dt);
+    // (vaga-lumes, folhas caindo e poeira dos passos foram desligados a pedido: as funções continuam aqui, sem uso)
+    this.limparVagalumes();
   },
 
   limparVagalumes(){ for (const f of this.vagalumes) this.soltarImagem(f.s); this.vagalumes = []; },
