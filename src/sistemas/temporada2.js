@@ -377,9 +377,9 @@ export const sistemaTemporada2 = {
     const casa = L.casa;
     if (casa !== 'robson' && this.jogadores) {
       const hs = this.humanos();
-      this.p.saiuCasa = true;
-      const fora = hs.filter(k => this.dadosJogador(k).p.saiuCasa).length;
+      const fora = hs.filter(k => this.dadosJogador(k).p.saiuCasa || this.dadosJogador(k).p === this.p).length;
       if (fora < hs.length) {
+        this.p.saiuCasa = true;
         som('passo'); this.faixa(`${this.h.nome} saiu da casa. Esperando os outros saírem (${fora}/${hs.length})...`, 3500);
         return;
       }
@@ -392,6 +392,7 @@ export const sistemaTemporada2 = {
       const lista = this.jogadores ? this.jogadores.map((_, k) => this.dadosJogador(k).p) : [this.p];
       const salvos = [];
       for (const q of lista) { q.saiuCasa = false; if (q.carregando) { salvos.push(q.carregando.id); q.carregando = null; } }
+      if (this.jogadores) this.jogadores.forEach((_, k) => { const d = this.dadosJogador(k); if (d.boneco && !d.p.morto) d.boneco.c.setVisible(true); });   // (quem esperou do lado de fora aparece de novo)
       if (casa !== 'robson') this.t2.casas[casa] = (this.t2.casas[casa] || 0) + salvos.length;
       this.limparInterior();
       const cs = casa === 'robson' ? CASAS[CASA_ROBSON] : CASAS[casa];
@@ -413,7 +414,7 @@ export const sistemaTemporada2 = {
         const fala = ['Essa casa tá vazia agora. Não sobrou ninguém lá dentro.', 'Pronto, dessa casa não tem mais ninguém pra tirar.', 'Conferi tudo: não tem mais gente nessa casa.'][casa % 3];
         await c.fala(NOME(quem), fala);
       }
-      if (!this.t2.baldes) await this.cenaBaldesT2(c);
+      if (!this.t2.baldes && this.todosSalvosT2()) await this.cenaBaldesT2(c);   // o balde só vem depois de esvaziar todas as casas
       else this.faixa(`Morador salvo! (${n}/${tot})`, 3000);
       if (this.todosSalvosT2()) $('missao').textContent = this.t2.aguas >= AGUAS ? '' : 'Apague o incêndio com o balde';
       this.salvar('vila');
@@ -428,15 +429,16 @@ export const sistemaTemporada2 = {
     for (const s of v.toads) s.destruir(); v.toads = [];
     const t2 = this.figuranteT2('toad2', p.x + 160, p.y + 10); v.toads.push(t2);
     await new Promise(ok => this.tweens.add({ targets: t2.c, x: p.x + 70, duration: 600, onComplete: ok }));
-    await c.fala('Toad 2', 'Ei! Achamos baldes! Os outros já tão jogando água nas casas!');
+    await c.fala('Toad 2', 'Vocês tiraram todo mundo! Agora é apagar esse fogo. Achamos baldes, os outros já tão jogando água!');
     const b = this.add.image(t2.c.x, t2.c.y - 30, 'baldeT2').setDepth(90010).setScale(1.6);
     som('lancar');
     await new Promise(ok => this.tweens.add({ targets: b, x: p.x, y: p.y - 24, angle: 360, duration: 500, ease: 'Quad.easeOut', onComplete: ok }));
     b.destroy();
-    await c.fala('Toad 2', 'Pega esse aqui e ajuda a gente! Enche no poço e joga nas casas que já estão vazias!');
+    await c.fala('Toad 2', 'Pega esse aqui e ajuda a gente! Enche no poço e joga nas casas!');
     t2.destruir(); v.toads = [];
     this.t2.baldes = true; this.darBaldes(); this.toadsComBaldes();
-    this.faixa(`Morador salvo! (${this.contaSalvosT2()}/${CASAS_FOGO.length*this.presosPorCasa()}) Agora você tem um balde: encha no poço e jogue nas casas vazias (${AGUAS} vezes).`, 6000);
+    this.faixa(`Todos salvos! Agora você tem um balde: encha no poço e jogue nas casas (${AGUAS} vezes).`, 6000);
+    $('missao').textContent = 'Apague o incêndio com o balde';
   },
 
   darBaldes(manter){
@@ -683,9 +685,7 @@ export const sistemaTemporada2 = {
     const sacode = this.tweens.add({ targets: [car], y: CY + 18, duration: 180, yoyo: true, repeat: -1 });
     const galope = this.time.addEvent({ delay: 380, loop: true, callback: () => { if (P.vel > 60) som('galope'); } });
     const segue = this.time.addEvent({ delay: 16, loop: true, callback: () => { piloto.c.setPosition(car.x + 50, car.y - 32); cavalo.setPosition(car.x + 112, car.y - 4); cavalo.anims.timeScale = Math.max(.3, P.vel/260); if (P.vel < 8) cavalo.anims.pause(); else cavalo.anims.resume(); } });
-    // o Gordão vai sentado na traseira (a carroça até afunda um pouco)
-    const gord = this.figurante('boxeador1', CX - 70, CY - 4); gord.c.setDepth(CY + 22);
-    const segueG = this.time.addEvent({ delay: 16, loop: true, callback: () => gord.c.setPosition(car.x - 70, car.y - 22) });
+    // (o Gordão, os Toads e o arqueiro vão dentro da carroça, com o grupo)
     cam.stopFollow(); cam.centerOn(CX, CY); cam.fadeIn(700, 0, 0, 0);
     const acelera = (vv, ms = 800) => new Promise(ok => this.tweens.add({ targets: P, vel: vv, duration: ms, onComplete: ok }));
     await acelera(240);
@@ -702,7 +702,7 @@ export const sistemaTemporada2 = {
     await c.fala(NOME('lucas'), 'Saiam todos. Vejam isso.');
     // todo mundo desce e olha para o telão gigante ao lado da estrada
     const quem = ['kaiser', 'xeno', 'gatovei', 'yone', 'lucas', 'boxeador1', 'invasorArqueiro', 'toad1', 'toad2', 'toad3'];
-    piloto.destruir(); gord.destruir(); segue.remove(); segueG.remove();
+    piloto.destruir(); segue.remove();
     const desceu = quem.map((id, k) => { const s = this.figurante(id, CX - 165 + k*34, CY + 70 + (k % 2)*16); s.atualizar(0, { anda: false, ang: -Math.PI/2, golpe: -1 }); return s; });
     const TX = CX + 40, TY = CY - 230, TW = 560, TH = 300;
     const telao = [];
