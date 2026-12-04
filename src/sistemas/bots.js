@@ -274,7 +274,7 @@ export const sistemaBots = {
     k.J._justDown = false; k.Q._justDown = false;
     if (p.tAtkBot > 0) p.tAtkBot -= dt;   // espera entre um golpe e outro
     const humano = this.humanos().map(i => this.dadosJogador(i).p).find(q => !q.morto) || this.dadosJogador(0).p;
-    let vx = 0, vy = 0;
+    let vx = 0, vy = 0; p.pressaBot = 1;
     const ir = (x, y, parar = 8) => { const d = Math.hypot(x - p.x, y - p.y); if (d > parar) [vx, vy] = this.rumo(p, x, y, dt); return d; };
     if (this.jogAtivo === this.jogadores.findIndex(j => j.bot)) this.gravarRastro(humano);   // um aliado por quadro grava o rastro
     // 1) alguém caiu: o encarregado vai até o túmulo e revive
@@ -355,17 +355,20 @@ export const sistemaBots = {
         // fila indiana: cada aliado segue quem está logo à frente dele (o 1º segue o jogador).
         // Só anda quando quem está à frente se afasta; para logo atrás dele. Assim eles andam em fila, atrás,
         // e não acompanham cada passinho do jogador.
-        const frente = k2 === 0 ? humano : bots[k2 - 1].p;
-        const gap = k2 === 0 ? IA.distSeguir : IA.espacoFila;
-        const d = Math.hypot(frente.x - p.x, frente.y - p.y), dLider = Math.hypot(humano.x - p.x, humano.y - p.y);
-        if (!p.andandoFila && d > gap*1.7) { p.tReacao = (p.tReacao ?? (.12 + k2*.08 + Math.random()*.15)) - dt; if (p.tReacao <= 0) { p.andandoFila = true; p.tReacao = null; } }
+        // cada um tem um lugar no CAMINHO por onde o líder passou (o 1º logo atrás dele, os outros mais para trás),
+        // então enquanto o jogador anda a fila anda junto, pelo mesmo caminho, como uma cobrinha
+        const dist = IA.distSeguir + k2*IA.espacoFila, [sx, sy] = this.pontoNoRastro(humano, dist);
+        const dVaga = Math.hypot(sx - p.x, sy - p.y), dLider = Math.hypot(humano.x - p.x, humano.y - p.y);
+        const emCima = dLider < dist*.7;   // o jogador voltou para cima da fila: espera ele passar, em vez de atravessar
+        if (!p.andandoFila && dVaga > 26 && !emCima) { p.tReacao = (p.tReacao ?? (.05 + k2*.05)) - dt; if (p.tReacao <= 0) { p.andandoFila = true; p.tReacao = null; } }
         else if (!p.andandoFila) p.tReacao = null;
         if (p.andandoFila) {
-          // vai até o ponto logo atrás de quem está à frente (do lado de onde o próprio aliado vem)
-          const a = Math.atan2(p.y - frente.y, p.x - frente.x), ox = frente.x + Math.cos(a)*gap, oy = frente.y + Math.sin(a)*gap;
-          ir(ox, oy, 8);
-          if (d <= gap*1.05) p.andandoFila = false;
-          if (dLider > 320 && (vx || vy) && Math.random() < .02) this.dashBot(Math.atan2(vy, vx), 30);   // ficou muito para trás: de vez em quando, um dash
+          if (emCima || dVaga < 6) p.andandoFila = false;
+          else {
+            ir(sx, sy, 4);
+            p.pressaBot = dVaga > 30 ? 1.5 : dVaga > 12 ? 1.2 : 1;   // atrasado na fila: aperta o passo
+            if (dLider > 320 && (vx || vy) && Math.random() < .02) this.dashBot(Math.atan2(vy, vx), 30);   // ficou muito para trás: de vez em quando, um dash
+          }
         }
         if (!p.andandoFila && Math.hypot(humano.x - p.x, humano.y - p.y) > 16) {   // parado: vira aos poucos para o líder
           const alvoAng = Math.atan2(humano.y - p.y, humano.x - p.x), dif = Math.atan2(Math.sin(alvoAng - p.ang), Math.cos(alvoAng - p.ang));
