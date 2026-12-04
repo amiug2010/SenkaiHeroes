@@ -93,7 +93,8 @@ export const sistemaMacacos = {
           if (dono.arvore) { if (dono.vivo) this.derrubarMacaco(dono, b.vx); }                         // o macaco cai do galho
           else if (dono.s && dono.s.visible) this.ferirInimigo(dono, MACACO.danoBanana*4, 'Banana de volta! ' + MACACO.danoBanana*4, '#ffe066', false);
         }
-      } else if (!p.morto && Math.hypot(b.x - p.x, b.y - (p.y - 16)) < 16) {
+      } else if (this.bananaNoMonstro(b)) acertou = true;   // passou por um monstro: acerta ele (src/sistemas/interacoes.js)
+      else if (!p.morto && Math.hypot(b.x - p.x, b.y - (p.y - 16)) < 16) {
         const acertar = () => {
           if (b.dono && b.dono.arvore) { b.dono.hostil = this.agora; (b.dono.atacou || (b.dono.atacou = {}))[this.jogAtivo || 0] = this.agora; }   // o grupo revida no macaco
           if (p.refletir > 0 && p.invul <= 0) { this.refletirBanana(b); return 'refletiu'; }

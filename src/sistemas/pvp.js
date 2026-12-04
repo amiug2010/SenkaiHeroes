@@ -108,7 +108,7 @@ export const sistemaPvp = {
     this.time.delayedCall(1500, () => {
       this.estado = 'fim';
       $('fimTitulo').textContent = `${NOME(dv.heroiId)} (J${vencedor + 1}) venceu!`;
-      $('fimMotivo').textContent = `Placar: J1 ${P.placar[0]} x ${P.placar[1]} J2`;
+      $('fimDica').textContent = ''; $('fimMotivo').textContent = `Placar: J1 ${P.placar[0]} x ${P.placar[1]} J2`;
       $('bDeNovo').textContent = 'Revanche (R)'; $('bTrocar').textContent = 'Voltar ao lobby (Enter)';
       $('fim').classList.add('on');
     });

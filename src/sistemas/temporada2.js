@@ -33,6 +33,16 @@ const FALAS_SALVOS = {
   mascate: ['Já vi muita coisa nas estradas... mas nunca tinha ficado preso num incêndio. Obrigado.'],
   lavradora: ['Minha filha! Obrigada, obrigada!'],
 };
+// depois que o fogo apaga: cada um já começa a reconstruir (e pensa no Robson)
+const FALAS_DEPOIS = {
+  pescador: ['Perdi as redes, mas o barco sobrou. A gente recomeça.', 'O Robson... ele sempre aparecia de manhã pra comprar peixe. Hoje não veio.'],
+  armadureira: ['A forja aguentou. Amanhã já tô martelando de novo.'],
+  curandeira: ['Guardei o que sobrou das ervas. Se alguém se machucar, me procura.'],
+  crianca: ['Mamãe disse que a gente vai construir uma casa nova. Com janela maior!'],
+  vendedor: ['Tô contando o que sobrou do estoque... quase nada. Mas a loja reabre!'],
+  mascate: ['Já vi vila renascer das cinzas antes. Essa aqui também vai.'],
+  lavradora: ['A plantação queimou, mas a terra continua boa. Ainda bem que vocês voltaram.'],
+};
 const SALA = { w: 9, h: 7 };   // tamanho de cada cômodo (blocos)
 // gente a mais nas casas (com 2 ou mais jogadores): parentes e visitas dos moradores
 const EXTRAS = [['taverneiro', 'Taverneiro'], ['atiradora', 'Atiradora'], ['marreteiro', 'Marreteiro'], ['juiz', 'Juiz'], ['boxeador2', 'Tonhão'], ['boxeador3', 'Fortão']];
@@ -167,6 +177,7 @@ export const sistemaTemporada2 = {
     const [tx, ty] = ABRIGO[id] || [VC.x, VC.y + 4];
     n.x = n.cx = tx*T; n.y = n.cy = ty*T; n.dentro = false; n.voltando = false; n.emCena = true; n.fixo = true;
     n.ang = Math.PI/2; n.b.c.setVisible(true).setPosition(n.x, n.y).setDepth(n.y).setAngle(0); n.b.atualizar(0, { anda: false, ang: n.ang, golpe: -1 });
+    if (this.t2 && this.t2.etapa === 'robson') { n.falasT2 = FALAS_DEPOIS[id] || FALAS_SALVOS[id]; return; }
     n.falasT2 = this.t2 && this.t2.etapa === 'resgate' && id === 'lavradora' && !this.t2.resgatados.includes('crianca') ? ['A minha filha! Ela ainda tá lá dentro! Na casa de baixo, perto da plantação!'] : FALAS_SALVOS[id];
   },
 
@@ -534,6 +545,18 @@ export const sistemaTemporada2 = {
       this.add.particles(VC.x*T, (VC.y - 6)*T, 'faisca', { x: { min: -500, max: 500 }, speedY: { min: -50, max: -20 }, lifespan: 3000, frequency: 160, scale: { start: 2, end: 0 }, alpha: { start: .25, end: 0 }, tint: [0x3a3a3a, 0x5a5a5a] }).setDepth(89500),
     ];
     for (const cs of CASAS) for (let k = 0; k < 2; k++) v.queimada.push(this.add.ellipse(cs.x*T + (k ? 30 : -26), cs.y*T - 26 - k*12, 46, 22, 0x1a120e, .45).setDepth(cs.y*T + 4));
+    // a reconstrução já começou: andaimes nas casas queimadas e pilhas de tábuas na frente
+    CASAS.forEach((cs, i) => {
+      if (i === CASA_ROBSON) return;
+      const x = cs.x*T, y = cs.y*T, g = this.add.graphics().setDepth(y + 6);
+      g.lineStyle(3, 0x8a6a42, 1);
+      for (const dx of [-46, -16, 16, 46]) g.lineBetween(x + dx, y + 4, x + dx, y - 70);
+      for (const dy of [-20, -46]) g.lineBetween(x - 50, y + dy, x + 50, y + dy);
+      g.lineStyle(2, 0x6a4a2a, 1).lineBetween(x - 46, y - 20, x - 16, y - 46).lineBetween(x + 16, y - 20, x + 46, y - 46);
+      const t = this.add.graphics().setDepth(y + 40);
+      for (let k = 0; k < 4; k++) t.fillStyle(k % 2 ? 0x9a7a4a : 0x8a6a3a, 1).fillRect(x + 58, y + 28 - k*5, 34, 5);
+      v.queimada.push(g, t);
+    });
   },
 
   // ---------- a casa do Robson ----------

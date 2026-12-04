@@ -8,6 +8,7 @@ import { sistemaBots } from '../sistemas/bots.js';
 import { sistemaReinoToad, OBJ_TOAD, PERSONAGENS_TOAD } from '../sistemas/reinoToad.js';
 import { sistemaToadRaivoso } from '../sistemas/toadRaivoso.js';
 import { sistemaTemporada2 } from '../sistemas/temporada2.js';
+import { sistemaInteracoes } from '../sistemas/interacoes.js';
 import { sistemaPvp } from '../sistemas/pvp.js';
 import { progressoCarregamento, carregou } from '../ui/carregando.js';
 import { som } from '../audio/efeitos.js';
@@ -373,4 +374,4 @@ export class Jogo extends Phaser.Scene {
 
 Object.assign(Jogo.prototype,
   sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave,
-  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaArco, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoToad, sistemaToadRaivoso, sistemaTemporada2, sistemaPvp, sistemaOnline, sistemaOnlineNormal, sistemaImpacto, sistemaAmbiente);
+  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaArco, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoToad, sistemaToadRaivoso, sistemaTemporada2, sistemaInteracoes, sistemaPvp, sistemaOnline, sistemaOnlineNormal, sistemaImpacto, sistemaAmbiente);

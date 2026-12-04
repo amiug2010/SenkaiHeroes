@@ -68,6 +68,7 @@ export const sistemaDialogo = {
       if (m) { falas = m.falas; aoFim = m.aoFim || (loja ? () => this.abrirLoja(npc) : null); }
       else if (loja) { this.abrirLoja(npc); return; }
     }
+    if (!falas && !npc.toad && npc.falas) { const cm = this.comentarioDoMomento(npc); if (cm) falas = [cm, ...npc.falas]; }   // o morador comenta o que aconteceu (src/sistemas/interacoes.js)
     this.estado = 'dialogo'; this.conversa = { npc, falas: falas || npc.falas, i: 0, aoFim };
     $('dialogo').classList.add('on'); this.hud('aviso', 'd', 'none'); this.mostrarFala();
   },

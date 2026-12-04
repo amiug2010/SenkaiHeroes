@@ -384,7 +384,7 @@ export const sistemaJogador = {
     if (this.lutaRaivoso && !this.lutaRaivoso.fim) { this.raivosoPerdeu(); return; }   // arena do Toad Raivoso: todos voltam para o reino
     if (this.jogadores) this.usar(0);
     $('fimTitulo').textContent = 'Game over'; $('bDeNovo').textContent = 'Tentar de novo (R)'; $('bTrocar').textContent = 'Trocar herói (Enter)'; $('bDeNovo').disabled = false;
-    this.estado = 'fim'; $('fimMotivo').textContent = motivo; $('fim').classList.add('on'); som('morte'); this.conquistar('morrer');
+    this.estado = 'fim'; $('fimMotivo').textContent = motivo; $('fimDica').textContent = this.dicaDerrota(); $('fim').classList.add('on'); som('morte'); this.conquistar('morrer');
     const perda = this.punirMorte();   // perde moedas e, às vezes, um item (src/sistemas/save.js)
     if (perda) $('fimMotivo').textContent = motivo + ' ' + perda;
     if (this.modoDev) {   // teste de desenvolvedor: depois do game over, volta ao lobby sozinho

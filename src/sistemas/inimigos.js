@@ -196,6 +196,7 @@ export const sistemaInimigos = {
     const ax0 = e.x, ay0 = e.y;
     this.mover(e, (vx + e.kx)*dt, (vy + e.ky)*dt); e.kx *= .85; e.ky *= .85;
     if (!this.naZona(e.x, e.y, e.zona)) { e.x = ax0; e.y = ay0; e.alvo = null; } // monstros não saem da sua região
+    this.interacoesEmpurrao(e, ax0, ay0, dt);   // voando de um empurrão: bate em árvore/parede ou em outro monstro (src/sistemas/interacoes.js)
     // Lobo Gigante encostado na parede (depois de um pulo ou de um empurrão): escorrega para o meio da arena em vez de ficar preso
     if (e.tipo === 'chefe' && e.zona === 'arena' && e.fase !== 'pulando' && e.fase !== 'investindo' && (this.bloqueado(e.x, e.y, e.r*.9) || !this.naZona(e.x, e.y, e.zona))) {
       const c = this.arenaC, cd = Math.hypot(c.x - e.x, c.y - e.y) || 1, passo = Math.min(cd, 160*dt);

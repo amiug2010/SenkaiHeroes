@@ -26,6 +26,7 @@ export const sistemaImpacto = {
     const cam = this.cameras.main;
     if (!cam.shakeEffect.isRunning || forte) cam.shake(I.tremor[0], I.tremor[1]);
     this.achatar(e, forte ? .26 : medio ? .18 : .12);
+    if (this.anelImpacto) this.anelImpacto(e, forte);   // anel no ponto do golpe (src/sistemas/interacoes.js)
   },
 
   // O monstro achata (mais largo e mais baixo) e volta ao normal, como se a pancada amassasse.

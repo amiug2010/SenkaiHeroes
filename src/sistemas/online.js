@@ -193,7 +193,7 @@ export const sistemaOnline = {
     this.time.delayedCall(1500, () => {
       $('fimTitulo').textContent = info.desconectou ? `${info.desconectou} desconectou. A luta acabou!` : venc ? `${nome} venceu a rodada ${O.rodada}!` : 'Empate!';
       const lista = Object.entries(jog).map(([id, j]) => `${j.nome}: ${j.vitorias || 0}`).join(' · ');
-      $('fimMotivo').textContent = `Vitórias: ${lista}`;
+      $('fimDica').textContent = ''; $('fimMotivo').textContent = `Vitórias: ${lista}`;
       const anf = souAnfitriao();
       $('bDeNovo').textContent = anf ? 'Nova rodada' : 'Esperando o anfitrião...'; $('bDeNovo').disabled = !anf;
       $('bTrocar').textContent = 'Sair da sala';

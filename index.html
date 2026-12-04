@@ -356,6 +356,7 @@ button.saveEspaco{cursor:pointer;font:inherit}button.saveEspaco:hover{border-col
 .bestiario .itemDiario.besta{padding:6px 8px;gap:8px}.bestiario .itemDiario.besta img{width:44px;height:44px}
 .bestiario .itemDiario.besta small{font-size:11px;line-height:1.25}.bestiario .itemDiario.besta b{font-size:14px}.bestiario .itemDiario.besta i{font-size:15px}
 #palco:has(#dialogo.on) #habilidades,#palco:has(#dialogo.on) #atalhos{display:none!important}
+#fim .fimDica{max-width:460px;text-align:center;font-style:italic;color:#ffe9a8;opacity:.9;margin:2px 0 8px}
 #fimT2{z-index:30;background:radial-gradient(circle at 50% 40%,#1a1030ee,#050308f7)}#fimT2 h2{font-size:32px;color:#d8b4ff;text-shadow:0 0 18px #8a4dff}#fimT2 p{max-width:520px;text-align:center;opacity:.9}
 #cartaT2,#fotoT2{z-index:30;background:#000000c8;gap:14px}.papelT2{background:#f2ead2;color:#3a2a1e;max-width:min(520px,88%);padding:22px 28px;border-radius:4px;box-shadow:0 8px 30px #000a;transform:rotate(-1deg);font:500 16px/1.5 Georgia,'Times New Roman',serif;max-height:70%;overflow:auto}.papelT2 p{margin:0 0 10px}.assinaturaT2{text-align:right;font-style:italic}
 .polaroidT2{width:min(330px,80%);image-rendering:pixelated;transform:rotate(2deg);box-shadow:0 10px 30px #000c}
@@ -670,6 +671,7 @@ button.saveEspaco{cursor:pointer;font:inherit}button.saveEspaco:hover{border-col
     <div class="camada" id="fim">
       <h2 id="fimTitulo">Game over</h2>
       <p id="fimMotivo"></p>
+      <p id="fimDica" class="fimDica"></p>
       <div class="botoes"><button class="btn" id="bDeNovo">Tentar de novo (R)</button><button class="btn" id="bTrocar">Trocar herói (Enter)</button></div>
     </div>
   </div>
