@@ -254,7 +254,7 @@ export const sistemaBots = {
     let pior = null, menor = 1;
     for (let i = 0; i < this.jogadores.length; i++) {
       const d = this.dadosJogador(i), q = d.p;
-      if (q.morto || this.jogadores[i].ausente) continue;
+      if (q.morto || this.jogadores[i].ausente || this.venenoImpedeCura(q)) continue;   // envenenado (fora do crítico) não recebe cura
       const f = q.vida/d.h.vida;
       if (f < limite && f < menor) { menor = f; pior = d; }
     }
@@ -329,7 +329,7 @@ export const sistemaBots = {
         const kaiser = this.heroisVivos().map(i => this.dadosJogador(i)).find(q => q.heroiId === 'kaiser' && q.p !== p && q.cura);
         const ref = kaiser && Math.hypot(kaiser.p.x - alvo.x, kaiser.p.y - alvo.y) > 160 ? kaiser.p : humano;   // o Kaiser cura quem está em volta dele
         const dr = Math.hypot(ref.x - p.x, ref.y - p.y) || 1;
-        if (d > 230 && !(kaiser && dr > 70) && this.cura && (p.reservaAtiva ? p.reserva : p.sk) > 1.5) {   // longe o bastante: para e se cura
+        if (d > 230 && !(kaiser && dr > 70) && this.cura && !this.venenoImpedeCura() && (p.reservaAtiva ? p.reserva : p.sk) > 1.5) {   // longe o bastante: para e se cura
           k.Q.isDown = true; if (!(p.curaT > 0)) k.Q._justDown = true;
         } else {
           vx = ax/d*.7 + (ref.x - p.x)/dr*.5; vy = ay/d*.7 + (ref.y - p.y)/dr*.5;
@@ -366,13 +366,13 @@ export const sistemaBots = {
         }
         }
         const kaiserCura = this.aliadosFeridos().some(d => d.p.vida < d.h.vida*(p.curaT > 0 ? .95 : IA.curarAbaixo));   // o Kaiser cura o grupo em volta
-        if (!vx && !vy && this.cura && (p.vida < h.vida*IA.curarAbaixo || kaiserCura) && (p.reservaAtiva ? p.reserva : p.sk) > 1.5) { k.Q.isDown = true; if (!(p.curaT > 0)) k.Q._justDown = true; }
+        if (!vx && !vy && this.cura && ((p.vida < h.vida*IA.curarAbaixo && !this.venenoImpedeCura()) || kaiserCura) && (p.reservaAtiva ? p.reserva : p.sk) > 1.5) { k.Q.isDown = true; if (!(p.curaT > 0)) k.Q._justDown = true; }
       }
     }
     // Senkai cheio: usa para se curar (o Kaiser também quando algum aliado perto não está de vida cheia).
     // Segura a cura até ficar de vida cheia (e o grupo, no caso do Kaiser) ou até gastar boa parte do Senkai.
     if (!t && this.cura && !p.reservaAtiva && !p.ferida) {
-      const precisa = p.vida < h.vida || this.aliadosFeridos().length > 0;
+      const precisa = (p.vida < h.vida && !this.venenoImpedeCura()) || this.aliadosFeridos().length > 0;
       if (p.curaT > 0 ? precisa && p.sk > h.sk*.3 : precisa && p.sk >= h.sk - .05) { k.Q.isDown = true; if (!(p.curaT > 0)) k.Q._justDown = true; vx = vy = 0; }
     }
     // a direção vira as teclas de mentira (o resto do movimento é o mesmo dos jogadores)

@@ -205,6 +205,7 @@ export const sistemaMissoes = {
     if (it.cura) {
       const veneno = it.antidoto && p.veneno > 0;
       if (p.vida >= this.h.vida && !veneno) { this.texto(p.x, p.y - 56, 'Vida cheia', '#9fb8bf'); return false; }
+      if (!veneno && this.venenoImpedeCura()) { this.avisoVenenoCura(); return false; }   // envenenado: comida não cura (só o antídoto, ou em estado crítico)
       if (veneno) { p.veneno = 0; this.texto(p.x, p.y - 80, 'Veneno curado', '#8dff6a'); }
       const ganho = Math.min(it.cura, this.h.vida - p.vida); p.vida += ganho;
       this.texto(p.x, p.y - 60, `${it.nome}: +${Math.round(ganho)} de vida`, '#8dff9a'); som('cura');

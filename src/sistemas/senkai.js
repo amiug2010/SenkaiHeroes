@@ -9,6 +9,12 @@ export const CURA_KAISER = { raio: 130, sozinho: 10, grupo: 5 };   // vida por s
 
 export const sistemaSenkai = {
   critico(){ return this.p.reservaAtiva || this.p.vida < REGRA.vidaCritica; },
+  // Envenenado não se cura (nem com Senkai, nem com comida), a não ser em estado crítico. O antídoto continua valendo.
+  venenoImpedeCura(q = this.p){ return q.veneno > 0 && !(q.reservaAtiva || q.vida < REGRA.vidaCritica); },
+  avisoVenenoCura(){
+    const p = this.p; if (this.agora - (p.tAvisoVenenoCura ?? -9) < 1.5) return;
+    p.tAvisoVenenoCura = this.agora; this.texto(p.x, p.y - 56, 'Envenenado: só dá para se curar em estado crítico', '#8dff6a');
+  },
 
   podeUsar(custo){
     const tol = this.h.semTolerancia ? 0 : REGRA.tolerancia;
@@ -111,6 +117,7 @@ export const sistemaSenkai = {
     if (this.feridaImpede()) return;
     if (!this.cura) { this.texto(p.x, p.y - 56, 'Você ainda não sabe usar isso', '#9fb8bf'); return; }
     if (p.vida >= this.h.vida && !this.aliadosFeridos().length) { this.texto(p.x, p.y - 56, 'Vida cheia', '#9fb8bf'); return; }   // o Kaiser cura os aliados mesmo de vida cheia
+    if (this.venenoImpedeCura() && !this.aliadosFeridos().length) { this.avisoVenenoCura(); return; }
     if (!this.podeCurar()) { this.texto(p.x, p.y - 56, 'Senkai insuficiente', '#9fb8bf'); return; }
     p.curaT = 1; p.curado = 0; p.tFagulha = 0;
   },
@@ -130,7 +137,7 @@ export const sistemaSenkai = {
     for (let i = 0; i < this.jogadores.length; i++) {
       if (i === this.jogAtivo) continue;
       const d = this.dadosJogador(i), q = d.p;
-      if (!q.morto && q.vida < d.h.vida && Math.hypot(q.x - p.x, q.y - p.y) < CURA_KAISER.raio) l.push(d);
+      if (!q.morto && q.vida < d.h.vida && !this.venenoImpedeCura(q) && Math.hypot(q.x - p.x, q.y - p.y) < CURA_KAISER.raio) l.push(d);
     }
     return l;
   },
@@ -148,12 +155,12 @@ export const sistemaSenkai = {
     if (custo <= 1e-6) { this.pararCura('O Senkai acabou'); return; }
     this.gastarSenkai(custo);
     if (this.estado === 'fim') return;
-    const cheio = p.vida >= this.h.vida, aliados = this.aliadosFeridos();
+    const semVeneno = !this.venenoImpedeCura(), cheio = p.vida >= this.h.vida || !semVeneno, aliados = this.aliadosFeridos();   // envenenado: só cura os aliados
     // Kaiser: cura 10 de vida por sk quando só uma pessoa recebe (ele mesmo ou um aliado);
     // com duas ou mais pessoas recebendo (ele e aliados, ou só aliados), 5 por sk para cada uma.
     const alvos = (cheio ? 0 : 1) + aliados.length;
     const taxa = this.heroiId === 'kaiser' ? (alvos <= 1 ? CURA_KAISER.sozinho : CURA_KAISER.grupo) : REGRA.vidaPorSk;
-    const ganho = Math.min(custo*taxa, this.h.vida - p.vida);
+    const ganho = semVeneno ? Math.min(custo*taxa, this.h.vida - p.vida) : 0;
     p.vida += ganho; p.curado += ganho;
     for (const d of aliados) {
       const q = d.p, g = Math.min(custo*taxa, d.h.vida - q.vida);
@@ -163,7 +170,7 @@ export const sistemaSenkai = {
     }
     p.tFagulha -= dt;
     if (p.tFagulha <= 0) { p.tFagulha = .12; this.particulas.setParticleTint(0x8dff9a); this.particulas.explode(3, p.x + (Math.random() - .5)*20, p.y - 10 - Math.random()*20); }
-    if (p.vida >= this.h.vida && !this.aliadosFeridos().length) this.pararCura(aliados.length ? 'Grupo curado' : 'Vida cheia', '#8dff9a');
+    if ((p.vida >= this.h.vida || this.venenoImpedeCura()) && !this.aliadosFeridos().length) this.pararCura(this.venenoImpedeCura() ? 'Envenenado: a cura parou' : aliados.length ? 'Grupo curado' : 'Vida cheia', this.venenoImpedeCura() ? '#8dff6a' : '#8dff9a');
     else if (!this.podeCurar()) this.pararCura('O Senkai acabou');
   }
 };
