@@ -209,6 +209,34 @@ export const sistemaVila = {
     this.hud('missaoVila', 't', linhas.join(' · '));
   },
 
+  // ---------- seta verde: missão pronta, aponta para quem pediu ----------
+  // Quando uma missão fica pronta (falta só entregar), uma seta verde na borda da tela aponta para o morador dela
+  // (o mais perto, se forem vários). Some quando ele aparece na tela. Só no mapa onde o herói está.
+  npcsMissaoPronta(){
+    const ids = [];
+    for (const k of TODAS_VILA) {
+      const M = MISSOES_VILA[k], s = this.missoesVila[k];
+      if (s.estado === 'pronta' || (s.estado === 'aceita' && M.busca && this.temItem(M.busca))) ids.push(M.npc);
+    }
+    if (this.idsMissaoProntaToad) ids.push(...this.idsMissaoProntaToad());
+    if (this.temPata && !this.recompensaDada) ids.push('robson');
+    return ids;
+  },
+  atualizarSetaMissao(){
+    if (!this.setaMissao || !this.setaMissao.scene) { this.setaMissao = this.add.image(0, 0, 'setaJogador').setDepth(95001).setVisible(false); this.setaMissao.espelhoNao = true; }
+    const seta = this.setaMissao, cam = this.cameras.main;
+    if (!(this.estado === 'jogando' || this.estado === 'dialogo') || this.telaDividida || !this.npcs || !this.missoesVila || (this.ehConvidado && this.ehConvidado())) { seta.setVisible(false); return; }
+    const ids = this.npcsMissaoPronta(); if (!ids.length) { seta.setVisible(false); return; }
+    const lim = cam.getBounds(), p = this.p;
+    let alvo = null, dm = Infinity;
+    for (const n of this.npcs) {
+      if (!ids.includes(n.id) || !lim.contains(n.x, n.y) || (n.b && n.b.c && n.b.c.visible === false)) continue;
+      const d = Math.hypot(n.x - p.x, n.y - p.y); if (d < dm) { dm = d; alvo = n; }
+    }
+    if (!alvo) { seta.setVisible(false); return; }
+    this.posicionarSeta(seta, cam, alvo, 0x3ddc6a);
+  },
+
   // lista para o diário (src/sistemas/diario.js)
   listaMissoes(){
     const L = [];

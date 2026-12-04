@@ -293,6 +293,7 @@ export class Jogo extends Phaser.Scene {
     this.atualizarNpcs(dt);
     this.atualizarMinimapa(dt);
     if (this.jogadores) { this.atualizarCameraCoop(); this.atualizarSetasCoop(); }
+    this.atualizarSetaMissao();   // seta verde para quem pediu a missão pronta (src/sistemas/vila.js)
     if (this.estado === 'cena') {
       // na cutscene não sobra nada da luta: barras de vida dos monstros e o último golpe de cada herói
       this.barras.clear();

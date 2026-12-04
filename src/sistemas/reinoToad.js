@@ -64,7 +64,7 @@ export const MISSOES_TOAD = {
     lembrete: 'Ainda faltam {falta} encomendas. Elas brilham, procurem pela cidade toda!', fim: ['Todas as encomendas! Vocês salvaram o meu emprego.', 'Tomem, é a minha gorjeta da semana.'] },
 };
 const ORDEM_TOAD = ['cogumelosV', 'cogumelosA', 'achados', 'cogumelosY'];
-const OBRIGATORIAS_TOAD = ['cogumelosV', 'cogumelosA', 'achados'];   // as que liberam o museu (a dos amarelos é opcional)
+const OBRIGATORIAS_TOAD = ['cogumelosV', 'cogumelosA', 'achados', 'cogumelosY'];   // as 4 liberam a conversa com os trigêmeos (e o museu)
 const COR_COGU = { V: [0xd63434, 'vermelho', '#ff8f8f'], A: [0x3c6ec8, 'azul', '#8fb8ff'], Y: [0xf0c83c, 'amarelo', '#ffe27a'] };
 const qtdMissao = (M, s) => (s && s.qtd) || M.qtd || M.objetos.length;   // a quantidade fica guardada ao aceitar (com o grupo, multiplicada)
 const LUGAR_ACHADO = { oculosVovo: [254, 8], regadorDourado: [316, 43], flautaToad: [298, 5] };
@@ -248,6 +248,12 @@ export const sistemaReinoToad = {
     if (todas && this.arcoToad < 2) this.arcoToad = 2;
     this.faixa(`Missão concluída: ${M.titulo}! +${M.moedas} moedas.` + (todas ? ' Os trigêmeos estão esperando no banco da praça.' : ''), 5000);
     this.atualizarTextoVila(); this.textoMissaoToad(); this.salvar();
+  },
+
+  // moradores do reino com missão pronta para entregar (para a seta verde, src/sistemas/vila.js)
+  idsMissaoProntaToad(){
+    if (!this.missoesToad) return [];
+    return ORDEM_TOAD.filter(k => { const s = this.missoesToad[k]; return s && s.estado === 'aceita' && s.n >= qtdMissao(MISSOES_TOAD[k], s); }).map(k => MISSOES_TOAD[k].npc);
   },
 
   textoMissaoToad(){
