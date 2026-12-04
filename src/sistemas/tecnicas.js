@@ -237,7 +237,7 @@ export const sistemaTecnicas = {
     this.particulas.setParticleTint(cor); this.particulas.explode(30, cx, cy - 8);
     this.cameras.main.shake(220, .012);
     const dano = Math.round((4 + this.h.F*2)*BOLA.mult*(this.h.multDano || 1));
-    for (const e of [...this.inimigos]) if (e.s.visible && e.fase !== 'pulando' && Math.hypot(e.x - cx, e.y - cy) < BOLA.raio + e.r) this.ferirInimigo(e, dano, String(dano), hex(cor), true);
+    for (const e of [...this.inimigos]) if (e.s.visible && e.fase !== 'pulando' && Math.hypot(e.x - cx, e.y - cy) < BOLA.raio + e.r && this.visao(cx, cy - 4, e.x, e.y, null)) this.ferirInimigo(e, dano, String(dano), hex(cor), true);
     for (const o of this.obstaculosPerto(cx - BOLA.raio, cy - BOLA.raio, cx + BOLA.raio, cy + BOLA.raio)) {
       if (o.ativo === false || Math.hypot(o.x - cx, o.y - cy) >= BOLA.raio + (o.r || 0)) continue;
       if (o.quebravel) this.quebrarObjeto(o);

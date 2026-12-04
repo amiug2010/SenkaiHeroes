@@ -17,4 +17,4 @@ export const MONSTROS = {
 };
 // As geleias (só de teste) saíram: a cada 3 removidas entrou 1 lobo comum. Os lobos alfa ficaram em menor número.
 // O laboratório fica no mundo roxo (só se chega pelo portal); ratos e aranhas envenenam ao morder.
-export const ZONAS = { praia: { lobo: 2, loboAlfa: 1, cobra: 2 }, floresta: { lobo: 1, loboAlfa: 4, golem: 6, cobra: 4 }, roxa: { rato: 4, aranha: 3 }, laboratorio: { rato: 6, aranha: 4 } };
+export const ZONAS = { praia: { lobo: 2, loboAlfa: 1, cobra: 2 }, floresta: { lobo: 1, loboAlfa: 4, golem: 6, cobra: 4 }, roxa: {}, laboratorio: { rato: 6, aranha: 4 } };

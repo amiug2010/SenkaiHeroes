@@ -181,7 +181,8 @@ export const sistemaJogador = {
     const a = p.dashIni, bx = p.x - a.x, by = p.y - a.y, L2 = bx*bx + by*by || 1;
     for (const e of this.inimigos) {
       const t = Math.max(0, Math.min(1, ((e.x - a.x)*bx + (e.y - a.y)*by)/L2));
-      if (Math.hypot(e.x - (a.x + bx*t), e.y - (a.y + by*t)) <= REGRA.larguraCorte + e.r) this.golpeDoCorte(e);
+      const qx = a.x + bx*t, qy = a.y + by*t;
+      if (Math.hypot(e.x - qx, e.y - qy) <= REGRA.larguraCorte + e.r && this.visao(qx, qy, e.x, e.y, null)) this.golpeDoCorte(e);   // não corta através de muros
     }
     if (this.dourado) this.cortarDourado(a, bx, by, L2, c.atingidos);   // o cogumelo dourado do Reino Toad (src/sistemas/toadRaivoso.js)
     // árvores no corredor ou logo à frente caem (assim o dash segue em frente)
@@ -198,7 +199,7 @@ export const sistemaJogador = {
   socoFinal(){
     const p = this.p, c = p.cortante; if (!c) return;
     const cx = p.x + Math.cos(p.dashDir)*34, cy = p.y + Math.sin(p.dashDir)*34;
-    for (const e of this.inimigos) if (Math.hypot(e.x - cx, e.y - cy) <= REGRA.alcanceSocoFinal + e.r) this.golpeDoCorte(e);
+    for (const e of this.inimigos) if (Math.hypot(e.x - cx, e.y - cy) <= REGRA.alcanceSocoFinal + e.r && this.visao(p.x, p.y, e.x, e.y, null)) this.golpeDoCorte(e);
     for (const o of this.obstaculos) if ((o.arvore || o.roxa) && o.ativo !== false && Math.hypot(o.x - cx, o.y - cy) <= REGRA.alcanceSocoFinal + o.r) this.derrubarArvore(o, o.x - p.x);   // o soco final também derruba árvores
     // rastro do corte (corredor + soco), some em 0,3 s
     const g = this.add.graphics().setDepth(p.y + 1), cor = c.senkai ? this.corSenkai : 0xfff1a8;
