@@ -23,8 +23,8 @@ const NOMES_TECLAS = ['W', 'A', 'S', 'D', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'J', 'S
 export const tecladoBot = () => Object.fromEntries(NOMES_TECLAS.map(n => [n, { isDown: false, _justDown: false }]));
 const IA = {
   alcanceVisao: 380,     // distância (do aliado ou do líder) em que ele vê um inimigo para atacar
-  distSeguir: 58,        // fica a essa distância do líder quando não há luta (atrás dele, no caminho por onde ele passou)
-  espacoFila: 40,        // distância entre um aliado e o próximo na fila
+  distSeguir: 36,        // fica a essa distância do líder quando não há luta (atrás dele, no caminho por onde ele passou)
+  espacoFila: 30,        // distância entre um aliado e o próximo na fila
   pararEm: 22,           // chega no lugar e para
   soltarFila: 120,       // parado, só volta a andar quando o líder fica mais longe que isso (+ espacoFila por posição na fila)
   coleira: 300,          // em luta, não persegue um inimigo para mais longe que isso do líder
@@ -360,7 +360,7 @@ export const sistemaBots = {
         const dist = IA.distSeguir + k2*IA.espacoFila, [sx, sy] = this.pontoNoRastro(humano, dist);
         const dVaga = Math.hypot(sx - p.x, sy - p.y), dLider = Math.hypot(humano.x - p.x, humano.y - p.y);
         const emCima = dLider < dist*.7;   // o jogador voltou para cima da fila: espera ele passar, em vez de atravessar
-        if (!p.andandoFila && dVaga > 26 && !emCima) { p.tReacao = (p.tReacao ?? (.05 + k2*.05)) - dt; if (p.tReacao <= 0) { p.andandoFila = true; p.tReacao = null; } }
+        if (!p.andandoFila && dVaga > 20 && !emCima) { p.tReacao = (p.tReacao ?? (.05 + k2*.05)) - dt; if (p.tReacao <= 0) { p.andandoFila = true; p.tReacao = null; } }
         else if (!p.andandoFila) p.tReacao = null;
         if (p.andandoFila) {
           if (emCima || dVaga < 6) p.andandoFila = false;
