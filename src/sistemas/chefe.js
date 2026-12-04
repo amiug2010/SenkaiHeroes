@@ -14,7 +14,7 @@ const ESCALA = 1.35;                       // tamanho do sprite do chefe
 const RAIO_ARENA = 9*T;                    // raio da parede de pedras
 const ATAQUE = {
   garra:     { alcance: 82, dano: 16, preparo: .35, duracao: .3 },
-  investida: { preparo: .7, duracao: .5 },
+  investida: { preparo: .7, alcance: 320 },   // distância da investida = tamanho da linha vermelha do aviso
   pulo:      { preparo: .55, voo: .75, raio: 72, dano: 26, altura: 120 },
   atordoado: { duracao: 3, duracaoFuria: 1.5 }   // depois de bater na parede durante a investida
 };
@@ -119,7 +119,7 @@ export const sistemaChefe = {
         break;
       case 'preparando':
         piscar(0xff4040);
-        if (e.tFase <= 0) { e.fase = 'investindo'; e.tFase = tempo(e, ATAQUE.investida.duracao); e.s.clearTint(); }
+        if (e.tFase <= 0) { e.fase = 'investindo'; e.tFase = tempo(e, ATAQUE.investida.alcance/e.M.velInvestida); e.s.clearTint(); }   // vai até o fim da linha vermelha
         break;
       case 'investindo':
         { const v = e.M.velInvestida*(e.furia ? 2 : 1); vx = Math.cos(e.dir)*v; vy = Math.sin(e.dir)*v; }   // na fúria: metade do tempo, mesma distância
@@ -227,7 +227,7 @@ export const sistemaChefe = {
     // marca no chão onde o pulo vai cair, e a linha da investida
     this.marcaPulo.clear();
     if (f === 'preparando') {
-      const L = 320, a = .25 + .2*Math.abs(Math.sin(this.agora*12));
+      const L = ATAQUE.investida.alcance, a = .25 + .2*Math.abs(Math.sin(this.agora*12));
       this.marcaPulo.lineStyle(e.r*1.4, 0xff3b3b, a).lineBetween(e.x, e.y, e.x + Math.cos(e.dir)*L, e.y + Math.sin(e.dir)*L);
     }
     if ((f === 'mirandoPulo' || f === 'pulando') && e.pulo) {
