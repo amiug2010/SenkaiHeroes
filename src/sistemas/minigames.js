@@ -338,6 +338,51 @@ export const JOGOS = {
     },
   },
 
+  // 2ª temporada: jogar a água do balde nas chamas da casa (src/sistemas/temporada2.js)
+  apagarFogo: {
+    titulo: 'Apagar o incêndio',
+    instrucoes: 'As chamas aparecem nas janelas e no telhado. Clique (ou toque) nelas para jogar água. Apague 8 chamas; se 3 crescerem demais, o fogo se espalha e você tenta de novo.',
+    criar(f){
+      const meta = 8, vida = 1.6 + f*.6, raio = 26 + f*6;
+      const pontos = [[170, 150], [250, 150], [390, 150], [470, 150], [215, 240], [425, 240], [320, 95], [250, 72], [390, 72], [320, 175]];
+      const j = { apagadas: 0, erros: 0, chamas: [], espera: .4, respingos: [], flash: 0 };
+      const nova = () => { const livres = pontos.filter(([x, y]) => !j.chamas.some(c => c.x === x && c.y === y)); const [x, y] = livres[Math.floor(Math.random()*livres.length)]; j.chamas.push({ x, y, t: vida, cresce: 0 }); };
+      j.atualizar = dt => {
+        j.flash -= dt; j.espera -= dt;
+        if (j.espera <= 0 && j.chamas.length < 3) { nova(); j.espera = .55 + Math.random()*.5; }
+        for (const c of j.chamas) { c.t -= dt; c.cresce = 1 - c.t/vida; }
+        const perdidas = j.chamas.filter(c => c.t <= 0); j.chamas = j.chamas.filter(c => c.t > 0);
+        for (const _ of perdidas) { j.erros++; j.flash = .25; if (j.erros >= 3) j.fim = 'perdeu'; }
+        for (const r of j.respingos) r.t -= dt; j.respingos = j.respingos.filter(r => r.t > 0);
+      };
+      j.clique = (x, y) => {
+        j.respingos.push({ x, y, t: .35 });
+        const c = j.chamas.find(o => Math.hypot(x - o.x, y - o.y) <= raio*(1 + o.cresce*.5));
+        if (!c) return;
+        j.chamas = j.chamas.filter(o => o !== c); j.apagadas++;
+        if (j.apagadas >= meta) j.fim = 'venceu';
+      };
+      j.tecla = () => {};
+      j.desenhar = ctx => {
+        ctx.fillStyle = '#2a1410'; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#6a3a24'; ctx.fillRect(130, 120, 380, 200);                                         // parede
+        ctx.fillStyle = '#4a2416'; ctx.beginPath(); ctx.moveTo(110, 125); ctx.lineTo(320, 40); ctx.lineTo(530, 125); ctx.fill();   // telhado
+        ctx.fillStyle = '#1a0e0a'; for (const [x, y] of [[170, 150], [250, 150], [390, 150], [470, 150]]) ctx.fillRect(x - 24, y - 22, 48, 44);   // janelas
+        ctx.fillRect(295, 230, 50, 90);                                                                     // porta
+        for (const c of j.chamas) {
+          const k = 1 + c.cresce*.8, r = raio*k, osc = Math.sin(performance.now()/90 + c.x)*3;
+          ctx.fillStyle = '#ff5a1a'; ctx.beginPath(); ctx.moveTo(c.x - r*.8, c.y + r*.5); ctx.quadraticCurveTo(c.x, c.y - r*1.6 + osc, c.x + r*.8, c.y + r*.5); ctx.fill();
+          ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.moveTo(c.x - r*.4, c.y + r*.5); ctx.quadraticCurveTo(c.x, c.y - r*.7 + osc, c.x + r*.4, c.y + r*.5); ctx.fill();
+          ctx.strokeStyle = c.cresce > .65 ? '#ff4d6d' : '#ffd34d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(c.x, c.y, r + 8, -Math.PI/2, -Math.PI/2 + Math.PI*2*(1 - c.cresce)); ctx.stroke();
+        }
+        for (const r of j.respingos) { ctx.fillStyle = `rgba(110,190,255,${r.t/.35})`; for (let k = 0; k < 7; k++) { const a = k*0.9; ctx.beginPath(); ctx.arc(r.x + Math.cos(a)*(1 - r.t/.35)*26, r.y + Math.sin(a)*(1 - r.t/.35)*26, 4, 0, Math.PI*2); ctx.fill(); } }
+        if (j.flash > 0) { ctx.strokeStyle = '#ff4d6d'; ctx.lineWidth = 6; ctx.strokeRect(3, 3, W - 6, H - 6); }
+      };
+      j.placar = () => `Apagadas ${j.apagadas}/${meta} · O fogo se espalhou ${j.erros}/3`;
+      return j;
+    },
+  },
+
   martelo: {
     titulo: 'Festival: martelo de força',
     instrucoes: 'O ponteiro corre pelo arco colorido. Aperte Espaço (ou clique) quando ele estiver no meio, na faixa verde: a pancada manda o peso até o sino. Acerte 2 de 3 marteladas.',

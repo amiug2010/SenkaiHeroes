@@ -226,8 +226,15 @@ export const sistemaVila = {
     if (!this.setaMissao || !this.setaMissao.scene) { this.setaMissao = this.add.image(0, 0, 'setaJogador').setDepth(95001).setVisible(false); this.setaMissao.espelhoNao = true; }
     const seta = this.setaMissao, cam = this.cameras.main;
     if (!(this.estado === 'jogando' || this.estado === 'dialogo') || this.telaDividida || !this.npcs || !this.missoesVila || (this.ehConvidado && this.ehConvidado())) { seta.setVisible(false); return; }
+    const p = this.p, pontos = this.alvosSetaT2 && this.alvosSetaT2();   // 2ª temporada: casas, poço, casa do Robson (src/sistemas/temporada2.js)
+    if (pontos) {
+      let alvo = null, dm = Infinity;
+      for (const q of pontos) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < dm) { dm = d; alvo = q; } }
+      if (alvo) this.posicionarSeta(seta, cam, alvo, 0x3ddc6a); else seta.setVisible(false);
+      return;
+    }
     const ids = this.npcsMissaoPronta(); if (!ids.length) { seta.setVisible(false); return; }
-    const lim = cam.getBounds(), p = this.p;
+    const lim = cam.getBounds();
     let alvo = null, dm = Infinity;
     for (const n of this.npcs) {
       if (!ids.includes(n.id) || !lim.contains(n.x, n.y) || (n.b && n.b.c && n.b.c.visible === false)) continue;

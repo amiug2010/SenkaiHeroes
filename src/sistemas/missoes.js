@@ -17,9 +17,6 @@ export const ITENS = {
   pata:       { id: 'pata', nome: 'Pata do Lobo Gigante', icone: 'assets/itens/pata.png', prova: true },
   grimorio:      { id: 'grimorio', nome: 'Livro velho', icone: 'assets/itens/grimorio.png' },
   grimorioAceso: { id: 'grimorioAceso', nome: 'Grimório (brilhando)', icone: 'assets/itens/grimorioAceso.png' },
-  // frasco de água de Senkai (presente do Robson): beber recupera todo o Senkai, até no estado crítico; enche na fonte da vila
-  frasco:      { id: 'frasco', nome: 'Frasco de água de Senkai', icone: 'assets/itens/frasco.png', consumivel: true, senkai: true },
-  frascoVazio: { id: 'frascoVazio', nome: 'Frasco vazio', icone: 'assets/itens/frascoVazio.png', consumivel: true, vazio: true },
   cookie:     { id: 'cookie', nome: 'Cookie', icone: 'assets/itens/cookie.png', consumivel: true, cura: 50 },
   // lojas da vila (src/sistemas/lojas.js). preco: moedas, antes do desconto de Carisma
   espadaAco:     { id: 'espadaAco', nome: 'Espada de aço', icone: 'assets/itens/espadaAco.png', arma: true, bonusDano: 10, desc: '+10 de dano' },
@@ -53,7 +50,7 @@ export const ITENS = {
   cogumeloDourado: { id: 'cogumeloDourado', nome: 'Cogumelo dourado', icone: 'assets/itens/cogumeloDourado.png', prova: true },
   flautaToad: { id: 'flautaToad', nome: 'Flauta Toad', icone: 'assets/itens/flautaToad.png', prova: true },
 };
-ITENS.cookie.desc = 'Recupera 50 de vida'; ITENS.frascoVazio.desc = 'Encha na fonte da vila: recupera todo o Senkai';
+ITENS.cookie.desc = 'Recupera 50 de vida';
 Object.assign(ITENS.machadinho, { desc: '+5 de dano. Derruba árvores com qualquer golpe' });
 Object.assign(ITENS.adagasDuplas, { desc: '+3 de dano e dano em dobro. Golpes 20% mais rápidos' });
 Object.assign(ITENS.adagaVenenosa, { desc: '+3 de dano. Envenena: 5 de dano por segundo durante 6 s' });
@@ -63,7 +60,6 @@ Object.assign(ITENS.duasEspadas, { desc: 'Uma em cada mão: o dobro de dano (+2)
 Object.assign(ITENS.pata, { desc: 'Prova de que o Lobo Gigante foi derrotado' });
 Object.assign(ITENS.grimorio, { desc: 'Um livro muito antigo, achado no laboratório. Segure e ataque para ler', consumivel: true, livro: true });
 Object.assign(ITENS.grimorioAceso, { desc: 'O livro brilha com uma energia estranha. Segure e ataque para usar', consumivel: true, livro: true });
-Object.assign(ITENS.frasco, { desc: 'Beba para recuperar todo o Senkai, até no estado crítico' });
 Object.assign(ITENS.cogumeloDourado, { desc: 'Um cogumelo raríssimo, que brilha como ouro. Alguém no reino deve reconhecer isso...' });
 Object.assign(ITENS.brinquedo, { desc: 'O pião que a Criança perdeu' });
 // texto da dica de um item (inventário e barra)
@@ -188,14 +184,6 @@ export const sistemaMissoes = {
   usarItem(i){
     const it = this.itens[i], p = this.p;
     if (it.livro) { this.lerLivro(i); return true; }   // grimório (src/sistemas/skinwalker.js)
-    if (it.vazio) { this.texto(p.x, p.y - 56, 'O frasco está vazio. Encha na fonte da vila.', '#9fb8bf'); return false; }
-    if (it.senkai) {   // água de Senkai: o Senkai volta inteiro, mesmo no estado crítico; o frasco fica vazio
-      if (!p.reservaAtiva && p.sk >= this.h.sk - 1e-6) { this.texto(p.x, p.y - 56, 'Senkai cheio', '#9fb8bf'); return false; }
-      p.reservaAtiva = false; p.reserva = 0; p.tCritSk = 0; p.sk = this.h.sk;
-      this.texto(p.x, p.y - 60, 'Senkai totalmente recuperado!', '#8ff0ff'); som('beber'); this.conquistar('frasco');
-      this.particulas.setParticleTint(0x50dcff); this.particulas.explode(24, p.x, p.y - 20); this.piscarTela('#50dcff');
-      this.itens[i] = ITENS.frascoVazio; this.desenharItens(); return true;
-    }
     if (it.meioSenkai) {
       if (p.reservaAtiva) { this.texto(p.x, p.y - 56, 'No estado crítico o tônico não faz efeito', '#9fb8bf'); return false; }
       if (p.sk >= this.h.sk - 1e-6) { this.texto(p.x, p.y - 56, 'Senkai cheio', '#9fb8bf'); return false; }

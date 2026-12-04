@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { $ , tela } from '../util.js';
-import { T, MH, MH_ARCO, TOAD, MUSEU, ESTRADA, VC, ARENA_TOAD } from '../mundo/constantes.js';
+import { T, MH, MH_ARCO, TOAD, MUSEU, ESTRADA, VC, ARENA_TOAD, CASA_INT } from '../mundo/constantes.js';
 import { som } from '../audio/efeitos.js';
 import { HeroiSprite } from '../entidades/HeroiSprite.js';
 import { HEROIS } from '../dados/herois.js';
@@ -102,6 +102,7 @@ export const sistemaReinoToad = {
       if (Math.abs(y - ESTRADA.y) <= 1) return 7;
       return Math.sin(x*.4) + Math.cos(y*.3 + x*.15) > 1.1 ? 3 : 2;
     }
+    if (x >= CASA_INT.x0 - 1) return x <= CASA_INT.x1 && y >= CASA_INT.y0 && y <= CASA_INT.y1 ? 11 : 10;   // interior das casas (2ª temporada)
     const A = ARENA_TOAD;   // arena redonda do Toad Raivoso; fora do círculo, vazio
     return Math.hypot(x + .5 - A.centro.x, y + .5 - A.centro.y) <= A.raio ? 3 : 10;
   },
@@ -1231,6 +1232,7 @@ export const sistemaReinoToad = {
     lista.push(this.add.rectangle((VC.x - 25)*T, (VC.y - 22)*T, 50*T, 44*T, 0x120604, .45).setOrigin(0).setDepth(-50000));                     // chão queimado
     lista.push(this.add.rectangle((VC.x - 25)*T, (VC.y - 22)*T, 50*T, 44*T, 0xff5a1f, .14).setOrigin(0).setDepth(89000).setBlendMode(Phaser.BlendModes.ADD));
     for (const cs of CASAS) for (let i = 0; i < 3; i++) {
+      if (cs === CASAS[2]) break;   // a casa do Robson nem pegou fogo (2ª temporada: src/sistemas/temporada2.js)
       const x = cs.x*T + (i - 1)*30, y = cs.y*T - 20 - (i % 2)*30;
       const f = this.add.image(x, y, 'chamaGrande').setOrigin(.5, 1).setDepth(cs.y*T + 5).setScale(1 + Math.random()*.6);
       this.tweens.add({ targets: f, scaleY: f.scaleY*1.25, scaleX: f.scaleX*.85, alpha: .8, duration: 200 + Math.random()*200, yoyo: true, repeat: -1 });
@@ -1241,14 +1243,5 @@ export const sistemaReinoToad = {
     lista.push(this.time.addEvent({ delay: 450, loop: true, callback: () => som('fogo') }));   // estalos do fogo
   },
 
-  mostrarFimTemporada(){
-    this.estado = 'cena';
-    const el = $('fimTemporada'); el.classList.add('on');
-    const sair = fn => { el.classList.remove('on'); fn(); };
-    const continuar = cp => { this.checkpoint = cp; this.salvar(cp); this.scene.restart({ heroi: this.heroiId, heroi2: this.heroi2, carregar: true, partida: this.idPartida, ...this.paramsOnline() }); };
-    $('ftToad').onclick = () => sair(() => continuar('toad'));
-    $('ftVila').onclick = () => sair(() => continuar('vila'));
-    $('ftLobby').onclick = () => sair(() => this.scene.restart({ tela: 'lobby' }));
-    $('ftTrocar').onclick = () => sair(() => this.scene.restart({ tela: 'escolha' }));
-  },
+  // (a tela de fim da 1ª temporada fica em src/sistemas/temporada2.js)
 };

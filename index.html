@@ -356,6 +356,9 @@ button.saveEspaco{cursor:pointer;font:inherit}button.saveEspaco:hover{border-col
 .bestiario .itemDiario.besta{padding:6px 8px;gap:8px}.bestiario .itemDiario.besta img{width:44px;height:44px}
 .bestiario .itemDiario.besta small{font-size:11px;line-height:1.25}.bestiario .itemDiario.besta b{font-size:14px}.bestiario .itemDiario.besta i{font-size:15px}
 #palco:has(#dialogo.on) #habilidades,#palco:has(#dialogo.on) #atalhos{display:none!important}
+#fimT2{z-index:30;background:radial-gradient(circle at 50% 40%,#1a1030ee,#050308f7)}#fimT2 h2{font-size:32px;color:#d8b4ff;text-shadow:0 0 18px #8a4dff}#fimT2 p{max-width:520px;text-align:center;opacity:.9}
+#cartaT2,#fotoT2{z-index:30;background:#000000c8;gap:14px}.papelT2{background:#f2ead2;color:#3a2a1e;max-width:min(520px,88%);padding:22px 28px;border-radius:4px;box-shadow:0 8px 30px #000a;transform:rotate(-1deg);font:500 16px/1.5 Georgia,'Times New Roman',serif;max-height:70%;overflow:auto}.papelT2 p{margin:0 0 10px}.assinaturaT2{text-align:right;font-style:italic}
+.polaroidT2{width:min(330px,80%);image-rendering:pixelated;transform:rotate(2deg);box-shadow:0 10px 30px #000c}
 #fimTemporada{z-index:30;background:radial-gradient(circle at 50% 40%,#3a0e06ee,#070304f7)}#fimTemporada h2{font-size:34px;color:#ffb35a;text-shadow:0 0 18px #ff5a1f}#fimTemporada p{max-width:520px;text-align:center;opacity:.85}
 .precoAntigo{color:#ff5a5a;text-decoration:line-through;text-decoration-thickness:2px;font-weight:600;margin-right:6px;opacity:.9}
 #escolhaOn{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:#050a0e99}
@@ -639,11 +642,30 @@ button.saveEspaco{cursor:pointer;font:inherit}button.saveEspaco:hover{border-col
       <h2>Esse é o fim da primeira temporada</h2>
       <p>A Vila de Robson foi destruída. O que aconteceu? Quem fez isso? Continua na segunda temporada...</p>
       <div class="botoes coluna">
-        <button class="btn grande" id="ftToad">Explorar o Reino Toad</button>
-        <button class="btn" id="ftVila">Explorar a vila (antes do desastre)</button>
-        <button class="btn" id="ftLobby">Voltar ao lobby</button>
-        <button class="btn" id="ftTrocar">Trocar de herói</button>
+        <button class="btn grande" id="ftComecarT2">Começar segunda temporada</button>
+        <button class="btn" id="ftLobby">Voltar para o lobby</button>
       </div>
+    </div>
+    <div class="camada" id="fimT2">
+      <h2>Por enquanto é só isso, herói.</h2>
+      <p>Fique atento às atualizações de Senkai Heroes.</p>
+      <div class="botoes coluna"><button class="btn grande" id="fimT2Lobby">Voltar para o lobby</button></div>
+    </div>
+    <div class="camada" id="cartaT2">
+      <div class="papelT2">
+        <p>Garotos,</p>
+        <p>Se vocês estão lendo isto, é porque estão vivos. E é só isso que importa pra mim.</p>
+        <p>Aquele Cara Lá veio me buscar. Ele prometeu que não ia matar vocês se eu fosse com ele sem lutar. Eu aceitei.</p>
+        <p>Não fiquem com raiva de mim. Era o único jeito de todos vocês continuarem vivos.</p>
+        <p>Cuidem da vila. Cuidem uns dos outros. E continuem treinando, porque eu vou querer ver vocês mais fortes.</p>
+        <p>E se puderem... venham me encontrar.</p>
+        <p class="assinaturaT2">— Robson</p>
+      </div>
+      <button class="btn" id="cartaT2Fechar">Fechar</button>
+    </div>
+    <div class="camada" id="fotoT2">
+      <img src="assets/historia/fotoRobson.png" alt="Foto antiga: um adulto e três crianças" class="polaroidT2">
+      <button class="btn" id="fotoT2Fechar">Fechar</button>
     </div>
     <div class="camada" id="fim">
       <h2 id="fimTitulo">Game over</h2>

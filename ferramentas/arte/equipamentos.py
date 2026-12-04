@@ -142,7 +142,6 @@ def pilar():
 if __name__ == '__main__':
     itens = 'public/assets/itens'
     for nome, f in [('adagaVenenosa', adagaVenenosa), ('adagaXeno', adagaXeno), ('adagasDuplas', adagasDuplas), ('espadaEnferrujada', espadaEnferrujada), ('espadaKaiser', espadaKaiser),
-                    ('duasEspadas', duasEspadas), ('lancaFerro', lancaFerro),
-                    ('frasco', frasco), ('frascoVazio', lambda: frasco(False))]:
+                    ('duasEspadas', duasEspadas), ('lancaFerro', lancaFerro)]:
         f().save(f'{itens}/{nome}.png')
     pilar().save('public/assets/objetos/pilar.png')

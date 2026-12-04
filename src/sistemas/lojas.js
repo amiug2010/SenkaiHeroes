@@ -13,8 +13,8 @@ export const LOJAS = {
                  itens: [['espadaAco', 120], ['machadoGuerra', 110], ['lancaAco', 130], ['arco', 90], ['flechas', 10]] },
   armadureira: { titulo: 'Armaduras da Armadureira', ola: 'Tudo batido aqui mesmo, na minha bigorna. Proteção de verdade.',
                  itens: [['elmoCouro', 70], ['gibaoCouro', 90], ['luvasCouro', 60], ['botasCouro', 50], ['elmoFerro', 140], ['cotaMalha', 180], ['manoplasFerro', 150]] },
-  mascate:     { titulo: 'Bugigangas do Mascate', ola: 'Andei por muitas terras! Mochila, remédio, frasco... tenho de tudo um pouco.',
-                 itens: [['mochilaCouro', 45], ['mochilaViagem', 100], ['bandagem', 4], ['tonico', 12], ['frascoVazio', 40]] },
+  mascate:     { titulo: 'Bugigangas do Mascate', ola: 'Andei por muitas terras! Mochila, remédio, tônico... tenho de tudo um pouco.',
+                 itens: [['mochilaCouro', 45], ['mochilaViagem', 100], ['bandagem', 4], ['tonico', 12]] },
   lavradora:   { titulo: 'Quitanda da Lavradora', ola: 'Comida fresquinha, feita hoje! Saco vazio não para em pé.',
                  itens: [['pao', 2], ['cookie', 4], ['torta', 7]] },
 };
@@ -25,8 +25,8 @@ PRECO.machadinho = 8; PRECO.machadoPedra = 3;
 // peixes e comidas (vendem por 40% disto; preços cortados pela metade em 03/12/2026)
 PRECO.arco = 90;
 Object.assign(PRECO, { peixe: 7.5, peixeGrande: 15, peixeDourado: 50, peixeAssado: 12.5, sanduichePeixe: 17.5, ensopado: 25, douradoAssado: 60 });
-// não se vendem: presentes do Robson, frasco cheio e itens da história
-const NAO_VENDE = new Set(['flechas', 'espadaLendaria', 'superballReal', 'pedraTeleporte', 'ingressos', 'marretaYone', 'superball', 'adagasDuplas', 'adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'frasco', 'pata', 'grimorio', 'grimorioAceso', 'brinquedo']);
+// não se vendem: presentes do Robson e itens da história
+const NAO_VENDE = new Set(['flechas', 'espadaLendaria', 'superballReal', 'pedraTeleporte', 'ingressos', 'marretaYone', 'superball', 'adagasDuplas', 'adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'pata', 'grimorio', 'grimorioAceso', 'brinquedo']);
 
 const dados = id => ITENS[id] || ARMADURAS[id] || MOCHILAS[id];
 

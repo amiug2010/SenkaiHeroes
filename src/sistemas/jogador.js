@@ -83,7 +83,7 @@ export const sistemaJogador = {
   // Velocidade de andar agora (sem contar o golpe e o agachar). O Normal online manda esse número para o convidado.
   velocidadeHeroi(){
     const p = this.p;
-    return REGRA.velocidade(this.h.V) * (this.h.multVel || 1) * this.multVelEquip() * (p.berserk > 0 ? 2 : 1) * (this.critico() ? .75 : 1) * (p.carga > 0 ? .4 : 1) * (p.curaT > 0 ? .5 : 1) * (p.ferida ? FERIDA.lentidao : 1);
+    return REGRA.velocidade(this.h.V) * (this.h.multVel || 1) * this.multVelEquip() * (p.berserk > 0 ? 2 : 1) * (this.critico() ? .75 : 1) * (p.carga > 0 ? .4 : 1) * (p.curaT > 0 ? .5 : 1) * (p.ferida ? FERIDA.lentidao : 1) * (p.carregando ? .8 : 1);   // carregando alguém nas costas: 20% mais devagar
   },
 
   // Veneno (ratos e aranhas): tira 2 de vida por segundo enquanto durar. Novas mordidas renovam o tempo.

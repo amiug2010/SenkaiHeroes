@@ -1,5 +1,5 @@
 import { $ } from '../util.js';
-import { T, PORTAL_SUL, ROXA, ROXA_X0, ROXA_X1, MUNDO_W, MW, MH, MH_ARCO, TOAD, MUSEU, ESTRADA, ARENA_TOAD } from '../mundo/constantes.js';
+import { T, PORTAL_SUL, ROXA, ROXA_X0, ROXA_X1, MUNDO_W, MW, MH, MH_ARCO, TOAD, MUSEU, ESTRADA, ARENA_TOAD, CASA_INT } from '../mundo/constantes.js';
 import { HeroiSprite } from '../entidades/HeroiSprite.js';
 import { paraToque } from '../ui/toque.js';
 
@@ -306,8 +306,8 @@ export const sistemaCenas = {
   // Câmera presa à área atual (o mundo normal ou o mundo roxo).
   ajustarCamera(){
     const cam = this.cameras.main;
-    const faixa = { roxa: [ROXA_X0, ROXA_X1], toad: [TOAD.x0, TOAD.x1 + 3], museu: [MUSEU.x0 - 1, MUSEU.x1 + 2], estrada: [ESTRADA.x0, ESTRADA.x1 + 1], arenaToad: [ARENA_TOAD.x0, ARENA_TOAD.x1 + 1] }[this.area] || [0, MUNDO_W];
-    const alto = this.area === 'museu' ? [MUSEU.y0 - 4, MUSEU.y1 + 2] : [0, this.area === 'mundo' ? MH : MH_ARCO];   // museu: só o salão (com as paredes); só o mundo normal desce até o fim
+    const faixa = { roxa: [ROXA_X0, ROXA_X1], toad: [TOAD.x0, TOAD.x1 + 3], museu: [MUSEU.x0 - 1, MUSEU.x1 + 2], estrada: [ESTRADA.x0, ESTRADA.x1 + 1], arenaToad: [ARENA_TOAD.x0, ARENA_TOAD.x1 + 1], casa: [CASA_INT.x0 - 1, CASA_INT.x1 + 2] }[this.area] || [0, MUNDO_W];
+    const alto = this.area === 'museu' ? [MUSEU.y0 - 4, MUSEU.y1 + 2] : this.area === 'casa' ? [CASA_INT.y0 - 3, CASA_INT.y1 + 3] : [0, this.area === 'mundo' ? MH : MH_ARCO];   // museu: só o salão (com as paredes); só o mundo normal desce até o fim
     if (this.area === 'mundo' && this.mapaEncolhido) faixa[0] = this.bordaEsquerda;   // a praia e a montanha sumiram (src/sistemas/mapa.js: encolherMapa)
     cam.setBounds(faixa[0]*T, alto[0]*T, (faixa[1] - faixa[0])*T, (alto[1] - alto[0])*T);
   },

@@ -25,7 +25,7 @@ export const CHECKPOINTS = {
 };
 // o que é salvo da partida (fora isso: herói, posição pelo checkpoint, nível, atributos, ouro e itens)
 export const FLAGS = ['senkai', 'dash', 'cura', 'tutorial', 'missaoLobo', 'chefeDerrotado', 'recompensaDada', 'temPata', 'encapuzadoSeguido',
-               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas', 'frascoDado', 'missoesVila', 'abates', 'festival', 'grupoFormado', 'festivalRes', 'festivalPremio', 'festivalTerceiro', 'grupoSegue', 'livroLido', 'modoAliados', 'arcoToad', 'missoesToad', 'achadosToad', 'fimTemporada1', 'lendariosDados', 'douradoPego', 'raivosoVencido', 'bauVila', 'codigoLab', 'bilhetesLab', 'portaLabAberta', 'peixesPescados', 'machadoPedra', 'robsonConhecido'];
+               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas', 'missoesVila', 'abates', 'festival', 'grupoFormado', 'festivalRes', 'festivalPremio', 'festivalTerceiro', 'grupoSegue', 'livroLido', 'modoAliados', 'arcoToad', 'missoesToad', 'achadosToad', 'fimTemporada1', 'lendariosDados', 'douradoPego', 'raivosoVencido', 'bauVila', 'codigoLab', 'bilhetesLab', 'portaLabAberta', 'peixesPescados', 'machadoPedra', 'robsonConhecido', 't2'];
 
 // Normal online: 3 espaços de save só do online (o anfitrião escolhe um ao criar a sala; o lobby, em Opções, gerencia)
 export const ESPACOS_ONLINE = 3;
@@ -50,7 +50,7 @@ export function apagarSave(heroi){ try { localStorage.removeItem(chave(heroi)); 
 export function gravarSaveLocal(d){ if (d && d.heroi) try { localStorage.setItem(chave(d.heroi), JSON.stringify(d)); } catch {} }
 
 // Itens que nunca se perdem ao morrer: os presentes do Robson e os itens da história.
-const NUNCA_PERDE = new Set(['espadaLendaria', 'superballReal', 'pedraTeleporte', 'ingressos', 'marretaYone', 'superball', 'brinquedo', 'adagasDuplas', 'adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'frasco', 'frascoVazio', 'pata', 'grimorio', 'grimorioAceso', 'cogumeloDourado']);
+const NUNCA_PERDE = new Set(['espadaLendaria', 'superballReal', 'pedraTeleporte', 'ingressos', 'marretaYone', 'superball', 'brinquedo', 'adagasDuplas', 'adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'pata', 'grimorio', 'grimorioAceso', 'cogumeloDourado']);
 
 export const sistemaSave = {
   // Punição por morrer: perde 20% das moedas e, com 50% de chance, um item aleatório (menos os do Robson e os da história).
@@ -123,8 +123,8 @@ export const sistemaSave = {
     p.ferida = !!d.ferida;   // ferida grave só sara com a curandeira
     // Xeno: a adaga venenosa foi trocada pelas adagas duplas (a venenosa volta mais adiante no jogo)
     const troca = id => this.heroiId === 'xeno' && id === 'adagaVenenosa' ? 'adagasDuplas' : id;
-    this.itens = d.itens.map(id => id ? ITENS[troca(id)] : null);
-    this.mochila = (d.mochila || []).map(troca); this.tipoMochila = d.tipoMochila || 'bolsa'; this.armaduras = d.armaduras || []; this.vestido = d.vestido || {};
+    this.itens = d.itens.map(id => id && ITENS[troca(id)] ? ITENS[troca(id)] : null);   // (itens que saíram do jogo, como o frasco de água de Senkai, somem)
+    this.mochila = (d.mochila || []).map(troca).filter(id => ITENS[id]); this.tipoMochila = d.tipoMochila || 'bolsa'; this.armaduras = d.armaduras || []; this.vestido = d.vestido || {};
     if (this.recompensaDada) { this.itens = this.itens.map(it => it && it.id === 'pata' ? null : it); this.mochila = this.mochila.filter(id => id !== 'pata'); this.temPata = false; }   // (saves com a pata que ficou para trás)
     this.ajustarMissoesVila(); this.abates = this.abates || {};
     if (this.missoesVila.brinquedo.estado === 'aceita' && !this.temItem('brinquedo')) this.colocarPiao();

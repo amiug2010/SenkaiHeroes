@@ -17,7 +17,7 @@ export const sistemaDev = {
       h.sk += 5; p.sk = h.sk;
       const id = ARMA_DO_HEROI[this.heroiId];
       if (ARMADURAS[id]) { this.ganharArmadura(id); this.vestido[ARMADURAS[id].parte] = id; } else if (id) this.receberItem(id, true);
-      this.receberItem('machadinho', true); this.receberItem('cookie', true); this.receberItem('frasco', true); this.frascoDado = true; this.armasDadas = true;
+      this.receberItem('machadinho', true); this.receberItem('cookie', true); this.armasDadas = true;
     }
     const ir = (tx, ty) => { p.x = tx*T + 16; p.y = ty*T + 16; this.boneco.c.setPosition(p.x, p.y); this.cameras.main.centerOn(p.x, p.y); };
     const roxa = () => { this.area = 'roxa'; this.ajustarCamera(); this.biomas = 2; };

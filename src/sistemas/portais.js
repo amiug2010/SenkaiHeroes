@@ -23,58 +23,7 @@ const PORTAL_VOLTA = { x: ROXA.chegada.x - 2, y: ROXA.chegada.y };   // no mundo
 export const NIVEL_TECNICA = 5;   // nível mínimo para aprender a técnica especial
 
 export const sistemaPortais = {
-  iniciarPortais(){ this.portaisFixos = []; this.pilares = {}; this.armasDadas = false; this.frascoDado = false; this.montarFonte(); },
-
-  // ---------- fonte de Senkai (o poço no meio da vila) ----------
-  montarFonte(){
-    const x = VC.x*T, y = VC.y*T + 16;
-    const luz = this.add.image(x, y - 12, 'luz').setBlendMode(Phaser.BlendModes.ADD).setTint(0x50dcff).setDepth(y + 1).setScale(.55).setAlpha(.45);
-    this.tweens.add({ targets: luz, alpha: .2, scale: .65, duration: 1400, yoyo: true, repeat: -1 });
-    this.add.particles(x, y - 18, 'faisca', { speedY: { min: -40, max: -15 }, speedX: { min: -8, max: 8 }, lifespan: 1200, frequency: 260,
-      scale: { start: .35, end: 0 }, alpha: { start: .9, end: 0 }, tint: [0x50dcff, 0xb8f4ff] }).setDepth(y + 2);
-    this.interativos.push({ tipo: 'fonte', x, y, raio: 62 });
-  },
-
-  // onde está o frasco (barra ou mochila): { lugar, i, id }
-  acharFrasco(){
-    // um frasco vazio tem preferência (é o que dá para encher)
-    for (const alvo of ['frascoVazio', 'frasco']) {
-      let i = this.itens.findIndex(it => it && it.id === alvo);
-      if (i >= 0) return { lugar: 'barra', i, id: alvo };
-      i = this.mochila.indexOf(alvo);
-      if (i >= 0) return { lugar: 'mochila', i, id: alvo };
-    }
-    return null;
-  },
-
-  textoFonte(){
-    const f = this.acharFrasco();
-    return !f ? 'olhar a fonte de Senkai' : f.id === 'frascoVazio' ? 'encher o frasco na fonte' : 'fonte de Senkai (seu frasco está cheio)';
-  },
-
-  usarFonte(){
-    const p = this.p, f = this.acharFrasco();
-    if (!f) { this.texto(p.x, p.y - 60, 'A água da fonte brilha com Senkai...', '#8ff0ff'); return; }
-    // enche todos os frascos vazios (dá para comprar mais com o Mascate)
-    let n = 0;
-    this.itens.forEach((it, i) => { if (it && it.id === 'frascoVazio') { this.itens[i] = ITENS.frasco; n++; } });
-    this.mochila.forEach((id, i) => { if (id === 'frascoVazio') { this.mochila[i] = 'frasco'; n++; } });
-    if (!n) { this.texto(p.x, p.y - 60, 'Seu frasco já está cheio', '#9fb8bf'); return; }
-    this.desenharItens(); som('beber');
-    this.particulas.setParticleTint(0x50dcff); this.particulas.explode(18, p.x, p.y - 20);
-    this.texto(p.x, p.y - 60, 'Frasco cheio de água de Senkai!', '#8ff0ff');
-    this.salvar();
-  },
-
-  // Robson entrega o frasco e explica a fonte (também para quem já tinha ganhado a arma antes do frasco existir).
-  async falasFrasco(c){
-    await c.fala('Robson', 'Mais uma coisa: está vendo a fonte no meio da vila? Dela sai água de Senkai.');
-    await c.fala('Robson', 'Tome este frasco, já cheio. Beba quando o Senkai acabar: ele volta inteiro, até no estado crítico.');
-    await c.fala('Robson', 'Quando esvaziar, é só voltar à vila e encher de novo na fonte.');
-    const onde = this.receberItem('frasco', true); this.frascoDado = true;
-    this.particulas.setParticleTint(0x50dcff); this.particulas.explode(18, this.p.x, this.p.y - 26);
-    this.faixa(onde === 'mochila' ? 'Você recebeu um Frasco de água de Senkai! (está na mochila: tecla R)' : 'Você recebeu um Frasco de água de Senkai! Selecione e ataque para beber.', 5000);
-  },
+  iniciarPortais(){ this.portaisFixos = []; this.pilares = {}; this.armasDadas = false; },
 
   // ---------- portal permanente ----------
   abrirPortaisFixos(animado){
@@ -221,7 +170,6 @@ export const sistemaPortais = {
         this.faixa(onde === 'mochila' ? `Você recebeu: ${nomeItem}! A barra estava cheia: está na mochila (tecla R).`
           : `Você recebeu: ${nomeItem}! Aperte o número do slot para segurar.`, 5000);
       }
-      if (!this.frascoDado) await this.falasFrasco(c);
       // os outros viajantes
       await c.fala('Robson', 'Ah, quase esqueci: hoje cedo apareceu mais gente na vila. Quatro pessoas, do nada.');
       await c.fala('Robson', 'Estão perdidas como você estava. Vai lá falar com eles, perto da estalagem.');
@@ -249,7 +197,6 @@ export const sistemaPortais = {
       if (this.tutorial === 2) aoFim = () => this.liberarCura();
       this.falar(npc, falas, aoFim); return;
     }
-    if (this.armasDadas && !this.frascoDado) { this.rodarCena(async c => { await this.falasFrasco(c); this.salvar(); }); return; }
     const conversa = () => { const r = this.falasRobson(npc); this.falar(npc, r.falas, r.aoFim); };
     if (this.temPata) { conversa(); return; }   // primeiro o Robson recebe a prova da missão; só depois vêm os treinos
     const lista = this.treinosDisponiveis();

@@ -62,4 +62,6 @@ for s in ('equipamentos', 'loja', 'vila', 'extras', 'toad', 'toadRaivoso'):
 # ---- armaduras vestidas nos heróis e ícones das armaduras (desenha direto na resolução final, sem a camada HD) ----
 import subprocess  # noqa: E402
 subprocess.run([sys.executable, os.path.join(AQUI, 'armaduras.py')], check=True)
+# ---- 2ª temporada: a foto antiga da casa do Robson ----
+subprocess.run([sys.executable, os.path.join(AQUI, 'foto_robson.py')], check=True)
 print('ok')

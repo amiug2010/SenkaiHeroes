@@ -13,7 +13,7 @@ import { NPCS_TOAD } from './reinoToad.js';
 export const RETRATO = { Encapuzado: 'encapuzado', Cientista: 'cientista', 'Homem ferido': 'cientista', 'Vendedor': 'vendedor' };
 for (const n of NPCS) RETRATO[n.nome] = n.id;
 for (const n of NPCS_TOAD) RETRATO[n.nome] = n.sprite || n.id;
-Object.assign(RETRATO, { 'Vovó Toad': 'toadIdosa', 'Mestre dos Punhos': 'invasorPunho', 'Espadachim da Katana': 'invasorKatana', 'Arqueiro Encapuzado': 'invasorArqueiro', 'Mago Encapuzado': 'encapuzado', 'Aquele Cara Lá': 'encapuzado' });
+Object.assign(RETRATO, { 'Gordão': 'boxeador1', 'Vovó Toad': 'toadIdosa', 'Mestre dos Punhos': 'invasorPunho', 'Espadachim da Katana': 'invasorKatana', 'Arqueiro Encapuzado': 'invasorArqueiro', 'Mago Encapuzado': 'encapuzado', 'Aquele Cara Lá': 'encapuzado' });
 for (const [id, h] of Object.entries(HEROIS)) RETRATO[h.nome] = id;
 
 export const sistemaDialogo = {
@@ -57,6 +57,7 @@ export const sistemaDialogo = {
   falar(npc, falas, aoFim = null){
     if (!falas && this.precisaMachado(npc)) { this.conversaMachado(npc); return; }   // o primeiro morador dá o machado de pedra
     if (!falas && npc.id === 'robson') { this.conversarRobson(npc); return; }
+    if (!falas && npc.falasT2 && this.t2) falas = npc.falasT2;   // 2ª temporada: os moradores depois do incêndio
     if (npc.atracao && !falas) { this.conversarAtracao(npc); return; }   // festival (src/sistemas/festival.js)
     if (npc.heroiGrupo && !falas) { this.conversarGrupo(npc); return; }   // os outros viajantes
     if (npc.id === 'encapuzado') { this.conversarEncapuzado(npc); return; }
@@ -111,7 +112,8 @@ export const sistemaDialogo = {
     let alvo = null, melhor = Infinity;
     for (const it of this.interativos) {
       if (it.npc && (it.npc.dentro || it.npc.voltando || !it.npc.b.c.visible)) continue;   // morador dentro de casa
-      if (it.tipo === 'porta' && !this.podeBaterNaPorta()) continue;   // as portas só valem antes de conhecer o Robson (src/sistemas/tutorial.js)
+      if (it.tipo === 'porta' && !this.podeBaterNaPorta()) continue;
+      if (it.ativo && !it.ativo()) continue;   // interativos que só valem em certos momentos (2ª temporada: src/sistemas/temporada2.js)   // as portas só valem antes de conhecer o Robson (src/sistemas/tutorial.js)
       const ix = it.npc ? it.npc.x : it.x, iy = it.npc ? it.npc.y : it.y, d = Math.hypot(p.x - ix, p.y - iy);
       if (d < it.raio && d < melhor) { melhor = d; alvo = it; }
     }
@@ -120,7 +122,7 @@ export const sistemaDialogo = {
     const tumba = !p.morto && !!(this.tumulos && this.tumulos.some(t => Math.hypot(t.x - p.x, t.y - p.y) < 34));
     if (tumba) alvo = null;
     const acao = { fogo: 'descansar na fogueira', bau: 'abrir o baú', bauVila: 'abrir o baú da vila', pesca: 'pescar', painelLab: 'usar o painel da porta', bilhete: 'pegar o papel', portal: 'entrar no portal', pilar: 'tocar no pilar', piao: 'pegar o pião', achado: 'pegar o objeto perdido', exposicao: 'ver a exposição', porta: 'bater na porta' };
-    const txt = tumba ? 'segurar para reviver' : alvo ? (alvo.tipo === 'fonte' ? this.textoFonte() : alvo.tipo === 'fogo' && this.receitasPossiveis().length ? 'cozinhar ou descansar' : acao[alvo.tipo] || ((LOJAS[alvo.npc.id] && !this.falasMissaoVila(alvo.npc) && !(alvo.npc.toad && this.falasMissaoToad(alvo.npc))) ? 'ver a loja de ' : 'conversar com ') + alvo.npc.nome) : '';
+    const txt = tumba ? 'segurar para reviver' : alvo && alvo.rotulo ? (typeof alvo.rotulo === 'function' ? alvo.rotulo() : alvo.rotulo) : alvo ? (alvo.tipo === 'fogo' && this.receitasPossiveis().length ? 'cozinhar ou descansar' : acao[alvo.tipo] || ((LOJAS[alvo.npc.id] && !this.falasMissaoVila(alvo.npc) && !(alvo.npc.toad && this.falasMissaoToad(alvo.npc))) ? 'ver a loja de ' : 'conversar com ') + alvo.npc.nome) : '';
     if (this.onlineNormal && this.jogadores) {   // Normal online: cada convidado recebe o aviso dele; aqui aparece só o do anfitrião
       (this._avisosOn = this._avisosOn || [])[idx] = txt;
       if (idx === 0) { this.hud('aviso', 'h', txt ? '<span class="tecla">E</span> ' + txt : ''); this.hud('aviso', 'd', txt && !this.modoCelular ? 'block' : 'none'); }
@@ -134,9 +136,10 @@ export const sistemaDialogo = {
     const apertou = J(k.E);   // (lê sempre, para o aperto não ficar guardado para depois)
     if (alvo && (apertou || tocou)) {
       if (this.jogadores) this.contextoPadrao = idx;   // quem abriu a conversa é quem passa as falas
-      if (alvo.tipo === 'fogo') this.menuFogueira(alvo); else if (alvo.tipo === 'bau') this.abrirBau(alvo);
+      if (alvo.acao) alvo.acao(alvo);
+      else if (alvo.tipo === 'fogo') this.menuFogueira(alvo); else if (alvo.tipo === 'bau') this.abrirBau(alvo);
       else if (alvo.tipo === 'bauVila') this.abrirBauVila(); else if (alvo.tipo === 'pesca') this.pescar(); else if (alvo.tipo === 'painelLab') this.usarPainelLab(); else if (alvo.tipo === 'bilhete') this.pegarBilhete(alvo);
-      else if (alvo.tipo === 'portal') this.viajarPortal(alvo); else if (alvo.tipo === 'fonte') this.usarFonte(); else if (alvo.tipo === 'pilar') this.usarPilar(alvo);
+      else if (alvo.tipo === 'portal') this.viajarPortal(alvo); else if (alvo.tipo === 'pilar') this.usarPilar(alvo);
       else if (alvo.tipo === 'piao') this.pegarPiao();
       else if (alvo.tipo === 'achado') this.pegarAchado(alvo); else if (alvo.tipo === 'exposicao') this.verExposicao();
       else if (alvo.tipo === 'porta') this.baterNaPorta(alvo);

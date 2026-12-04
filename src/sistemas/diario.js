@@ -2,7 +2,7 @@ import { som } from '../audio/efeitos.js';
 import { $, recorteReal } from '../util.js';
 // primeiro quadro da textura, na resolução real da arte (o getBase64 do Phaser usa o tamanho reduzido)
 const imagemDoQuadro = f => { if (!f) return ''; const R = recorteReal(f), c = document.createElement('canvas'); c.width = R.w; c.height = R.h; c.getContext('2d').drawImage(f.source.image, R.x, R.y, R.w, R.h, 0, 0, R.w, R.h); return c.toDataURL(); };
-import { T, MW, MH, MUNDO_W, ROXA_X0, ROXA_X1, TOAD, MUSEU, ESTRADA, ARENA_TOAD , MH_ARCO } from '../mundo/constantes.js';
+import { T, MW, MH, MUNDO_W, ROXA_X0, ROXA_X1, TOAD, MUSEU, ESTRADA, ARENA_TOAD , MH_ARCO, CASA_INT } from '../mundo/constantes.js';
 import { MONSTROS } from '../dados/monstros.js';
 import { LOJAS } from './lojas.js';
 import { MISSOES_VILA } from './vila.js';
@@ -61,7 +61,7 @@ export const sistemaDiario = {
 
   // limites (em blocos) da área onde o herói está: o mundo normal ou o mundo roxo
   // (no mundo normal, só da montanha para leste: a praia do começo fica de fora)
-  limitesArea(){ return { roxa: [ROXA_X0, ROXA_X1], toad: [TOAD.x0, TOAD.x1 + 1], museu: [MUSEU.x0, MUSEU.x1 + 1], estrada: [ESTRADA.x0, ESTRADA.x1 + 1], arenaToad: [ARENA_TOAD.x0, ARENA_TOAD.x1 + 1] }[this.area] || [this.mapaEncolhido ? this.bordaEsquerda : MONTANHA_X, MUNDO_W]; },
+  limitesArea(){ return { roxa: [ROXA_X0, ROXA_X1], toad: [TOAD.x0, TOAD.x1 + 1], museu: [MUSEU.x0, MUSEU.x1 + 1], estrada: [ESTRADA.x0, ESTRADA.x1 + 1], arenaToad: [ARENA_TOAD.x0, ARENA_TOAD.x1 + 1], casa: [CASA_INT.x0, CASA_INT.x1 + 1] }[this.area] || [this.mapaEncolhido ? this.bordaEsquerda : MONTANHA_X, MUNDO_W]; },
   alturaArea(){ return this.area === 'mundo' ? MH : MH_ARCO; },   // só o mundo normal desce até o fim do mapa
 
   // pontos de interesse: { x, y (em pixels do mundo), cor, forma }
@@ -69,7 +69,7 @@ export const sistemaDiario = {
     const L = [], [x0, x1] = this.limitesArea(), dentro = o => o.x/T >= x0 && o.x/T < x1;
     for (const it of this.interativos) {
       if (it.npc) continue;
-      const cor = { fogo: '#ff9a3c', fonte: '#50dcff', portal: '#b46bff', pilar: '#ff4d6d', bau: '#ffd34d', bauVila: '#ffd34d', pesca: '#9fe8ff', piao: '#ffe066' }[it.tipo];
+      const cor = { fogo: '#ff9a3c', poco: '#50dcff', portal: '#b46bff', pilar: '#ff4d6d', bau: '#ffd34d', bauVila: '#ffd34d', pesca: '#9fe8ff', piao: '#ffe066' }[it.tipo];
       if (cor && dentro(it)) L.push({ x: it.x, y: it.y, cor, forma: it.tipo === 'piao' ? 'estrela' : 'ponto' });
     }
     for (const n of this.npcs || []) {
@@ -156,7 +156,7 @@ export const sistemaDiario = {
     ctx.drawImage(this.baseMapa(), x0, 0, larg, alt, 0, 0, cv.width, cv.height);
     for (const m of this.marcadores()) this.desenharMarcador(ctx, m, (m.x/T - x0)*esc, (m.y/T)*esc, esc);
     this.desenharHeroi(ctx, (this.p.x/T - x0)*esc, (this.p.y/T)*esc, esc);
-    $('mapaLegenda').innerHTML = [['#ffffff', 'Você'], ['#ffe066', '! Missão'], ['#f2c14e', 'Loja'], ['#ff9a3c', 'Fogueira'], ['#50dcff', 'Fonte'], ['#b46bff', 'Portal'], ['#9fe8ff', 'Pescaria'], ['#ff3b3b', 'Chefe']]
+    $('mapaLegenda').innerHTML = [['#ffffff', 'Você'], ['#ffe066', '! Missão'], ['#f2c14e', 'Loja'], ['#ff9a3c', 'Fogueira'], ['#b46bff', 'Portal'], ['#9fe8ff', 'Pescaria'], ['#ff3b3b', 'Chefe']]
       .map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('') + `<span>${this.textoHora()}</span>`;
   },
 

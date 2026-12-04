@@ -2,7 +2,7 @@
 export const BA = { x: 132, y: 24 }; // clareira do chefe
 // MH: altura do mapa. O mundo normal usa tudo (a floresta vai até o fim); as outras áreas usam só as 50 primeiras linhas (MH_ARCO).
 export const MH_ARCO = 50;
-export const T = 32, MW = 492, MH = 66, TUN = [23, 24, 25], VC = { x: 84, y: 24 };
+export const T = 32, MW = 528, MH = 66, TUN = [23, 24, 25], VC = { x: 84, y: 24 };
 // O mapa tem duas áreas separadas por uma faixa de vazio (só se passa pelo portal):
 // o mundo normal (colunas 0 a 149) e o mundo roxo (colunas 153 a 239).
 export const MUNDO_W = 150, VAZIO = [150, 152], ROXA_X0 = 153, ROXA_X1 = 240;
@@ -12,6 +12,8 @@ export const MUSEU = { x0: 336, x1: 377, y0: 10, y1: 40, entrada: { x: 339, y: 2
 export const ESTRADA = { x0: 381, x1: 438, y: 25 };
 // Segredo do reino: o porão das raízes, a arena redonda onde se luta contra o Toad Raivoso gigante (src/sistemas/toadRaivoso.js).
 export const ARENA_TOAD = { x0: 442, x1: 488, centro: { x: 465, y: 25 }, raio: 16 };
+// 2ª temporada: o interior das casas da vila (um lugar só, montado de novo a cada casa; src/sistemas/temporada2.js)
+export const CASA_INT = { x0: 494, x1: 524, y0: 12, y1: 38 };
 export const LAGO = { x: 74, y: 41.5, rx: 5.6, ry: 3.6, pier: { x: 74, y0: 37, y1: 40 } };   // laguinho ao sul da vila (pescaria)
 export const PORTAL_SUL = { x: 85, y: 45 };                     // portal negro na floresta ao sul da vila
 export const PORTAL_NORTE = { x: 84, y: 10 };                   // portal permanente para o mundo roxo (aberto pelo Robson depois do skinwalker)

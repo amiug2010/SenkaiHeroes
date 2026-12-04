@@ -7,6 +7,7 @@ import { sistemaCoop } from '../sistemas/coop.js';
 import { sistemaBots } from '../sistemas/bots.js';
 import { sistemaReinoToad, OBJ_TOAD, PERSONAGENS_TOAD } from '../sistemas/reinoToad.js';
 import { sistemaToadRaivoso } from '../sistemas/toadRaivoso.js';
+import { sistemaTemporada2 } from '../sistemas/temporada2.js';
 import { sistemaPvp } from '../sistemas/pvp.js';
 import { progressoCarregamento, carregou } from '../ui/carregando.js';
 import { som } from '../audio/efeitos.js';
@@ -158,7 +159,7 @@ export class Jogo extends Phaser.Scene {
     }
     // arte em alta resolução: as texturas carregadas passam a medir o tamanho do mundo (src/util.js)
     for (const k of this.textures.getTextureKeys()) if (!k.startsWith('__') && this.textures.get(k).source[0] && this.textures.get(k).source[0].image instanceof HTMLImageElement) reduzirTexturaHD(this.textures.get(k));
-    this.criarTexturas(); this.iniciarImpacto(); this.iniciarAmbiente();
+    this.criarTexturas(); this.criarTexturasT2(); this.iniciarImpacto(); this.iniciarAmbiente();
     this.gerarMapa();
     const cam = this.cameras.main;
     // Em telas pequenas (celular), a câmera se afasta para mostrar mais do mapa ao redor do herói.
@@ -208,6 +209,7 @@ export class Jogo extends Phaser.Scene {
     this.npcs = NPCS.map(n => this.criarNpc(n));   // moradores (src/sistemas/vilaMapa.js)
     this.iniciarToadRaivoso();   // segredo do reino (src/sistemas/toadRaivoso.js)
     this.iniciarReinoToad();   // moradores do Reino Toad e o estado do arco (src/sistemas/reinoToad.js)
+    this.t2v = null; this.t2Interativos = false;   // 2ª temporada (src/sistemas/temporada2.js)
     this.iniciarFestival();
     this.desabou = false; this.mouseAtivo = false; this.conversa = null;
     this.input.on('pointermove', () => { if (!this.modoCelular) this.mouseAtivo = true; });   // no celular, a mira segue o joystick
@@ -240,7 +242,8 @@ export class Jogo extends Phaser.Scene {
     if (this.onlineDados) this.iniciarOnline();
     else if (this.pvpDados && this.coop) this.iniciarPvp();
     else if (!this.dev && !temSave) { if (this.coop || (cfgOn && this.humanos().length > 1)) this.cenaAberturaGrupo(); else this.cenaAbertura(); }   // abertura: sozinho ou em grupo
-    this.atualizarTrancaArena(); this.atualizarTextoVila(); this.montarEstadoFestival();   // arena do lobisomem trancada até a última missão (src/sistemas/vila.js)
+    this.atualizarTrancaArena(); this.atualizarTextoVila(); this.montarEstadoFestival();
+    if (temSave) this.carregarTemporada2();   // fim da 1ª temporada / 2ª temporada (src/sistemas/temporada2.js)   // arena do lobisomem trancada até a última missão (src/sistemas/vila.js)
     this.conquistar('acordar'); this.registrarHeroiJogado();
   }
 
@@ -294,6 +297,7 @@ export class Jogo extends Phaser.Scene {
     this.atualizarMinimapa(dt);
     if (this.jogadores) { this.atualizarCameraCoop(); this.atualizarSetasCoop(); }
     this.atualizarSetaMissao();   // seta verde para quem pediu a missão pronta (src/sistemas/vila.js)
+    this.visualTemporada2();   // baldes, morador nas costas e névoa das casas (src/sistemas/temporada2.js)
     if (this.estado === 'cena') {
       // na cutscene não sobra nada da luta: barras de vida dos monstros e o último golpe de cada herói
       this.barras.clear();
@@ -309,6 +313,7 @@ export class Jogo extends Phaser.Scene {
     this.atualizarSuperball(dt); this.atualizarBolas(dt); this.atualizarFlechas(dt);
     this.atualizarInimigos(dt);
     this.atualizarProjToad(dt); this.atualizarInvasao(dt); this.setasInvasao(); this.regenToad1(dt); this.atualizarRaivoso(dt); this.atualizarPvp(); this.atualizarOnline(dt);   // invasão do museu (src/sistemas/reinoToad.js)
+    if (this.estado === 'jogando') this.atualizarTemporada2(dt);   // fogo dentro das casas
     if (this.estado === 'jogando') { this.atualizarMacacos(dt); this.atualizarGuia(dt); this.atualizarMundoRoxo(); this.atualizarMoedas(); this.verificarCheckpoints(); }
     if (this.estado !== 'jogando') { this.fimQuadroCoop(); return; }
     if (!this.p.morto) this.desenharJogador(dt);
@@ -368,4 +373,4 @@ export class Jogo extends Phaser.Scene {
 
 Object.assign(Jogo.prototype,
   sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave,
-  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaArco, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoToad, sistemaToadRaivoso, sistemaPvp, sistemaOnline, sistemaOnlineNormal, sistemaImpacto, sistemaAmbiente);
+  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaArco, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoToad, sistemaToadRaivoso, sistemaTemporada2, sistemaPvp, sistemaOnline, sistemaOnlineNormal, sistemaImpacto, sistemaAmbiente);
