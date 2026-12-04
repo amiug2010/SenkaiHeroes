@@ -190,6 +190,7 @@ export const sistemaBots = {
     const modoM = this.modoAliados || 'normal';
     for (const m of this.macacos || []) {
       if ((modoM === 'pacifico' || modoM === 'parado') && !(m.atacou && this.agora - (m.atacou[this.jogAtivo] ?? -99) < IA.esqueceHostil)) continue;
+      if (modoM === 'normal' && !(m.hostil && this.agora - m.hostil < IA.esqueceHostil)) continue;   // só o macaco que acertou alguém do grupo
       if (!m.vivo || !m.arvore || m.arvore.ativo === false || Math.hypot(m.x - lider.x, m.y - lider.y) > 330) continue;
       const a = m.alvoBot || (m.alvoBot = { macaco: m, x: m.arvore.x, y: m.arvore.y, r: m.arvore.r || 14 });
       const d = Math.hypot(a.x - p.x, a.y - p.y);
@@ -230,7 +231,12 @@ export const sistemaBots = {
     let tx = x, ty = y;
     if (!this.caminhoLivre(p.x, p.y, x, y, p.r)) {
       const R = this.rastroLider || [];
-      for (let i = R.length - 1; i >= 0; i--) if (this.caminhoLivre(p.x, p.y, R[i].x, R[i].y, p.r)) { tx = R[i].x; ty = R[i].y; break; }
+      // ponto do rastro que o aliado enxerga e que fica mais perto do destino (e não em cima de onde ele já está)
+      let melhor = Infinity;
+      for (let i = R.length - 1; i >= 0; i--) {
+        const q = R[i]; if (Math.hypot(q.x - p.x, q.y - p.y) < 14 || !this.caminhoLivre(p.x, p.y, q.x, q.y, p.r)) continue;
+        const dq = Math.hypot(q.x - x, q.y - y); if (dq < melhor) { melhor = dq; tx = q.x; ty = q.y; }
+      }
     }
     let a = Math.atan2(ty - p.y, tx - p.x);
     // sonda um pouco à frente; se bater, tenta ângulos para os lados
@@ -300,13 +306,13 @@ export const sistemaBots = {
           if (d > IA.bolaLonge + 40) ir(alvo.x, alvo.y);
           else if (d < IA.bolaPerto) { const fx = p.x - alvo.x, fy = p.y - alvo.y, n = Math.hypot(fx, fy) || 1; ir(p.x + fx/n*60, p.y + fy/n*60, 4); }
           if (!vx && !vy) p.ang = ang;
-          if (d <= Math.min(IA.bolaLonge + 60, this.alcanceArco() - 10) && p.recarga <= 0 && !(p.tAtkBot > 0)) { p.ang = ang; k.J._justDown = true; p.tAtkBot = .35; }
+          if (d <= Math.min(IA.bolaLonge + 60, this.alcanceArco() - 10) && p.recarga <= 0 && !(p.tAtkBot > 0)) { p.ang = ang; p.miraFixa = this.agora; k.J._justDown = true; p.tAtkBot = .35; }
         } else if (this.heroiId === 'gatovei' && temBola) {   // Gatovei com a superball: briga de longe (lança, espera a bola voltar e lança de novo)
           if (this.slot !== 0) this.slot = 0;
           if (d > IA.bolaLonge) ir(alvo.x, alvo.y);
           else if (d < IA.bolaPerto) { const fx = p.x - alvo.x, fy = p.y - alvo.y, n = Math.hypot(fx, fy) || 1; ir(p.x + fx/n*60, p.y + fy/n*60, 4); }   // perto demais: recua
           if (!vx && !vy) p.ang = ang;
-          if (!this.bolaFora && d <= IA.bolaLonge && p.recarga <= 0 && !(p.tAtkBot > 0)) { p.ang = ang; k.J._justDown = true; p.tAtkBot = IA.esperaAtaque[0] + Math.random()*(IA.esperaAtaque[1] - IA.esperaAtaque[0]); }
+          if (!this.bolaFora && d <= IA.bolaLonge && p.recarga <= 0 && !(p.tAtkBot > 0)) { p.ang = ang; p.miraFixa = this.agora; k.J._justDown = true; p.tAtkBot = IA.esperaAtaque[0] + Math.random()*(IA.esperaAtaque[1] - IA.esperaAtaque[0]); }
         } else {
           if (this.heroiId === 'gatovei' && temBola) this.slot = this.bolaFora ? null : 0;   // com a bola no ar, briga na mão
           if (this.heroiId === 'gatovei' && !this.bolaFora && d <= 70) this.slot = null;
@@ -346,19 +352,20 @@ export const sistemaBots = {
         // segue o caminho por onde o líder passou (como uma fila andando atrás dele), cada um um pouco mais para trás;
         // assim eles andam ATRÁS do jogador, e não copiam o movimento dele (girar o herói não gira a fila)
         const bots = this.jogadores.filter(j => j.bot), k2 = Math.max(0, bots.findIndex(j => j.p === p));
-        let [ox, oy] = this.pontoNoRastro(humano, IA.distSeguir + k2*IA.espacoFila);
-        if (this.bloqueado(ox, oy, p.r)) { ox = humano.x; oy = humano.y; }
-        const d = Math.hypot(ox - p.x, oy - p.y), dLider = Math.hypot(humano.x - p.x, humano.y - p.y);
-        // só sai do lugar quando o líder já foi para longe (cada um com uma distância e um tempinho de reação diferentes);
-        // assim, passinhos do jogador para lá e para cá não fazem o grupo todo andar junto, como um espelho
-        const longe = IA.soltarFila + k2*IA.espacoFila;
-        if (!p.andandoFila) {
-          if (dLider > longe) { p.tReacao = (p.tReacao ?? (.15 + Math.random()*.35)) - dt; if (p.tReacao <= 0) { p.andandoFila = true; p.tReacao = null; } }
-          else p.tReacao = null;
-        }
+        // fila indiana: cada aliado segue quem está logo à frente dele (o 1º segue o jogador).
+        // Só anda quando quem está à frente se afasta; para logo atrás dele. Assim eles andam em fila, atrás,
+        // e não acompanham cada passinho do jogador.
+        const frente = k2 === 0 ? humano : bots[k2 - 1].p;
+        const gap = k2 === 0 ? IA.distSeguir : IA.espacoFila;
+        const d = Math.hypot(frente.x - p.x, frente.y - p.y), dLider = Math.hypot(humano.x - p.x, humano.y - p.y);
+        if (!p.andandoFila && d > gap*1.7) { p.tReacao = (p.tReacao ?? (.12 + k2*.08 + Math.random()*.15)) - dt; if (p.tReacao <= 0) { p.andandoFila = true; p.tReacao = null; } }
+        else if (!p.andandoFila) p.tReacao = null;
         if (p.andandoFila) {
-          ir(ox, oy, IA.pararEm); if (d <= IA.pararEm || dLider < IA.distSeguir*.8) p.andandoFila = false;
-          if (d > 260 && (vx || vy) && Math.random() < .02) this.dashBot(Math.atan2(vy, vx), 30);   // ficou muito para trás: de vez em quando, um dash
+          // vai até o ponto logo atrás de quem está à frente (do lado de onde o próprio aliado vem)
+          const a = Math.atan2(p.y - frente.y, p.x - frente.x), ox = frente.x + Math.cos(a)*gap, oy = frente.y + Math.sin(a)*gap;
+          ir(ox, oy, 8);
+          if (d <= gap*1.05) p.andandoFila = false;
+          if (dLider > 320 && (vx || vy) && Math.random() < .02) this.dashBot(Math.atan2(vy, vx), 30);   // ficou muito para trás: de vez em quando, um dash
         }
         if (!p.andandoFila && Math.hypot(humano.x - p.x, humano.y - p.y) > 16) {   // parado: vira aos poucos para o líder
           const alvoAng = Math.atan2(humano.y - p.y, humano.x - p.x), dif = Math.atan2(Math.sin(alvoAng - p.ang), Math.cos(alvoAng - p.ang));
