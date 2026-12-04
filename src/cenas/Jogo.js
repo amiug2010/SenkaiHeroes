@@ -165,6 +165,7 @@ export class Jogo extends Phaser.Scene {
     // (a câmera também acompanha o tamanho da tela: o Phaser cria a câmera com o tamanho inicial da página)
     this.ajustarZoom = () => { cam.setSize(this.scale.width, this.scale.height); this.zoomBase = tela.escala*Math.max(.55, Math.min(1, this.scale.height/tela.escala/600)); /* (tela.escala: a tela tem mais pixels que a página) */ if (!this.descansandoFogo) cam.setZoom(this.zoomBase); };
     this.ajustarZoom(); this.scale.off('resize', this._aoRedimensionar); this._aoRedimensionar = () => { this.ajustarZoom(); if (this.refazerDivisao) this.refazerDivisao(); }; this.scale.on('resize', this._aoRedimensionar);
+    this.mapaEncolhido = false; this.desabou = false;   // (a cena é reaproveitada: sem isso, a câmera ficava presa na vila, com o limite da partida anterior)
     this.area = 'mundo'; this.ajustarCamera();
     this.teclas = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,J,Q,E,F,SPACE,R,Z,X,C,V,M,SHIFT,ONE,TWO,THREE,FOUR,FIVE');
     this.teclas.ATK = this.teclas.C; this.teclas.DASH = this.teclas.V;   // C ataca e V dá dash (além do mouse e do J)
