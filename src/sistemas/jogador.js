@@ -21,7 +21,7 @@ export const sistemaJogador = {
     if (p.saiuCasa && this.area === 'casa') return;   // 2ª temporada: já saiu da casa e espera os outros (src/sistemas/temporada2.js)
     let mx = (k.D.isDown || k.RIGHT.isDown) - (k.A.isDown || k.LEFT.isDown);
     let my = (k.S.isDown || k.DOWN.isDown) - (k.W.isDown || k.UP.isDown);
-    if (this.modoCelular && (toque.mx || toque.my)) { mx = toque.mx; my = toque.my; }   // joystick do celular
+    if (this.modoCelular && !this.ehBot() && (toque.mx || toque.my)) { mx = toque.mx; my = toque.my; }   // joystick do celular (só para o jogador: os aliados do computador têm as teclas deles)
     const anda = mx || my;
     if (anda) { const l = Math.hypot(mx, my); mx /= l; my /= l; }
     if (p.descanso !== null && (anda || k.J.isDown || k.SPACE.isDown)) { p.descanso = null; this.texto(p.x, p.y - 56, 'Descanso interrompido', '#9fb8bf'); }
@@ -72,7 +72,7 @@ export const sistemaJogador = {
       if (J(k.J) || (k.ATK && J(k.ATK))) this.atacar();
       if (J(k.Q)) this.iniciarCura();
     }
-    p.bloqueando = !!(k.SPACE && k.SPACE.isDown) || !!(this.modoCelular && toque.espaco);
+    p.bloqueando = !!(k.SPACE && k.SPACE.isDown) || !!(this.modoCelular && !this.ehBot() && toque.espaco);
     if (p.atkPendente !== null && p.atkPendente !== undefined && this.agora - p.atkPendente > REGRA.janelaSocoSenkai) { p.atkPendente = null; this.golpear('normal'); }   // não veio o Espaço: golpe normal
     this.atualizarCura(dt);
     this.atualizarVeneno(dt);
