@@ -18,6 +18,7 @@ export const sistemaJogador = {
   atualizarJogador(dt){
     const k = this.teclas, J = Phaser.Input.Keyboard.JustDown;
     const p = this.p;
+    if (p.saiuCasa && this.area === 'casa') return;   // 2ª temporada: já saiu da casa e espera os outros (src/sistemas/temporada2.js)
     let mx = (k.D.isDown || k.RIGHT.isDown) - (k.A.isDown || k.LEFT.isDown);
     let my = (k.S.isDown || k.DOWN.isDown) - (k.W.isDown || k.UP.isDown);
     if (this.modoCelular && (toque.mx || toque.my)) { mx = toque.mx; my = toque.my; }   // joystick do celular

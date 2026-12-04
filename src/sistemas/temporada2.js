@@ -370,16 +370,28 @@ export const sistemaTemporada2 = {
     this.faixa('Leve o morador até a porta (você anda 20% mais devagar).', 3500);
   },
 
+  // Entra um, entram todos; mas para voltar à vila, todos os jogadores precisam sair pela porta.
+  // Quem sai antes espera do lado de fora (some da casa) até o último sair. (Os bots saem junto com o grupo.)
   sairDaCasaT2(){
     const L = this.t2v.int; if (!L) return;
     const casa = L.casa;
+    if (casa !== 'robson' && this.jogadores) {
+      const hs = this.humanos();
+      this.p.saiuCasa = true;
+      const fora = hs.filter(k => this.dadosJogador(k).p.saiuCasa).length;
+      if (fora < hs.length) {
+        som('passo'); this.faixa(`${this.h.nome} saiu da casa. Esperando os outros saírem (${fora}/${hs.length})...`, 3500);
+        return;
+      }
+    }
+    const casaVaziaAntes = casa !== 'robson' && this.casaVaziaT2(casa);
     this.rodarCena(async c => {
       const cam = this.cameras.main;
       cam.fadeOut(250, 0, 0, 0); await c.espera(280);
       // quem estava carregando alguém
       const lista = this.jogadores ? this.jogadores.map((_, k) => this.dadosJogador(k).p) : [this.p];
       const salvos = [];
-      for (const q of lista) if (q.carregando) { salvos.push(q.carregando.id); q.carregando = null; }
+      for (const q of lista) { q.saiuCasa = false; if (q.carregando) { salvos.push(q.carregando.id); q.carregando = null; } }
       if (casa !== 'robson') this.t2.casas[casa] = (this.t2.casas[casa] || 0) + salvos.length;
       this.limparInterior();
       const cs = casa === 'robson' ? CASAS[CASA_ROBSON] : CASAS[casa];
@@ -396,6 +408,11 @@ export const sistemaTemporada2 = {
       const n = this.contaSalvosT2(), tot = CASAS_FOGO.length*this.presosPorCasa();
       som('certo'); this.particulas.setParticleTint(0x8dff9a); this.particulas.explode(20, this.p.x, this.p.y - 30);
       this.ajustarFogoT2();
+      if (!casaVaziaAntes && this.casaVaziaT2(casa)) {   // alguém comenta que não sobrou ninguém lá dentro
+        const quem = ['kaiser', 'lucas', 'xeno', 'gatovei', 'yone'][(casa + this.t2.resgatados.length) % 5];
+        const fala = ['Essa casa tá vazia agora. Não sobrou ninguém lá dentro.', 'Pronto, dessa casa não tem mais ninguém pra tirar.', 'Conferi tudo: não tem mais gente nessa casa.'][casa % 3];
+        await c.fala(NOME(quem), fala);
+      }
       if (!this.t2.baldes) await this.cenaBaldesT2(c);
       else this.faixa(`Morador salvo! (${n}/${tot})`, 3000);
       if (this.todosSalvosT2()) $('missao').textContent = this.t2.aguas >= AGUAS ? '' : 'Apague o incêndio com o balde';
@@ -644,7 +661,7 @@ export const sistemaTemporada2 = {
     const cam = this.cameras.main; $('missao').textContent = '';
     cam.fadeOut(700, 0, 0, 0); await c.espera(750);
     this.limparInterior();
-    // lá fora: o Pescador empresta a carroça; o Gordão e os trigêmeos vão junto; o arqueiro fica
+    // lá fora: o Pescador empresta a carroça; o Gordão e os trigêmeos vão junto; o arqueiro também
     const rb = CASAS[CASA_ROBSON];
     this.irParaArea('mundo', rb.x*T + 40, rb.y*T + 90);
     const gordao = this.figuranteT2('boxeador1', rb.x*T + 150, rb.y*T + 110);
@@ -652,7 +669,7 @@ export const sistemaTemporada2 = {
     await c.fala('Pescador', 'A carroça é de vocês. Tragam o Robson de volta. É só isso que eu peço.');
     await c.fala('Gordão', 'Eu vou junto! O Robson me ensinou a lutar. Agora é minha vez de ajudar ele.');
     await c.fala('Toad 1', 'A gente também vai. Ninguém fica pra trás.');
-    await c.fala('Arqueiro Encapuzado', 'Eu fico. Ajudo a reconstruir a vila... é o mínimo que eu posso fazer.');
+    await c.fala('Arqueiro Encapuzado', 'Eu também vou. Depois de tudo... é o mínimo que eu posso fazer.');
     await c.fala(NOME('kaiser'), '...Obrigado.');
     gordao.destruir();
     cam.fadeOut(700, 0, 0, 0); await c.espera(800);
@@ -684,9 +701,9 @@ export const sistemaTemporada2 = {
     sacode.stop();
     await c.fala(NOME('lucas'), 'Saiam todos. Vejam isso.');
     // todo mundo desce e olha para o telão gigante ao lado da estrada
-    const quem = ['kaiser', 'xeno', 'gatovei', 'yone', 'lucas', 'boxeador1', 'toad1', 'toad2', 'toad3'];
+    const quem = ['kaiser', 'xeno', 'gatovei', 'yone', 'lucas', 'boxeador1', 'invasorArqueiro', 'toad1', 'toad2', 'toad3'];
     piloto.destruir(); gord.destruir(); segue.remove(); segueG.remove();
-    const desceu = quem.map((id, k) => { const s = this.figurante(id, CX - 150 + k*34, CY + 70 + (k % 2)*16); s.atualizar(0, { anda: false, ang: -Math.PI/2, golpe: -1 }); return s; });
+    const desceu = quem.map((id, k) => { const s = this.figurante(id, CX - 165 + k*34, CY + 70 + (k % 2)*16); s.atualizar(0, { anda: false, ang: -Math.PI/2, golpe: -1 }); return s; });
     const TX = CX + 40, TY = CY - 230, TW = 560, TH = 300;
     const telao = [];
     const g = this.add.graphics().setDepth(90050); telao.push(g);
@@ -758,6 +775,7 @@ export const sistemaTemporada2 = {
         const lado = Math.cos(q.ang || 0) >= 0 ? 1 : -1;
         b.setTexture(q.balde === 'cheio' ? 'baldeCheioT2' : 'baldeT2').setVisible(d.boneco.c.visible).setPosition(q.x + 13*lado, q.y - 10).setDepth(q.y + 2).setScale(1.2);
       } else if (b) b.setVisible(false);
+      if (q.saiuCasa && this.area === 'casa') { d.boneco.c.setVisible(false); if (q.carregando && q.carregando.corpo) q.carregando.corpo.c.setVisible(false); continue; }
       // morador nas costas
       if (q.carregando && q.carregando.corpo && q.carregando.corpo.c.active) q.carregando.corpo.c.setPosition(q.x, q.y - 24).setDepth(q.y + 3).setAngle(90).setScale(.85);
     }
@@ -791,7 +809,7 @@ export const sistemaTemporada2 = {
       const lista = this.jogadores ? this.humanos() : [0];
       for (const k of lista) {
         const q = this.jogadores ? this.dadosJogador(k).p : this.p;
-        if (q.morto || q.invul > 0 || Math.hypot(q.x - f.x, q.y - f.y) > f.r + q.r) continue;
+        if (q.morto || q.saiuCasa || q.invul > 0 || Math.hypot(q.x - f.x, q.y - f.y) > f.r + q.r) continue;
         const queima = () => {
           if (this.tomarDano(8, { x: f.x, y: f.y, fogo: true })) { this.texto(q.x, q.y - 60, 'Queimou!', '#ff8f4a'); q.invul = Math.max(q.invul, .9); }   // (o empurrão para longe do fogo vem junto)
         };
@@ -819,7 +837,7 @@ export const sistemaTemporada2 = {
   // depois de carregar: no fim da 1ª temporada (sem a 2ª começada), a tela de fim; na 2ª, o estado em que parou
   carregarTemporada2(){
     if (!this.fimTemporada1) return;
-    if (!this.t2) { this.time.delayedCall(60, () => this.mostrarFimTemporada()); return; }
+    if (!this.t2) { this.time.delayedCall(60, () => this.comecarTemporada2()); return; }   // save que terminou a 1ª temporada: começa direto na 2ª
     if (this.t2.etapa === 'fim') { this.time.delayedCall(60, () => this.mostrarFimT2()); return; }
     this.musicaForcada = this.t2.etapa === 'resgate' ? 'desastre' : null;
     if (this.t2.etapa === 'resgate') this.destruirVila(true);
