@@ -249,6 +249,26 @@ export const sistemaJogador = {
       this.arco.fillStyle(p.revestido ? 0x7fe7ff : 0xffffff, .55*(1 - a*.6));
       this.arco.slice(p.x, p.y - 12, this.alcanceGolpe() + 2, p.ang - 1.15, p.ang - 1.15 + 2.3*Math.min(1, a*1.6 + .2), false); this.arco.fillPath();
     }
+    this.barraVidaOnline();
+  },
+
+  // Normal online: barrinha de vida em cima da cabeça de cada pessoa do grupo (como a dos aliados do computador).
+  // Cada um vê a dos companheiros, mas não a própria: a do convidado vai no desenho dele (que a tela dele não copia)
+  // e a do anfitrião vai num desenho à parte, que a câmera do anfitrião não mostra.
+  barraVidaOnline(){
+    const online = !!(this.onlineNormal && !(this.ehConvidado && this.ehConvidado()) && this.jogadores && this.jogadores.length > 1);
+    const anfitriao = this.jogAtivo === 0 || !this.jogadores;
+    if (anfitriao && this.gVidaHost && this.gVidaHost.scene) this.gVidaHost.clear();
+    if (!online || this.ehBot()) return;
+    let g = this.arco;
+    if (anfitriao) {
+      if (!this.gVidaHost || !this.gVidaHost.scene) { this.gVidaHost = this.add.graphics().setDepth(90000); this.cameras.main.ignore(this.gVidaHost); }
+      g = this.gVidaHost;
+    }
+    const p = this.p, f = Math.max(0, p.vida/this.h.vida), by = p.y - 62;
+    g.fillStyle(0x0b141a, .85).fillRect(p.x - 17, by, 34, 6);
+    g.fillStyle(this.critico() ? 0xff4646 : 0x8dff9a, 1).fillRect(p.x - 16, by + 1, 32*f, 4);
+    g.fillStyle(this.corSenkai || 0xffffff, 1).fillRect(p.x - 17, by - 2, 34, 2);   // faixinha com a cor do herói
   },
 
   // Espaço apertado: marca a hora (block perfeito e soco de Senkai). Se um golpe chegou há pouquíssimo tempo, vira perfect block.

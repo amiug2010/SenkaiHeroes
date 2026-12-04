@@ -209,9 +209,9 @@ export const sistemaVila = {
     this.hud('missaoVila', 't', linhas.join(' · '));
   },
 
-  // ---------- seta verde: missão pronta, aponta para quem pediu ----------
-  // Quando uma missão fica pronta (falta só entregar), uma seta verde na borda da tela aponta para o morador dela
-  // (o mais perto, se forem vários). Some quando ele aparece na tela. Só no mapa onde o herói está.
+  // ---------- seta verde: aponta para onde a missão continua ----------
+  // Missão pronta (falta só entregar), passo da história (bater na porta do Robson, os trigêmeos...) ou a 2ª temporada.
+  // Alvo fora da tela: seta verde na borda, apontando para o mais perto. Alvo na tela: a seta flutua em cima da cabeça dele.
   npcsMissaoPronta(){
     const ids = [];
     for (const k of TODAS_VILA) {
@@ -222,26 +222,46 @@ export const sistemaVila = {
     if (this.temPata && !this.recompensaDada) ids.push('robson');
     return ids;
   },
-  atualizarSetaMissao(){
-    if (!this.setaMissao || !this.setaMissao.scene) { this.setaMissao = this.add.image(0, 0, 'setaJogador').setDepth(95001).setVisible(false); this.setaMissao.espelhoNao = true; }
-    const seta = this.setaMissao, cam = this.cameras.main;
-    if (!(this.estado === 'jogando' || this.estado === 'dialogo') || this.telaDividida || !this.npcs || !this.missoesVila || (this.ehConvidado && this.ehConvidado())) { seta.setVisible(false); return; }
-    const p = this.p, pontos = this.alvosSetaT2 && this.alvosSetaT2();   // 2ª temporada: casas, poço, casa do Robson (src/sistemas/temporada2.js)
-    if (pontos) {
-      let alvo = null, dm = Infinity;
-      for (const q of pontos) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < dm) { dm = d; alvo = q; } }
-      if (alvo) this.posicionarSeta(seta, cam, alvo, 0x3ddc6a); else seta.setVisible(false);
-      return;
-    }
-    const ids = this.npcsMissaoPronta(); if (!ids.length) { seta.setVisible(false); return; }
-    const lim = cam.getBounds();
-    let alvo = null, dm = Infinity;
+  // todos os lugares para onde as missões apontam agora (só no mapa onde o herói está). alt: altura da cabeça/porta
+  alvosMissao(){
+    const pontos = this.alvosSetaT2 && this.alvosSetaT2();   // 2ª temporada: casas, poço, casa do Robson (src/sistemas/temporada2.js)
+    if (pontos) return pontos.map(q => ({ x: q.x, y: q.y, alt: 62 }));
+    const L = [], lim = this.cameras.main.getBounds(), ids = this.npcsMissaoPronta();
+    if (this.arcoToad === 2) ids.push('toad2');   // história: falar com os trigêmeos no banco da praça
+    if (!this.recompensaDada && !this.temPata && this.missaoLobo === 'nenhuma' && this.vilaConcluida && this.vilaConcluida()) ids.push('robson');   // história: o Robson pede o Lobo Gigante
     for (const n of this.npcs) {
       if (!ids.includes(n.id) || !lim.contains(n.x, n.y) || (n.b && n.b.c && n.b.c.visible === false)) continue;
-      const d = Math.hypot(n.x - p.x, n.y - p.y); if (d < dm) { dm = d; alvo = n; }
+      L.push({ x: n.x, y: n.y, alt: 64 });
     }
-    if (!alvo) { seta.setVisible(false); return; }
-    this.posicionarSeta(seta, cam, alvo, 0x3ddc6a);
+    if (this.podeBaterNaPorta && this.podeBaterNaPorta()) {   // história: bater na porta da casa verde (o Robson)
+      const porta = (this.interativos || []).find(i => i.tipo === 'porta');
+      if (porta && lim.contains(porta.x, porta.y)) L.push({ x: porta.x, y: porta.y, alt: 62 });
+    }
+    return L;
+  },
+  atualizarSetaMissao(){
+    if (!this.setaMissao || !this.setaMissao.scene) { this.setaMissao = this.add.image(0, 0, 'setaJogador').setDepth(95001).setVisible(false); this.setaMissao.espelhoNao = true; }
+    const seta = this.setaMissao, cam = this.cameras.main, cabeca = this.setasCabeca || (this.setasCabeca = []);
+    const esconder = () => { seta.setVisible(false); for (const s of cabeca) s.setVisible(false); };
+    if (!(this.estado === 'jogando' || this.estado === 'dialogo') || this.telaDividida || !this.npcs || !this.missoesVila || (this.ehConvidado && this.ehConvidado())) { esconder(); return; }
+    const p = this.p, alvos = this.alvosMissao(), v = cam.worldView, m = 6;
+    // na tela: o meio do corpo dele (ou da porta) aparece
+    const naTela = a => a.x > v.x + m && a.x < v.right - m && a.y - a.alt*.5 > v.y + m && a.y - a.alt*.5 < v.bottom - m;
+    let fora = null, dm = Infinity, n = 0, algumNaTela = false;
+    for (const a of alvos) {
+      if (naTela(a)) {
+        algumNaTela = true;
+        if (this.estado !== 'jogando') continue;   // (durante as conversas, a seta de cima da cabeça some)
+        let s = cabeca[n];
+        if (!s || !s.scene) { s = cabeca[n] = this.add.image(0, 0, 'setaJogador').setDepth(95001).setTint(0x3ddc6a); s.espelhoNao = true; }
+        const y = Math.max(v.y + 14, a.y - a.alt - 12 + Math.sin(this.agora*5)*5);   // flutua (e não sai pelo topo da tela)
+        s.setVisible(true).setPosition(a.x, y).setRotation(Math.PI).setScale(1.5);
+        n++;
+      } else { const d = Math.hypot(a.x - p.x, a.y - p.y); if (d < dm) { dm = d; fora = a; } }
+    }
+    for (let i = n; i < cabeca.length; i++) cabeca[i].setVisible(false);
+    // a da borda só aparece quando nenhum alvo está na tela
+    if (fora && !algumNaTela) this.posicionarSeta(seta, cam, fora, 0x3ddc6a); else seta.setVisible(false);
   },
 
   // lista para o diário (src/sistemas/diario.js)

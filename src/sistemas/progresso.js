@@ -14,7 +14,7 @@ export const ATRIBUTOS = [                         // a Resistência só sobe co
   { k: 'C', nome: 'Carisma', efeito: 'desconto nas lojas (3% por ponto)' },
 ];
 const MAX_ATRIBUTO = 10;
-const TIRAR_ATE = 2;   // dá para tirar pontos até o valor inicial do herói menos 2 (o ponto volta para distribuir)
+const DIFERENCA_MAX = 5;   // o maior atributo pode ficar no máximo 5 acima do menor (ex.: para pôr o 9º ponto num atributo, o menor tem que ser pelo menos 4)
 
 export const sistemaProgresso = {
   iniciarProgresso(){
@@ -93,23 +93,34 @@ export const sistemaProgresso = {
   desenharAtributos(){
     const h = this.h;
     $('ptsAtributos').textContent = this.pontos;
-    $('notaAtributos').textContent = `Cada atributo vai até ${MAX_ATRIBUTO}. Com o "-", dá para tirar até ${TIRAR_ATE} pontos do valor inicial do herói e usar em outro. A Resistência (${h.R}) só sobe com armaduras.`;
-    $('listaAtributos').innerHTML = ATRIBUTOS.map(a => `
+    $('notaAtributos').textContent = `Cada atributo vai até ${MAX_ATRIBUTO} e nunca fica abaixo do valor inicial do herói. O maior atributo pode ficar no máximo ${DIFERENCA_MAX} acima do menor. Ao lado de cada um: mínimo/máximo agora. A Resistência (${h.R}) só sobe com armaduras.`;
+    $('listaAtributos').innerHTML = ATRIBUTOS.map(a => {
+      const [mn, mx] = this.faixaAtributo(a.k), v = h[a.k];
+      return `
       <div class="attr"><b>${a.nome}</b><span>${a.efeito}</span>
-      <button class="btn menos" data-k="${a.k}" ${h[a.k] <= this.minimoAtributo(a.k) ? 'disabled' : ''} title="Mínimo: ${this.minimoAtributo(a.k)}">-</button><i>${h[a.k]}</i>
-      <button class="btn mais" data-k="${a.k}" ${this.pontos <= 0 || h[a.k] >= MAX_ATRIBUTO ? 'disabled' : ''}>+</button></div>`).join('');
+      <button class="btn menos" data-k="${a.k}" ${v <= mn ? 'disabled' : ''} title="Mínimo: ${mn}">-</button><i>${v}</i>
+      <button class="btn mais" data-k="${a.k}" ${this.pontos <= 0 || v >= mx ? 'disabled' : ''} title="Máximo: ${mx}">+</button><small class="faixaAttr" title="mínimo/máximo">${Math.min(mn, v)}/${Math.max(mx, v)}</small></div>`;
+    }).join('');
     document.querySelectorAll('#listaAtributos .mais').forEach(b => b.addEventListener('click', () => {
-      if (this.pontos <= 0 || this.h[b.dataset.k] >= MAX_ATRIBUTO) return;
-      this.h[b.dataset.k]++; this.pontos--; this.desenharAtributos();
+      const k = b.dataset.k; if (this.pontos <= 0 || this.h[k] >= this.faixaAtributo(k)[1]) return;
+      this.h[k]++; this.pontos--; this.desenharAtributos();
     }));
     document.querySelectorAll('#listaAtributos .menos').forEach(b => b.addEventListener('click', () => {
-      const k = b.dataset.k; if (this.h[k] <= this.minimoAtributo(k)) return;
+      const k = b.dataset.k; if (this.h[k] <= this.faixaAtributo(k)[0]) return;
       this.h[k]--; this.pontos++; this.desenharAtributos();
     }));
   },
 
-  // o menor valor que um atributo pode ter: o inicial do herói menos TIRAR_ATE (nunca abaixo de 1)
-  minimoAtributo(k){ const H = HEROIS[this.heroiId]; return Math.max(1, (H && H[k] != null ? H[k] : 1) - TIRAR_ATE); },
+  // o valor inicial do herói: nenhum atributo fica abaixo dele
+  minimoAtributo(k){ const H = HEROIS[this.heroiId]; return Math.max(1, H && H[k] != null ? H[k] : 1); },
+  // [mínimo, máximo] que o atributo k pode ter agora, olhando os outros: subir até o menor dos outros + 5 (e até 10);
+  // descer até o maior dos outros - 5 (e nunca abaixo do inicial)
+  faixaAtributo(k){
+    const outros = ATRIBUTOS.filter(a => a.k !== k).map(a => this.h[a.k]);
+    const mn = Math.max(this.minimoAtributo(k), Math.max(...outros) - DIFERENCA_MAX);
+    const mx = Math.min(MAX_ATRIBUTO, Math.min(...outros) + DIFERENCA_MAX);
+    return [mn, mx];
+  },
 
   fecharAtributos(){
     if (!this.menuAtributos) return;

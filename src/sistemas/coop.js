@@ -275,6 +275,7 @@ export const sistemaCoop = {
     const bot = this.ehBot(), perda = !bot && this.ouro > 0 ? Math.ceil(this.ouro*.2) : 0;   // perde moedas a cada morte (itens só quando o grupo todo cai)
     this.ouro -= perda;
     this.boneco.c.setVisible(false); this.seta.setVisible(false); this.arco.clear(); this.gTec.clear();
+    if (this.jogAtivo === 0 && this.gVidaHost && this.gVidaHost.scene) this.gVidaHost.clear();   // (barrinha de vida do anfitrião no online)
     const t = this.add.image(p.x, p.y + 2, 'tumulo').setOrigin(.5, 1).setDepth(p.y);
     this.tumulos.push({ idx: this.jogAtivo, x: p.x, y: p.y, spr: t, progresso: 0 });
     this.particulas.setParticleTint(0x9aa0b0); this.particulas.explode(16, p.x, p.y - 10);

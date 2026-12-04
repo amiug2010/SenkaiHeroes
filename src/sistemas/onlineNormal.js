@@ -466,6 +466,7 @@ export const sistemaOnlineNormal = {
     this.agora = this.time.now/1000;
     if (O.mus !== undefined) tocarMusica(O.mus);
     suavizarEspelho(O.espelho, dt);
+    this.hudTranslucido();   // (src/sistemas/hudTransparente.js)
     if (this.agora - (O.tRecorte || 0) > .2) { O.tRecorte = this.agora; recortarEspelho(O.espelho, this.cameras.main); }
     const menu = this.menuLocalAberto();   // com um menu aberto, o herói fica parado
     const solto = O.ctl === 'c' && !p.morto && !menu;

@@ -9,6 +9,7 @@ import { sistemaReinoToad, OBJ_TOAD, PERSONAGENS_TOAD } from '../sistemas/reinoT
 import { sistemaToadRaivoso } from '../sistemas/toadRaivoso.js';
 import { sistemaTemporada2 } from '../sistemas/temporada2.js';
 import { sistemaInteracoes } from '../sistemas/interacoes.js';
+import { sistemaHudTransparente } from '../sistemas/hudTransparente.js';
 import { sistemaPvp } from '../sistemas/pvp.js';
 import { progressoCarregamento, carregou } from '../ui/carregando.js';
 import { som } from '../audio/efeitos.js';
@@ -298,6 +299,7 @@ export class Jogo extends Phaser.Scene {
     this.atualizarMinimapa(dt);
     if (this.jogadores) { this.atualizarCameraCoop(); this.atualizarSetasCoop(); }
     this.atualizarSetaMissao();   // seta verde para quem pediu a missão pronta (src/sistemas/vila.js)
+    this.hudTranslucido();   // herói embaixo de uma parte da HUD: ela fica translúcida (src/sistemas/hudTransparente.js)
     this.visualTemporada2();   // baldes, morador nas costas e névoa das casas (src/sistemas/temporada2.js)
     if (this.estado === 'cena') {
       // na cutscene não sobra nada da luta: barras de vida dos monstros e o último golpe de cada herói
@@ -374,4 +376,4 @@ export class Jogo extends Phaser.Scene {
 
 Object.assign(Jogo.prototype,
   sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave,
-  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaArco, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoToad, sistemaToadRaivoso, sistemaTemporada2, sistemaInteracoes, sistemaPvp, sistemaOnline, sistemaOnlineNormal, sistemaImpacto, sistemaAmbiente);
+  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaArco, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoToad, sistemaToadRaivoso, sistemaTemporada2, sistemaInteracoes, sistemaHudTransparente, sistemaPvp, sistemaOnline, sistemaOnlineNormal, sistemaImpacto, sistemaAmbiente);
