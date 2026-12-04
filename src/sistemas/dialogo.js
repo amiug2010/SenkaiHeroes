@@ -69,22 +69,56 @@ export const sistemaDialogo = {
       else if (loja) { this.abrirLoja(npc); return; }
     }
     if (!falas && !npc.toad && npc.falas) { const cm = this.comentarioDoMomento(npc); if (cm) falas = [cm, ...npc.falas]; }   // o morador comenta o que aconteceu (src/sistemas/interacoes.js)
-    this.estado = 'dialogo'; this.conversa = { npc, falas: falas || npc.falas, i: 0, aoFim };
+    falas = falas || npc.falas;
+    if (this.conversaParticular()) {
+      // Normal online com amigos na sala: a conversa com um morador é só de quem falou; o jogo segue para os outros
+      if (this.jogadorRemoto()) {   // um convidado: a conversa abre na tela dele (src/sistemas/onlineNormal.js)
+        const idx = this.jogAtivo, quem = this.dadosJogador(idx).p;
+        quem.conversando = true; npc.conversas = (npc.conversas || 0) + 1;
+        const L = falas.map(f => typeof f === 'string' ? [npc.nome, f] : [f.quem, f.texto]);
+        this.pedirAoConvidado('fala', { L }).then(v => {
+          quem.conversando = false; npc.conversas = Math.max(0, (npc.conversas || 1) - 1);
+          if (v !== null && aoFim) aoFim();   // (null: ele saiu da sala no meio da conversa)
+        });
+        return;
+      }
+      this.conversa = { npc, falas, i: 0, aoFim, particular: true };
+      this.dadosJogador(0).p.conversando = true;
+      $('dialogo').classList.add('on'); this.hud('aviso', 'd', 'none'); this.mostrarFala();
+      return;
+    }
+    this.estado = 'dialogo'; this.conversa = { npc, falas, i: 0, aoFim };
     $('dialogo').classList.add('on'); this.hud('aviso', 'd', 'none'); this.mostrarFala();
   },
+  // Normal online, anfitrião com convidados na sala: conversas com os moradores não param o jogo de ninguém
+  conversaParticular(){ const O = this.onlineNormal; return !!(O && O.anfitriao && this.jogadores && Object.keys(O.remotos || {}).length); },
+  // uma conversa está aberta nesta tela (para passar a fala com E, Espaço, clique ou toque)
+  emConversaAqui(){
+    if (this.onlineNormal && this.onlineNormal.convidado) return !!this.onlineNormal.fala;
+    return this.estado === 'dialogo' || !!(this.conversa && this.conversa.particular);
+  },
+  passarFala(){ if (this.onlineNormal && this.onlineNormal.convidado) this.avancarFalaConvidado(); else this.avancarDialogo(); },
 
   // Uma fala pode ser um texto (quem fala é o NPC) ou { quem, texto } (outra pessoa, como o herói).
   mostrarFala(){
     const c = this.conversa, f = c.falas[c.i];
     const txt = typeof f === 'string' ? f : f.texto;
-    $('dQuem').textContent = typeof f === 'string' ? c.npc.nome : f.quem; this.desenharRetrato(typeof f === 'string' ? c.npc.nome : f.quem); $('dFala').textContent = this.modoCelular ? paraToque(txt) : txt;
+    $('dQuem').textContent = typeof f === 'string' ? c.npc.nome : f.quem; this.desenharRetrato(typeof f === 'string' ? c.npc.nome : f.quem); this.textoFala(txt);
     $('dDica').textContent = this.modoCelular ? 'Toque para continuar' : 'E, Espaço ou clique para continuar';
     $('dEscolhas').innerHTML = ''; $('dDica').style.display = '';
   },
 
+  // o texto da fala na caixa (no celular, com os nomes dos botões de toque). data-pc guarda o original:
+  // no Normal online, cada convidado vê a versão do aparelho dele (src/sistemas/onlineNormal.js)
+  textoFala(txt){ const el = $('dFala'); el.dataset.pc = txt; el.textContent = this.modoCelular ? paraToque(txt) : txt; },
+
   avancarDialogo(){
     const c = this.conversa; if (!c) return; c.i++; som('fala');
-    if (c.i >= c.falas.length) { $('dialogo').classList.remove('on'); this.conversa = null; this.estado = 'jogando'; if (c.aoFim) c.aoFim(); }
+    if (c.i >= c.falas.length) {
+      $('dialogo').classList.remove('on'); this.conversa = null;
+      if (c.particular) { if (this.jogadores) this.dadosJogador(0).p.conversando = false; } else this.estado = 'jogando';
+      if (c.aoFim) { if (c.particular && this.jogadores) this.comJogador(0, c.aoFim); else c.aoFim(); }
+    }
     else this.mostrarFala();
   },
 
@@ -92,7 +126,7 @@ export const sistemaDialogo = {
     for (const n of this.npcs) {
       if (n.emCena) continue;   // uma cutscene está mexendo nele
       if (this.cuidarCasa(n, dt)) continue;   // à noite, os moradores entram em casa (src/sistemas/vilaMapa.js)
-      const falando = this.conversa && this.conversa.npc === n, perto = Math.hypot(this.p.x - n.x, this.p.y - n.y) < 70;
+      const falando = (this.conversa && this.conversa.npc === n) || n.conversas > 0, perto = Math.hypot(this.p.x - n.x, this.p.y - n.y) < 70;
       if (!falando && !perto && !n.fixo) {
         n.tAlvo -= dt;
         if (n.tAlvo <= 0) { n.alvo = Math.random() < .5 ? null : { x: n.cx + (Math.random() - .5)*70, y: n.cy + (Math.random() - .5)*50 }; n.tAlvo = 1.5 + Math.random()*2.5; }
@@ -135,7 +169,7 @@ export const sistemaDialogo = {
     if (!(this.onlineNormal && idx)) this.atualizarBotoesToque(txt ? txt.charAt(0).toUpperCase() + txt.slice(1) : null);
     const tocou = this.toqueInteragir; this.toqueInteragir = false;
     const apertou = J(k.E);   // (lê sempre, para o aperto não ficar guardado para depois)
-    if (alvo && (apertou || tocou)) {
+    if (alvo && (apertou || tocou) && !p.conversando) {   // (conversando: Normal online, a conversa dele ainda está aberta na tela dele)
       if (this.jogadores) this.contextoPadrao = idx;   // quem abriu a conversa é quem passa as falas
       if (alvo.acao) alvo.acao(alvo);
       else if (alvo.tipo === 'fogo') this.menuFogueira(alvo); else if (alvo.tipo === 'bau') this.abrirBau(alvo);

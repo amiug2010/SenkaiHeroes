@@ -147,7 +147,7 @@ export const sistemaSenkai = {
   atualizarCura(dt){
     const p = this.p;
     if (p.curaT <= 0) return;
-    if (!this.teclas.Q.isDown && !(toque.cura && !this.ehBot())) { this.pararCura(); return; }   // soltou o Q (ou o botão de cura)
+    if (!this.teclas.Q.isDown && !(toque.cura && this.toqueDaqui())) { this.pararCura(); return; }   // soltou o Q (ou o botão de cura)
     const xeno = this.h.semTolerancia;
     let custo = REGRA.skPorSegCura*dt;
     if (xeno) custo = Math.min(custo, p.sk);                                          // o Xeno não passa do zero

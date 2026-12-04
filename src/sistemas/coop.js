@@ -68,6 +68,7 @@ export const sistemaCoop = {
     // setas que apontam para o outro jogador: a A aparece na câmera principal; a B, na metade do Jogador 2
     this.setaA = this.add.image(0, 0, 'setaJogador').setDepth(95000).setScale(1.6).setVisible(false);
     this.setaB = this.add.image(0, 0, 'setaJogador').setDepth(95000).setScale(1.6).setVisible(false);
+    this.setaA.espelhoNao = this.setaB.espelhoNao = true;   // (setas da borda desta tela: não vão para a tela dos convidados)
     this.cameras.main.ignore(this.setaB);
   },
 
@@ -118,6 +119,8 @@ export const sistemaCoop = {
   ehBot(i = this.jogAtivo){ return !!(this.jogadores && this.jogadores[i] && this.jogadores[i].bot); },
 
   // O mouse é do Jogador 1 (o Jogador 2 mira no inimigo mais perto ou para onde anda); os aliados do computador não usam.
+  // os botões de toque (joystick, bloquear, curar) desta tela valem só para o herói de quem está segurando o celular
+  toqueDaqui(){ return !!this.modoCelular && !this.ehBot() && !(this.jogadorRemoto && this.jogadorRemoto()) && (!this.jogadores || this.jogAtivo === 0); },
   usaMouse(){ return !this.modoCelular && !(this.jogadorRemoto && this.jogadorRemoto()) && this.mouseAtivo && !(this.coop && mouseDesligado()) && this.jogAtivo === (this.idxMouse || 0); },
 
   // Roda um trecho com o jogador i ativo e volta para o anterior.
@@ -200,6 +203,12 @@ export const sistemaCoop = {
   //   tela dividida: em cada metade, uma seta para o parceiro (azul = vivo, vermelho = estado crítico);
   //   tela inteira (um caiu): uma seta preta para o túmulo, quando ele está fora da tela.
   atualizarSetasCoop(){
+    // Normal online: cada um anda pelo mapa com a própria tela; uma seta na borda mostra onde estão os amigos
+    if (this.onlineNormal) {
+      const mostrar = this.estado === 'jogando' || this.estado === 'dialogo';
+      const alvos = mostrar ? this.jogadores.map((j, i) => ({ j, d: this.dadosJogador(i) })).filter(o => o.j.remoto && !o.d.p.morto).map(o => ({ x: o.d.p.x, y: o.d.p.y, cor: o.d.corSenkai })) : [];
+      this.setasAmigos(alvos);
+    }
     if (!this.coop || !this.jogadores) return;
     const a = this.dadosJogador(0).p, b = this.dadosJogador(1).p, cor = q => q.reservaAtiva || q.vida < REGRA.vidaCritica ? 0xff4646 : 0x4da3ff;
     const mostrar = this.estado === 'jogando' || this.estado === 'dialogo';
@@ -211,6 +220,17 @@ export const sistemaCoop = {
     this.setaB.setVisible(false);
     const t = this.tumulos.find(t => true);
     if (t && mostrar) this.posicionarSeta(this.setaA, this.cameras.main, t, 0x34343c); else this.setaA.setVisible(false);
+  },
+  // setas na borda da tela apontando para cada amigo fora dela (anfitrião e convidados do Normal online)
+  setasAmigos(alvos){
+    const pool = this.setasGrupo || (this.setasGrupo = []), cam = this.cameras.main;
+    alvos.forEach((a, i) => {
+      let s = pool[i];
+      if (!s || !s.scene) { s = pool[i] = this.add.image(0, 0, 'setaJogador').setDepth(95000).setVisible(false); s.espelhoNao = true; }
+      this.posicionarSeta(s, cam, a, a.cor || 0xffd34d);
+      if (s.visible) s.setAlpha(.85);
+    });
+    for (let i = alvos.length; i < pool.length; i++) pool[i].setVisible(false);
   },
 
   // Põe a seta na borda da câmera, na direção do alvo (some se o alvo já aparece na tela).
@@ -240,6 +260,9 @@ export const sistemaCoop = {
       if (d.bot && this.modoAliados === 'parado' && !forcar) continue;
       if (this.jogadores[i].ausente) continue;   // aliados esperando no checkpoint
       const outraArea = (a.x >= 150*32) !== (b.x >= 150*32), limite = d.bot ? 650 : 2400;
+      // Normal online: cada um tem a própria tela, então ninguém é puxado por estar longe ou por uma cena começar
+      // (só quando o grupo muda de lugar de vez, como num portal)
+      if (this.jogadores[i].remoto && !outraArea) continue;
       // aliado do computador que saiu da tela (com uma folga) é teleportado para perto do líder
       const v = this.cameras.main.worldView, foraDaTela = d.bot && !this.telaDividida && v.width > 0 && (b.x < v.x - 30 || b.x > v.right + 30 || b.y < v.y - 30 || b.y > v.bottom + 60);
       if (!forcar && !outraArea && !foraDaTela && Math.hypot(a.x - b.x, a.y - b.y) < limite) continue;

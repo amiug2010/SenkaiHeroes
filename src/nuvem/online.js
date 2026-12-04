@@ -97,3 +97,10 @@ export function prepararSaidaNormal(cod){
   onDisconnect(r(`salas/${cod}/ent/${meuId}`)).remove();
   onDisconnect(r(`salas/${cod}/tela/${meuId}`)).remove();
 }
+// para a conexão direta (src/nuvem/p2p.js): o anfitrião e o convidado trocam a "oferta" e a "resposta" por aqui
+export const sinal = {
+  gravar: (c, v) => set(r(c), v),
+  ouvir: (c, fn) => onValue(r(c), fn),
+  apagar: c => remove(r(c)).catch(() => {}),
+  apagarAoSair: c => { try { onDisconnect(r(c)).remove(); } catch {} },
+};

@@ -78,11 +78,12 @@ document.querySelectorAll('#itens .slot').forEach((el, i) => el.addEventListener
   ev.preventDefault(); ev.stopPropagation(); jogo.scene.getScene('Jogo').selecionarSlot(i);
 }));
 $('dialogo').addEventListener('click', ev => { const c = jogo.scene.getScene('Jogo');
+  if (c.ehConvidado && c.ehConvidado() && c.onlineNormal.fala) { c.passarFala(); return; }   // Normal online: a conversa do convidado é dele
   if (c.ehConvidado && c.ehConvidado()) {   // Normal online: o diálogo do convidado é uma cópia; o toque vira um botão mandado ao anfitrião
     const b = ev.target && ev.target.closest && ev.target.closest('#dEscolhas button');
     c.botaoConvidado(b ? ['um', 'dois', 'tres', 'quatro'][[...b.parentNode.children].indexOf(b)] || 'e' : 'e'); return;
   }
-  if (c.estado === 'dialogo') c.avancarDialogo(); else if (c.estado === 'cena') c.avancarCena(); });
+  if (c.emConversaAqui()) c.avancarDialogo(); else if (c.estado === 'cena') c.avancarCena(); });
 
 // ---------- pausa (Esc) e tela cheia ----------
 const cena = () => jogo.scene.getScene('Jogo');

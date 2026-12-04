@@ -184,12 +184,13 @@ export const sistemaToque = {
     if (acao === 'interagir') toque.interagir = apertou;   // segurar em cima do túmulo = reviver
     if (!apertou) return;
     if (acao === 'pausa') { this.pausar(); return; }
+    if (this.ehConvidado && this.ehConvidado() && this.onlineNormal.fala) { if (acao !== 'mochila' && acao !== 'pausa') this.passarFala(); return; }   // a conversa do convidado é dele
     if (this.ehConvidado && this.ehConvidado()) {   // Normal online: o botão vai para o anfitrião
       const b = { interagir: 'e', descanso: 'f', ataque: 'atk', tecnica: 'z', senkai: 'esp', cura: 'cura', dash: 'dash', mochila: 'mochila', agachar: 'agachar' }[acao];
       if (miraAng !== null) { const O = this.onlineNormal; O.angMira = miraAng; O.miraAte = performance.now() + 400; }   // a mira vai junto na próxima entrada
       if (b) this.botaoConvidado(b); return;
     }
-    if (this.estado === 'dialogo') { this.avancarDialogo(); return; }
+    if (this.emConversaAqui()) { this.avancarDialogo(); return; }
     if (this.estado === 'cena') { this.avancarCena(); return; }
     if (this.estado !== 'jogando') return;
     const p = this.p;

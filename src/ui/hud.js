@@ -32,7 +32,8 @@ export const sistemaHud = {
     fl.className = ''; void fl.offsetWidth; fl.className = tipo;   // reinicia a animação
   },
 
-  faixa(msg, ms){ if (this.modoCelular) msg = paraToque(msg); const f = $('faixa'); f.textContent = msg; f.style.display = 'block'; clearTimeout(this._fx); this._fx = setTimeout(() => { f.style.display = 'none'; }, ms); },
+  faixa(msg, ms){ const f = $('faixa'); f.dataset.pc = msg;   // (o original: no Normal online, cada convidado vê a versão do aparelho dele)
+    if (this.modoCelular) msg = paraToque(msg); f.textContent = msg; f.style.display = 'block'; clearTimeout(this._fx); this._fx = setTimeout(() => { f.style.display = 'none'; }, ms); },
 
   // Canto inferior esquerdo: atalhos que não são botões de habilidade (mochila, mapa, dash cortante).
   atualizarAtalhos(){

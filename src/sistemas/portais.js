@@ -52,6 +52,7 @@ export const sistemaPortais = {
       if (roxa) this.biomas = Math.max(this.biomas, 2);
       p.x = L.x*T + 16; p.y = (L.y + (roxa ? 0 : 2))*T + 16; p.kx = p.ky = 0;   // na vila, aparece logo abaixo do portal
       this.boneco.c.setScale(1).setPosition(p.x, p.y);
+      if (this.jogadores && this.posicionarGrupo) { this.posicionarGrupo(p.x, p.y); this.boneco.c.setPosition(p.x, p.y); }   // o grupo todo atravessa junto
       cam.centerOn(p.x, p.y); cam.fadeIn(700, 0, 0, 0);
       await c.espera(400);
       this.salvar(roxa ? 'dr' : 'vila');

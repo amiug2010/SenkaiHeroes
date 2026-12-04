@@ -66,7 +66,7 @@ export const sistemaCenas = {
       espera: ms => new Promise((ok, falha) => this.time.delayedCall(ms, () => vivo() ? ok() : falha('cena antiga'))),
       fala: (quem, texto) => new Promise((ok, falha) => {
         if (!vivo()) return falha('cena antiga');
-        $('dQuem').textContent = quem; this.desenharRetrato(quem); $('dFala').textContent = this.modoCelular ? paraToque(texto) : texto; $('dEscolhas').innerHTML = '';
+        $('dQuem').textContent = quem; this.desenharRetrato(quem); this.textoFala(texto); $('dEscolhas').innerHTML = '';
         $('dDica').style.display = ''; $('dDica').textContent = this.modoCelular ? 'Toque para continuar' : 'E, Espaço ou clique para continuar'; $('dialogo').classList.add('on');
         this.cenaAvancar = () => { this.cenaAvancar = null; $('dialogo').classList.remove('on'); ok(); };
       }),
@@ -84,6 +84,10 @@ export const sistemaCenas = {
       andarHeroi: (x, y, vel = 90) => this.andarAte(this.boneco, this.p, x, y, vel),
       andarNpc: (npc, x, y, vel = 70) => this.andarAte(npc.b, npc, x, y, vel),
     };
+    if (this.conversa && this.conversa.particular) {   // (Normal online) uma cena começou no meio da conversa do anfitrião: a conversa termina
+      const cv = this.conversa; this.conversa = null; $('dialogo').classList.remove('on'); if (this.jogadores) this.dadosJogador(0).p.conversando = false;
+      if (cv.aoFim) this.time.delayedCall(0, () => { if (this.jogadores) this.comJogador(0, cv.aoFim); else cv.aoFim(); });
+    }
     const marca = {}; this.cenaEmCurso = marca;
     this.estado = 'cena'; this.hud('aviso', 'd', 'none');
     if (this.jogadores) { if (this.telaDividida) this.dividirTela(false); if (this.jogAtivo === 0) this.juntarJogadores(true); }   // 2 jogadores: o outro vem junto para a cena

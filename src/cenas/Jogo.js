@@ -217,7 +217,7 @@ export class Jogo extends Phaser.Scene {
     this.input.on('pointermove', () => { if (!this.modoCelular) this.mouseAtivo = true; });   // no celular, a mira segue o joystick
     this.input.on('pointerdown', ptr => {
       if (this.onlineNormal && this.onlineNormal.convidado) { this.cliqueConvidado(ptr); return; }   // convidado do Normal online
-      if (this.estado === 'dialogo') { this.avancarDialogo(); return; }
+      if (this.emConversaAqui()) { this.avancarDialogo(); return; }
       if (this.estado === 'cena') { this.avancarCena(); return; }
       if (this.estado !== 'jogando' || this.modoCelular) return;   // no celular, tocar na tela não ataca (há botões)
       this.mouseAtivo = true;
@@ -290,6 +290,7 @@ export class Jogo extends Phaser.Scene {
     }
     const menuAqui = this.onlineNormal && this.menuLocalAberto();   // Normal online: com um menu aberto aqui, o jogo segue, mas o herói daqui fica parado
     const parar = menuAqui ? false : this.lerAtalhos();
+    if (menuAqui && this.conversa && this.conversa.particular) { const k = this.teclas, J = Phaser.Input.Keyboard.JustDown; if (J(k.E) || J(k.SPACE) || J(k.J)) this.avancarDialogo(); }   // conversa do anfitrião no Normal online
     if (this.jogadores) this.usar(0);
     if (parar) return;
     const [congelado, dt] = this.passarTempoImpacto(Math.min(delta, 50) / 1000);   // congelamento no impacto / câmera lenta (src/sistemas/impacto.js)

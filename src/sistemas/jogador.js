@@ -21,7 +21,7 @@ export const sistemaJogador = {
     if (p.saiuCasa && this.area === 'casa') return;   // 2ª temporada: já saiu da casa e espera os outros (src/sistemas/temporada2.js)
     let mx = (k.D.isDown || k.RIGHT.isDown) - (k.A.isDown || k.LEFT.isDown);
     let my = (k.S.isDown || k.DOWN.isDown) - (k.W.isDown || k.UP.isDown);
-    if (this.modoCelular && !this.ehBot() && (toque.mx || toque.my)) { mx = toque.mx; my = toque.my; }   // joystick do celular (só para o jogador: os aliados do computador têm as teclas deles)
+    if (this.toqueDaqui() && (toque.mx || toque.my)) { mx = toque.mx; my = toque.my; }   // joystick do celular (só para quem segura o celular: os aliados e os convidados têm os botões deles)
     const anda = mx || my;
     if (anda) { const l = Math.hypot(mx, my); mx /= l; my /= l; }
     if (p.descanso !== null && (anda || k.J.isDown || k.SPACE.isDown)) { p.descanso = null; this.texto(p.x, p.y - 56, 'Descanso interrompido', '#9fb8bf'); }
@@ -72,7 +72,7 @@ export const sistemaJogador = {
       if (J(k.J) || (k.ATK && J(k.ATK))) this.atacar();
       if (J(k.Q)) this.iniciarCura();
     }
-    p.bloqueando = !!(k.SPACE && k.SPACE.isDown) || !!(this.modoCelular && !this.ehBot() && toque.espaco);
+    p.bloqueando = !!(k.SPACE && k.SPACE.isDown) || !!(this.toqueDaqui() && toque.espaco);
     if (p.atkPendente !== null && p.atkPendente !== undefined && this.agora - p.atkPendente > REGRA.janelaSocoSenkai) { p.atkPendente = null; this.golpear('normal'); }   // não veio o Espaço: golpe normal
     this.atualizarCura(dt);
     this.atualizarVeneno(dt);
@@ -299,7 +299,7 @@ export const sistemaJogador = {
 
   tomarDano(bruto, de){
     if (de && this.inimigos.includes(de)) { de.hostil = this.agora; (de.atacou || (de.atacou = {}))[this.jogAtivo || 0] = this.agora; }   // quem atacou quem (modos dos aliados, src/sistemas/bots.js)   // esse bicho atacou alguém do grupo: os aliados (src/sistemas/bots.js) revidam
-    const p = this.p; if (p.invul > 0 || this.devInvencivel) return false;
+    const p = this.p; if (p.invul > 0 || this.devInvencivel || p.conversando) return false;   // (conversando: Normal online, o jogo não para enquanto alguém lê)
     if (this.refletirAtaque(de, bruto)) return false;   // reflexão do Xeno: o golpe volta para quem atacou
     p.tCritSk = 0;   // o crítico por falta de Senkai só acaba depois de 10 s SEM levar dano
     // no estado crítico por falta de Senkai, o herói leva o dobro de dano
