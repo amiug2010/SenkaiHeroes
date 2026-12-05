@@ -1,6 +1,6 @@
 import { MONSTROS, ZONAS } from '../dados/monstros.js';
 import { REGRA } from '../regras.js';
-import { BA, T, MH, MH_ARCO, VC, praia, m0, m1, MUNDO_W, ROXA, ROXA_X0, ESTRADA, MUSEU, ARENA_TOAD } from '../mundo/constantes.js';
+import { BA, T, MH, MH_ARCO, VC, praia, m0, m1, MUNDO_W, ROXA, ROXA_X0, ESTRADA, MUSEU, ARENA_TOAD, ALDEIA } from '../mundo/constantes.js';
 import { $ } from '../util.js';
 import { danoChefe } from './chefe.js';
 import { COPIA_SW } from './skinwalker.js';
@@ -17,6 +17,7 @@ export const sistemaInimigos = {
     if (zona === 'museu') return x > MUSEU.x0*T && x < (MUSEU.x1 + 1)*T && y > MUSEU.y0*T && y < (MUSEU.y1 + 1)*T;
     if (zona === 'arena') return Math.hypot(x/T - BA.x - .5, y/T - BA.y - .5) < 8.3; // dentro da parede da arena (centro no meio do bloco, igual ao arenaC)
     const L = ROXA.lab;
+    if (zona === 'aldeia') return x > (ALDEIA.x0 + 12)*T && x < (ALDEIA.x1 - .5)*T && y > (ALDEIA.y0 + 1)*T && y < (ALDEIA.y1 - 1)*T;   // a aldeia dos canibais (2ª temporada)
     if (zona === 'laboratorio') return x > (L.x0 + .5)*T && x < (ROXA.paredeB - .6)*T && y > (L.y0 + .5)*T && y < (L.y1 + .5)*T;   // pátio e salão central
     if (zona === 'sw') return x > (ROXA.paredeB + .6)*T && x < (L.x1 + .5)*T && y > (L.y0 + .5)*T && y < (L.y1 + .5)*T;            // salão leste
     if (zona === 'roxa') return x > (ROXA_X0 + 1)*T && x < (L.x0 - 2)*T;                                                         // floresta roxa
@@ -53,6 +54,7 @@ export const sistemaInimigos = {
     if (e.tipo === 'boxeador') { e.vida = 1; this.fimRodadaBoxe(true); return; }   // nocaute no festival
     if (e.tipo === 'skinwalker') { this.derrotarSW(e); return; }
     if (e.tipo === 'invasor') { this.invasorCaiu(e); return; }   // museu do Reino Toad
+    if (e.tipo === 'canibal' || e.tipo === 'oca') { this.caiuNaAldeia(e); return; }   // aldeia dos canibais (src/sistemas/aldeia.js)
     if (e.tipo === 'toadGigante') { this.raivosoDerrotado(e); return; }   // segredo do Reino Toad (src/sistemas/toadRaivoso.js)
     if (e.tipo === 'chefe' && e.revanche) {   // revanche no pilar: sem XP, sem moedas e sem pata
       this.particulas.setParticleTint(0xff3b3b); this.particulas.explode(30, e.x, e.y - 20);
@@ -106,7 +108,7 @@ export const sistemaInimigos = {
 
   // herói vivo mais perto do monstro (no boxe, o lutador só enxerga quem está no ringue)
   alvoInimigo(e){
-    if (e.tipo === 'boxeador' && this.boxe) return this.boxe.p.idx || 0;
+    if (e.tipo === 'boxeador' && this.boxe) return this.boxe.idx || 0;   // o lutador só olha para quem está no ringue
     if (e.alvoIdx !== undefined && this.heroisVivos().includes(e.alvoIdx)) return e.alvoIdx;   // invasor do museu: cada um no seu herói
     const foco = this.focoDoChefe ? this.focoDoChefe(e) : null;   // chefes às vezes atrapalham quem está revivendo (src/sistemas/bots.js)
     if (foco !== null && foco !== undefined) return foco;
@@ -184,6 +186,7 @@ export const sistemaInimigos = {
     else if (e.tipo === 'skinwalker' && this.movimentoSW(e, dt, dx, dy, d)) [vx, vy] = e.vSW;
     else if (e.tipo === 'boxeador' && this.movimentoBoxe(e, dt, dx, dy, d)) [vx, vy] = e.vBox;
     else if (e.tipo === 'invasor' && this.movimentoInvasor(e, dt, dx, dy, d)) [vx, vy] = e.vInv;
+    else if ((e.tipo === 'canibal' || e.tipo === 'oca') && this.movimentoCanibal(e, dt, dx, dy, d)) [vx, vy] = e.vCan;
     else if (e.tipo === 'toadGigante' && this.movimentoRaivoso(e, dt, dx, dy, d)) [vx, vy] = e.vRaiv;   // segredo do Reino Toad (src/sistemas/toadRaivoso.js)
     else if (e.tipo === 'miniToad' && this.movimentoMini(e, dt)) [vx, vy] = e.vMini;   // src/sistemas/reinoToad.js   // festival (src/sistemas/festival.js)
     else if (e.M.alcanceBote && this.boteCobra(e, dt, dx, dy, d)) [vx, vy] = e.vBote;   // cobra e aranha dão bote

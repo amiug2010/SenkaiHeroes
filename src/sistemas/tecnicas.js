@@ -43,7 +43,7 @@ export const sistemaTecnicas = {
   // Tecla Z.
   usarTecnica(){
     const p = this.p, T = this.infoTecnica(), cor = hex(this.corSenkai);
-    if (this.boxe) { this.texto(p.x, p.y - 56, 'No boxe só vale soco!', '#9fb8bf'); return; }
+    if (this.noBoxe()) { this.texto(p.x, p.y - 56, 'No boxe só vale soco!', '#9fb8bf'); return; }
     if (!this.tecnica) { this.texto(p.x, p.y - 56, 'Você ainda não aprendeu uma técnica (fale com o Robson)', '#9fb8bf'); return; }
     if (this.heroiPreso() || p.carga > 0 || p.descanso !== null || p.curaT > 0) return;
     if (this.feridaImpede()) return;

@@ -68,13 +68,16 @@ export class HeroiSprite {
     this.armCorpo = cena.add.sprite(0, 2, id).setOrigin(.5, 1).setVisible(false);
     this.armCabeca = cena.add.sprite(0, 2, id).setOrigin(.5, 1).setVisible(false);
     this.pecas = { pes: this.armPes, corpo: this.armCorpo, cabeca: this.armCabeca };
+    // o chifre do Yone (2ª temporada, depois do acordo com o Litch): uma peça por cima de tudo, no mesmo quadro do corpo
+    this.chifre = cena.add.sprite(0, 2, cena.textures.exists('chifreYone') ? 'chifreYone' : id).setOrigin(.5, 1).setVisible(false);
+    if (id === 'yone' && cena.t2 && cena.t2.chifre) this.porChifre(true);
     this.vestidoChave = ''; this.corLuva = null; this.texCorpo = id;   // texCorpo: com capacete, a folha do herói sem o cabelo de fora
     // as peças acompanham cada quadro da animação, também nas cenas (quando atualizar() não é chamado todo quadro)
     this.corpo.on(Phaser.Animations.Events.ANIMATION_UPDATE, () => this.sincronizarPecas());
     this.corpo.on(Phaser.Animations.Events.ANIMATION_START, () => this.sincronizarPecas());
     this.corpo.on(Phaser.Animations.Events.ANIMATION_RESTART, () => this.sincronizarPecas());
     this.armaBrilho = this.arma ? cena.add.image(0, 0, 'machadinho').setOrigin(.19, .88).setBlendMode(Phaser.BlendModes.ADD).setVisible(false) : null;   // corte rápido do Lucas
-    this.c = cena.add.container(x, y, [this.sombra, this.corpo, this.armPes, this.armCorpo, this.armCabeca, this.aura, this.brilho, this.maos, ...(this.arma ? [this.arma2, this.arma, this.armaBrilho] : [])]);
+    this.c = cena.add.container(x, y, [this.sombra, this.corpo, this.armPes, this.armCorpo, this.armCabeca, this.chifre, this.aura, this.brilho, this.maos, ...(this.arma ? [this.arma2, this.arma, this.armaBrilho] : [])]);
     this.anim = '';
     // a sombra acompanha o corpo quando o herói está deitado ou caído (o container girado)
     this.escSombra = this.sombra.scaleX;
@@ -107,12 +110,17 @@ export class HeroiSprite {
     this.sincronizarPecas();
   }
 
+  porChifre(sim){
+    const ok = sim && this.chifre.scene && this.chifre.scene.textures.exists('chifreYone');
+    this.chifre.ligada = !!ok; this.chifre.setVisible(!!ok); if (ok) this.sincronizarPecas();
+  }
+
   // Mesmo quadro (e espelho e inclinação) do corpo em todas as peças; com capacete, o corpo usa a folha sem o cabelo de fora.
   sincronizarPecas(){
     const f = this.corpo.frame && this.corpo.frame.name;
     if (f === undefined || f === null || !this.corpo.scene) return;
     if (this.corpo.texture.key !== this.texCorpo) this.corpo.setTexture(this.texCorpo, f);
-    for (const s of Object.values(this.pecas)) {
+    for (const s of [...Object.values(this.pecas), this.chifre]) {
       if (!s.ligada) continue;
       s.setFrame(f).setFlipX(this.corpo.flipX).setAngle(this.corpo.angle);
     }

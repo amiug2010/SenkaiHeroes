@@ -264,7 +264,8 @@ export const sistemaCoop = {
       // (só quando o grupo muda de lugar de vez, como num portal)
       if (this.jogadores[i].remoto && !outraArea) continue;
       // aliado do computador que saiu da tela (com uma folga) é teleportado para perto do líder
-      const v = this.cameras.main.worldView, foraDaTela = d.bot && !this.telaDividida && v.width > 0 && (b.x < v.x - 30 || b.x > v.right + 30 || b.y < v.y - 30 || b.y > v.bottom + 60);
+      const v = this.cameras.main.worldView, foraDaTela = d.bot && !this.telaDividida && v.width > 0 && !(this.ehAldeia && this.ehAldeia()) &&   // (na aldeia, os aliados vão longe salvar o Kaiser e o Yone)
+         (b.x < v.x - 30 || b.x > v.right + 30 || b.y < v.y - 30 || b.y > v.bottom + 60);
       if (!forcar && !outraArea && !foraDaTela && Math.hypot(a.x - b.x, a.y - b.y) < limite) continue;
       if (!forcar && !outraArea && this.invasao && !this.invasao.fim) continue;   // batalha do museu: cada um fica no seu duelo, sem teleporte
       let ok = false;

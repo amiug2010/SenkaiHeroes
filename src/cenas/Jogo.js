@@ -10,6 +10,7 @@ import { sistemaToadRaivoso } from '../sistemas/toadRaivoso.js';
 import { sistemaTemporada2 } from '../sistemas/temporada2.js';
 import { sistemaInteracoes } from '../sistemas/interacoes.js';
 import { sistemaHudTransparente } from '../sistemas/hudTransparente.js';
+import { sistemaAldeia } from '../sistemas/aldeia.js';
 import { sistemaPvp } from '../sistemas/pvp.js';
 import { progressoCarregamento, carregou } from '../ui/carregando.js';
 import { som } from '../audio/efeitos.js';
@@ -60,7 +61,7 @@ import { ARMADURAS, MOCHILAS } from '../sistemas/equipamentos.js';
 
 // todos os bonecos (heróis, moradores, festival e lutadores de boxe)
 const OBJ_VILA = ['casaA', 'casaB', 'casaC', 'estalagem', 'barraca_armas', 'barraca_armaduras', 'barraca_mascate', 'barraca_quitanda', 'lampiao', 'canteiro', 'cerca', 'caixote', 'praca', 'bandeirolas', 'mesaBebidas', 'alvoTiro', 'marteloForca', 'placaFestival', 'setaJogador'];
-const PERSONAGENS = [...ORDEM, ...NPCS.map(n => n.id), ...NPCS_FESTIVAL.map(n => n.id), 'boxeador1', 'boxeador2', 'boxeador3', 'encapuzado', 'cientista', ...PERSONAGENS_TOAD];
+const PERSONAGENS = [...ORDEM, ...NPCS.map(n => n.id), ...NPCS_FESTIVAL.map(n => n.id), 'boxeador1', 'boxeador2', 'boxeador3', 'encapuzado', 'cientista', ...PERSONAGENS_TOAD, 'erikSemCapuz', 'canibal', 'cacique', 'litch'];
 
 // Cena principal do jogo. Aqui fica só a ordem das coisas (criar e atualizar).
 // Cada sistema (mapa, herói, Senkai, combate, monstros, chefe, diálogo, interface) mora no seu arquivo.
@@ -317,7 +318,7 @@ export class Jogo extends Phaser.Scene {
     this.atualizarSuperball(dt); this.atualizarBolas(dt); this.atualizarFlechas(dt);
     this.atualizarInimigos(dt);
     this.atualizarProjToad(dt); this.atualizarInvasao(dt); this.setasInvasao(); this.regenToad1(dt); this.atualizarRaivoso(dt); this.atualizarPvp(); this.atualizarOnline(dt);   // invasão do museu (src/sistemas/reinoToad.js)
-    if (this.estado === 'jogando') this.atualizarTemporada2(dt);   // fogo dentro das casas
+    if (this.estado === 'jogando') { this.atualizarTemporada2(dt); this.atualizarAldeia(dt); }   // (a aldeia dos canibais: src/sistemas/aldeia.js)   // fogo dentro das casas
     if (this.estado === 'jogando') { this.atualizarMacacos(dt); this.atualizarGuia(dt); this.atualizarMundoRoxo(); this.atualizarMoedas(); this.verificarCheckpoints(); }
     if (this.estado !== 'jogando') { this.fimQuadroCoop(); return; }
     if (!this.p.morto) this.desenharJogador(dt);
@@ -370,11 +371,11 @@ export class Jogo extends Phaser.Scene {
 
   // Descanso no campo (tecla F ou botão no celular): 10 s parado.
   descansarAqui(){
-    if (this.p.descanso !== null || this.heroiPreso() || this.boxe) return;
+    if (this.p.descanso !== null || this.heroiPreso() || this.noBoxe()) return;
     this.interromperCura('Cura interrompida pelo descanso'); this.p.descanso = 0; som('descanso'); this.texto(this.p.x, this.p.y - 56, 'Descansando...', '#ffd34d');
   }
 }
 
 Object.assign(Jogo.prototype,
   sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave,
-  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaArco, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoToad, sistemaToadRaivoso, sistemaTemporada2, sistemaInteracoes, sistemaHudTransparente, sistemaPvp, sistemaOnline, sistemaOnlineNormal, sistemaImpacto, sistemaAmbiente);
+  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaArco, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoToad, sistemaToadRaivoso, sistemaTemporada2, sistemaInteracoes, sistemaHudTransparente, sistemaAldeia, sistemaPvp, sistemaOnline, sistemaOnlineNormal, sistemaImpacto, sistemaAmbiente);

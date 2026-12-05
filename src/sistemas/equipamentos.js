@@ -17,6 +17,9 @@ export const ARMADURAS = {
   peitoralCogumelo: { id: 'peitoralCogumelo', nome: 'Peitoral de cogumelo reforçado', icone: 'assets/itens/peitoralCogumelo.png', parte: 'corpo', R: 9, efeito: '+9 de resistência (presente do Toad Raivoso)' },
   luvasCouro:  { id: 'luvasCouro', nome: 'Luvas de couro', icone: 'assets/itens/luvasCouro.png', parte: 'maos', R: 1, dano: 1, efeito: '+1 de dano, +1 de resistência' },
   manoplasFerro: { id: 'manoplasFerro', nome: 'Manoplas de ferro', icone: 'assets/itens/manoplasFerro.png', parte: 'maos', R: 2, dano: 3, efeito: '+3 de dano, +2 de resistência' },
+  // 2ª temporada: a máscara do cacique, que saiu do rosto do Yone e não volta mais (fica guardada, mas não dá para vestir)
+  mascaraCacique: { id: 'mascaraCacique', nome: 'Máscara do cacique', icone: 'assets/itens/mascaraCacique.png', parte: 'cabeca', R: 0, naoVeste: true,
+    efeito: 'Saiu do rosto do Yone sozinha. Não dá para vestir de novo.' },
   botasCouro:  { id: 'botasCouro', nome: 'Botas de couro', icone: 'assets/itens/botasCouro.png', parte: 'pes', R: 1, multVel: 1.06, efeito: '+6% de velocidade, +1 de resistência' },
 };
 const PARTES = { cabeca: 'Cabeça', corpo: 'Corpo', maos: 'Mãos', pes: 'Pés' };
@@ -105,7 +108,7 @@ export const sistemaEquipamentos = {
       const vest = this.vestido[parte] ? ARMADURAS[this.vestido[parte]] : null;
       const opcoes = this.armaduras.map(id => ARMADURAS[id]).filter(a => a.parte === parte);
       return `<div class="equipParte"><b>${nome}</b>
-        ${opcoes.length ? opcoes.map(a => `<button class="equipItem ${vest === a ? 'vestido' : ''}" data-armadura="${a.id}">${icone(a)}<span>${a.nome}<small>${a.efeito}</small></span><i>${vest === a ? 'Tirar' : 'Vestir'}</i></button>`).join('')
+        ${opcoes.length ? opcoes.map(a => `<button class="equipItem ${vest === a ? 'vestido' : ''}" data-armadura="${a.id}">${icone(a)}<span>${a.nome}<small>${a.efeito}</small></span><i>${a.naoVeste ? 'Presa' : vest === a ? 'Tirar' : 'Vestir'}</i></button>`).join('')
           : '<span class="vazio">Nenhuma armadura para esta parte</span>'}</div>`;
     }).join('');
     // barra e mochila
@@ -140,6 +143,7 @@ export const sistemaEquipamentos = {
   // (as mudanças da mochila são métodos para o Normal online repetir no jogo do anfitrião: src/sistemas/onlineNormal.js)
   vestirArmadura(id){
     const a = ARMADURAS[id]; if (!a || !this.armaduras.includes(id)) return;
+    if (a.naoVeste) { this.faixa('A máscara não encaixa mais no rosto... é como se ela não quisesse.', 3000); return; }
     this.vestido[a.parte] = this.vestido[a.parte] === a.id ? null : a.id; this.desenharEquipamentos();
   },
   guardarNaMochila(i){

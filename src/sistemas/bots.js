@@ -280,12 +280,17 @@ export const sistemaBots = {
     // 1) alguém caiu: o encarregado vai até o túmulo e revive
     const t = this.tumulos.find(t => this.reviverDe(t) === this.jogAtivo);
     p.revivendo = null;
+    const tarefa = !t && this.tarefaBotAldeia ? this.tarefaBotAldeia() : null;   // aldeia (2ª temporada): desamarrar o Yone / tirar o Kaiser do caldeirão
     if (t && !this.esquivarBot()) {
       const d = ir(t.x, t.y, 14);
       if (d < 24) p.revivendo = t;
       else if (d > 220 && (vx || vy)) this.dashBot(Math.atan2(vy, vx), 25);   // longe do túmulo e o caminho é seguro: dash para chegar antes
     } else if (t) {
       // (esquivou: neste quadro só o dash)
+    } else if (tarefa) {
+      const d = ir(tarefa.x, tarefa.y, 10);
+      if (d < tarefa.raio*.8 && !p.tarefa) this.comecarTarefa(tarefa.k);
+      else if (d > 260 && (vx || vy)) this.dashBot(Math.atan2(vy, vx), 30);
     } else {
       const alvo = this.inimigoPerto(p, humano), critico = this.critico();
       const ferido = this.kaiserVaiCurar();   // o Kaiser prefere curar os companheiros a bater
@@ -397,7 +402,9 @@ export const sistemaBots = {
 
   // ---------- fim do festival: os amigos contam como foram e passam a seguir o jogador ----------
   cenaFestivalAmigos(quem){
-    const p = this.p, nome = this.h.nome, g = this.npcsGrupo, res = this.festivalRes, eu = this.heroiId;
+    const p = this.p, nome = this.h.nome, g = this.npcsGrupo, eu = this.heroiId, res = this.resFestival(eu);
+    const outrosHumanos = this.jogadores ? this.humanos().map(i => this.dadosJogador(i)).filter(d => d.heroiId !== eu) : [];
+    const disse = r => r === 1 ? 'Primeiro lugar!' : r === 2 ? 'Segundo lugar! Quase...' : r ? 'Ainda não subi no pódio... mas vou tentar de novo!' : 'Eu ainda nem fui na minha!';
     const humanos = new Set(this.humanos().map(i => this.dadosJogador(i).heroiId));
     const fala = id => {
       if (id === 'xeno') return 'Primeiro lugar nas bebidas! Nem fiquei tonto... muito.';
@@ -414,10 +421,11 @@ export const sistemaBots = {
       await Promise.all(g.map((n, i) => c.andarNpc(n, p.x - 70 + i*46, p.y - 60 + (i % 2)*14, 90)));
       g.forEach(n => { n.ang = Math.atan2(p.y - n.y, p.x - n.x); });
       await c.fala(quem.nome, 'E aí, como foi na sua atração?');
-      await c.fala(nome, res === 1 ? 'Primeiro lugar!' : 'Segundo lugar! Quase...');
+      await c.fala(nome, disse(res));
+      for (const d of outrosHumanos) await c.fala(d.h.nome, disse(this.resFestival(d.heroiId)));   // (os outros jogadores contam o deles)
       for (const n of g) if (!humanos.has(n.id)) await c.fala(n.nome, fala(n.id));
       await c.fala(nome, 'Mandamos bem! Daqui pra frente, a gente anda junto. Me sigam!');
-      await c.fala(g[0].nome, 'Fechado! Se alguém cair, a gente levanta.');
+      await c.fala((g[0] || quem).nome, 'Fechado! Se alguém cair, a gente levanta.');
       this.grupoSegue = true;
       this.criarBotsDoGrupo(); som('missao');
       this.faixa('O grupo agora segue você: eles lutam junto e revivem quem cair.', 5000);

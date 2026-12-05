@@ -2,7 +2,7 @@
 export const BA = { x: 132, y: 24 }; // clareira do chefe
 // MH: altura do mapa. O mundo normal usa tudo (a floresta vai até o fim); as outras áreas usam só as 50 primeiras linhas (MH_ARCO).
 export const MH_ARCO = 50;
-export const T = 32, MW = 528, MH = 66, TUN = [23, 24, 25], VC = { x: 84, y: 24 };
+export const T = 32, MW = 594, MH = 66, TUN = [23, 24, 25], VC = { x: 84, y: 24 };
 // O mapa tem duas áreas separadas por uma faixa de vazio (só se passa pelo portal):
 // o mundo normal (colunas 0 a 149) e o mundo roxo (colunas 153 a 239).
 export const MUNDO_W = 150, VAZIO = [150, 152], ROXA_X0 = 153, ROXA_X1 = 240;
@@ -14,6 +14,10 @@ export const ESTRADA = { x0: 381, x1: 438, y: 25 };
 export const ARENA_TOAD = { x0: 442, x1: 488, centro: { x: 465, y: 25 }, raio: 16 };
 // 2ª temporada: o interior das casas da vila (um lugar só, montado de novo a cada casa; src/sistemas/temporada2.js)
 export const CASA_INT = { x0: 494, x1: 524, y0: 12, y1: 38 };
+// 2ª temporada: a estrada onde a carroça capotou e a aldeia dos canibais, no meio do mato (src/sistemas/aldeia.js)
+export const ALDEIA = { x0: 530, x1: 590, y0: 3, y1: 47, estrada: 25, carroca: { x: 537, y: 25 }, entrada: { x: 556, y: 25 }, centro: { x: 572, y: 25 },
+  arvoreYone: { x: 561, y: 18.6 }, caldeirao: { x: 585, y: 25 }, escada: { x: 581.6, y: 25.4 }, ritual: { x: 571, y: 28.4 },
+  ocas: [[564, 13], [576, 12], [586, 16], [563, 37.6], [575, 38.6], [586, 34.4]] };
 export const LAGO = { x: 74, y: 41.5, rx: 5.6, ry: 3.6, pier: { x: 74, y0: 37, y1: 40 } };   // laguinho ao sul da vila (pescaria)
 export const PORTAL_SUL = { x: 85, y: 45 };                     // portal negro na floresta ao sul da vila
 export const PORTAL_NORTE = { x: 84, y: 10 };                   // portal permanente para o mundo roxo (aberto pelo Robson depois do skinwalker)

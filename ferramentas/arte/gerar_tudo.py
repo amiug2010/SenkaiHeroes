@@ -54,7 +54,8 @@ for nome in ('pata', 'grimorio', 'grimorioAceso'):
 import personagens  # noqa: E402
 personagens.contornar = lambda img: detalhes.retocar(img, personagens.CONTORNO)
 for h in personagens.TODOS:
-    personagens.gerar(h, f'{A}/personagens')
+    if h != 'yoneChifre': personagens.gerar(h, f'{A}/personagens')
+personagens.gerar_chifre(f'{A}/personagens')   # a peça do chifre do Yone (2ª temporada)
 
 # ---- itens e objetos (cada script salva nas pastas certas) ----
 for s in ('equipamentos', 'loja', 'vila', 'extras', 'toad', 'toadRaivoso'):

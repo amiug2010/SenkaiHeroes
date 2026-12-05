@@ -74,7 +74,7 @@ export const sistemaAmbiente = {
 
   // A camada que tinge o jogo (multiplica as cores) e as luzes por cima dela.
   desenharNoite(){
-    const fora = ((this.area === 'mundo' && this.p && this.p.x < MUNDO_W*T && !this.noTunel) || this.area === 'toad' || this.area === 'estrada');
+    const fora = ((this.area === 'mundo' && this.p && this.p.x < MUNDO_W*T && !this.noTunel) || this.area === 'toad' || this.area === 'estrada' || this.area === 'aldeia');
     let [c, a] = this.corDoCeu();
     if (this.noiteForcada) { c = AMB.cor.noite; a = .55; } else if (!fora) a = 0;   // noiteForcada: viagem de carroça
     if (!this.camadaNoite || !this.camadaNoite.active)

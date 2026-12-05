@@ -203,7 +203,7 @@ export const sistemaMissoes = {
     this.desenharItens(); return true;
   },
 
-  itemEquipado(){ return this.slot === null || this.boxe ? null : this.itens[this.slot]; },   // no boxe, só os punhos
+  itemEquipado(){ return this.slot === null || this.noBoxe() ? null : this.itens[this.slot]; },   // no boxe, só os punhos
 
   desenharItens(){
     if (this.jogadores && this.jogAtivo !== 0) { if (this.coop && this.jogAtivo === 1) this.desenharItensJ2(); return; }   // Jogador 2: painel dele; aliados do computador: nada   // 2 jogadores: a barra do Jogador 2 fica no painel dele

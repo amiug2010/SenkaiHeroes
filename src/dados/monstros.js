@@ -11,6 +11,10 @@ export const MONSTROS = {
   invasor: { xp:0, nome:'Invasor', tex:'lobo', vida:150, dano:8, vel:110, raio:12, alcance:9999, peso:.6 },   // museu do Reino Toad (src/sistemas/reinoToad.js)
   toadGigante: { xp:60, moeda:{ chance:1, qtd:3 }, nome:'Toad Raivoso', tex:'toadRaivoso', vida:900, dano:10, vel:70, raio:34, alcance:9999, peso:.05 },   // segredo do Reino Toad (src/sistemas/toadRaivoso.js)
   miniToad: { xp:3, moeda:{ chance:.3, qtd:1 }, nome:'Mini toad', tex:'miniToad', vida:26, dano:0, vel:0, raio:10, alcance:0, peso:.6 },
+  // 2ª temporada: a aldeia dos canibais (src/sistemas/aldeia.js). O canibal é desenhado com o boneco de herói (lança na mão);
+  // a oca é uma "construção" que apanha e cai, e de onde saem mais canibais
+  canibal: { xp:6, moeda:{ chance:.2, qtd:1 }, nome:'Canibal', tex:'lobo', vida:60, dano:9, vel:112, raio:12, alcance:9999, peso:.7 },
+  oca: { xp:8, nome:'Oca', tex:'ocaT2', vida:260, dano:0, vel:0, raio:34, alcance:0, peso:.02 },
   pvpAlvo: { xp:0, nome:'Jogador', tex:'lobo', vida:9999, dano:0, vel:0, raio:11, alcance:0, peso:.5 },   // alvo invisível de cada herói no PvP (src/sistemas/pvp.js)
   golem:  { xp:5, nome:'Golem',   tex:'golem', vida:80, dano:18, vel:38,  raio:18, alcance:200, peso:.35 },
   chefe:  { xp:20, moeda:{ chance:1, qtd:2 }, nome:'Lobo Gigante', tex:'loboGigante', vida:350, dano:14, vel:76, raio:30, alcance:9999, peso:.08, danoInvestida:22, velInvestida:416 }   // velocidades já 20% menores

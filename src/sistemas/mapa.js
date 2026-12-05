@@ -5,13 +5,13 @@ import { ARTE_HD, $ } from '../util.js';
 import { redesenharTexturasGeradas } from './texturasGeradas.js';
 import { HEROIS } from '../dados/herois.js';
 const PED = 25;   // pedaços do chão: 25x25 blocos
-import { BA, T, MW, MH, TUN, VC, BLOQ, praia, m0, m1, semente, MUNDO_W, ROXA_X0, ROXA_X1, ROXA, PORTAL_SUL, LAGO, MH_ARCO } from '../mundo/constantes.js';
+import { BA, T, MW, MH, TUN, VC, BLOQ, praia, m0, m1, semente, MUNDO_W, ROXA_X0, ROXA_X1, ROXA, PORTAL_SUL, LAGO, MH_ARCO, ALDEIA } from '../mundo/constantes.js';
 
 // Mapa: geração do terreno, colisão, linha de visão, árvores derrubáveis e o desabamento do túnel.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
 export const sistemaMapa = {
   gerarMapa(){
-    const rnd = semente(20261128), rnd2 = semente(20261130);   // rnd2: áreas novas (não mexe no sorteio do mapa antigo)
+    const rnd = semente(20261128), rnd2 = semente(20261130), rnd3 = semente(20261204);   // rnd2: áreas novas (não mexe no sorteio do mapa antigo); rnd3: a aldeia da 2ª temporada
     this.mapa = [];
     for (let y = 0; y < MH; y++) { const L = []; const p = praia(y);
       for (let x = 0; x < MW; x++) {
@@ -38,7 +38,7 @@ export const sistemaMapa = {
     // variação de cada bloco (sorteada antes, na mesma ordem de sempre, para o mapa não mudar)
     const VAR = Array.from({ length: MH }, () => new Array(MW));
     for (let c = 0; c*CH < MW; c++) for (let y = 0; y < MH; y++) for (let x = c*CH; x < Math.min(MW, (c + 1)*CH); x++) {
-      const t = this.mapa[y][x], raro = t === 2 || t >= 8, r = x >= ROXA_X1 ? rnd2 : rnd;   // a variação 2 tem detalhes (flores, brilhos): fica rara
+      const t = this.mapa[y][x], raro = t === 2 || t >= 8, r = x >= ALDEIA.x0 ? rnd3 : x >= ROXA_X1 ? rnd2 : rnd;   // a variação 2 tem detalhes (flores, brilhos): fica rara
       VAR[y][x] = raro ? (r() < (t === 2 && x <= 64 ? 0 : .08) ? 2 : Math.floor(r()*2)) : Math.floor(r()*3);   // flores só depois da montanha
     }
     this.varChao = VAR;
@@ -100,6 +100,7 @@ export const sistemaMapa = {
     }
     this.montarMundoRoxo(rnd);
     this.montarArcoToad(rnd2);   // Reino Toad, museu e estrada (src/sistemas/reinoToad.js)
+    this.montarMapaAldeia(semente(20261205));   // a aldeia dos canibais (2ª temporada, src/sistemas/aldeia.js)
     this.montarLago();
     for (let i = 0; i < 50; i++) {
       const x = rnd()*16*T, y = rnd()*MH*T;
@@ -248,7 +249,8 @@ export const sistemaMapa = {
       !(e.ehJogador && this.arenaFechada && Math.hypot(x - this.arenaC.x, y - this.arenaC.y) > this.arenaR - e.r) &&
       !(e.ehJogador && this.lutaSW && !this.dentroSalaoSW(x, y, e.r)) &&
       !this.bloqueioTranca(e, x, y) && !this.esperaTunel(e, x, y) &&
-      !(this.boxe && (e === this.boxe.p || e.tipo === 'boxeador') && !this.dentroRingue(x, y, e.r));   // luta de boxe: dentro das cordas   // arena do lobisomem trancada (src/sistemas/vila.js)
+      !(this.boxe && (e === this.boxe.p || e.tipo === 'boxeador') && !this.dentroRingue(x, y, e.r)) &&
+      !(this.boxe && e !== this.boxe.p && e.tipo !== 'boxeador' && this.dentroRingue(x, y, -e.r - 6));   // e ninguém mais entra no ringue durante a luta   // luta de boxe: dentro das cordas   // arena do lobisomem trancada (src/sistemas/vila.js)
     if (livre(e.x + dx, e.y)) e.x += dx;
     if (livre(e.x, e.y + dy)) e.y += dy;
   },

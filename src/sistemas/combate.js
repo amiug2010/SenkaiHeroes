@@ -11,7 +11,8 @@ import { COPIA_SW } from './skinwalker.js';
 export const sistemaCombate = {
   // Aplica dano a um inimigo: número flutuante, empurrão, e morte (o chefe entra no modo descontrolado antes de morrer).
   // Área segura: a vila (onde os monstros não entram). De dentro dela, ninguém fere monstro.
-  naAreaSegura(x, y){ return this.area === 'mundo' && Math.hypot(x/T - VC.x, y/T - VC.y) < 20; },
+  // (o ringue de boxe do festival também é área segura, mesmo onde ele passa da borda da vila)
+  naAreaSegura(x, y){ return this.area === 'mundo' && (Math.hypot(x/T - VC.x, y/T - VC.y) < 20 || (this.festival && this.festival !== 'nenhum' && this.dentroRingue(x, y, -40))); },
 
   ferirInimigo(e, dano, txt, cor, empurra, semImpacto){   // semImpacto: dano contínuo (veneno), sem congelar nem tremer
     if (e.tipo === 'pvpAlvo') { this.golpePvp(e, dano, txt, cor); return; }   // PvP: o golpe vai para o outro herói (src/sistemas/pvp.js)
@@ -77,7 +78,7 @@ export const sistemaCombate = {
     p.tAtaqueInput = this.agora;   // se o dash vier até 0,3 s depois deste ataque, vira uma tentativa de dash cortante
     if (p.recarga > 0 || (p.atkPendente !== null && p.atkPendente !== undefined)) return;
     // soco de Senkai (aprendido no treino com o Robson): Espaço + ataque com até 0,1 s de diferença, de mãos vazias
-    if (this.senkai && !(item && (item.arma || item.bola)) && !this.boxe && !p.ferida) {
+    if (this.senkai && !(item && (item.arma || item.bola)) && !this.noBoxe() && !p.ferida) {
       if (this.agora - (p.tEspaco ?? -9) <= (toque ? REGRA.janelaSocoSenkaiToque : REGRA.janelaSocoSenkai)) { p.tEspaco = -9; this.golpear('senkai'); return; }
       if (toque) { this.golpear('normal'); return; }   // no celular, o Senkai vem antes (toque em Senkai e depois em Atacar)
       p.atkPendente = this.agora; return;   // espera até 0,1 s: se o Espaço vier, vira soco de Senkai (jogador.js)
@@ -133,7 +134,7 @@ export const sistemaCombate = {
       if (this.estado !== 'jogando') return;
       this.texto(p.x, p.y - 60, res === 'erro' ? 'O soco de Senkai errou!' : res === 'senkai' ? 'Soco de Senkai!' : 'Soco (sem Senkai)', res === 'senkai' ? hex(this.corSenkai) : '#c9d4d8');
       if (res === 'erro') { som('falhou'); return; }
-    } else res = (armado && p.corteRapido > 0) || Math.random() < (armado ? REGRA.chanceAcertoArma : REGRA.chanceAcerto) ? 'normal' : 'erro';   // com arma: 80%; corte rápido: nunca erra
+    } else res = (armado && p.corteRapido > 0) || Math.random() < (armado ? REGRA.chanceAcertoArma : REGRA.chanceAcerto)*(p.mascara ? 1.3 : 1) ? 'normal' : 'erro';   // com arma: 80%; corte rápido: nunca erra; máscara do cacique (Yone, 2ª temporada): 1,3x
     p.revestido = res === 'senkai';
     som(res === 'senkai' ? 'senkai' : 'golpe');
     if (!temAlvo) return;
@@ -142,8 +143,8 @@ export const sistemaCombate = {
     // o machadinho derruba qualquer árvore que ele acertar, mesmo quando o golpe "erra"
     if (machado && arvores.length) { for (const o of arvores) this.derrubarArvore(o, o.x - p.x); arvores.length = 0; }
     if (res === 'erro') { if (inimigos.length || esp) this.texto(p.x, p.y - 56, 'Errou!', '#c9d4d8'); return; }
-    const base = this.danoGolpe(res === 'senkai');
-    const critico = Math.random() < REGRA.chanceCritico, dano = critico ? Math.round(base*REGRA.multCritico) : base;
+    const base = Math.round(this.danoGolpe(res === 'senkai')*(p.mascara ? 1.3 : 1));   // máscara do cacique: 1,3x de dano
+    const critico = Math.random() < REGRA.chanceCritico + (p.mascara ? .1 : 0), dano = critico ? Math.round(base*REGRA.multCritico) : base;
     const cor = critico ? '#ffd34d' : res === 'senkai' ? hex(this.corSenkai) : '#ffffff', txt = (critico ? 'CRÍTICO! ' : '') + dano;
     if (critico) this.cameras.main.shake(150, .008);
     if (res === 'senkai') { this.particulas.setParticleTint(this.corSenkai); this.particulas.explode(14, p.x + Math.cos(p.ang)*40, p.y - 18 + Math.sin(p.ang)*30); }

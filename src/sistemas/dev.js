@@ -80,6 +80,20 @@ export const sistemaDev = {
         }
       });
       return;
+    } else if (['t2Inicio', 't2Viagem', 't2Aldeia'].includes(acao)) {   // 2ª temporada (src/sistemas/temporada2.js e aldeia.js)
+      this.chefeDerrotado = true; this.recompensaDada = true; this.drConcluida = true; this.armasDadas = true; this.grupoFormado = true; this.festival = 'fim'; this.festivalRes = 1;
+      this.missaoLobo = 'concluida'; this.removerChefeDormindo(); this.desabou = true; this.grupoSegue = true; this.arcoToad = 4; this.fimTemporada1 = true;
+      for (const k of ['ratos', 'aranhas', 'golens', 'alfas']) this.missoesVila[k] = { estado: 'concluida', n: 0 };
+      ir(VC.x, VC.y + 4); this.botsDev();
+      this.time.delayedCall(400, () => {
+        if (acao === 't2Inicio') { this.comecarTemporada2(); return; }
+        this.t2 = { rev: 2, etapa: acao === 't2Aldeia' ? 'aldeia' : 'robson', resgatados: [], casas: {}, extras: 0, aguas: 3, baldes: true, carta: true, foto: true };
+        this.vilaQueimada && this.destruirVila && this.destruirVila(true);
+        if (acao === 't2Aldeia') { this.iniciarAldeia(true); this.cameras.main.startFollow(this.boneco.c, true, .12, .12); }
+        else this.rodarCena(async c => this.viagemT2(c));
+      });
+      this.faixa('Modo desenvolvedor: o jogo não salva.', 3000);
+      return;
     } else if (acao === 'minigame') {
       this.abrirMinigame(dev.mg, ['bebida', 'tiro', 'martelo'].includes(dev.mg) ? { rodada: 1 } : {}).then(() => this.scene.restart({ tela: 'lobby' }));
       return;

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { $ , tela } from '../util.js';
-import { T, MH, MH_ARCO, TOAD, MUSEU, ESTRADA, VC, ARENA_TOAD, CASA_INT } from '../mundo/constantes.js';
+import { T, MH, MH_ARCO, TOAD, MUSEU, ESTRADA, VC, ARENA_TOAD, CASA_INT, ALDEIA } from '../mundo/constantes.js';
 import { som } from '../audio/efeitos.js';
 import { HeroiSprite } from '../entidades/HeroiSprite.js';
 import { HEROIS } from '../dados/herois.js';
@@ -102,6 +102,7 @@ export const sistemaReinoToad = {
       if (Math.abs(y - ESTRADA.y) <= 1) return 7;
       return Math.sin(x*.4) + Math.cos(y*.3 + x*.15) > 1.1 ? 3 : 2;
     }
+    if (x >= ALDEIA.x0) return this.tileAldeia(x, y);   // estrada e aldeia dos canibais (2ª temporada, src/sistemas/aldeia.js)
     if (x >= CASA_INT.x0 - 1) return x <= CASA_INT.x1 && y >= CASA_INT.y0 && y <= CASA_INT.y1 ? 11 : 10;   // interior das casas (2ª temporada)
     const A = ARENA_TOAD;   // arena redonda do Toad Raivoso; fora do círculo, vazio
     return Math.hypot(x + .5 - A.centro.x, y + .5 - A.centro.y) <= A.raio ? 3 : 10;
@@ -973,6 +974,12 @@ export const sistemaReinoToad = {
         g.fillStyle(0x140c04, 1).fillTriangle(b.x + cx*13, b.y + sy*13, b.x - sy*8, b.y + cx*8, b.x + sy*8, b.y - cx*8);
         g.fillStyle(0xffffff, 1).fillTriangle(b.x + cx*10, b.y + sy*10, b.x - sy*5, b.y + cx*5, b.x + sy*5, b.y - cx*5);
         g.lineStyle(3, 0xff4a4a, 1).lineBetween(tx, ty, tx - sy*7 - cx*5, ty + cx*7 - sy*5).lineBetween(tx, ty, tx + sy*7 - cx*5, ty - cx*7 - sy*5);
+      } else if (b.kind === 'lanca') {   // lança dos canibais (2ª temporada)
+        const tx = b.x - cx*34, ty = b.y - sy*34;
+        g.lineStyle(6, 0x140c04, .9).lineBetween(tx, ty, b.x, b.y);
+        g.lineStyle(3, 0x8a5a30, 1).lineBetween(tx, ty, b.x, b.y);
+        g.fillStyle(0x140c04, 1).fillTriangle(b.x + cx*12, b.y + sy*12, b.x - sy*6, b.y + cx*6, b.x + sy*6, b.y - cx*6);
+        g.fillStyle(0xd8dde2, 1).fillTriangle(b.x + cx*9, b.y + sy*9, b.x - sy*4, b.y + cx*4, b.x + sy*4, b.y - cx*4);
       } else if (b.kind === 'katana') {
         const arco = (w, c, a, r) => g.lineStyle(w, c, a).beginPath().arc(b.x, b.y, r, b.ang - 1.1, b.ang + 1.1).strokePath();
         arco(14, b.cor, .25, 20); arco(8, 0x0a1a2a, .85, 20); arco(5, b.cor, 1, 20); arco(2, 0xffffff, 1, 20);

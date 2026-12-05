@@ -258,7 +258,7 @@ export const sistemaOnlineNormal = {
       const pacote = {
         s: O.sess, g: R.g, q: ++R.q, v: vis,
         h: hud, d: dd, e: R.fila, a: this.area, m: tema, c: R.ctl, x: Math.round(p.x*10)/10, y: Math.round(p.y*10)/10, tp: R.tp,
-        cam: this.estado === 'cena' && !cam._follow ? [Math.round(cam.midPoint.x), Math.round(cam.midPoint.y)] : 0, mv: { ...mov, bx: this.boxe && this.boxe.p === p ? 1 : 0, tn: this.alguemForaDoTunel(p) ? 1 : 0 },
+        cam: this.estado === 'cena' && !cam._follow ? [Math.round(cam.midPoint.x), Math.round(cam.midPoint.y)] : 0, mv: { ...mov, bx: this.boxe && this.boxe.p === p ? 1 : 0, ch: this.t2 && this.t2.chifre ? 1 : 0, tn: this.alguemForaDoTunel(p) ? 1 : 0 },
         r: R.reqs.length ? R.reqs : 0, gr: grupo.filter(g => g[0] !== R.idx).map(g => g.slice(1)),
       };
       if (R.evs && R.evs.length) { pacote.e = [...R.fila, ...R.evs]; R.evs = []; }
@@ -472,7 +472,7 @@ export const sistemaOnlineNormal = {
     if (pk.tp !== O.tp) { O.tp = pk.tp; p.x = pk.x; p.y = pk.y; p.dashT = 0; }   // levado para outro lugar
     if (O.ctl === 'h' && pk.c === 'c') { p.x = pk.x; p.y = pk.y; }   // voltou a andar: começa de onde o anfitrião deixou
     O.ctl = pk.c;
-    if (pk.mv) { if (pk.mv.h != null) this.hora = pk.mv.h; this.noiteForcada = !!pk.mv.nf; this.convidadoEspera = !!pk.mv.tn; this.desabou = !!pk.mv.ds; if (this.desabou && !this.mapaEncolhido) this.encolherMapa(); this.arenaFechada = !!pk.mv.af; this.lutaSW = !!pk.mv.sw; this.arenaTrancada = !!pk.mv.tr; this.boxe = pk.mv.bx ? { p } : null; }
+    if (pk.mv) { if (pk.mv.h != null) this.hora = pk.mv.h; this.noiteForcada = !!pk.mv.nf; this.convidadoEspera = !!pk.mv.tn; this.desabou = !!pk.mv.ds; if (this.desabou && !this.mapaEncolhido) this.encolherMapa(); this.arenaFechada = !!pk.mv.af; this.lutaSW = !!pk.mv.sw; this.arenaTrancada = !!pk.mv.tr; this.boxe = pk.mv.bx ? { p } : null; if (pk.mv.ch && this.heroiId === 'yone' && !this._chifreOn) { this._chifreOn = true; this.boneco.porChifre(true); } }
     if (pk.ob) this._grade = null;
     if (pk.ob) this.obstaculos = pk.ob.map(o => o[0] ? { ret: true, x1: o[1], y1: o[2], x2: o[3], y2: o[4] } : { x: o[1], y: o[2], r: o[3] });
     for (const [req, tipo, dados] of pk.r || []) this.pedidoDoAnfitriao(req, tipo, dados);

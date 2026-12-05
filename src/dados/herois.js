@@ -54,5 +54,10 @@ export const VISUAL = {
   invasorPunho:{ pele:0x1e1a22, cabelo:0x141218, roupa:0x1e1a22, roupa2:0xaa2828, calca:0x1a181e, sapato:0x100e12, cab:'capuz', largo:true },
   invasorKatana:{ pele:0x1e1a22, cabelo:0x141218, roupa:0x1e1a22, roupa2:0x4664be, calca:0x1a181e, sapato:0x100e12, cab:'capuz' },
   invasorArqueiro:{ pele:0x1e1a22, cabelo:0x141218, roupa:0x1e1a22, roupa2:0x3c8c46, calca:0x1a181e, sapato:0x100e12, cab:'capuz', arco:true },
+  // 2ª temporada: o Erik sem capuz, os canibais da aldeia, o cacique e o Litch
+  erikSemCapuz:{ pele:0xe8be96, cabelo:0x563822, roupa:0x28242c, roupa2:0x3c8c46, calca:0x22281e, sapato:0x181412, cab:'curto', arco:true },
+  canibal:   { pele:0xa86c46, cabelo:0x161212, roupa:0xa86c46, roupa2:0xc42828, calca:0x603e1e, sapato:0x96603e, cab:'tigela', regata:true },
+  cacique:   { pele:0xa06642, cabelo:0x161212, roupa:0xa06642, roupa2:0xc42828, calca:0x782828, sapato:0x8c5a3a, cab:'cocar', regata:true, largo:true },
+  litch:     { pele:0x78181f, cabelo:0x220c10, roupa:0x1a1016, roupa2:0xd22828, calca:0x160c10, sapato:0x0e080a, cab:'litch', largo:true },
   curandeira:{ pele:0xe0b088, cabelo:0xc8c8ce, roupa:0xf0f0e8, roupa2:0x46a06e, calca:0x5a966e, sapato:0x3c322c, cab:'coque' },
 };

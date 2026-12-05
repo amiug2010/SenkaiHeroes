@@ -18,7 +18,8 @@ export const sistemaJogador = {
   atualizarJogador(dt){
     const k = this.teclas, J = Phaser.Input.Keyboard.JustDown;
     const p = this.p;
-    if (p.saiuCasa && this.area === 'casa') return;   // 2ª temporada: já saiu da casa e espera os outros (src/sistemas/temporada2.js)
+    if (p.saiuCasa && this.area === 'casa') return;
+    if (p.preso) { p.kx = p.ky = 0; return; }   // 2ª temporada: amarrado na árvore ou dentro do caldeirão (src/sistemas/aldeia.js)   // 2ª temporada: já saiu da casa e espera os outros (src/sistemas/temporada2.js)
     let mx = (k.D.isDown || k.RIGHT.isDown) - (k.A.isDown || k.LEFT.isDown);
     let my = (k.S.isDown || k.DOWN.isDown) - (k.W.isDown || k.UP.isDown);
     if (this.toqueDaqui() && (toque.mx || toque.my)) { mx = toque.mx; my = toque.my; }   // joystick do celular (só para quem segura o celular: os aliados e os convidados têm os botões deles)
@@ -146,7 +147,7 @@ export const sistemaJogador = {
   // Quem é atingido não consegue revidar e fica atordoado por 1 segundo. Custa 1 sk, só quando dá certo.
   tentarDashCortante(){
     const p = this.p;
-    if (p.tentouCortante || !this.dashCortante || this.boxe) return false;   // o dash cortante é aprendido num minigame com o Robson
+    if (p.tentouCortante || !this.dashCortante || this.noBoxe()) return false;   // o dash cortante é aprendido num minigame com o Robson
     p.tentouCortante = true;
     if (p.ferida) return false;   // ferida grave: sem Senkai
     if (!this.senkai || !this.podeUsar(REGRA.custoDashSk)) { this.texto(p.x, p.y - 60, 'Senkai insuficiente para o dash cortante', '#8fa7ad'); return false; }
@@ -310,14 +311,15 @@ export const sistemaJogador = {
     if (perfeito) { dano = Math.max(0, Math.round(dano*(1 - REGRA.reducaoPerfect))); this.avisoBlock(true); }
     else if (p.bloqueando) { dano = Math.max(1, Math.round(dano*(1 - REGRA.reducaoBlock))); this.avisoBlock(false); }
     p.ultimoGolpeRecebido = { t: this.agora, dano, semBlock, perfeito };   // (Espaço logo depois do golpe também vale perfect block)
-    if (this.semMorte || this.boxe || p.comoToad) dano = Math.min(dano, p.vida - 1);   // (o Toad 1, no lugar do Yone, também não cai)   // no boxe ninguém morre: com 1 de vida, perdeu a rodada   // depois que o skinwalker vira quimera, o herói fica com 1 de vida, no mínimo
+    if (this.semMorte || this.noBoxe() || p.comoToad) dano = Math.min(dano, p.vida - 1);   // (o Toad 1, no lugar do Yone, também não cai)   // no boxe ninguém morre: com 1 de vida, perdeu a rodada   // depois que o skinwalker vira quimera, o herói fica com 1 de vida, no mínimo
     if (p.descanso !== null) { p.descanso = null; this.texto(p.x, p.y - 70, 'Descanso interrompido!', '#ff8fa3'); }
     if (p.carga > 0) { p.carga = 0; this.texto(p.x, p.y - 70, 'Concentração interrompida', '#8fa7ad'); }
     this.interromperCura();
     som('dano'); p.vida -= dano; p.invul = .8; p.ultimoCombate = this.agora; p.ultimoDano = this.agora; p.acumulo = 0;
     const dx = p.x - de.x, dy = p.y - de.y, d = Math.hypot(dx, dy) || 1; p.kx = dx/d*280; p.ky = dy/d*280;
     this.texto(p.x, p.y - 44, '-' + dano + (mult > 1 ? ' (x2)' : ''), mult > 1 ? '#ff2a3a' : '#ff6b6b'); this.cameras.main.shake(120, .006); this.piscarTela('#ff2a3a');
-    if (this.boxe && p.vida <= 1) this.fimRodadaBoxe(false);
+    if (this.noBoxe() && p.vida <= 1) this.fimRodadaBoxe(false);
+    if (p.vida <= 0 && this.salvarYoneAldeia && this.salvarYoneAldeia(p)) return true;   // (a aldeia: o Yone cai e o Erik toma conta)
     if (p.vida <= 0) { p.vida = 0; this.fimDeJogo('Você desmaiou: a vida chegou a zero.'); }
     else this.testarFerida();
     return true;
@@ -325,7 +327,7 @@ export const sistemaJogador = {
 
   // Ferida grave: ao cair abaixo de 10% da vida, 3% de chance. Lento, sem cura e sem Senkai até a curandeira tratar.
   testarFerida(){
-    const p = this.p; if (p.ferida || this.boxe || this.semMorte || this.modoPvp) return;
+    const p = this.p; if (p.ferida || this.noBoxe() || this.semMorte || this.modoPvp) return;
     if (p.vida >= this.h.vida*FERIDA.abaixoDe) { p.testouFerida = false; return; }
     if (p.testouFerida) return;   // um teste por vez que a vida cai abaixo de 10%
     p.testouFerida = true;

@@ -122,6 +122,22 @@ MORADORES = {
                       roupa=(220, 60, 60), detalhe=(250, 220, 90), calca=(220, 60, 60), sapato=(30, 30, 30)),
     'boxeador3': dict(pele=(150, 98, 64), cabelo=(20, 18, 18), cab='faixa', largo=2, th=13, oy=-2,
                       roupa=(30, 30, 36), detalhe=(232, 197, 71), calca=(30, 30, 36), sapato=(232, 197, 71)),
+    # ----- 2ª temporada -----
+    # Erik, o arqueiro, agora sem o capuz (mesma capa escura com detalhes verdes, cabelo castanho e barba)
+    'erikSemCapuz': dict(pele=(232, 190, 150), cabelo=(86, 56, 34), cab='curto', barba=True, arco=True,
+                         roupa=(40, 36, 44), detalhe=(60, 140, 70), calca=(34, 40, 30), sapato=(24, 20, 18)),
+    # canibais da aldeia: sem camisa, pintura vermelha, tanga e cabelo em cuia; o cacique usa cocar e a máscara branca
+    'canibal': dict(pele=(168, 108, 70), cabelo=(22, 18, 18), cab='tigela', regata=True, tanga=(96, 62, 30),
+                    roupa=(168, 108, 70), detalhe=(196, 40, 40), calca=(168, 108, 70), sapato=(150, 96, 62)),
+    'cacique': dict(pele=(160, 102, 66), cabelo=(22, 18, 18), cab='cocar', regata=True, tanga=(120, 40, 40), mascara=True, sem_rosto=True, largo=1,
+                    roupa=(160, 102, 66), detalhe=(196, 40, 40), calca=(160, 102, 66), sapato=(140, 90, 58)),
+    # o Yone depois do acordo com o Litch: um chifre no lado direito da cabeça (só serve para gerar a peça
+    # personagens/chifreYone.png: a diferença entre esta folha e a do Yone; veja gerar_chifre no fim do arquivo)
+    'yoneChifre': dict(pele=(201, 150, 110), cabelo=(30, 22, 20), cab='enrolado', largo=True, chifre=True,
+                       roupa=(70, 74, 86), detalhe=(196, 60, 60), calca=(40, 42, 50), sapato=(24, 22, 26)),
+    # Litch: a entidade demoníaca (pele vermelha escura, chifres grandes, manto preto, olhos amarelos)
+    'litch': dict(pele=(120, 24, 32), cabelo=(34, 12, 16), cab='litch', vestido=True, largo=2, th=13, oy=-2, olho=(255, 210, 60),
+                  roupa=(26, 16, 22), detalhe=(210, 40, 40), calca=(22, 12, 16), sapato=(14, 8, 10)),
 }
 TODOS = {**HEROIS, **MORADORES}
 
@@ -276,6 +292,29 @@ def cabelo(d, v, direcao, topo):
             if e == 'puma':
                 for ex in {'frente': (11, 18), 'diag_frente': (14, 20), 'lado': (20,)}.get(direcao, ()):
                     d.line([(ex, topo + 11), (ex, topo + 13)], fill=tom(v['pele'], .5))   # "lágrima" escura do puma
+    elif e in ('tigela', 'cocar'):  # cabelo em cuia (franja reta); o cocar põe penas por cima
+        d.ellipse([5, topo - 1, 26, topo + 10], fill=c)
+        if not costas and direcao != 'lado':
+            d.rectangle([7, topo + 5, 24, topo + 8], fill=c)
+        elif direcao == 'lado':
+            d.rectangle([6, topo + 4, 15, topo + 14], fill=c); d.rectangle([16, topo + 5, 25, topo + 7], fill=c)
+        else:
+            d.rectangle([6, topo + 6, 25, topo + 15], fill=c)
+        d.line([(10, topo + 1), (15, topo)], fill=cl)
+        if e == 'cocar':
+            penas = [(196, 40, 40), (240, 200, 60), (240, 240, 232), (196, 40, 40), (60, 120, 200), (240, 200, 60), (196, 40, 40)]
+            for k, cor in enumerate(penas):
+                a = -1.2 + k * .4; bx = 15.5 + k * 2.6 - 8
+                tx, ty = 15.5 + (bx - 15.5) * 1.9, topo - 10 - (3 - abs(k - 3)) * 1.5
+                d.polygon([(bx - 1.5, topo + 2), (tx, ty), (bx + 1.5, topo + 2)], fill=cor + (255,))
+            d.rectangle([5, topo + 1, 26, topo + 3], fill=(232, 197, 71, 255))
+    elif e == 'litch':  # cabelo escuro e dois chifres grandes, curvos
+        d.ellipse([6, topo - 1, 25, topo + 9], fill=c)
+        osso, osso_s = (226, 214, 190, 255), (150, 136, 116, 255)
+        for lado in (-1, 1):
+            bx = 9 if lado < 0 else 22
+            pts = [(bx - 2, topo + 3), (bx + 2, topo + 2), (bx + lado * 3, topo - 5), (bx + lado * 8, topo - 12), (bx + lado * 5, topo - 4)]
+            d.polygon(pts, fill=osso); d.line([(bx + lado * 3, topo - 5), (bx + lado * 8, topo - 12)], fill=osso_s)
     elif e == 'enrolado':  # cachos: vários círculos pequenos
         for x, y in [(6, 2), (10, -1), (15, -2), (20, -1), (24, 2), (5, 7), (25, 7), (8, 3), (13, 2), (18, 2), (22, 4)]:
             d.ellipse([x - 3, topo + y - 3, x + 3, topo + y + 3], fill=c)
@@ -447,6 +486,30 @@ def quadro(v, direcao, anim, i):
         olhos = {'frente': (11, 18), 'diag_frente': (14, 20), 'lado': (20,)}[direcao]
         for ex in olhos:
             d.rectangle([ex, topo + 11, ex + 1, topo + 13], fill=CONTORNO); d.point([(ex, topo + 11)], fill=(255, 255, 255, 255))
+    if v.get('mascara') and direcao in ('frente', 'diag_frente', 'lado'):   # máscara de madeira branca, com detalhes vermelhos
+        mx = {'frente': 8, 'diag_frente': 11, 'lado': 16}[direcao]; mw = 15 if direcao == 'frente' else 13 if direcao == 'diag_frente' else 10
+        branco, verm, buraco = (238, 232, 216, 255), (190, 36, 36, 255), (26, 20, 32, 255)
+        d.rounded_rectangle([mx, topo + 7, mx + mw, topo + 19], radius=4, fill=branco)
+        d.line([(mx + 1, topo + 10), (mx + mw - 1, topo + 10)], fill=verm)                 # faixa vermelha na testa
+        d.polygon([(mx + mw // 2 - 2, topo + 14), (mx + mw // 2 + 2, topo + 14), (mx + mw // 2, topo + 18)], fill=verm)   # nariz
+        olhos = {'frente': (11, 18), 'diag_frente': (14, 20), 'lado': (20,)}[direcao]
+        for ex in olhos:
+            d.rectangle([ex, topo + 11, ex + 1, topo + 13], fill=buraco)
+            d.line([(ex - 1, topo + 15), (ex + 2, topo + 17)], fill=verm)                   # riscos vermelhos embaixo dos olhos
+    if v.get('chifre'):   # um chifre só, no lado direito da cabeça (de frente, aparece à esquerda da tela)
+        bx = {'frente': 8, 'diag_frente': 9, 'lado': 11, 'diag_costas': 21, 'costas': 22}[direcao]
+        lado = -1 if direcao in ('frente', 'diag_frente', 'lado') else 1
+        esc, cla = (168, 34, 40, 255), (236, 120, 110, 255)
+        d.polygon([(bx - 3, topo + 4), (bx + 3, topo + 3), (bx + lado * 3, topo - 5), (bx + lado * 7, topo - 12), (bx + lado * 1, topo - 4)], fill=esc)
+        d.line([(bx + lado * 3, topo - 5), (bx + lado * 7, topo - 12)], fill=cla)
+    if v.get('tanga') and direcao != 'costas' or v.get('tanga') and direcao == 'costas':   # tanga na cintura (pernas de fora)
+        tg = v['tanga'] + (255,)
+        if direcao == 'lado':
+            d.rectangle([12 - largo, t + th - 2, 20 + largo, t + th + 4], fill=tg)
+        else:
+            x0_, x1_ = 10 - largo, 21 + largo
+            d.rectangle([x0_, t + th - 2, x1_, t + th + 1], fill=tg)
+            d.polygon([(x0_ + 3, t + th + 1), (x1_ - 3, t + th + 1), (15.5, t + th + 6)], fill=tg)
     detalhar(corpo, v, direcao, anim, i, topo, t, pe_topo, largo, th)
     return contornar(corpo), contornar(maos)
 
@@ -536,6 +599,20 @@ def gerar(hid, pasta='.'):
             folha.paste(corpo, (c * W, r * H), corpo); folha_m.paste(maos, (c * W, r * H), maos)
     folha.save(f'{pasta}/{hid}.png'); folha_m.save(f'{pasta}/{hid}_maos.png')
     return folha, folha_m
+
+
+def gerar_chifre(pasta='.'):
+    """Peça do chifre do Yone (2ª temporada): só os pixels que mudam entre o Yone com e sem chifre."""
+    import os
+    a, _ = gerar('yone', pasta); b, _ = gerar('yoneChifre', pasta)
+    a, b = getattr(a, 'real', a), getattr(b, 'real', b)
+    o = Image.new('RGBA', b.size, (0, 0, 0, 0)); pa, pb, po = a.load(), b.load(), o.load()
+    for y in range(b.size[1]):
+        for x in range(b.size[0]):
+            if pb[x, y] != pa[x, y] and pb[x, y][3] > 0: po[x, y] = pb[x, y]
+    o.save(f'{pasta}/chifreYone.png')
+    for f in ('yoneChifre.png', 'yoneChifre_maos.png'):
+        os.remove(f'{pasta}/{f}')
 
 
 if __name__ == '__main__':

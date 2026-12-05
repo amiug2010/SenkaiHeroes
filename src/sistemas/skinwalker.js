@@ -214,6 +214,15 @@ export const sistemaSkinwalker = {
     const S = ROXA.sw, p = this.p, nome = this.h.nome;
     this.arenaC = { x: S.centro.x*T, y: S.centro.y*T + 16 };   // usado pelo pulo da forma de lobisomem
     this.fecharPortaSW();
+    // o grupo todo entra junto (no online, quem ficou para trás não fica trancado do lado de fora)
+    if (this.jogadores) {
+      const outros = this.jogadores.map((j, i) => i).filter(i => i !== this.jogAtivo && !this.jogadores[i].ausente && !this.dadosJogador(i).p.morto);
+      outros.forEach((i, k) => {
+        const d = this.dadosJogador(i);
+        d.p.x = (ROXA.paredeB + 1.6)*T; d.p.y = S.centro.y*T + 16 + (k - (outros.length - 1)/2)*38; d.p.kx = d.p.ky = 0;
+        d.boneco.c.setPosition(d.p.x, d.p.y);
+      });
+    }
     const e = this.criarSkinwalker((S.centro.x + 3)*T, S.centro.y*T + 16);
     this.rodarCena(async c => {
       await c.andarHeroi((ROXA.paredeB + 3)*T, S.centro.y*T + 16, 80);
@@ -715,9 +724,13 @@ export const sistemaSkinwalker = {
       this.tweens.add({ targets: marreta, scale: 1.2, duration: 500 });
       const segue = this.time.addEvent({ delay: 16, loop: true, callback: () => marreta.setPosition(rb.x + 14, rb.y - 16).setDepth(rb.y + 2) });
       await c.espera(600);
-      await c.fala('Robson', `${nome}! Entra no portal, RÁPIDO!`);
+      // quem ainda está de pé: o Robson chama todo mundo pelo nome
+      const vivos = this.jogadores ? this.heroisVivos().map(i => this.dadosJogador(i)) : [{ p, h: this.h, boneco: this.boneco }];
+      const nomes = vivos.map(d => d.h.nome), lista = nomes.length > 1 ? nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1] : nomes[0] || nome;
+      await c.fala('Robson', nomes.length > 1 ? `${lista}! Entrem no portal, RÁPIDO!` : `${lista}! Entra no portal, RÁPIDO!`);
       await c.fala(ENC, 'Robson... sempre atrapalhando.');
-      // o herói pula no portal; o Robson vai logo atrás
+      // o herói pula no portal (e o resto do grupo junto); o Robson vai logo atrás
+      for (const d of vivos) if (d.boneco !== this.boneco) this.tweens.add({ targets: d.boneco.c, x: px, y: py - 4, scale: 0, duration: 600 });
       await c.andarHeroi(px, py - 4, 220);
       this.tweens.add({ targets: this.boneco.c, scale: 0, duration: 350 }); som('portal');
       await c.espera(300);
@@ -735,7 +748,7 @@ export const sistemaSkinwalker = {
       const v = CHECKPOINTS.vila;
       p.x = v.x; p.y = v.y; p.vida = this.h.vida; p.sk = this.h.sk; p.reservaAtiva = false; p.reserva = 0; p.veneno = 0;
       this.boneco.c.setPosition(p.x, p.y).setAngle(0).setScale(1);
-      if (this.jogadores) this.posicionarGrupo(p.x, p.y);   // (o grupo todo volta junto)
+      if (this.jogadores) { this.posicionarGrupo(p.x, p.y); this.jogadores.forEach((_, i) => this.dadosJogador(i).boneco.c.setScale(1)); }   // (o grupo todo volta junto)
       rb.x = p.x + 46; rb.y = p.y - 6; rb.b.c.setPosition(rb.x, rb.y).setScale(1);
       cam.centerOn(p.x, p.y); cam.fadeIn(900, 0, 0, 0);
       p.ang = 0; this.boneco.atualizar(0, { anda: false, ang: 0, golpe: -1 }); rb.ang = Math.PI;

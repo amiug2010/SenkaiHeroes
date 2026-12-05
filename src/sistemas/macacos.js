@@ -1,4 +1,4 @@
-import { T, MW, MH, BA, semente } from '../mundo/constantes.js';
+import { T, MW, MH, BA, VC, semente } from '../mundo/constantes.js';
 
 // Macacos: ficam no alto das árvores (perto das estradas, e alguns do lado da praia) e jogam bananas no jogador.
 // As bananas fazem uma curva em direção ao jogador, então andar em linha reta não basta para desviar.
@@ -29,7 +29,8 @@ export const sistemaMacacos = {
         if (dx*dx + dy*dy <= R*R && ehEstrada(tx + dx, ty + dy)) return true;
       return false;
     };
-    const fora = o => Math.hypot(o.x/T - BA.x, o.y/T - BA.y) > 11;   // nenhum macaco dentro da arena do chefe
+    // nenhum macaco dentro da arena do chefe, nem dentro (ou na beira) da área segura da vila: de lá ele não conseguiria atacar
+    const fora = o => Math.hypot(o.x/T - BA.x, o.y/T - BA.y) > 11 && Math.hypot(o.x/T - VC.x, o.y/T - VC.y) > 22 && !o.aldeia;   // (nenhum na aldeia dos canibais)
     const rnd = semente(424242);
     const candidatas = this.obstaculos.filter(o => o.arvore && pertoEstrada(o) && fora(o))
       .map(o => ({ o, k: rnd() })).sort((a, b) => a.k - b.k).map(c => c.o);
@@ -53,7 +54,9 @@ export const sistemaMacacos = {
   atualizarMacacos(dt){
     // alvo de cada macaco: o herói vivo mais perto (jogador ou aliado do computador)
     // quem está na área segura (a vila) não vira alvo dos macacos
-    const herois = (this.jogadores ? this.heroisVivos().map(i => ({ i, p: this.dadosJogador(i).p })) : [{ i: 0, p: this.p }]).filter(h => !this.naAreaSegura(h.p.x, h.p.y));
+    // o Lucas passa despercebido: os macacos não enxergam ele
+    const herois = (this.jogadores ? this.heroisVivos().map(i => ({ i, p: this.dadosJogador(i).p, id: this.dadosJogador(i).heroiId })) : [{ i: 0, p: this.p, id: this.heroiId }])
+      .filter(h => !this.naAreaSegura(h.p.x, h.p.y) && h.id !== 'lucas');
     const pDe = i => this.jogadores ? this.dadosJogador(i).p : this.p;
     for (const m of this.macacos) {
       if (!m.vivo) continue;

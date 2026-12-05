@@ -21,6 +21,7 @@ const CASA_ROBSON = 2;
 // quem está preso em cada casa (a Lavradora conseguiu sair; a filha dela ficou lá dentro)
 const PRESOS = { 0: 'pescador', 1: 'armadureira', 3: 'curandeira', 4: 'crianca', 5: 'vendedor', 6: 'mascate' };
 const CASAS_FOGO = Object.keys(PRESOS).map(Number);
+const T2_REV = 2;   // versão da 2ª temporada: um save com versão menor recomeça a temporada do início
 const AGUAS = 3;   // baldes de água que apagam o incêndio
 // onde cada morador espera depois de salvo (em blocos, em volta da praça)
 const ABRIGO = { pescador: [80, 27.5], armadureira: [88.5, 27.5], curandeira: [79, 22.5], crianca: [82.6, 29], vendedor: [87, 22.5], mascate: [85.5, 29.5], lavradora: [81.6, 29.2] };
@@ -102,7 +103,7 @@ export const sistemaTemporada2 = {
 
   // ---------- começo: a chegada à vila em chamas ----------
   comecarTemporada2(){
-    this.t2 = { etapa: 'resgate', resgatados: [], casas: {}, extras: 0, aguas: 0, baldes: false, carta: false, foto: false };
+    this.t2 = { rev: T2_REV, etapa: 'resgate', resgatados: [], casas: {}, extras: 0, aguas: 0, baldes: false, carta: false, foto: false };
     this.rodarCena(async c => {
       const cam = this.cameras.main;
       cam.fadeOut(400, 0, 0, 0); await c.espera(450);
@@ -694,6 +695,8 @@ export const sistemaTemporada2 = {
     await c.fala('Pescador', 'A carroça é de vocês. Tragam o Robson de volta. É só isso que eu peço.');
     await c.fala('Gordão', 'Eu vou junto! O Robson me ensinou a lutar. Agora é minha vez de ajudar ele.');
     await c.fala('Toad 1', 'A gente também vai. Ninguém fica pra trás.');
+    await c.fala('Toad 3', 'Eu fico. Alguém precisa ajudar a reconstruir a vila. Quando vocês voltarem, vai estar tudo de pé de novo.');
+    await c.fala('Toad 2', 'Se cuida, mano.');
     await c.fala('Arqueiro Encapuzado', 'Eu também vou. Depois de tudo... é o mínimo que eu posso fazer.');
     await c.fala(NOME('kaiser'), '...Obrigado.');
     gordao.destruir();
@@ -724,7 +727,7 @@ export const sistemaTemporada2 = {
     sacode.stop();
     await c.fala(NOME('lucas'), 'Saiam todos. Vejam isso.');
     // todo mundo desce e olha para o telão gigante ao lado da estrada
-    const quem = ['kaiser', 'xeno', 'gatovei', 'yone', 'lucas', 'boxeador1', 'invasorArqueiro', 'toad1', 'toad2', 'toad3'];
+    const quem = ['kaiser', 'xeno', 'gatovei', 'yone', 'lucas', 'boxeador1', 'invasorArqueiro', 'toad1', 'toad2'];   // (o Toad 3 ficou na vila)
     piloto.destruir(); segue.remove();
     const desceu = quem.map((id, k) => { const s = this.figurante(id, CX - 165 + k*34, CY + 70 + (k % 2)*16); s.atualizar(0, { anda: false, ang: -Math.PI/2, golpe: -1 }); return s; });
     const TX = CX + 40, TY = CY - 230, TW = 560, TH = 300;
@@ -769,12 +772,23 @@ export const sistemaTemporada2 = {
     await c.fala(NOME('kaiser'), 'Esse cara odeia mesmo o Robson, para ser tão cruel assim.');
     await c.fala('Gordão', '(Os punhos do Gordão tremem.)');
     await c.fala(NOME('yone'), '...Aguenta firme, Robson. A gente tá indo.');
-    cam.fadeOut(1500, 0, 0, 0); await c.espera(1600);
-    galope.remove(); this.tirarPaisagem(P); car.destroy(); cavalo.destroy(); desceu.forEach(s => s.destruir()); telao.forEach(o => o && o.destroy && o.destroy());
-    this.t2.etapa = 'fim'; this.musicaForcada = null; $('missao').textContent = '';
-    this.irParaArea('mundo', VC.x*T, (VC.y + 5)*T); this.esconderGrupo(false);
-    this.salvar('vila');
-    this.time.delayedCall(30, () => this.mostrarFimT2());
+    // o telão apaga e some; todo mundo volta para a carroça e a viagem continua
+    this.musicaForcada = null;
+    this.tweens.add({ targets: telao.filter(o => o && o.setAlpha), alpha: 0, duration: 900 });
+    som('barreira'); await c.espera(950);
+    telao.forEach(o => o && o.destroy && o.destroy());
+    await c.fala(NOME('lucas'), 'Todo mundo pra carroça. A gente não tem tempo a perder.');
+    cam.fadeOut(600, 0, 0, 0); await c.espera(650);
+    desceu.forEach(s => s.destruir());
+    const piloto2 = this.figurante('lucas', CX + 50, CY - 12); piloto2.c.setDepth(CY + 21);
+    const segue2 = this.time.addEvent({ delay: 16, loop: true, callback: () => { piloto2.c.setPosition(car.x + 50, car.y - 32); if (cavalo.active && cavalo.alpha > .5) { cavalo.setPosition(car.x + 112, car.y - 4); cavalo.anims.timeScale = Math.max(.3, P.vel/260); if (P.vel < 8) cavalo.anims.pause(); else cavalo.anims.resume(); } } });
+    const sacode2 = this.tweens.add({ targets: [car], y: CY + 18, duration: 180, yoyo: true, repeat: -1 });
+    cam.centerOn(CX, CY); cam.fadeIn(600, 0, 0, 0); await c.espera(600);
+    await this.viagemCapotar(c, P, car, cavalo, sacode2);   // o nome do Erik, a briga e a carroça capotando (src/sistemas/aldeia.js)
+    segue2.remove(); piloto2.destruir();
+    galope.remove(); this.tirarPaisagem(P); car.destroy(); cavalo.destroy();
+    this.esconderGrupo(false);
+    await this.sequestro(c);   // os canibais levam o Kaiser e o Yone (src/sistemas/aldeia.js)
   },
 
   mostrarFimT2(){
@@ -844,6 +858,7 @@ export const sistemaTemporada2 = {
   // ---------- seta verde ----------
   alvosSetaT2(){
     const t2 = this.t2; if (!t2 || t2.etapa === 'fim') return null;
+    if (t2.etapa === 'aldeia') return this.alvosAldeia();   // a aldeia dos canibais (src/sistemas/aldeia.js)
     if (this.area !== 'mundo') return [];
     const l = [];
     if (t2.etapa === 'resgate') {
@@ -860,7 +875,10 @@ export const sistemaTemporada2 = {
   // depois de carregar: no fim da 1ª temporada (sem a 2ª começada), a tela de fim; na 2ª, o estado em que parou
   carregarTemporada2(){
     if (!this.fimTemporada1) return;
-    if (!this.t2) { this.time.delayedCall(60, () => this.comecarTemporada2()); return; }   // save que terminou a 1ª temporada: começa direto na 2ª
+    // save que terminou a 1ª temporada: começa direto na 2ª. Saves de antes desta versão (rev < T2_REV) recomeçam a 2ª temporada do início
+    if (!this.t2 || (this.t2.rev || 0) < T2_REV) { this.t2 = undefined; this.time.delayedCall(60, () => this.comecarTemporada2()); return; }
+    { const qy = this.quemE && this.quemE('yone'); if (qy) qy.boneco.porChifre(!!this.t2.chifre); }   // o chifre do Yone (depois do Litch)
+    if (this.t2.etapa === 'aldeia') { this.time.delayedCall(60, () => this.iniciarAldeia(true)); return; }   // morreu (ou saiu) na aldeia: recomeça a invasão
     if (this.t2.etapa === 'fim') { this.time.delayedCall(60, () => this.mostrarFimT2()); return; }
     this.musicaForcada = this.t2.etapa === 'resgate' ? 'desastre' : null;
     if (this.t2.etapa === 'resgate') this.destruirVila(true);

@@ -13,7 +13,7 @@ import { NPCS_TOAD } from './reinoToad.js';
 export const RETRATO = { Encapuzado: 'encapuzado', Cientista: 'cientista', 'Homem ferido': 'cientista', 'Vendedor': 'vendedor' };
 for (const n of NPCS) RETRATO[n.nome] = n.id;
 for (const n of NPCS_TOAD) RETRATO[n.nome] = n.sprite || n.id;
-Object.assign(RETRATO, { 'Gordão': 'boxeador1', 'Vovó Toad': 'toadIdosa', 'Mestre dos Punhos': 'invasorPunho', 'Espadachim da Katana': 'invasorKatana', 'Arqueiro Encapuzado': 'invasorArqueiro', 'Mago Encapuzado': 'encapuzado', 'Aquele Cara Lá': 'encapuzado', 'Homem encapuzado': 'encapuzado' });
+Object.assign(RETRATO, { 'Gordão': 'boxeador1', 'Vovó Toad': 'toadIdosa', 'Mestre dos Punhos': 'invasorPunho', 'Espadachim da Katana': 'invasorKatana', 'Arqueiro Encapuzado': 'invasorArqueiro', 'Mago Encapuzado': 'encapuzado', 'Aquele Cara Lá': 'encapuzado', 'Homem encapuzado': 'encapuzado', Erik: 'erikSemCapuz', Cacique: 'cacique', Canibal: 'canibal', Litch: 'litch' });
 for (const [id, h] of Object.entries(HEROIS)) RETRATO[h.nome] = id;
 
 export const sistemaDialogo = {
@@ -152,7 +152,7 @@ export const sistemaDialogo = {
       const ix = it.npc ? it.npc.x : it.x, iy = it.npc ? it.npc.y : it.y, d = Math.hypot(p.x - ix, p.y - iy);
       if (d < it.raio && d < melhor) { melhor = d; alvo = it; }
     }
-    if (this.boxe) alvo = null;   // no ringue não dá para interagir com nada
+    if (this.noBoxe()) alvo = null;   // no ringue não dá para interagir com nada
     // em cima do túmulo de um amigo, o botão de interagir serve para reviver (segurando); no celular, o botão precisa aparecer
     const tumba = !p.morto && !!(this.tumulos && this.tumulos.some(t => Math.hypot(t.x - p.x, t.y - p.y) < 34));
     if (tumba) alvo = null;
