@@ -37,3 +37,18 @@ setTimeout(() => {
   p.style.cssText = 'margin:0;color:#ffd34d;font-size:14px';
   $('carregando').appendChild(p);
 }, 10000);
+// passou de 25 s: botão para recarregar limpando a cópia guardada do jogo (os saves ficam, eles não estão nessa cópia)
+setTimeout(() => {
+  if (terminou || !$('carregando') || $('cRecarregar')) return;
+  const b = document.createElement('button'); b.id = 'cRecarregar'; b.className = 'btn'; b.textContent = 'Recarregar o jogo';
+  b.style.cssText = 'margin-top:14px';
+  b.addEventListener('click', async () => {
+    b.disabled = true; b.textContent = 'Recarregando...';
+    try {
+      if ('serviceWorker' in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+      if (self.caches) for (const k of await caches.keys()) if (k.startsWith('senkai-') && k !== 'senkai-fontes') await caches.delete(k);
+    } catch {}
+    location.reload();
+  });
+  $('carregando').appendChild(b);
+}, 25000);

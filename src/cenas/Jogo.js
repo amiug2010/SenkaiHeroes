@@ -120,6 +120,16 @@ export class Jogo extends Phaser.Scene {
   // Carrega os arquivos de arte (public/assets) antes da cena começar.
   preload(){
     this.load.on('progress', v => progressoCarregamento(v));   // tela de carregamento (src/ui/carregando.js)
+    // internet ruim: se nenhum arquivo terminar em 20 s, desiste dos que travaram e segue (o jogo abre sem aquela arte)
+    let ultimo = Date.now(); const andou = () => { ultimo = Date.now(); };
+    this.load.on('filecomplete', andou); this.load.on('loaderror', andou);
+    const vigia = setInterval(() => {
+      if (!this.load.isLoading()) { if (this.load.progress >= 1 || !this.load.inflight.size) clearInterval(vigia); return; }
+      if (Date.now() - ultimo < 20000) return;
+      for (const f of [...this.load.inflight.entries]) { try { f.xhrLoader && f.xhrLoader.abort(); } catch {} console.warn('Arquivo demorou demais, pulando:', f.url); this.load.nextFile(f, false); }
+      andou();
+    }, 1000);
+    this.load.once('complete', () => clearInterval(vigia));
     carregarAtlas(this, () => this.carregarArquivos());   // o que está no atlas não é baixado de novo (src/sistemas/atlas.js)
   }
 
