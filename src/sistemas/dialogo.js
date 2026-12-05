@@ -13,7 +13,7 @@ import { NPCS_TOAD } from './reinoToad.js';
 export const RETRATO = { Encapuzado: 'encapuzado', Cientista: 'cientista', 'Homem ferido': 'cientista', 'Vendedor': 'vendedor' };
 for (const n of NPCS) RETRATO[n.nome] = n.id;
 for (const n of NPCS_TOAD) RETRATO[n.nome] = n.sprite || n.id;
-Object.assign(RETRATO, { 'Gordão': 'boxeador1', 'Vovó Toad': 'toadIdosa', 'Mestre dos Punhos': 'invasorPunho', 'Espadachim da Katana': 'invasorKatana', 'Arqueiro Encapuzado': 'invasorArqueiro', 'Mago Encapuzado': 'encapuzado', 'Aquele Cara Lá': 'encapuzado' });
+Object.assign(RETRATO, { 'Gordão': 'boxeador1', 'Vovó Toad': 'toadIdosa', 'Mestre dos Punhos': 'invasorPunho', 'Espadachim da Katana': 'invasorKatana', 'Arqueiro Encapuzado': 'invasorArqueiro', 'Mago Encapuzado': 'encapuzado', 'Aquele Cara Lá': 'encapuzado', 'Homem encapuzado': 'encapuzado' });
 for (const [id, h] of Object.entries(HEROIS)) RETRATO[h.nome] = id;
 
 export const sistemaDialogo = {

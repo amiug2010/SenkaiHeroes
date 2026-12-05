@@ -25,7 +25,7 @@ const SW = {
   lentos: { cobra: 1.9, rato: 1.6, aranha: 1.7 },   // formas lentas andam mais rápido (compensa o multVel)
   // arma de cada herói copiado (a do Robson ou a do festival); a cópia do jogador usa a arma que ele tiver na mão
   armas: { xeno: 'adagasDuplas', lucas: 'espadaEnferrujada', gatovei: 'superball', yone: 'marretaYone', kaiser: 'duasEspadas' },
-  regenAbaixo: .5, regenAte: .7, regenPorSeg: .05,
+  regenAbaixo: .5, regenAte: .7, regenPorSeg: .025,   // a quimera se cura 2,5% da vida por segundo
   // técnicas das cópias de heróis: mais fracas que as do jogador (senão a luta fica impossível)
   copia: { intervaloTecnica: [10, 14], intervaloDash: [5.5, 7.5], atordoaDash: .5,
            refletir: 1.8, refletirPct: 1,                  // Xeno: reflete o golpe inteiro, por um pouco menos de tempo
@@ -194,8 +194,11 @@ export const sistemaSkinwalker = {
         if (!this.avisoGrimorio) { this.avisoGrimorio = true; this.faixa('Algo te impede de seguir... Parece que você deixou alguma coisa para trás.', 4000); }
       } else this.cenaSkinwalker();
     }
-    // herói em estado crítico na luta: o Robson aparece
-    if (this.semMorte && !this.resgate && this.critico() && this.estado === 'jogando') { this.cenaResgate(); return; }
+    // herói em estado crítico contra a quimera, ou a quimera morreu: aparece Aquele Cara Lá (e depois o Robson)
+    if (this.semMorte && !this.resgate && this.estado === 'jogando') {
+      if (this.swDerrotado && this.agora - (this.tMorteSW || 0) > 1.8) { this.cenaResgate(true); return; }
+      if (!this.swDerrotado && this.critico()) { this.cenaResgate(false); return; }
+    }
     // dica: se o herói ainda não pegou o livro, lembra dele aos 12 s de luta e depois a cada 30 s
     if (this.lutaSW && this.livro && !this.livro.pego && this.agora >= this.proximaDicaLivro) {
       this.proximaDicaLivro = this.agora + 30;
@@ -357,9 +360,13 @@ export const sistemaSkinwalker = {
 
   nomeForma(f){ return f === 'copia' ? 'você' : f === 'quimera' ? 'QUIMERA' : HEROIS[f] ? HEROIS[f].nome : SW.nomes[f]; },
 
-  // Dano no skinwalker: ele nunca morre. Abaixo de 20% vira a quimera; abaixo de 50% se regenera.
+  // Dano no skinwalker: antes de virar quimera ele não morre (abaixo de 20% vira a quimera). A quimera morre.
   feridaSW(e){
-    if (e.revanche && e.quimera && e.vida <= 0) { this.derrotarSW(e, true); return; }   // na revanche, a quimera morre de verdade
+    if (e.quimera && e.vida <= 0) {
+      if (e.revanche) this.derrotarSW(e, true);
+      else if (!this.resgate) { this.tMorteSW = this.agora; this.derrotarSW(e, false, 'heroi'); }   // em seguida aparece Aquele Cara Lá
+      return;
+    }
     e.vida = Math.max(1, e.vida);
     if (!e.quimera && e.vida < e.max*SW.quimeraEm) this.virarQuimera(e);
   },
@@ -639,58 +646,101 @@ export const sistemaSkinwalker = {
     if (e.forma === 'macaco') { e.tPose = (e.tPose || 0) - 1/60; e.s.setFrame(e.tPose > 0 ? 1 : 0); }
   },
 
-  // ---------- o resgate: o Robson aparece com a marreta ----------
-  cenaResgate(){
+  // ---------- Aquele Cara Lá e o resgate do Robson ----------
+  // quimeraMorta: o herói matou a quimera. Senão (o herói ficou em estado crítico), Aquele Cara Lá mata a quimera.
+  // Ele vem atrás do herói; o Robson abre um portal e manda o herói entrar.
+  cenaResgate(quimeraMorta){
     this.resgate = true;
-    const e = this.chefe, p = this.p, cam = this.cameras.main, nome = this.h.nome;
+    const e = this.chefe || this.swUltimo, p = this.p, cam = this.cameras.main, nome = this.h.nome;
     const rb = this.npcs.find(n => n.id === 'robson'); this.trazerNpc(rb);
+    const ENC = 'Homem encapuzado';
     this.rodarCena(async c => {
-      e.fase = 'dormindo'; e.s.clearTint(); this.marcaPulo.clear(); this.desfazerBarreiraSW(e); e.refletir = e.berserk = e.corteRapido = 0;
+      if (e && !e.morto) { e.fase = 'dormindo'; e.s.clearTint(); this.desfazerBarreiraSW(e); e.refletir = e.berserk = e.corteRapido = 0; }
+      this.marcaPulo.clear(); this.estrelas.clear();
       p.empurrao = null; p.tAtordoado = 0;
       await c.espera(500);
-      // um portal gigante se abre no chão
-      const px = (p.x + e.x)/2, py = Math.max(p.y, e.y) + 50;
+      // ele surge num clarão roxo, atrás de onde a quimera está (ou estava)
+      const ex = e ? e.x : p.x + 120, ey = e ? e.y : p.y, ang = Math.atan2(ey - p.y, ex - p.x);
+      const ax = quimeraMorta ? ex : ex + Math.cos(ang)*90, ay = quimeraMorta ? ey : ey + Math.sin(ang)*60;
+      cam.flash(400, 120, 40, 200); cam.shake(600, .012); som('portal');
+      this.particulas.setParticleTint(0xb46bff); this.particulas.explode(40, ax, ay - 30);
+      const cara = new HeroiSprite(this, 'encapuzado', ax, ay, 0xffffff); cara.c.setDepth(ay).setAlpha(0);
+      cara.atualizar(0, { anda: false, ang: Math.atan2(p.y - ay, p.x - ax), golpe: -1 });
+      const luz = this.add.image(ax, ay - 20, 'luz').setTint(0xb46bff).setBlendMode(Phaser.BlendModes.ADD).setDepth(ay - 1).setScale(1.4).setAlpha(0);
+      this.tweens.add({ targets: [cara.c], alpha: 1, duration: 500 });
+      this.tweens.add({ targets: luz, alpha: .7, duration: 500 });
+      const flutua = this.tweens.add({ targets: cara.c, y: ay - 8, duration: 1300, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
+      this.musicaForcada = 'aquele';
+      p.ang = Math.atan2(ay - p.y, ax - p.x); this.boneco.atualizar(0, { anda: false, ang: p.ang, golpe: -1 });
+      await c.espera(900);
+      if (!quimeraMorta && e && !e.morto) {
+        // ele acaba com a quimera com um estalar de dedos
+        await c.fala(ENC, 'Chega.');
+        const raio = this.add.graphics().setDepth(90001);
+        raio.lineStyle(10, 0xb46bff, .9).lineBetween(ax, ay - 30, e.x, e.y - 40);
+        raio.lineStyle(4, 0xffffff, 1).lineBetween(ax, ay - 30, e.x, e.y - 40);
+        cam.shake(900, .03); cam.flash(250, 200, 140, 255); som('explosao');
+        this.particulas.setParticleTint(0xb46bff); this.particulas.explode(50, e.x, e.y - 40);
+        this.texto(e.x, e.y - 100, 'KRA-KOOM!', '#d896ff');
+        e.s.anims.stop(); if (e.maos) e.maos.setVisible(false);
+        this.tweens.add({ targets: e.s, angle: 90, duration: 300 }); e.s.setTint(0x2a0f3a);
+        this.derrotarSW(e, false, 'aquele');
+        this.tweens.add({ targets: raio, alpha: 0, duration: 500, onComplete: () => raio.destroy() });
+        await c.espera(1200);
+        await c.fala(nome, '(Ele matou a quimera... com um estalar de dedos?)');
+        await c.fala(ENC, 'Essa criatura estava se divertindo demais com você.');
+        await c.fala(ENC, 'Mas ninguém além de mim vai ter o prazer de acabar com você. Eu mesmo faço isso, com as minhas próprias mãos.');
+      } else {
+        await c.fala(ENC, 'Ora, ora... Você matou a minha quimera.');
+        await c.fala(ENC, 'Confesso que fiquei impressionado. Não achei que alguém como você fosse capaz disso.');
+        await c.fala(ENC, 'Mas não importa. Você vai morrer de qualquer jeito. Agora.');
+      }
+      // ele vem andando, devagar
+      flutua.stop();
+      const parar = { x: ax, y: ay }, alvoX = p.x + Math.cos(ang)*70, alvoY = p.y + Math.sin(ang)*40;
+      const andar = this.andarAte(cara, parar, alvoX, alvoY, 35);
+      this.tweens.add({ targets: luz, alpha: 0, duration: 800 });
+      // o Robson abre um portal no chão, do lado do herói
+      await c.espera(900);
+      const px = p.x - Math.cos(ang)*60, py = p.y - Math.sin(ang)*30 + 40;
       const portal = this.add.image(px, py, 'portal').setScale(0, 0).setDepth(py - 30).setTint(0xb080ff);
       this.tweens.add({ targets: portal, scaleX: 3, scaleY: 1, duration: 700, ease: 'Back.easeOut' });
-      cam.shake(800, .01);
-      await c.espera(900);
-      // o Robson sobe do portal, com uma marreta gigante
-      rb.fixo = true; rb.x = px; rb.y = py; rb.ang = -Math.PI/2;
+      cam.shake(800, .01); som('portal');
+      await c.espera(700);
+      // o Robson sobe do portal, com a marreta gigante
+      rb.fixo = true; rb.x = px; rb.y = py; rb.ang = Math.atan2(alvoY - py, alvoX - px);
       rb.b.c.setPosition(px, py).setScale(0);
       this.tweens.add({ targets: rb.b.c, scale: 1, duration: 500, ease: 'Back.easeOut' });
       const marreta = this.add.image(px + 14, py - 18, 'marreta').setOrigin(.5, .92).setDepth(py + 2).setAngle(-20).setScale(0);
       this.tweens.add({ targets: marreta, scale: 1.2, duration: 500 });
       const segue = this.time.addEvent({ delay: 16, loop: true, callback: () => marreta.setPosition(rb.x + 14, rb.y - 16).setDepth(rb.y + 2) });
-      await c.espera(700);
-      await c.fala('Robson', 'Ei! Tira as patas do garoto!');
-      await c.andarNpc(rb, e.x - 46, e.y + 4, 240);
-      // a marretada
-      this.tweens.add({ targets: marreta, angle: -150, duration: 260, ease: 'Sine.easeOut' });
+      await c.espera(600);
+      await c.fala('Robson', `${nome}! Entra no portal, RÁPIDO!`);
+      await c.fala(ENC, 'Robson... sempre atrapalhando.');
+      // o herói pula no portal; o Robson vai logo atrás
+      await c.andarHeroi(px, py - 4, 220);
+      this.tweens.add({ targets: this.boneco.c, scale: 0, duration: 350 }); som('portal');
       await c.espera(300);
-      this.tweens.add({ targets: marreta, angle: 95, duration: 140, ease: 'Quad.easeIn' });
-      await c.espera(140);
-      cam.shake(900, .03); cam.flash(250, 255, 255, 255);
-      this.particulas.setParticleTint(0xffffff); this.particulas.explode(40, e.x, e.y - 30);
-      this.texto(e.x, e.y - 100, 'BLAM!!', '#ffffff');
-      e.s.anims.stop(); e.maos.setVisible(false);
-      this.tweens.add({ targets: e.s, angle: 90, duration: 300 }); e.s.setTint(0x8a8a9a);
-      this.derrotarSW(e);
-      await c.espera(1100);
-      await c.fala('Robson', 'E aí, garoto! Cuidado onde se mete. Esse bicho não é pra você... pelo menos não ainda.');
-      await c.fala('Robson', 'Vamos voltar pra vila.');
+      this.tweens.add({ targets: [rb.b.c, marreta], scale: 0, duration: 350 });
+      await andar;
       cam.fadeOut(900, 0, 0, 0);
       await c.espera(1100);
+      this.musicaForcada = null;
+      cara.destruir(); luz.destroy();
+      if (this.modoDev) { this.fimTesteDev(); return; }
       // de volta à vila
       segue.remove(); marreta.destroy(); portal.destroy();
       this.lutaSW = false; this.semMorte = false; this.drConcluida = true;
       this.area = 'mundo'; this.ajustarCamera();
       const v = CHECKPOINTS.vila;
       p.x = v.x; p.y = v.y; p.vida = this.h.vida; p.sk = this.h.sk; p.reservaAtiva = false; p.reserva = 0; p.veneno = 0;
-      this.boneco.c.setPosition(p.x, p.y).setAngle(0);
-      rb.x = p.x + 46; rb.y = p.y - 6; rb.b.c.setPosition(rb.x, rb.y);
+      this.boneco.c.setPosition(p.x, p.y).setAngle(0).setScale(1);
+      if (this.jogadores) this.posicionarGrupo(p.x, p.y);   // (o grupo todo volta junto)
+      rb.x = p.x + 46; rb.y = p.y - 6; rb.b.c.setPosition(rb.x, rb.y).setScale(1);
       cam.centerOn(p.x, p.y); cam.fadeIn(900, 0, 0, 0);
       p.ang = 0; this.boneco.atualizar(0, { anda: false, ang: 0, golpe: -1 }); rb.ang = Math.PI;
       await c.espera(1000);
+      await c.fala('Robson', 'Ufa... Essa foi por pouco. Ele não vai seguir a gente até aqui.');
       await c.fala(nome, 'Robson... quem era aquele homem encapuzado?');
       await c.fala('Robson', 'Ninguém sabe muita coisa sobre ele. O que se sabe é que ele é o mago mais forte do mundo.');
       await c.fala('Robson', 'Nunca ouvi falar de alguém que lutou com ele e saiu vivo... tirando eu. Já enfrentei ele várias vezes, e sempre termina empatado.');
@@ -720,11 +770,12 @@ export const sistemaSkinwalker = {
     this.obstaculos.push(this.obstPortaSW);
   },
 
-  derrotarSW(e, revanche){
+  // quem: 'heroi' (o herói matou a quimera) ou 'aquele' (Aquele Cara Lá acabou com ela)
+  derrotarSW(e, revanche, quem){
     this.camaraLenta();
     if (e.morto) return; e.morto = true; this.desfazerBarreiraSW(e); this.armarCopia(e, null);
-    this.fimTesteDev();   // teste de desenvolvedor: volta ao lobby
-    this.swDerrotado = true; this.chefe = null; $('chefe').classList.remove('on', 'furia');
+    if (revanche) this.fimTesteDev();   // teste de desenvolvedor: volta ao lobby (na primeira luta, depois da cena do resgate)
+    this.swDerrotado = true; this.swUltimo = e; this.chefe = null; $('chefe').classList.remove('on', 'furia');
     if (!revanche) { this.ganharXp(40); this.conquistar('skinwalker'); }
     if (!revanche && this.livro && !this.livro.pego) {   // o herói não pegou o livro na luta: ele vai brilhando para a mochila
       const L = this.livro; L.pego = true; L.spr.destroy(); L.luz.destroy(); L.brilho.destroy(); this.livro = null;
@@ -741,6 +792,6 @@ export const sistemaSkinwalker = {
     const iPorta = this.obstaculos.indexOf(this.obstPortaSW); if (iPorta >= 0) this.obstaculos.splice(iPorta, 1);   // (sem a porta na lista, não tira outro obstáculo por engano)
     this.cameras.main.shake(600, .01);
     if (revanche) { this.lutaSW = false; this.fimRevanche('sw'); }
-    else this.faixa('O Robson acabou com o Skinwalker!', 3000);
+    else if (quem === 'heroi') this.faixa('Você derrotou a Quimera!', 3000);
   },
 };
