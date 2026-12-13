@@ -236,6 +236,5 @@ export function mudarVolume(v){
   try { localStorage.setItem(CHAVE_VOLUME, String(volume)); } catch {}
   if (mestre) mestre.gain.setTargetAtTime(volume, ctx.currentTime, .05);
 }
-export function temaAtual(){ return atual ? atual.nome : null; }
 // os efeitos sonoros (src/audio/efeitos.js) usam o mesmo contexto de áudio
 export function contextoAudio(){ return ctx && ctx.state !== 'closed' ? ctx : null; }

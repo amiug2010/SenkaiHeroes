@@ -1,6 +1,5 @@
 import { som } from '../audio/efeitos.js';
 import { $, hex } from '../util.js';
-import { TECNICAS } from './tecnicas.js';
 import { tocarMusica } from '../audio/musica.js';
 import { paraToque } from '../ui/toque.js';
 import { ITENS } from './missoes.js';
@@ -565,6 +564,4 @@ export const sistemaMinigames = {
     return RECEITAS.filter(r => r.usa.every(u => conta(u) >= r.usa.filter(x => x === u).length) && tem(r.usa[0]));
   },
 
-  // Nome do treino da técnica do herói (para o menu do Robson).
-  nomeTecnica(){ return TECNICAS[this.heroiId].nome; },
 };

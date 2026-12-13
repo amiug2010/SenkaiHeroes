@@ -44,8 +44,6 @@ const HEROIS_NOMES = { xeno: 'Xeno', gatovei: 'Gatovei', kaiser: 'Kaiser', lucas
 export function lerSave(heroi){ try { return JSON.parse(localStorage.getItem(chave(heroi))); } catch { return null; } }
 // todos os saves: { xeno: {...}, lucas: {...} } (só os heróis que têm save)
 export function lerSaves(){ const t = {}; for (const h of HEROIS_SAVE) { const s = lerSave(h); if (s) t[h] = s; } return t; }
-// o save jogado mais recentemente (para o botão "Continuar" do lobby)
-export function ultimoSave(){ return Object.values(lerSaves()).sort((a, b) => (b.quando || 0) - (a.quando || 0))[0] || null; }
 export function apagarSave(heroi){ try { localStorage.removeItem(chave(heroi)); } catch {} }
 export function gravarSaveLocal(d){ if (d && d.heroi) try { localStorage.setItem(chave(d.heroi), JSON.stringify(d)); } catch {} }
 

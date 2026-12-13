@@ -38,8 +38,6 @@ export const sistemaEquipamentos = {
   },
 
   capMochila(){ return (MOCHILAS[this.tipoMochila] || MOCHILAS.bolsa).cap; },
-  cabeItem(){ return this.itens.includes(null) || this.mochila.length < this.capMochila(); },
-
   // Põe o item na barra; se ela estiver cheia, vai para a mochila. Sem espaço: 'cheia' (o item não entra),
   // a não ser com forcar (presentes da história, que nunca podem se perder).
   receberItem(id, forcar){

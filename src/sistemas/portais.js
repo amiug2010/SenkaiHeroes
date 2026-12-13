@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { $ } from '../util.js';
-import { T, BA, ROXA, PORTAL_NORTE, VC } from '../mundo/constantes.js';
+import { T, BA, ROXA, PORTAL_NORTE } from '../mundo/constantes.js';
 import { FALAS_TREINO } from '../dados/npcs.js';
 import { TECNICAS } from './tecnicas.js';
 import { ITENS } from './missoes.js';

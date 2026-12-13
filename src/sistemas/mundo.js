@@ -1,5 +1,3 @@
-import { $ } from '../util.js';
-import { T, MUNDO_W } from '../mundo/constantes.js';
 
 // Dificuldade (escolhida no lobby) e o ciclo de dia e noite do mundo normal.
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.

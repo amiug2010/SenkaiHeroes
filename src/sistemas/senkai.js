@@ -1,5 +1,4 @@
 import { REGRA , reservaMax } from '../regras.js';
-import { hex } from '../util.js';
 import { toque } from '../ui/toque.js';
 
 // Regras do Senkai: estado crítico, tolerância, gasto, recuperação e concentração nas mãos.
@@ -64,14 +63,6 @@ export const sistemaSenkai = {
     if (item && item.arma) { this.texto(p.x, p.y - 56, 'Não dá para revestir com Senkai segurando uma arma', '#9fb8bf'); return; }
     if (!this.podeUsarComReserva(REGRA.custoSoco)) { this.texto(p.x, p.y - 56, 'Senkai insuficiente', '#9fb8bf'); return; }
     p.carga = REGRA.tempoConcentrar;
-  },
-
-  resolverCarga(){
-    const p = this.p, cor = hex(this.corSenkai);
-    if (Math.random() < REGRA.chanceConcentrar) { this.gastarSenkai(REGRA.custoSoco); if (this.estado === 'fim') return; p.energizado = true; p.tEnergia = REGRA.duracaoSenkaiMaos; this.texto(p.x, p.y - 60, 'Senkai concentrado!', cor);
-      this.particulas.setParticleTint(this.corSenkai); this.particulas.explode(10, p.x, p.y - 20);
-      this.piscarTela('#4dff7c', 'duplo'); }
-    else { this.texto(p.x, p.y - 60, 'O Senkai escapou (-1 sk)', '#8fa7ad'); this.gastarSenkai(REGRA.custoFalha); }
   },
 
   // Segundos até o Senkai voltar a recuperar: 3,5 s sem atacar nem levar dano (o Xeno precisa de só 2 s).

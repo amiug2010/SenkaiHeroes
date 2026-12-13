@@ -6,7 +6,6 @@ import { tocarMusica } from '../audio/musica.js';
 import { HEROIS, COR_SENKAI, SENKAI_DE } from '../dados/herois.js';
 import { HeroiSprite } from '../entidades/HeroiSprite.js';
 import { ITENS } from './missoes.js';
-import { T } from '../mundo/constantes.js';
 import { tecladoBot } from './bots.js';
 import { diferencas, aplicarEspelho, suavizarEspelho, recortarEspelho } from './espelho.js';
 import { meuId, enviarEntrada, ouvirEntradas, enviarTela, ouvirTela, limparTela, enviarResposta, ouvirRespostas, prepararSaidaNormal, mudarInfo } from '../nuvem/online.js';

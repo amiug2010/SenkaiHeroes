@@ -1,4 +1,3 @@
-import { $ } from '../util.js';
 import { REGRA } from '../regras.js';
 import { HEROIS, ORDEM, COR_SENKAI, SENKAI_DE } from '../dados/herois.js';
 import { HeroiSprite } from '../entidades/HeroiSprite.js';

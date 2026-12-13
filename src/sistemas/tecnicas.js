@@ -1,5 +1,4 @@
 import { som } from '../audio/efeitos.js';
-import Phaser from 'phaser';
 import { hex } from '../util.js';
 
 // Técnicas especiais (tecla Z). Cada herói tem a sua, aprendida num minigame com o Robson (src/sistemas/minigames.js).
@@ -19,12 +18,12 @@ export const TECNICAS = {
 };
 export const REFLEXAO = { mult: 2 };   // Xeno: o golpe refletido volta com o dobro do dano
 export const RECARGA_TECNICA = 5;   // segundos de espera depois que o efeito da técnica acaba (a Inteligência encurta)
-const BARREIRA_R = 78, BOLA = { vel: 460, alcance: 460, raio: 80, mult: 3 };   // superball: 3x o dano base
+const BARREIRA_R = 78;
 
 export const sistemaTecnicas = {
   iniciarTecnicas(){
     this.tecnica = false; this.dashCortante = false;   // aprendidos nos minigames do Robson
-    this.barreiraK = null; this.bolas = []; this.recargaTecnica = 0;
+    this.barreiraK = null; this.recargaTecnica = 0;
     this.gTec = this.add.graphics().setDepth(90000);
     if (!this.textures.exists('tijolo')) {
       const g = this.make.graphics({}, false);
@@ -189,60 +188,5 @@ export const sistemaTecnicas = {
     }
   },
 
-  // ---------- Gatovei: superball ----------
-  lancarSuperball(){
-    const p = this.p, a = p.ang, x = p.x + Math.cos(a)*20, y = p.y - 14 + Math.sin(a)*14;
-    const spr = this.add.image(x, y, 'bolaSenkai').setTint(this.corSenkai).setBlendMode(Phaser.BlendModes.ADD).setScale(1.2).setDepth(90001);
-    const rastro = this.add.particles(0, 0, 'faisca', { speed: { min: 5, max: 30 }, lifespan: 380, frequency: 18, scale: { start: .8, end: 0 }, alpha: { start: .8, end: 0 }, tint: this.corSenkai }).setDepth(90000);
-    rastro.startFollow(spr);
-    this.bolas.push({ x, y, vx: Math.cos(a)*BOLA.vel, vy: Math.sin(a)*BOLA.vel, t: BOLA.alcance/BOLA.vel, spr, rastro });
-    this.texto(p.x, p.y - 60, 'Superball!', hex(this.corSenkai));
-  },
-
-  atualizarBolas(dt){
-    for (let i = this.bolas.length - 1; i >= 0; i--) {
-      const b = this.bolas[i];
-      const x0 = b.x, y0 = b.y;
-      b.x += b.vx*dt; b.y += b.vy*dt; b.t -= dt;
-      if (this.cruzaBarreira(x0, y0, b.x, b.y)) {   // bola de Senkai bate na barreira do Kaiser e estoura ali
-        b.x = x0; b.y = y0; if (b.inimiga) this.explodirBolaInimiga(b); else this.explodirBola(b); this.bolas.splice(i, 1); continue;
-      }
-      b.spr.setPosition(b.x, b.y).setScale(1.1 + Math.sin(this.agora*30)*.15);
-      const chao = b.y + 14;   // a bola voa na altura do peito; o "pé" dela é que bate nos obstáculos
-      if (b.inimiga) {   // superball da cópia do Gatovei (skinwalker): explode no herói
-        b.spr.setPosition(b.x, b.y);
-        const p = this.p;
-        if (Math.hypot(p.x - b.x, (p.y - 14) - b.y) < p.r + 12 || b.t <= 0 || this.bloqueado(b.x, chao, 4)) { this.explodirBolaInimiga(b); this.bolas.splice(i, 1); }
-        continue;
-      }
-      const alvo = this.inimigos.find(e => e.s.visible && e.fase !== 'pulando' && Math.hypot(e.x - b.x, (e.y - 14) - b.y) < e.r + 12);
-      if (alvo || b.t <= 0 || this.bloqueado(b.x, chao, 4)) { this.explodirBola(b); this.bolas.splice(i, 1); }
-    }
-  },
-
-  explodirBolaInimiga(b){
-    const cx = b.x, cy = b.y + 14, p = this.p;
-    b.spr.destroy(); b.rastro.stop(); this.time.delayedCall(400, () => b.rastro.destroy());
-    const onda = this.add.circle(cx, cy - 8, 12, b.cor, .35).setStrokeStyle(4, b.cor).setBlendMode(Phaser.BlendModes.ADD).setDepth(90001);
-    this.tweens.add({ targets: onda, radius: BOLA.raio, alpha: 0, duration: 320, onComplete: () => onda.destroy() });
-    this.particulas.setParticleTint(b.cor); this.particulas.explode(30, cx, cy - 8); this.cameras.main.shake(220, .012);
-    if (Math.hypot(p.x - cx, p.y - cy) < BOLA.raio + p.r) this.tomarDano(b.dano, b.dono);
-  },
-
-  explodirBola(b){
-    const cx = b.x, cy = b.y + 14, cor = this.corSenkai;
-    b.spr.destroy(); b.rastro.stop(); this.time.delayedCall(400, () => b.rastro.destroy());
-    const onda = this.add.circle(cx, cy - 8, 12, cor, .35).setStrokeStyle(4, cor).setBlendMode(Phaser.BlendModes.ADD).setDepth(90001);
-    this.tweens.add({ targets: onda, radius: BOLA.raio, alpha: 0, duration: 320, onComplete: () => onda.destroy() });
-    this.particulas.setParticleTint(cor); this.particulas.explode(30, cx, cy - 8);
-    this.cameras.main.shake(220, .012);
-    const dano = Math.round((4 + this.h.F*2)*BOLA.mult*(this.h.multDano || 1));
-    for (const e of [...this.inimigos]) if (e.s.visible && e.fase !== 'pulando' && Math.hypot(e.x - cx, e.y - cy) < BOLA.raio + e.r && this.visao(cx, cy - 4, e.x, e.y, null)) this.ferirInimigo(e, dano, String(dano), hex(cor), true);
-    for (const o of this.obstaculosPerto(cx - BOLA.raio, cy - BOLA.raio, cx + BOLA.raio, cy + BOLA.raio)) {
-      if (o.ativo === false || Math.hypot(o.x - cx, o.y - cy) >= BOLA.raio + (o.r || 0)) continue;
-      if (o.quebravel) this.quebrarObjeto(o);
-      else if (o.arvore || o.roxa) this.derrubarArvore(o, o.x - cx || 1);   // a explosão derruba árvores (e os macacos caem junto)
-    }
-  },
 };
 

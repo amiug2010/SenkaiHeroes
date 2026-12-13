@@ -93,7 +93,6 @@ export const sistemaInimigos = {
 
   atualizarInimigos(dt){
     this.barras.clear();
-    const p = this.p;
     for (const e of this.inimigos) {
       if (!e.s.visible) continue;
       // longe da tela, os monstros comuns ficam parados (economiza processamento; ninguém vê)
@@ -124,7 +123,7 @@ export const sistemaInimigos = {
   // Colisão entre corpos: monstros não entram uns nos outros nem no herói; no contato, um empurra o outro.
   // Quem tem menos peso (M.peso baixo, como o Lobo Gigante) quase não sai do lugar: quem é empurrado é o outro.
   separarCorpos(){
-    const p = this.p, PESO_HEROI = .5;
+    const PESO_HEROI = .5;
     const ativo = e => e.s.visible && e.tipo !== 'pvpAlvo' && !['dormindo', 'pulando', 'transformando', 'mirandoPulo'].includes(e.fase) && !e.morto && this.pertoDeAlguem(e);
     const L = this.inimigos.filter(ativo);
     const empurrar = (a, b, pa, pb) => {

@@ -3,7 +3,7 @@ import { Jogo } from './cenas/Jogo.js';
 import { montarCartas, desenharRetratos } from './ui/cartas.js';
 import { $, tela, recorteReal, reduzirTexturaHD } from './util.js';
 import { alternarTelaCheia, atualizarBotaoTelaCheia, telaCheiaAtiva } from './sistemas/pausa.js';
-import { lerSaves, ultimoSave, apagarSave, lerSaveOnline, apagarSaveOnline, resumoSave, ESPACOS_ONLINE } from './sistemas/save.js';
+import { lerSaves, apagarSave, lerSaveOnline, apagarSaveOnline, resumoSave, ESPACOS_ONLINE } from './sistemas/save.js';
 import { volumeMusica, mudarVolume, tocarMusica } from './audio/musica.js';
 import { entrar, sair, aoMudarConta, baixarSaveNuvem, enviarSaveNuvem, contaPronta } from './nuvem/conta.js';
 import { carregou } from './ui/carregando.js';

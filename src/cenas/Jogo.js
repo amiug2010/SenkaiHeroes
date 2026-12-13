@@ -17,7 +17,6 @@ import { som } from '../audio/efeitos.js';
 import { sistemaOnline } from '../sistemas/online.js';
 import { ZONAS } from '../dados/monstros.js';
 import { REGRA } from '../regras.js';
-import { T } from '../mundo/constantes.js';
 import { $, hd, reduzirTexturaHD, tela } from '../util.js';
 import { HeroiSprite, carregarHerois, criarAnimacoesHerois, carregarChifre, HEROIS_HD } from '../entidades/HeroiSprite.js';
 import { sistemaTexturas } from '../sistemas/texturas.js';
@@ -35,7 +34,7 @@ import { sistemaMacacos } from '../sistemas/macacos.js';
 import { sistemaCenas } from '../sistemas/cenas.js';
 import { sistemaSkinwalker } from '../sistemas/skinwalker.js';
 import { sistemaProgresso } from '../sistemas/progresso.js';
-import { sistemaSave, lerSave, lerSaveOnline, ultimoSave, CHECKPOINTS, FLAGS } from '../sistemas/save.js';
+import { sistemaSave, lerSave, lerSaveOnline, FLAGS } from '../sistemas/save.js';
 import { atualizarCartasSave } from '../ui/cartas.js';
 import { sistemaHud } from '../ui/hud.js';
 import { sistemaEquipamentos } from '../sistemas/equipamentos.js';
@@ -324,8 +323,8 @@ export class Jogo extends Phaser.Scene {
     if (this.estado !== 'jogando') { this.fimQuadroCoop(); return; }
     if (!this.p.morto) { this.atualizarSenkai(dt); this.atualizarTecnicas(dt); }
     if (this.jogadores) { this.atualizarJogador2(dt); if (this.estado !== 'jogando' || this.scene.isPaused()) { this.fimQuadroCoop(); return; } this.atualizarTumulos(dt); this.juntarJogadores(); }
-    this.atualizarMundo(dt); this.atualizarAmbiente(dt);
-    this.atualizarSuperball(dt); this.atualizarBolas(dt); this.atualizarFlechas(dt);
+    this.atualizarMundo(dt);
+    this.atualizarSuperball(dt); this.atualizarFlechas(dt);
     this.atualizarInimigos(dt);
     this.atualizarProjToad(dt); this.atualizarInvasao(dt); this.setasInvasao(); this.regenToad1(dt); this.atualizarRaivoso(dt); this.atualizarPvp(); this.atualizarOnline(dt);   // invasão do museu (src/sistemas/reinoToad.js)
     if (this.estado === 'jogando') { this.atualizarTemporada2(dt); this.atualizarAldeia(dt); }   // (a aldeia dos canibais: src/sistemas/aldeia.js)   // fogo dentro das casas

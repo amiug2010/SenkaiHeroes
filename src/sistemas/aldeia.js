@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { $ } from '../util.js';
 import { som } from '../audio/efeitos.js';
-import { T, ALDEIA, ESTRADA, VC } from '../mundo/constantes.js';
+import { T, ALDEIA, VC } from '../mundo/constantes.js';
 import { HEROIS } from '../dados/herois.js';
 import { HeroiSprite } from '../entidades/HeroiSprite.js';
 import { ITENS } from './missoes.js';
@@ -280,7 +280,7 @@ export const sistemaAldeia = {
   atualizarTarefas(dt){
     const v = this.t2a;
     const lista = this.jogadores ? this.jogadores.map((_, i) => ({ i, d: this.dadosJogador(i) })) : [{ i: 0, d: this }];
-    for (const { i, d } of lista) {
+    for (const { d } of lista) {
       const p = d.p, tf = p.tarefa; if (!tf) continue;
       const pt = this.pontoTarefa(tf.k);
       if (p.morto || !this.tarefaPendente(tf.k) || Math.hypot(p.x - pt.x, p.y - pt.y) > pt.raio + 18) { p.tarefa = null; continue; }
@@ -678,7 +678,7 @@ export const sistemaAldeia = {
 
   // ---------- a viagem continua (depois do telão) e a carroça capota ----------
   async viagemCapotar(c, P, car, cavalo, sacode){
-    const cam = this.cameras.main, CX = P.cx, CY = P.cy;
+    const cam = this.cameras.main;
     const acelera = (vv, ms = 800) => new Promise(ok => this.tweens.add({ targets: P, vel: vv, duration: ms, onComplete: ok }));
     await acelera(240);
     await c.espera(1200);
@@ -718,7 +718,7 @@ export const sistemaAldeia = {
     const cam = this.cameras.main;
     this.iniciarAldeia(false, true);
     this.estado = 'cena';
-    const v = this.t2a, [cx, cy] = px(A.carroca.x, A.carroca.y);
+    const [cx, cy] = px(A.carroca.x, A.carroca.y);
     // por enquanto o Kaiser e o Yone estão caídos perto da carroça
     const qk = this.quemE('kaiser'), qy = this.quemE('yone');
     const caidos = [[qk, cx + 40, cy + 64], [qy, cx + 90, cy + 50]].filter(([q]) => q);

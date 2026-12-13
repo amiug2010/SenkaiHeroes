@@ -30,7 +30,6 @@ const SW = {
   copia: { intervaloTecnica: [10, 14], intervaloDash: [5.5, 7.5], atordoaDash: .5,
            refletir: 1.8, refletirPct: 1,                  // Xeno: reflete o golpe inteiro, por um pouco menos de tempo
            barreira: 3, prendeBarreira: .8,                  // Kaiser: barreira de 3 s; prende o herói por 0,8 s
-           bolaVel: 280, bolaDano: .8,                       // Gatovei: superball mais lenta (dá para desviar) e mais fraca
            corteRapido: 3, alcanceCorte: 16,                 // Lucas: alcance um pouco maior por 3 s
            berserk: 4, berserkVel: 1.35, berserkDano: 1.3 }, // Yone: +35% de velocidade e +30% de dano por 4 s   // só na quimera: abaixo de 50%, recupera 5% por segundo até 70%
   nomes: { copia: 'você', lobo: 'Lobo', loboAlfa: 'Lobo alfa', golem: 'Golem', cobra: 'Cobra', macaco: 'Macaco', rato: 'Rato radioativo', aranha: 'Aranha', lobisomem: 'Lobo Gigante' },
@@ -270,7 +269,7 @@ export const sistemaSkinwalker = {
   // Usar o grimório (segurar e atacar). Antes do skinwalker, as páginas estão em branco.
   // Se o livro ainda brilha (o herói não o pegou na luta), dá o Senkai extra; depois disso, dá para ler as páginas.
   lerLivro(i){
-    const p = this.p, it = this.itens[i], nome = this.h.nome;
+    const p = this.p, nome = this.h.nome;
     if (!this.swDerrotado && !this.drConcluida) { this.texto(p.x, p.y - 56, 'As páginas estão em branco... por enquanto', '#c9d4d8'); return; }
     if (!this.livroLido) {   // quem não pegou o livro brilhando na luta ganha o Senkai extra ao ler
       this.livroLido = true; this.itens[i] = ITENS.grimorio; this.desenharItens();
@@ -576,15 +575,6 @@ export const sistemaSkinwalker = {
     else if (e.heroi === 'yone') { e.berserk = C.berserk; this.cameras.main.shake(250, .008); }
     else if (e.heroi === 'gatovei') { if (!e.bolaFora) { this.lancarBolaSW(e, true); } }
     else if (e.heroi === 'kaiser') this.barreiraSW(e, cor);
-  },
-
-  // Superball da cópia do Gatovei: vai na direção do herói e explode no impacto (dano em área).
-  superballSW(e, cor){
-    const p = this.p, a = Math.atan2(p.y - e.y, p.x - e.x), x = e.x + Math.cos(a)*20, y = e.y - 14 + Math.sin(a)*14;
-    const spr = this.add.image(x, y, 'bolaSenkai').setTint(cor).setBlendMode(Phaser.BlendModes.ADD).setScale(1.2).setDepth(90001);
-    const rastro = this.add.particles(0, 0, 'faisca', { speed: { min: 5, max: 30 }, lifespan: 380, frequency: 18, scale: { start: .8, end: 0 }, alpha: { start: .8, end: 0 }, tint: cor }).setDepth(90000);
-    rastro.startFollow(spr);
-    this.bolas.push({ x, y, vx: Math.cos(a)*SW.copia.bolaVel, vy: Math.sin(a)*SW.copia.bolaVel, t: 1.6, spr, rastro, inimiga: true, dono: e, cor, dano: Math.round(e.M.dano*SW.copia.bolaDano) });
   },
 
   // Barreira da cópia do Kaiser: anel de tijolos em volta dele; se o herói encostar, fica preso por um instante.

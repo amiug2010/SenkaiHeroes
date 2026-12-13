@@ -1,4 +1,3 @@
-import { som } from '../audio/efeitos.js';
 import Phaser from 'phaser';
 import { REGRA } from '../regras.js';
 import { ARTE_HD, $ } from '../util.js';

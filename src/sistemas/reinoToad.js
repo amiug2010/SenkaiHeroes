@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { $ , tela } from '../util.js';
-import { T, MH, MH_ARCO, TOAD, MUSEU, ESTRADA, VC, ARENA_TOAD, CASA_INT, ALDEIA } from '../mundo/constantes.js';
+import { T, MH_ARCO, TOAD, MUSEU, ESTRADA, VC, ARENA_TOAD, CASA_INT, ALDEIA } from '../mundo/constantes.js';
 import { som } from '../audio/efeitos.js';
 import { HeroiSprite } from '../entidades/HeroiSprite.js';
 import { HEROIS } from '../dados/herois.js';
@@ -840,7 +840,7 @@ export const sistemaReinoToad = {
   },
 
   async chegadaInvasores(c){
-    const cam = this.cameras.main, M = MUSEU;
+    const M = MUSEU;
     const fig = Object.entries(INVASORES).map(([k, I], i) => { const s = this.figurante(I.sprite, (M.x1 - 2)*T, (16 + i*5)*T); return s; });
     fig.forEach(s => this.tweens.add({ targets: s.c, x: (M.x1 - 6)*T, duration: 700 }));
     await c.espera(800);
@@ -896,7 +896,7 @@ export const sistemaReinoToad = {
   // ---------- inteligência dos invasores ----------
   // Chamado por atualizarInimigo (src/sistemas/inimigos.js) com o pacote do alvo ativo. Devolve true (velocidade em e.vInv).
   movimentoInvasor(e, dt, dx, dy, d){
-    const p = this.p, I = e.I, ang = Math.atan2(dy, dx); e.ang = ang; e.tAtk -= dt; e.golpeT = Math.max(0, (e.golpeT || 0) - dt);
+    const p = this.p, ang = Math.atan2(dy, dx); e.ang = ang; e.tAtk -= dt; e.golpeT = Math.max(0, (e.golpeT || 0) - dt);
     let vx = 0, vy = 0;
     // anda desviando de colunas e vitrines (mesmo desvio dos aliados, src/sistemas/bots.js)
     const ir = (sinal = 1, v = e.M.vel) => { const [ux, uy] = this.rumo(e, sinal > 0 ? p.x : e.x - dx/d*120, sinal > 0 ? p.y : e.y - dy/d*120, dt); vx = ux*v; vy = uy*v; };

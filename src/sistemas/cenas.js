@@ -1,7 +1,6 @@
 import { $ } from '../util.js';
-import { T, PORTAL_SUL, ROXA, ROXA_X0, ROXA_X1, MUNDO_W, MW, MH, MH_ARCO, TOAD, MUSEU, ESTRADA, ARENA_TOAD, CASA_INT, ALDEIA } from '../mundo/constantes.js';
+import { T, PORTAL_SUL, ROXA, ROXA_X0, ROXA_X1, MUNDO_W, MH, MH_ARCO, TOAD, MUSEU, ESTRADA, ARENA_TOAD, CASA_INT, ALDEIA } from '../mundo/constantes.js';
 import { HeroiSprite } from '../entidades/HeroiSprite.js';
-import { paraToque } from '../ui/toque.js';
 
 // Cutscenes: sequências de falas, movimentos de câmera e animações em que o jogador não controla o herói.
 // Cada cena é uma função async; os passos esperam o tempo passar (espera) ou o jogador avançar a fala (fala).
@@ -11,7 +10,6 @@ import { paraToque } from '../ui/toque.js';
 // A abertura (acordar na praia) passa na primeira vez de cada herói. Fica guardado no navegador;
 // "Recomeçar do zero" apaga o save e faz a abertura passar de novo.
 const chaveAbertura = h => 'senkaiHeroes.abertura.' + h;
-export function aberturaVista(h){ try { return localStorage.getItem(chaveAbertura(h)) === '1'; } catch { return false; } }
 export function marcarAberturaVista(h){ try { localStorage.setItem(chaveAbertura(h), '1'); } catch {} }
 export function esquecerAbertura(h){ try { localStorage.removeItem(chaveAbertura(h)); } catch {} }
 

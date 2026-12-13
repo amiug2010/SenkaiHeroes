@@ -105,7 +105,7 @@ export const sistemaCombate = {
       this.tweens.add({ targets: aviso, scale: { from: .4, to: 1 }, duration: REGRA.yonePvpDelay*1000, onComplete: () => aviso.destroy() });
       this.time.delayedCall(REGRA.yonePvpDelay*1000, () => this.comJogadorSeguro(idx, () => {
         const q = this.p; if (q.morto || this.estado !== 'jogando') return;
-        const r = q.recarga; q.recarga = 0; q.golpeYoneSaindo = true;
+        q.recarga = 0; q.golpeYoneSaindo = true;
         try { this.golpear(modo); } finally { q.golpeYoneSaindo = false; q.recarga = REGRA.yonePvpRecarga; }
       }));
       return;

@@ -185,7 +185,6 @@ export function recortarEspelho(mapa, cam){
 let proximoId = 1;
 const idDe = new WeakMap(), porId = new Map();
 export function idEspelho(o){ let id = idDe.get(o); if (!id) { id = proximoId++; idDe.set(o, id); porId.set(id, o); } return id; }
-export function zerarIds(){ porId.clear(); }
 
 // visao: { x0, y0, x1, y1 } (mundo); pular: Set de peças que esse convidado desenha sozinho (o próprio herói)
 // cache: um Map criado a cada envio e dividido entre os convidados (cada peça é descrita uma vez só por envio,

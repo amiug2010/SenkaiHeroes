@@ -50,10 +50,6 @@ const EXTRAS = [['taverneiro', 'Taverneiro'], ['atiradora', 'Atiradora'], ['marr
 const ABRIGO_EXTRA = [[78, 25.5], [90, 25.5], [77.5, 28], [91, 28.5], [83.5, 21.5], [86, 21.5], [79.5, 31.5], [89, 31.5], [76.5, 23.5], [92, 23.5], [84, 31.8], [81, 21]];
 
 export const sistemaTemporada2 = {
-  iniciarTemporada2(){
-    this.t2 = undefined; this.t2v = null;
-  },
-
   criarTexturasT2(){
     if (this.textures.exists('baldeT2')) return;
     const g = this.add.graphics();
@@ -624,7 +620,7 @@ export const sistemaTemporada2 = {
     const L = this.t2v.int;
     this.interativos = this.interativos.filter(o => !L.inters.includes(o));   // (ninguém mais mexe na mesa)
     this.rodarCena(async c => {
-      const cam = this.cameras.main, p = this.p;
+      const cam = this.cameras.main;
       const x0 = spr.x, y0 = spr.y;
       som('achar');
       spr.setTint(0xbfe8ff); if (L.brilhoPedra) this.tweens.killTweensOf(L.brilhoPedra);
@@ -652,7 +648,7 @@ export const sistemaTemporada2 = {
 
   // holograma em cima da pedra: os encapuzados levando o Robson nos carros de guerra
   async hologramaT2(c, sx, sy){
-    const L = this.t2v.int, cam = this.cameras.main;
+    const cam = this.cameras.main;
     const W = 420, H = 210, cx = sx, cy = sy - 170;
     const objs = [];
     const cone = this.add.graphics().setDepth(90100).setBlendMode(Phaser.BlendModes.ADD);

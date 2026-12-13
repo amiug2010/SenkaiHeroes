@@ -1,7 +1,7 @@
 import { REGRA , reservaMax } from '../regras.js';
 import { $, fmt , tela } from '../util.js';
 import { xpParaSubir } from '../sistemas/progresso.js';
-import { TECNICAS, RECARGA_TECNICA } from '../sistemas/tecnicas.js';
+import { TECNICAS } from '../sistemas/tecnicas.js';
 
 const NOME_CURTO = { refletir: 'Reflexão', barreira: 'Barreira', arremessoPreciso: 'Arremesso', corteRapido: 'Corte rápido', berserk: 'Berserk' };
 const ICONE_TECNICA = { refletir: '⟲', barreira: '⛨', arremessoPreciso: '◎', corteRapido: '⚔', berserk: '✊' };
