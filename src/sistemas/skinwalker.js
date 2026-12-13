@@ -6,7 +6,7 @@ import { MONSTROS } from '../dados/monstros.js';
 import { VISUAL, HEROIS, COR_SENKAI, SENKAI_DE } from '../dados/herois.js';
 import { REGRA } from '../regras.js';
 import { CHECKPOINTS } from './save.js';
-import { HeroiSprite } from '../entidades/HeroiSprite.js';
+import { HeroiSprite, HEROIS_HD } from '../entidades/HeroiSprite.js';
 import { ITENS } from './missoes.js';
 
 // Laboratório do mundo roxo: o baú com o grimório, o homem quase morto e o chefe da dimensão, o skinwalker.
@@ -473,11 +473,11 @@ export const sistemaSkinwalker = {
     const heroi = forma === 'copia' ? this.heroiId : HEROIS[forma] ? forma : null;
     const chave = heroi || { lobisomem: 'loboGigante', quimera: 'quimera' }[forma] || (MONSTROS[forma] ? MONSTROS[forma].tex : forma);
     const fr = this.textures.getFrame(chave, 0) || this.textures.getFrame(chave);
-    ctx.clearRect(0, 0, cv.width, cv.height); ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, cv.width, cv.height); ctx.imageSmoothingEnabled = !!(heroi && HEROIS_HD.includes(heroi));
     if (fr) {
       const R = recorteReal(fr), esc = Math.min(cv.width/R.w, cv.height/R.h), w = R.w*esc, h = R.h*esc, x = (cv.width - w)/2, y = (cv.height - h)/2;
       ctx.drawImage(fr.source.image, R.x, R.y, R.w, R.h, x, y, w, h);
-      if (heroi) {   // mãos do herói, pintadas na cor da pele
+      if (heroi && !HEROIS_HD.includes(heroi)) {   // mãos do herói, pintadas na cor da pele (a arte nova já tem as mãos)
         const m = this.textures.getFrame(heroi + '_maos', 0), M = recorteReal(m), tmp = document.createElement('canvas'); tmp.width = cv.width; tmp.height = cv.height;
         const t = tmp.getContext('2d'); t.imageSmoothingEnabled = false;
         t.drawImage(m.source.image, M.x, M.y, M.w, M.h, x, y, w, h);

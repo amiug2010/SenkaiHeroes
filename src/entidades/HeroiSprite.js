@@ -1,11 +1,17 @@
 import Phaser from 'phaser';
 import { VISUAL } from '../dados/herois.js';
-import { hd } from '../util.js';
+import { hd, reduzirTexturaHD } from '../util.js';
 
-// Folhas de sprites dos heróis (public/assets/personagens):
+// Folhas de sprites dos personagens (public/assets/personagens):
 // 5 linhas de direção, todas olhando para a direita; 6 colunas (2 parado + 4 andando).
 export const DIRECOES = ['frente', 'diag_frente', 'lado', 'diag_costas', 'costas'];
 const COLUNAS = 6, QUADRO_L = hd(32), QUADRO_A = hd(48);   // (na imagem; no mundo, 32x48: veja ARTE_HD em src/util.js)
+// Os 5 heróis têm arte em alta definição (estilo anime, feita a partir das fichas da IA: ferramentas/arte/herois_hd.py):
+// quadros de 160x240 (no mundo continuam 32x48: escala 5) e 8 colunas (4 parado respirando + 4 andando).
+// As mãos já estão desenhadas no corpo; a folha _maos é uma cópia delas, só para o brilho do Senkai.
+export const HEROIS_HD = ['xeno', 'gatovei', 'kaiser', 'lucas', 'yone'];
+const ESCALA_HD = 5, COLUNAS_HD = 8, QUADRO_HD = [160, 240];
+const ehHD = id => HEROIS_HD.includes(id);
 
 // Os 8 setores de direção (a partir da direita, no sentido horário) → linha da folha e se espelha.
 const SETORES = [
@@ -25,24 +31,35 @@ const chavesArmadura = id => [...PECAS_ARMADURA.map(p => chaveArmadura(p, id)), 
 
 export function carregarHerois(cena, ids){
   for (const id of ids) {
-    cena.load.spritesheet(id, `assets/personagens/${id}.png`, { frameWidth: QUADRO_L, frameHeight: QUADRO_A });
-    cena.load.spritesheet(id + '_maos', `assets/personagens/${id}_maos.png`, { frameWidth: QUADRO_L, frameHeight: QUADRO_A });
+    const [fw, fh] = ehHD(id) ? QUADRO_HD : [QUADRO_L, QUADRO_A];
+    cena.load.spritesheet(id, `assets/personagens/${id}.png`, { frameWidth: fw, frameHeight: fh });
+    cena.load.spritesheet(id + '_maos', `assets/personagens/${id}_maos.png`, { frameWidth: fw, frameHeight: fh });
+    if (ehHD(id)) { cena.load.image('retrato_' + id, `assets/retratos/${id}.png`); continue; }   // retrato grande da caixa de diálogo
     if (HEROIS_ARMADURA.includes(id)) for (const k of chavesArmadura(id))
       cena.load.spritesheet(k, `assets/personagens/${k}.png`, { frameWidth: QUADRO_L, frameHeight: QUADRO_A });
   }
 }
 
+// carrega o chifre do Yone (2ª temporada) no molde da arte nova
+export function carregarChifre(cena){ cena.load.spritesheet('chifreYone', 'assets/personagens/chifreYone.png', { frameWidth: QUADRO_HD[0], frameHeight: QUADRO_HD[1] }); }
+
 export function criarAnimacoesHerois(cena, ids){
+  // arte HD: as texturas "encolhem" 5x (um quadro de 160x240 ocupa 32x48 no mundo) e são suavizadas ao reduzir
+  for (const id of ids) if (ehHD(id)) for (const k of [id, id + '_maos', ...(id === 'yone' ? ['chifreYone'] : [])]) {
+    const t = cena.textures.exists(k) && cena.textures.get(k);
+    if (t) { reduzirTexturaHD(t, ESCALA_HD); t.setFilter(Phaser.Textures.FilterMode.LINEAR); }
+  }
   for (const id of ids) {
-    if (HEROIS_ARMADURA.includes(id)) for (const k of chavesArmadura(id)) if (cena.textures.exists(k)) cena.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    const hdArte = ehHD(id), cols = hdArte ? COLUNAS_HD : COLUNAS, nParado = hdArte ? 4 : 2;
+    if (!hdArte && HEROIS_ARMADURA.includes(id)) for (const k of chavesArmadura(id)) if (cena.textures.exists(k)) cena.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);
     for (const chave of [id, id + '_maos']) {
-    cena.textures.get(chave).setFilter(Phaser.Textures.FilterMode.NEAREST); // pixel art nítida
+    if (!hdArte) cena.textures.get(chave).setFilter(Phaser.Textures.FilterMode.NEAREST); // pixel art nítida
     DIRECOES.forEach((dir, linha) => {
-      const base = linha*COLUNAS;
+      const base = linha*cols;
       if (!cena.anims.exists(`${chave}_parado_${dir}`))
-        cena.anims.create({ key: `${chave}_parado_${dir}`, frames: cena.anims.generateFrameNumbers(chave, { start: base, end: base + 1 }), frameRate: 2, repeat: -1 });
+        cena.anims.create({ key: `${chave}_parado_${dir}`, frames: cena.anims.generateFrameNumbers(chave, { start: base, end: base + nParado - 1 }), frameRate: hdArte ? 3 : 2, repeat: -1 });
       if (!cena.anims.exists(`${chave}_andando_${dir}`))
-        cena.anims.create({ key: `${chave}_andando_${dir}`, frames: cena.anims.generateFrameNumbers(chave, { start: base + 2, end: base + 5 }), frameRate: 9, repeat: -1 });
+        cena.anims.create({ key: `${chave}_andando_${dir}`, frames: cena.anims.generateFrameNumbers(chave, { start: base + nParado, end: base + nParado + 3 }), frameRate: 9, repeat: -1 });
     });
     }
   }
@@ -63,7 +80,8 @@ export class HeroiSprite {
     this.arma2 = this.arma ? cena.add.image(0, 0, 'machadinho').setOrigin(.19, .88).setVisible(false) : null;   // segunda espada do Kaiser
     this.aura = cena.add.sprite(0, 2, id).setOrigin(.5, 1).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);  // berserk do Yone
     // armaduras vestidas (por cima do corpo, por baixo das mãos): pés, corpo e cabeça; vestir() escolhe as peças
-    this.temArmadura = HEROIS_ARMADURA.includes(id) && cena.textures.exists(chaveArmadura('gibaoCouro', id));
+    this.hd = ehHD(id);   // arte nova: mãos já desenhadas no corpo, sem peças de armadura por cima (ainda)
+    this.temArmadura = !this.hd && HEROIS_ARMADURA.includes(id) && cena.textures.exists(chaveArmadura('gibaoCouro', id));
     this.armPes = cena.add.sprite(0, 2, id).setOrigin(.5, 1).setVisible(false);
     this.armCorpo = cena.add.sprite(0, 2, id).setOrigin(.5, 1).setVisible(false);
     this.armCabeca = cena.add.sprite(0, 2, id).setOrigin(.5, 1).setVisible(false);
@@ -150,11 +168,13 @@ export class HeroiSprite {
     let mx = 0, my = 0;
     if (o.golpe >= 0) { const ext = Math.sin(o.golpe*Math.PI)*5; mx = Math.cos(o.ang)*ext; my = Math.sin(o.ang)*ext*.6; }
     if (o.carregando) { mx += (Math.random() - .5)*1.5; my += (Math.random() - .5)*1.5; }
+    if (this.hd) { mx = my = 0; }   // arte HD: as mãos fazem parte do desenho (a camada _maos só brilha por cima delas)
     this.maos.setPosition(mx, 2 + my); this.brilho.setPosition(mx, 2 + my);
     this.corpo.setAngle(o.golpe >= 0 ? Math.sin(o.golpe*Math.PI)*4*Math.sign(Math.cos(o.ang) || 1) : 0);
     this.sincronizarPecas();
 
     // cor das mãos: pele normalmente; cor do Senkai quando concentrado
+    if (this.hd) { this.maos.setAngle(this.corpo.angle).setVisible(!!o.energizado); this.brilho.setAngle(this.corpo.angle); }
     if (o.energizado) {
       this.maos.setTint(this.cor);
       this.brilho.setVisible(true).setTint(this.cor).setAlpha(.6 + Math.sin(this.t*9)*.3).setScale(1.06);

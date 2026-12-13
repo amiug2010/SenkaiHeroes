@@ -1,6 +1,7 @@
 import { HEROIS, ORDEM, COR_SENKAI, SENKAI_DE, VISUAL } from '../dados/herois.js';
 import { $, fmt, hex } from '../util.js';
 import { lerSave, CHECKPOINTS } from '../sistemas/save.js';
+import { HEROIS_HD } from '../entidades/HeroiSprite.js';
 
 // Monta as cartas da tela de escolha de herói.
 export function montarCartas(){
@@ -20,6 +21,12 @@ function carregar(src){ return new Promise(ok => { const i = new Image(); i.onlo
 export async function desenharRetratos(){
   for (const cv of document.querySelectorAll('canvas.retrato')) {
     const id = cv.dataset.id, ctx = cv.getContext('2d');
+    if (HEROIS_HD.includes(id)) {   // arte nova: quadro de 160x240, com as mãos já desenhadas
+      const corpo = await carregar(`assets/personagens/${id}.png`);
+      cv.width = 160; cv.height = 240; cv.style.imageRendering = 'auto';
+      cv.getContext('2d').drawImage(corpo, 0, 0, 160, 240, 0, 0, 160, 240);
+      continue;
+    }
     const [corpo, maos] = await Promise.all([carregar(`assets/personagens/${id}.png`), carregar(`assets/personagens/${id}_maos.png`)]);
     ctx.drawImage(corpo, 0, 0, 40, 60, 0, 0, 40, 60);
     const tmp = document.createElement('canvas'); tmp.width = 40; tmp.height = 60;

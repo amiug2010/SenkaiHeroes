@@ -363,8 +363,10 @@ def icone_botas(R, agil):
     return icone(d)
 
 
-def main():
-    for h in HEROIS:
+def main(vestidas=False):
+    # as peças vestidas eram desenhadas sobre os heróis do molde antigo (40x60); a arte nova dos heróis (herois_hd.py)
+    # ainda não tem armaduras por cima, então por padrão só saem os ícones
+    for h in (HEROIS if vestidas else ()):
         folha = Image.open(f'{A}/personagens/{h}.png').convert('RGBA')
         for peca, f in (('gibaoCouro', corpo), ('cotaMalha', corpo), ('peitoralCogumelo', corpo), ('botasCouro', pes)):
             f(h, folha, peca).save(f'{A}/personagens/arm_{peca}_{h}.png')

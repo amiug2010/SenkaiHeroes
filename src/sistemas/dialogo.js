@@ -25,6 +25,15 @@ export const sistemaDialogo = {
     cv.style.display = '';
     if (cv.dataset.id === id) return;
     cv.dataset.id = id;
+    // heróis com arte nova: retrato grande próprio (public/assets/retratos), desenhado na caixa maior
+    const ret = this.textures.exists('retrato_' + id) && this.textures.get('retrato_' + id).getSourceImage();
+    cv.classList.toggle('hd', !!ret);
+    if (ret) {
+      cv.width = ret.width; cv.height = ret.height;
+      const c2 = cv.getContext('2d'); c2.clearRect(0, 0, cv.width, cv.height); c2.drawImage(ret, 0, 0);
+      return;
+    }
+    if (cv.width !== 64) { cv.width = 64; cv.height = 60; }
     const ctx = cv.getContext('2d'), fr = this.textures.getFrame(id, 0);
     ctx.clearRect(0, 0, cv.width, cv.height); ctx.imageSmoothingEnabled = false;
     if (!fr) return;

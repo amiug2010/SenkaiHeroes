@@ -1,0 +1,353 @@
+"""Heróis em alta definição, a partir das fichas geradas por IA (ferramentas/arte/fichas_ia/<herói>.png).
+
+Uso (na pasta do projeto):  python3 ferramentas/arte/herois_hd.py
+
+Cada ficha tem 5 linhas (frente, diagonal de frente, lado, diagonal de costas, costas; todas olhando para a direita)
+e 6 quadros por linha, com fundo preto. Saídas em public/assets/personagens:
+  <herói>.png       corpo, 8 colunas x 5 linhas de quadros 160x240 (4 parado respirando + 4 andando)
+  <herói>_maos.png  cópia só das mãos (o corpo continua com elas): o jogo pinta na cor do Senkai quando concentra
+  chifreYone.png    o chifre do Yone (2ª temporada), no mesmo molde
+e os retratos em public/assets/retratos/<herói>.png (200x240; veja retratos_hd.py).
+No jogo um quadro de 160x240 aparece com 32x48 (escala 5; src/entidades/HeroiSprite.js).
+Andar: frente, diagonais e costas são montados por partes a partir do quadro parado (a caminhada da IA manca);
+de lado usa a caminhada da própria ficha.
+"""
+import sys
+import numpy as np
+import cv2
+from PIL import Image, ImageDraw
+
+FW, FH, ESC = 160, 240, 3
+
+
+# ------------------------------------------------------------ recorte da ficha
+def sem_fundo(rgb):
+    escuro = (rgb.astype(int).sum(2) < 24).astype(np.uint8)
+    n, rot = cv2.connectedComponents(escuro, connectivity=4)
+    borda = set(np.unique(np.concatenate([rot[0], rot[-1], rot[:, 0], rot[:, -1]]))) - {0}
+    fundo = np.isin(rot, list(borda)) & (escuro > 0)
+    a = np.where(fundo, 0, 255).astype(np.uint8)
+    a = cv2.morphologyEx(a, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    return np.dstack([rgb, a])
+
+
+def trechos(v, minlen=20):
+    r = []; i = 0
+    while i < len(v):
+        if v[i]:
+            j = i
+            while j < len(v) and v[j]: j += 1
+            if j - i >= minlen: r.append((i, j))
+            i = j
+        else: i += 1
+    return r
+
+
+def finalizar(tela):
+    t = cv2.resize(tela.astype(np.uint8), (FW, FH), interpolation=cv2.INTER_AREA)
+    a = np.where(t[..., 3] > 120, 255, 0).astype(np.uint8)
+    im = Image.fromarray(t[..., :3]).quantize(48, method=Image.Quantize.MEDIANCUT).convert('RGB')
+    o = np.dstack([np.array(im), a]); o[a == 0] = 0
+    return o
+
+
+def linha_inteira(ficha, r):
+    """Todos os quadros da linha r da ficha, em 160x240, na escala do quadro parado (pés no chão)."""
+    m = ficha.astype(int).sum(2) > 40
+    y0, y1 = trechos(m.any(1))[r]
+    poses = []
+    for x0, x1 in trechos(m[y0:y1].any(0)):
+        p = sem_fundo(ficha[max(0, y0 - 6):y1 + 6, max(0, x0 - 8):x1 + 8])
+        ys, xs = np.where(p[..., 3] > 0)
+        poses.append(p[ys.min():ys.max() + 1, xs.min():xs.max() + 1])
+    k = 226 * ESC / poses[0].shape[0]
+    out = []
+    for p in poses:
+        p = cv2.resize(p, (round(p.shape[1] * k), round(p.shape[0] * k)), interpolation=cv2.INTER_AREA)
+        tela = np.zeros((FH * ESC, FW * ESC, 4), np.uint8)
+        x = (FW * ESC - p.shape[1]) // 2; y = FH * ESC - 3 * ESC - p.shape[0]
+        x0 = max(0, x); xs0 = x0 - x; w = min(p.shape[1] - xs0, FW * ESC - x0)
+        tela[max(0, y):y + p.shape[0], x0:x0 + w] = p[max(0, -y):, xs0:xs0 + w]
+        out.append(finalizar(tela))
+    return out
+
+
+def parados(ficha):
+    """Devolve o quadro parado (coluna 0) de cada uma das 5 direções, já em 160x240, mesma altura."""
+    m = ficha.astype(int).sum(2) > 40
+    linhas = trechos(m.any(1))
+    assert len(linhas) == 5, f'esperava 5 linhas na ficha, achei {len(linhas)}'
+    poses = []
+    for y0, y1 in linhas:
+        cols = trechos(m[y0:y1].any(0))
+        x0, x1 = cols[0]
+        p = sem_fundo(ficha[max(0, y0 - 6):y1 + 6, max(0, x0 - 8):x1 + 8])
+        ys, xs = np.where(p[..., 3] > 0)
+        poses.append(p[ys.min():ys.max() + 1, xs.min():xs.max() + 1])
+    out = []
+    for p in poses:
+        k = 226 * ESC / p.shape[0]
+        p = cv2.resize(p, (round(p.shape[1] * k), 226 * ESC), interpolation=cv2.INTER_AREA)
+        tela = np.zeros((FH * ESC, FW * ESC, 4), np.uint8)
+        x = (FW * ESC - p.shape[1]) // 2; y = FH * ESC - 3 * ESC - p.shape[0]
+        tela[y:y + p.shape[0], max(0, x):x + p.shape[1]] = p[:, max(0, -x):]
+        out.append(finalizar(tela))
+    return out
+
+
+# ------------------------------------------------------------ partes do corpo
+def larguras(a):
+    return np.array([(np.ptp(np.where(r)[0]) + 1) if r.any() else 0 for r in a])
+
+
+def quadril(fr):
+    """Subindo dos pés: a primeira linha em que a silhueta alarga de repente (fim das pernas)."""
+    a = fr[..., 3] > 0
+    w = larguras(a)
+    for y in range(FH - 30, 120, -1):
+        if w[y] >= w[y + 4] + 9 and w[y] >= w[y + 8] + 9: return y + 1
+    return 180
+
+
+def colunas_pernas(fr):
+    a = fr[..., 3] > 0
+    cols = np.where(a[FH - 28:FH - 4].any(0))[0]
+    return cols.min(), cols.max()
+
+
+def recorta(fr, m):
+    o = np.zeros_like(fr); o[m] = fr[m]; return o
+
+
+def tapar(corpo, buraco):
+    a = corpo[..., 3] > 0
+    dentro = np.zeros_like(buraco)
+    for y in np.where(buraco.any(1))[0]:
+        xs = np.where(a[y])[0]
+        if len(xs): dentro[y, xs.min():xs.max() + 1] = buraco[y, xs.min():xs.max() + 1]
+    rgb = cv2.inpaint(np.ascontiguousarray(corpo[..., :3]), (buraco & ~a).astype(np.uint8) * 255, 3, cv2.INPAINT_TELEA)
+    o = corpo.copy(); o[dentro, :3] = rgb[dentro]; o[dentro, 3] = 255
+    return o
+
+
+def cor_pele(fr_frente):
+    """Pele do rosto (a parte mais clara e quente do meio da cabeça)."""
+    reg = fr_frente[70:125, 55:105]
+    px = reg[reg[..., 3] > 0][:, :3].astype(int)
+    quentes = px[(px[:, 0] > px[:, 2] + 20) & (px[:, 0] >= px[:, 1])]
+    if not len(quentes): return np.array([220, 170, 140])
+    s = quentes.sum(1)
+    return np.median(quentes[s >= np.percentile(s, 60)], axis=0)
+
+
+def mascara_mao_lado(fr, yq, pele):
+    c = fr[..., :3].astype(int); a = fr[..., 3] > 0
+    perto = np.abs(c - pele).sum(2) < 75
+    branco = (c.mean(2) > 170) & ((c.max(2) - c.min(2)) < 50)
+    ys = np.arange(FH)[:, None]
+    m = a & (perto | branco) & (ys > yq - 38) & (ys < yq + 6)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8))
+    if n < 2: return m
+    i = 1 + int(np.argmax(st[1:, 4]))
+    m = lab == i
+    return cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & a
+
+
+def colar(tela, img, dx=0, dy=0):
+    m = img[..., 3] > 0
+    ys, xs = np.where(m)
+    ys2, xs2 = ys + dy, xs + dx
+    ok = (ys2 >= 0) & (ys2 < FH) & (xs2 >= 0) & (xs2 < FW)
+    tela[ys2[ok], xs2[ok]] = img[ys[ok], xs[ok]]
+
+
+def esticar(img, y0, delta):
+    if not delta: return img
+    o = np.zeros_like(img)
+    parte = img[y0:]
+    nh = max(4, FH - y0 + delta)
+    r = cv2.resize(parte, (FW, nh), interpolation=cv2.INTER_NEAREST)
+    hh = min(nh, FH - y0); o[y0:y0 + hh] = r[:hh]
+    return o
+
+
+def escurecer(img, f):
+    o = img.copy(); o[..., :3] = (o[..., :3].astype(float) * f).astype(np.uint8); return o
+
+
+def girar(img, ang, px, py):
+    M = cv2.getRotationMatrix2D((float(px), float(py)), ang, 1)
+    return cv2.warpAffine(img, M, (FW, FH), flags=cv2.INTER_NEAREST)
+
+
+# ------------------------------------------------------------ quadros
+def andar_frontal(fr, fase, costas=False):
+    a = fr[..., 3] > 0
+    yq = quadril(fr); lx0, lx1 = colunas_pernas(fr)
+    ys = np.arange(FH)[:, None]; xs = np.arange(FW)[None, :]
+    perna_m = a & (ys >= yq) & (xs >= lx0) & (xs <= lx1)
+    mao_m = a & (ys >= yq - 34) & (ys < yq + 2) & ((xs < lx0 - 1) | (xs > lx1 + 1))
+    corpo = tapar(recorta(fr, a & ~perna_m & ~mao_m), mao_m)
+    perna, mao = recorta(fr, perna_m), recorta(fr, mao_m)
+    cx = (lx0 + lx1) // 2
+    pa = perna.copy(); pa[:, cx:] = 0
+    pb = perna.copy(); pb[:, :cx] = 0
+    ma = mao.copy(); ma[:, cx:] = 0
+    mb = mao.copy(); mb[:, :cx] = 0
+    tela = np.zeros_like(fr)
+    passando = fase in (1, 3)
+    bob = -1 if passando else 0
+    if passando:
+        for p in (pa, pb): colar(tela, esticar(p, yq, 1), 0, bob)
+        colar(tela, corpo, 0, bob); colar(tela, ma, 0, bob); colar(tela, mb, 0, bob)
+        return tela
+    A_frente = (fase == 0) != costas
+    f_, t_ = (pa, pb) if A_frente else (pb, pa)
+    colar(tela, esticar(t_, yq, -6)); colar(tela, esticar(f_, yq, 3))
+    colar(tela, corpo)
+    mf, mt = (mb, ma) if A_frente else (ma, mb)
+    colar(tela, mt, 0, -2); colar(tela, mf, 0, 2)
+    return tela
+
+
+def andar_lado(fr, fase, pele):
+    """Lado: as pernas são separadas em perna de trás (metade esquerda) e da frente (direita) e giram no quadril."""
+    a = fr[..., 3] > 0
+    yq = quadril(fr)
+    mao_m = mascara_mao_lado(fr, yq, pele)
+    ys = np.arange(FH)[:, None]; xs = np.arange(FW)[None, :]
+    perna_m = a & (ys >= yq) & ~mao_m
+    corpo = tapar(recorta(fr, a & ~perna_m & ~mao_m), mao_m)
+    mao = recorta(fr, mao_m)
+    piv = yq - 18
+    pes = np.where(perna_m[FH - 20:FH - 4].any(0))[0]
+    meio = (pes.min() + pes.max()) // 2
+    pernas = []
+    for lado in ('tras', 'frente'):
+        m = perna_m & ((xs < meio) if lado == 'tras' else (xs >= meio))
+        p = recorta(fr, m)
+        cols = np.where(m[yq:yq + 10].any(0))[0]
+        if len(cols) == 0: cols = np.where(m.any(0))[0]
+        amostra = fr[yq + 2:yq + 14][m[yq + 2:yq + 14]]
+        cor = np.median(amostra[:, :3], axis=0).astype(np.uint8) if len(amostra) else np.array([40, 40, 50], np.uint8)
+        coxa = np.zeros_like(p); coxa[piv:yq + 2, cols.min():cols.max() + 1, :3] = cor; coxa[piv:yq + 2, cols.min():cols.max() + 1, 3] = 255
+        coxa[m] = p[m]
+        pernas.append((coxa, (cols.min() + cols.max()) / 2))
+    (tras, xt), (frente, xf) = pernas
+    tras = escurecer(tras, .8)
+    tela = np.zeros_like(fr)
+    if fase in (1, 3):            # passando: a de trás vem dobrada (pé no ar), a da frente reta
+        colar(tela, esticar(tras, piv, -6), 2, -1)
+        colar(tela, frente, -2, -1)
+    else:
+        # fase 0: a perna da frente vai à frente; fase 2: a de trás vai à frente
+        ang = 20 if fase == 0 else -20
+        # as duas pernas saem do mesmo ponto do quadril (senão se cruzam no passo com a de trás à frente)
+        colar(tela, girar(tras, -ang, xt, piv), int(round((meio - xt) * .6)), 0)
+        colar(tela, girar(frente, ang, xf, piv), int(round((meio - xf) * .6)), 0)
+    colar(tela, corpo, 0, -1 if fase in (1, 3) else 0)
+    colar(tela, mao, {0: -5, 1: 0, 2: 5, 3: 0}[fase], -1 if fase in (1, 3) else 0)
+    return tela
+
+
+def pescoco(fr):
+    """Linha mais estreita entre a cabeça e o tronco."""
+    w = larguras(fr[..., 3] > 0)
+    faixa = w[95:150]
+    return 95 + int(np.argmin(np.where(faixa > 8, faixa, 999)))
+
+
+def respirar(fr, nivel):
+    """Parado: o tronco desce 1 px e a cabeça acompanha (nível 2: a cabeça desce mais 1)."""
+    if nivel == 0: return fr
+    a = fr[..., 3] > 0
+    yq, yp = quadril(fr), pescoco(fr)
+    ys = np.arange(FH)[:, None]
+    tela = np.zeros_like(fr)
+    colar(tela, recorta(fr, a & (ys >= yq)))
+    colar(tela, recorta(fr, a & (ys >= yp) & (ys < yq)), 0, 1)
+    colar(tela, recorta(fr, a & (ys < yp)), 0, nivel)
+    return tela
+
+
+
+
+# ------------------------------------------------------------ mãos separadas
+def separar_maos(fr, yq, pele, lado=False):
+    """Tira as mãos do corpo: pixels da cor da pele perto da cintura, nas laterais do corpo (de lado: a maior mancha),
+    junto com o que está grudado nelas (faixas e punhos brancos, contorno escuro)."""
+    c = fr[..., :3].astype(int); a = fr[..., 3] > 0
+    ys = np.arange(FH)[:, None]; xs = np.arange(FW)[None, :]
+    faixa = (ys > yq - 46) & (ys < yq + 16)
+    if lado: perm = np.ones((FH, FW), bool)
+    else:
+        lx0, lx1 = colunas_pernas(fr)
+        perm = (xs < lx0 + 4) | (xs > lx1 - 4)
+    pele_m = a & faixa & perm & (np.abs(c - pele).sum(2) < 60)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(pele_m.astype(np.uint8))
+    nucleo = np.zeros_like(pele_m)
+    grandes = [i for i in range(1, n) if st[i, 4] >= 10]
+    if lado and grandes: grandes = [max(grandes, key=lambda i: st[i, 4])]
+    for i in grandes: nucleo |= lab == i
+    perto = cv2.dilate(nucleo.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
+    branco = (c.mean(2) > 165) & ((c.max(2) - c.min(2)) < 70)
+    escuro = c.sum(2) < 230
+    m = nucleo | (a & faixa & perm & perto & (branco | escuro))
+    maos = recorta(fr, m)
+    corpo = tapar(recorta(fr, a & ~m), m)
+    return corpo, maos
+
+
+# ------------------------------------------------------------ chifre do Yone
+def chifre(fr, direcao):
+    """Um chifre só, do lado direito da cabeça (de frente aparece à esquerda da tela), saindo do cabelo."""
+    o = Image.new('RGBA', (FW, FH), (0, 0, 0, 0)); d = ImageDraw.Draw(o)
+    a = fr[..., 3] > 0
+    yp = pescoco(fr)
+    ys, xs = np.where(a[:yp])
+    x0, x1, y0 = xs.min(), xs.max(), ys.min()
+    w, h = x1 - x0, yp - y0
+    fx, lado = {'frente': (.2, -1), 'diag_frente': (.26, -1), 'lado': (.34, -1), 'diag_costas': (.72, 1), 'costas': (.78, 1)}[direcao]
+    bx, by = x0 + w * fx, y0 + h * .3
+    L = min(h * .34, by - 3)
+    esc, cla, cont = (150, 30, 38, 255), (232, 116, 108, 255), (36, 12, 16, 255)
+    pts = [(bx - 9, by + 5), (bx + 9, by + 4), (bx + lado * 9, by - L * .5), (bx + lado * 14, by - L), (bx + lado * 1, by - L * .45)]
+    d.polygon(pts, fill=esc, outline=cont)
+    d.line([(bx + lado * 6, by - L * .4), (bx + lado * 12, by - L * .9)], fill=cla, width=2)
+    return np.array(o)
+
+
+DIRS = ['frente', 'diag_frente', 'lado', 'diag_costas', 'costas']
+COLS = 8   # 4 parado (respirando) + 4 andando
+
+
+def gerar(nome, ficha_png, pasta):
+    ficha = cv2.cvtColor(cv2.imread(ficha_png), cv2.COLOR_BGR2RGB)
+    base = parados(ficha)
+    pele = cor_pele(base[0])
+    lado = linha_inteira(ficha, 2)
+    corpo = np.zeros((FH * 5, FW * COLS, 4), np.uint8); maos = np.zeros_like(corpo); chif = np.zeros_like(corpo)
+    for r, fr in enumerate(base):
+        quadros = [respirar(fr, n) for n in (0, 1, 2, 1)]
+        if r == 2: quadros += lado[2:6]
+        else: quadros += [andar_frontal(fr, f, costas=r in (3, 4)) for f in range(4)]
+        yq = quadril(fr)
+        for c, q in enumerate(quadros):
+            cp, mp = separar_maos(q, yq, pele, lado=r == 2)
+            sl = (slice(r * FH, (r + 1) * FH), slice(c * FW, (c + 1) * FW))
+            corpo[sl] = q; maos[sl] = mp   # o corpo fica inteiro; as mãos separadas servem só para o brilho do Senkai
+            if nome == 'yone': chif[sl] = chifre(q, DIRS[r])
+    Image.fromarray(corpo).save(f'{pasta}/{nome}.png')
+    Image.fromarray(maos).save(f'{pasta}/{nome}_maos.png')
+    if nome == 'yone': Image.fromarray(chif).save(f'{pasta}/chifreYone.png')
+
+
+if __name__ == '__main__':
+    import os
+    AQUI = os.path.dirname(os.path.abspath(__file__))
+    sys.path.insert(0, AQUI)
+    import retratos_hd
+    for h in (sys.argv[1:] or ['xeno', 'gatovei', 'kaiser', 'lucas', 'yone']):
+        gerar(h, f'{AQUI}/fichas_ia/{h}.png', 'public/assets/personagens')
+        retratos_hd.gerar(h, f'{AQUI}/fichas_ia/retrato_{h}.png', 'public/assets/retratos')
+        print('ok:', h)

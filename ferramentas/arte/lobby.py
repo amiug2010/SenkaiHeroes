@@ -18,17 +18,18 @@ def mistura(a, b, t):
 
 
 def heroi(id_, espelha, col=0):
-    """Quadro parado 'de lado' do herói (linha 2 da folha; col 0 ou 1 = respirando), com as mãos na cor da pele."""
-    corpo = Image.open(f'public/assets/personagens/{id_}.png').convert('RGBA').crop((col * 32, 96, col * 32 + 32, 144))
-    maos = Image.open(f'public/assets/personagens/{id_}_maos.png').convert('RGBA').crop((col * 32, 96, col * 32 + 32, 144))
-    px = maos.load()
-    for y in range(maos.height):
-        for x in range(maos.width):
-            r, g, b, a = px[x, y]
-            if a:
-                p = PELE[id_]; px[x, y] = (r * p[0] // 255, g * p[1] // 255, b * p[2] // 255, a)
-    corpo.alpha_composite(maos)
-    return corpo.transpose(Image.FLIP_LEFT_RIGHT) if espelha else corpo
+    """Quadro parado 'de lado' do herói (arte nova: linha 2 da folha de 160x240; col 0 a 3 = respirando),
+    reduzido para o tamanho do lobby (40x60 na imagem de verdade = 32x48 no desenho). As mãos já estão no corpo."""
+    try:
+        import hd; abrir = hd._abrir   # (o Image.open de verdade, mesmo com a arte HD ligada)
+    except ImportError:
+        abrir = Image.open
+    import numpy as np
+    q = abrir(f'public/assets/personagens/{id_}.png').convert('RGBA').crop((col * 160, 480, col * 160 + 160, 720))
+    q = q.resize((40, 60), Image.LANCZOS)
+    a = np.array(q); a[..., 3] = np.where(a[..., 3] > 110, 255, 0); a[a[..., 3] == 0] = 0
+    q = Image.fromarray(a)
+    return q.transpose(Image.FLIP_LEFT_RIGHT) if espelha else q
 
 
 def quadro(tempo=0.0, DUR=8.0):
@@ -100,7 +101,7 @@ def quadro(tempo=0.0, DUR=8.0):
     # os cinco heróis em volta do fogo (esquerda olhando para a direita, direita espelhados)
     lugares = [('xeno', 150, False), ('gatovei', 178, False), ('kaiser', 205, False), ('lucas', 275, True), ('yone', 304, True)]
     for k, (id_, x, esp) in enumerate(lugares):
-        s = heroi(id_, esp, int((tempo * 1.5 + k * .37) % 2))   # respirando (cada um no seu ritmo)
+        s = heroi(id_, esp, (0, 1, 2, 1)[int((tempo * 3 + k * .37 * 4) % 4)])   # respirando (cada um no seu ritmo)
         sombra = Image.new('RGBA', (24, 6)); ImageDraw.Draw(sombra).ellipse([0, 0, 23, 5], fill=(0, 0, 0, 90))
         img.alpha_composite(sombra, (x - 12, 253))
         img.alpha_composite(s, (x - 16, 210))

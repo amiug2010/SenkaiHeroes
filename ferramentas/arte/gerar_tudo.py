@@ -53,16 +53,18 @@ for nome in ('pata', 'grimorio', 'grimorioAceso'):
 # ---- personagens ----
 import personagens  # noqa: E402
 personagens.contornar = lambda img: detalhes.retocar(img, personagens.CONTORNO)
+# (os 5 heróis e o chifre do Yone têm arte em alta definição, feita das fichas da IA: herois_hd.py, rodado no fim)
 for h in personagens.TODOS:
-    if h != 'yoneChifre': personagens.gerar(h, f'{A}/personagens')
-personagens.gerar_chifre(f'{A}/personagens')   # a peça do chifre do Yone (2ª temporada)
+    if h != 'yoneChifre' and h not in personagens.HEROIS: personagens.gerar(h, f'{A}/personagens')
 
 # ---- itens e objetos (cada script salva nas pastas certas) ----
 for s in ('equipamentos', 'loja', 'vila', 'extras', 'toad', 'toadRaivoso'):
     runpy.run_path(os.path.join(AQUI, s + '.py'), run_name='__main__')
 # ---- armaduras vestidas nos heróis e ícones das armaduras (desenha direto na resolução final, sem a camada HD) ----
 import subprocess  # noqa: E402
-subprocess.run([sys.executable, os.path.join(AQUI, 'armaduras.py')], check=True)
+subprocess.run([sys.executable, os.path.join(AQUI, 'armaduras.py')], check=True)   # (só os ícones: veja main() lá)
 # ---- 2ª temporada: a foto antiga da casa do Robson ----
 subprocess.run([sys.executable, os.path.join(AQUI, 'foto_robson.py')], check=True)
+# ---- os 5 heróis em alta definição (das fichas da IA) e os retratos ----
+subprocess.run([sys.executable, os.path.join(AQUI, 'herois_hd.py')], check=True)
 print('ok')

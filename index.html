@@ -313,6 +313,8 @@ button.saveEspaco{cursor:pointer;font:inherit}button.saveEspaco:hover{border-col
 .itemFantasma{position:fixed;width:44px;height:44px;image-rendering:pixelated;pointer-events:none;z-index:9999;transform:translate(-50%,-50%) scale(1.15);filter:drop-shadow(0 4px 6px #000a)}
 #dialogo{display:none}#dialogo.on{display:grid;grid-template-columns:auto 1fr;column-gap:14px}#dialogo>*{grid-column:2}
 #dRetrato{grid-column:1;grid-row:1/span 4;width:64px;height:60px;image-rendering:pixelated;background:#ffffff10;border-radius:10px;align-self:center}
+#dRetrato.hd{width:110px;height:132px;image-rendering:auto;background:linear-gradient(#ffffff14,#ffffff04)}   /* retrato grande dos heróis (arte nova) */
+@media(max-height:500px){#dRetrato.hd{width:80px;height:96px}}
 #listaRanking{width:100%}#listaRanking ol{margin:0;padding:0 0 0 22px;display:flex;flex-direction:column;gap:4px;text-align:left}
 #listaRanking li{background:#12232c;border-radius:8px;padding:4px 10px}#listaRanking li.voce{border:2px solid #ffd34d}
 .fichasRank{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}.fichasRank em{font-style:normal;font-size:12px;color:var(--suave);display:flex;align-items:center;gap:4px}.fichasRank u{text-decoration:none;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-weight:800;font-size:11px;text-shadow:0 1px 1px #0008}
