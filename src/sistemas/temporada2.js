@@ -537,12 +537,24 @@ export const sistemaTemporada2 = {
     this.salvar('vila');
   },
 
+  // mancha escura redonda que vai sumindo até a borda (o chão queimado da vila)
+  texManchaQueimada(rgb = '18,6,4'){
+    const k = 'mancha_' + rgb;
+    if (!this.textures.exists(k)) {
+      const t = this.textures.createCanvas(k, 256, 256), ctx = t.getContext();
+      const gr = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+      gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(.55, `rgba(${rgb},.85)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, 256, 256); t.refresh();
+    }
+    return k;
+  },
+
   // chão queimado e um pouco de fumaça, depois que o fogo apagou
   vilaQueimada(){
     const v = this.t2v = this.t2v || {};
     if (v.queimada && v.queimada.length) return;
     v.queimada = [
-      this.add.rectangle((VC.x - 25)*T, (VC.y - 22)*T, 50*T, 44*T, 0x120604, .32).setOrigin(0).setDepth(-50000),
+      this.add.image(VC.x*T, VC.y*T, this.texManchaQueimada()).setDisplaySize(66*T, 58*T).setAlpha(.42).setDepth(-50000),   // (some aos poucos nas bordas: antes era um retângulo com corte reto)
       this.add.particles(VC.x*T, (VC.y - 6)*T, 'faisca', { x: { min: -500, max: 500 }, speedY: { min: -50, max: -20 }, lifespan: 3000, frequency: 160, scale: { start: 2, end: 0 }, alpha: { start: .25, end: 0 }, tint: [0x3a3a3a, 0x5a5a5a] }).setDepth(89500),
     ];
     for (const cs of CASAS) for (let k = 0; k < 2; k++) v.queimada.push(this.add.ellipse(cs.x*T + (k ? 30 : -26), cs.y*T - 26 - k*12, 46, 22, 0x1a120e, .45).setDepth(cs.y*T + 4));

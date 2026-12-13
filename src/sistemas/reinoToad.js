@@ -1236,8 +1236,9 @@ export const sistemaReinoToad = {
   destruirVila(sim){
     if (!sim) { (this.fogoVila || []).forEach(o => o.remove ? o.remove() : o.destroy()); this.fogoVila = null; return; }
     const lista = this.fogoVila = [];
-    lista.push(this.add.rectangle((VC.x - 25)*T, (VC.y - 22)*T, 50*T, 44*T, 0x120604, .45).setOrigin(0).setDepth(-50000));                     // chão queimado
-    lista.push(this.add.rectangle((VC.x - 25)*T, (VC.y - 22)*T, 50*T, 44*T, 0xff5a1f, .14).setOrigin(0).setDepth(89000).setBlendMode(Phaser.BlendModes.ADD));
+    // chão queimado e brilho do fogo: manchas redondas que somem aos poucos nas bordas (antes eram retângulos com corte reto)
+    lista.push(this.add.image(VC.x*T, VC.y*T, this.texManchaQueimada()).setDisplaySize(66*T, 58*T).setAlpha(.55).setDepth(-50000));
+    lista.push(this.add.image(VC.x*T, VC.y*T, this.texManchaQueimada('255,90,31')).setDisplaySize(66*T, 58*T).setAlpha(.18).setDepth(89000).setBlendMode(Phaser.BlendModes.ADD));
     for (const cs of CASAS) for (let i = 0; i < 3; i++) {
       if (cs === CASAS[2]) break;   // a casa do Robson nem pegou fogo (2ª temporada: src/sistemas/temporada2.js)
       const x = cs.x*T + (i - 1)*30, y = cs.y*T - 20 - (i % 2)*30;
