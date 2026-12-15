@@ -20,8 +20,9 @@ QUADRO_HEROI = (40, 60)  # quadro das folhas dos personagens (arte HD: 32x48 x 1
 FORA = {'objetos/bau.png', 'objetos/cavalo.png', 'monstros/macaco.png', 'monstros/loboGigante.png',
         'monstros/loboGiganteFuria.png', 'monstros/quimera.png', 'monstros/cobra.png',
         # heróis em alta definição (quadros de 160x240: ferramentas/arte/herois_hd.py) e o chifre do Yone
-        *[f'personagens/{h}{s}.png' for h in ('xeno', 'gatovei', 'kaiser', 'lucas', 'yone') for s in ('', '_maos')],
-        'personagens/chifreYone.png'}
+        *[f'personagens/{h}{s}.png' for h in ('xeno', 'gatovei', 'kaiser', 'lucas', 'yone', 'robson', 'pescador', 'lavradora', 'crianca',
+            'curandeira', 'vendedor', 'armadureira', 'mascate', 'encapuzado', 'taverneiro', 'atiradora', 'marreteiro', 'juiz') for s in ('', '_maos')],
+        'personagens/chifreYone.png', 'personagens/cientistaDeitado.png'}
 
 
 def pecas():

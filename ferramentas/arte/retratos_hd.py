@@ -139,5 +139,8 @@ def gerar(h, origem, pasta):
     import os
     os.makedirs(pasta, exist_ok=True)
     img = cv2.imread(origem)
+    if h not in RETOQUES:   # (só os heróis têm retoques: vieram todos do mesmo molde de rosto)
+        if img.shape[:2] != (H, W): img = cv2.resize(img, (W, H), interpolation=cv2.INTER_AREA)
+        para_jogo(img).save(f'{pasta}/{h}.png'); return
     d = Deformacao(); RETOQUES[h](d)
     para_jogo(nova_boca(d.aplicar(img), h)).save(f'{pasta}/{h}.png')

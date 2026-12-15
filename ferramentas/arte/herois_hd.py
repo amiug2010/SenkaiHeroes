@@ -60,7 +60,7 @@ def linha_inteira(ficha, r):
         p = sem_fundo(ficha[max(0, y0 - 6):y1 + 6, max(0, x0 - 8):x1 + 8])
         ys, xs = np.where(p[..., 3] > 0)
         poses.append(p[ys.min():ys.max() + 1, xs.min():xs.max() + 1])
-    k = 226 * ESC / poses[0].shape[0]
+    k = min(226 * ESC / poses[0].shape[0], (FW * ESC - 4) / max(p.shape[1] for p in poses))
     out = []
     for p in poses:
         p = cv2.resize(p, (round(p.shape[1] * k), round(p.shape[0] * k)), interpolation=cv2.INTER_AREA)
@@ -86,8 +86,8 @@ def parados(ficha):
         poses.append(p[ys.min():ys.max() + 1, xs.min():xs.max() + 1])
     out = []
     for p in poses:
-        k = 226 * ESC / p.shape[0]
-        p = cv2.resize(p, (round(p.shape[1] * k), 226 * ESC), interpolation=cv2.INTER_AREA)
+        k = min(226 * ESC / p.shape[0], (FW * ESC - 4) / p.shape[1])   # (quem carrega algo largo, como o martelo, encolhe para caber)
+        p = cv2.resize(p, (round(p.shape[1] * k), round(p.shape[0] * k)), interpolation=cv2.INTER_AREA)
         tela = np.zeros((FH * ESC, FW * ESC, 4), np.uint8)
         x = (FW * ESC - p.shape[1]) // 2; y = FH * ESC - 3 * ESC - p.shape[0]
         tela[y:y + p.shape[0], max(0, x):x + p.shape[1]] = p[:, max(0, -x):]
@@ -342,12 +342,47 @@ def gerar(nome, ficha_png, pasta):
     if nome == 'yone': Image.fromarray(chif).save(f'{pasta}/chifreYone.png')
 
 
+# NPCs com arte nova (fichas em fichas_ia/npcs/<id>.png, mesmo formato dos heróis)
+NPCS_HD = ['robson', 'pescador', 'lavradora', 'crianca', 'curandeira', 'vendedor', 'armadureira', 'mascate', 'encapuzado',
+           'taverneiro', 'atiradora', 'marreteiro', 'juiz']
+HEROIS = ['xeno', 'gatovei', 'kaiser', 'lucas', 'yone']
+
+
+def cientista_deitado(origem, destino):
+    """O homem ferido do laboratório, caído no chão: 3 quadros (parado, erguendo o punho, erguendo a mão)."""
+    img = cv2.cvtColor(cv2.imread(origem), cv2.COLOR_BGR2RGB)
+    rgba = sem_fundo(img)
+    m = rgba[..., 3] > 0
+    cols = trechos(m.any(0), 40)
+    quadros = []
+    for x0, x1 in cols:
+        ys, xs = np.where(m[:, x0:x1])
+        quadros.append((x0 + xs.min(), ys.min(), x0 + xs.max() + 1, ys.max() + 1))
+    W0 = max(q[2] - q[0] for q in quadros); H0 = max(q[3] for q in quadros) - min(q[1] for q in quadros)
+    y0 = min(q[1] for q in quadros)
+    k = 300 / W0                                     # 300 px de largura = 60 no mundo (escala 5)
+    QW, QH = 320, int(round(H0 * k)) + 8
+    folha = np.zeros((QH, QW * len(quadros), 4), np.uint8)
+    for i, (a, b, c, d) in enumerate(quadros):
+        pedaco = rgba[y0:y0 + H0, a:a + W0]
+        r = cv2.resize(pedaco, (round(W0 * k), round(H0 * k)), interpolation=cv2.INTER_AREA)
+        al = np.where(r[..., 3] > 120, 255, 0).astype(np.uint8); r[..., 3] = al; r[al == 0] = 0
+        folha[4:4 + r.shape[0], i * QW + 10:i * QW + 10 + r.shape[1]] = r
+    Image.fromarray(folha).save(destino)
+    return QW, QH
+
+
 if __name__ == '__main__':
     import os
     AQUI = os.path.dirname(os.path.abspath(__file__))
     sys.path.insert(0, AQUI)
     import retratos_hd
-    for h in (sys.argv[1:] or ['xeno', 'gatovei', 'kaiser', 'lucas', 'yone']):
-        gerar(h, f'{AQUI}/fichas_ia/{h}.png', 'public/assets/personagens')
-        retratos_hd.gerar(h, f'{AQUI}/fichas_ia/retrato_{h}.png', 'public/assets/retratos')
+    for h in (sys.argv[1:] or HEROIS + NPCS_HD + ['cientistaDeitado']):
+        if h == 'cientistaDeitado':
+            print('cientista deitado:', cientista_deitado(f'{AQUI}/fichas_ia/npcs/cientista_deitado.png', 'public/assets/personagens/cientistaDeitado.png'))
+            continue
+        ficha = f'{AQUI}/fichas_ia/{h}.png' if h in HEROIS else f'{AQUI}/fichas_ia/npcs/{h}.png'
+        gerar(h, ficha, 'public/assets/personagens')
+        ret = f'{AQUI}/fichas_ia/retrato_{h}.png' if h in HEROIS else f'{AQUI}/fichas_ia/npcs/retrato_{h}.png'
+        if os.path.exists(ret): retratos_hd.gerar(h, ret, 'public/assets/retratos')
         print('ok:', h)

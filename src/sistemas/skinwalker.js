@@ -55,12 +55,8 @@ export const sistemaSkinwalker = {
     this.bilhetesLab = this.bilhetesLab || [];
     // o homem quase morto, caído no salão central
     const M = ROXA.moribundo, x = M.x*T + 16, y = M.y*T + 16;
-    const sangue = this.add.graphics().setDepth(y - 2);
-    sangue.fillStyle(0x7a0f1c, .85).fillEllipse(x + 4, y + 2, 46, 18).fillEllipse(x + 22, y + 8, 14, 6);
-    this.moribundo = new HeroiSprite(this, 'cientista', x, y, 0xffffff);
-    this.moribundo.atualizar(0, { anda: false, ang: Math.PI/2, golpe: -1 });
-    this.moribundo.c.setAngle(-90).setDepth(y);
-    this.moribundo.corpo.setTint(0xd8c8c8);
+    // arte nova: ele já vem deitado, com a poça de sangue (quadro 0 parado, 1 erguendo o punho, 2 erguendo a mão)
+    this.moribundo = this.add.sprite(x + 4, y + 10, 'cientistaDeitado', 0).setOrigin(.5, 1).setDepth(y);
   },
 
   // ---------- baú ----------
@@ -173,12 +169,13 @@ export const sistemaSkinwalker = {
   cenaMoribundo(){
     this.moribundoVisto = true;
     const nome = this.h.nome, quem = 'Homem ferido';
+    const mao = q => { if (this.moribundo && this.moribundo.active) this.moribundo.setFrame(q); };   // ergue a mão enquanto fala
     this.rodarCena(async c => {
-      await c.fala(quem, 'Ei... você... não... não siga em frente...');
-      await c.fala(quem, 'Tem uma coisa... lá no leste. Ela imita... tudo o que vê.');
-      await c.fala(quem, 'Se quiser viver... volte. Volte enquanto pode...');
-      await c.fala(nome, 'Voltar? Eu nem sei como sair daqui. Vou seguir em frente.');
-      await c.fala(quem, '...');
+      mao(2); await c.fala(quem, 'Ei... você... não... não siga em frente...');
+      mao(1); await c.fala(quem, 'Tem uma coisa... lá no leste. Ela imita... tudo o que vê.');
+      mao(2); await c.fala(quem, 'Se quiser viver... volte. Volte enquanto pode...');
+      mao(1); await c.fala(nome, 'Voltar? Eu nem sei como sair daqui. Vou seguir em frente.');
+      mao(0); await c.fala(quem, '...');
     });
   },
 

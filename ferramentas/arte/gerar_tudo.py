@@ -53,9 +53,10 @@ for nome in ('pata', 'grimorio', 'grimorioAceso'):
 # ---- personagens ----
 import personagens  # noqa: E402
 personagens.contornar = lambda img: detalhes.retocar(img, personagens.CONTORNO)
-# (os 5 heróis e o chifre do Yone têm arte em alta definição, feita das fichas da IA: herois_hd.py, rodado no fim)
+# (os 5 heróis, o chifre do Yone e os NPCs de NPCS_HD têm arte em alta definição, feita das fichas da IA: herois_hd.py, rodado no fim)
+from herois_hd import NPCS_HD
 for h in personagens.TODOS:
-    if h != 'yoneChifre' and h not in personagens.HEROIS: personagens.gerar(h, f'{A}/personagens')
+    if h != 'yoneChifre' and h not in personagens.HEROIS and h not in NPCS_HD: personagens.gerar(h, f'{A}/personagens')
 
 # ---- itens e objetos (cada script salva nas pastas certas) ----
 for s in ('equipamentos', 'loja', 'vila', 'extras', 'toad', 'toadRaivoso'):

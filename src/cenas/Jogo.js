@@ -18,7 +18,7 @@ import { sistemaOnline } from '../sistemas/online.js';
 import { ZONAS } from '../dados/monstros.js';
 import { REGRA } from '../regras.js';
 import { $, hd, reduzirTexturaHD, tela } from '../util.js';
-import { HeroiSprite, carregarHerois, criarAnimacoesHerois, carregarChifre, HEROIS_HD } from '../entidades/HeroiSprite.js';
+import { HeroiSprite, carregarHerois, criarAnimacoesHerois, carregarChifre, ARTE_HD } from '../entidades/HeroiSprite.js';
 import { sistemaTexturas } from '../sistemas/texturas.js';
 import { sistemaMapa } from '../sistemas/mapa.js';
 import { sistemaJogador } from '../sistemas/jogador.js';
@@ -159,7 +159,7 @@ export class Jogo extends Phaser.Scene {
     this.cenaAvancar = null; this.cenaEscolher = null; this.guia = null; this.portal = null; this.temPata = false;
     this.filaCenas = Promise.resolve(); this.cenaEmCurso = null; this.descansandoFogo = false; this._hudCache = {}; this._atalhos = null; this._grade = null;
     for (const k of ['chao', 'arvore', 'pedra', 'casa', 'poco', 'lenha', 'chama', 'espantalho', 'pico', 'barreira', 'lobo', 'loboAlfa', 'golem', 'loboGigante', 'loboGiganteFuria', 'cobra', 'machadinho', 'cookie', 'macaco', 'banana', 'arvoreRoxa', 'laboratorio', 'muroLab', 'portal', 'rato', 'aranha', 'pata', 'livroAberto', 'bocaSW', 'barril', 'mesaLab', 'tanque', 'bau', 'grimorio', 'grimorioAceso', 'quimera', 'marreta', 'moeda', 'pilar', ...ARTE_EQUIP, ...OBJ_VILA, ...PERSONAGENS])
-      if (this.textures.exists(k) && !HEROIS_HD.includes(k)) this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);  // pixel art nítida
+      if (this.textures.exists(k) && !ARTE_HD.includes(k)) this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);  // pixel art nítida
     if (!this.anims.exists('chefe_parado')) {
       this.anims.create({ key: 'chefe_parado', frames: this.anims.generateFrameNumbers('loboGigante', { start: 0, end: 1 }), frameRate: 2, repeat: -1 });
       this.anims.create({ key: 'chefe_andando', frames: this.anims.generateFrameNumbers('loboGigante', { start: 2, end: 5 }), frameRate: 8, repeat: -1 });

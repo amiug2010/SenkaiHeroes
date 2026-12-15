@@ -10,8 +10,13 @@ const COLUNAS = 6, QUADRO_L = hd(32), QUADRO_A = hd(48);   // (na imagem; no mun
 // quadros de 160x240 (no mundo continuam 32x48: escala 5) e 8 colunas (4 parado respirando + 4 andando).
 // As mãos já estão desenhadas no corpo; a folha _maos é uma cópia delas, só para o brilho do Senkai.
 export const HEROIS_HD = ['xeno', 'gatovei', 'kaiser', 'lucas', 'yone'];
+// NPCs que já têm a arte nova (mesmo formato; a lista sai de ferramentas/arte/herois_hd.py: NPCS_HD)
+export const NPCS_HD = ['robson', 'pescador', 'lavradora', 'crianca', 'curandeira', 'vendedor', 'armadureira', 'mascate', 'encapuzado',
+                        'taverneiro', 'atiradora', 'marreteiro', 'juiz'];
+export const ARTE_HD = [...HEROIS_HD, ...NPCS_HD];
+const RETRATOS_HD = [...HEROIS_HD, 'robson'];   // quem tem retrato grande próprio (public/assets/retratos)
 const ESCALA_HD = 5, COLUNAS_HD = 8, QUADRO_HD = [160, 240];
-const ehHD = id => HEROIS_HD.includes(id);
+const ehHD = id => ARTE_HD.includes(id);
 
 // Os 8 setores de direção (a partir da direita, no sentido horário) → linha da folha e se espelha.
 const SETORES = [
@@ -34,18 +39,21 @@ export function carregarHerois(cena, ids){
     const [fw, fh] = ehHD(id) ? QUADRO_HD : [QUADRO_L, QUADRO_A];
     cena.load.spritesheet(id, `assets/personagens/${id}.png`, { frameWidth: fw, frameHeight: fh });
     cena.load.spritesheet(id + '_maos', `assets/personagens/${id}_maos.png`, { frameWidth: fw, frameHeight: fh });
-    if (ehHD(id)) { cena.load.image('retrato_' + id, `assets/retratos/${id}.png`); continue; }   // retrato grande da caixa de diálogo
+    if (ehHD(id)) { if (RETRATOS_HD.includes(id)) cena.load.image('retrato_' + id, `assets/retratos/${id}.png`); continue; }   // retrato grande da caixa de diálogo
     if (HEROIS_ARMADURA.includes(id)) for (const k of chavesArmadura(id))
       cena.load.spritesheet(k, `assets/personagens/${k}.png`, { frameWidth: QUADRO_L, frameHeight: QUADRO_A });
   }
 }
 
-// carrega o chifre do Yone (2ª temporada) no molde da arte nova
-export function carregarChifre(cena){ cena.load.spritesheet('chifreYone', 'assets/personagens/chifreYone.png', { frameWidth: QUADRO_HD[0], frameHeight: QUADRO_HD[1] }); }
+// carrega o chifre do Yone (2ª temporada) no molde da arte nova, e o homem ferido do laboratório caído (3 quadros)
+export function carregarChifre(cena){
+  cena.load.spritesheet('chifreYone', 'assets/personagens/chifreYone.png', { frameWidth: QUADRO_HD[0], frameHeight: QUADRO_HD[1] });
+  cena.load.spritesheet('cientistaDeitado', 'assets/personagens/cientistaDeitado.png', { frameWidth: 320, frameHeight: 156 });
+}
 
 export function criarAnimacoesHerois(cena, ids){
   // arte HD: as texturas "encolhem" 5x (um quadro de 160x240 ocupa 32x48 no mundo) e são suavizadas ao reduzir
-  for (const id of ids) if (ehHD(id)) for (const k of [id, id + '_maos', ...(id === 'yone' ? ['chifreYone'] : [])]) {
+  for (const id of ids) if (ehHD(id)) for (const k of [id, id + '_maos', ...(id === 'yone' ? ['chifreYone'] : []), ...(id === 'xeno' ? ['cientistaDeitado'] : [])]) {
     const t = cena.textures.exists(k) && cena.textures.get(k);
     if (t) { reduzirTexturaHD(t, ESCALA_HD); t.setFilter(Phaser.Textures.FilterMode.LINEAR); }
   }

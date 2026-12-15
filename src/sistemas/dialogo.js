@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { NPCS } from '../dados/npcs.js';
 import { HEROIS, VISUAL } from '../dados/herois.js';
 import { $, recorteReal } from '../util.js';
+import { ARTE_HD } from '../entidades/HeroiSprite.js';
 import { paraToque } from '../ui/toque.js';
 import { LOJAS } from './lojas.js';
 import { NPCS_TOAD } from './reinoToad.js';
@@ -37,6 +38,11 @@ export const sistemaDialogo = {
     const ctx = cv.getContext('2d'), fr = this.textures.getFrame(id, 0);
     ctx.clearRect(0, 0, cv.width, cv.height); ctx.imageSmoothingEnabled = false;
     if (!fr) return;
+    if (ARTE_HD.includes(id)) {   // arte nova (quadro de 160x240): a cabeça, reduzida para o retrato pequeno, com as mãos já no desenho
+      const R = recorteReal(fr); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(fr.source.image, R.x + 12, R.y + 6, 136, 128, 0, 0, cv.width, cv.height);
+      return;
+    }
     // a parte de cima do quadro (32 x 30) ampliada para caber no retrato
     const R = recorteReal(fr), cw = 40, ch = 38, esc = cv.width/cw;
     ctx.drawImage(fr.source.image, R.x, R.y + 2, cw, ch, 0, 0, cw*esc, ch*esc);
