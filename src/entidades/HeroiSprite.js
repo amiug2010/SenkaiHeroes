@@ -48,7 +48,7 @@ export function carregarHerois(cena, ids){
 // carrega o chifre do Yone (2ª temporada) no molde da arte nova, e o homem ferido do laboratório caído (3 quadros)
 export function carregarChifre(cena){
   cena.load.spritesheet('chifreYone', 'assets/personagens/chifreYone.png', { frameWidth: QUADRO_HD[0], frameHeight: QUADRO_HD[1] });
-  cena.load.spritesheet('cientistaDeitado', 'assets/personagens/cientistaDeitado.png', { frameWidth: 320, frameHeight: 156 });
+  cena.load.spritesheet('cientistaDeitado', 'assets/personagens/cientistaDeitado.png', { frameWidth: 320, frameHeight: 157 });
 }
 
 export function criarAnimacoesHerois(cena, ids){

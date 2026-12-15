@@ -22,7 +22,8 @@ FW, FH, ESC = 160, 240, 3
 
 # ------------------------------------------------------------ recorte da ficha
 def sem_fundo(rgb):
-    escuro = (rgb.astype(int).sum(2) < 24).astype(np.uint8)
+    # o fundo da IA é preto quase puro (soma 0 a 3); acima disso já é o personagem (cabelo, manto escuro)
+    escuro = (rgb.astype(int).sum(2) <= 6).astype(np.uint8)
     n, rot = cv2.connectedComponents(escuro, connectivity=4)
     borda = set(np.unique(np.concatenate([rot[0], rot[-1], rot[:, 0], rot[:, -1]]))) - {0}
     fundo = np.isin(rot, list(borda)) & (escuro > 0)
@@ -319,6 +320,34 @@ def chifre(fr, direcao):
 
 DIRS = ['frente', 'diag_frente', 'lado', 'diag_costas', 'costas']
 COLS = 8   # 4 parado (respirando) + 4 andando
+CAPUZ = {'encapuzado'}   # quem tem o rosto escondido no capuz (preto puro como o fundo da ficha)
+
+
+def costurar(q):
+    """Fecha as frestas finas (até 3 px) que ficam entre as partes que se mexem, com a cor do vizinho."""
+    a = (q[..., 3] > 0).astype(np.uint8)
+    fecha = cv2.morphologyEx(a, cv2.MORPH_CLOSE, np.ones((5, 1), np.uint8)) | cv2.morphologyEx(a, cv2.MORPH_CLOSE, np.ones((1, 5), np.uint8))
+    novo = (fecha > 0) & (a == 0)
+    if not novo.any(): return q
+    rgb = cv2.inpaint(np.ascontiguousarray(q[..., :3]), novo.astype(np.uint8) * 255, 2, cv2.INPAINT_TELEA)
+    o = q.copy(); o[novo, :3] = rgb[novo]; o[novo, 3] = 255
+    return o
+
+
+def fechar_capuz(q):
+    """Preenche de preto a abertura do capuz (o rosto na sombra), só na altura da cabeça."""
+    a = (q[..., 3] > 0).astype(np.uint8)
+    fecha = cv2.morphologyEx(a, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (51, 51)))
+    vazio = (fecha == 0).astype(np.uint8)                 # e tudo o que ficou cercado (não chega à borda do quadro)
+    n, rot = cv2.connectedComponents(vazio, connectivity=4)
+    borda = set(np.unique(np.concatenate([rot[0], rot[-1], rot[:, 0], rot[:, -1]])))
+    fecha = (~np.isin(rot, list(borda)) | (fecha > 0)).astype(np.uint8)
+    ys = np.where(a.any(1))[0]
+    if not len(ys): return q
+    cabeca = np.zeros_like(a); cabeca[ys.min():ys.min() + int((ys.max() - ys.min()) * .45)] = 1
+    novo = (fecha > 0) & (a == 0) & (cabeca > 0)
+    o = q.copy(); o[novo] = (6, 5, 9, 255)
+    return o
 
 
 def gerar(nome, ficha_png, pasta):
@@ -333,6 +362,7 @@ def gerar(nome, ficha_png, pasta):
         else: quadros += [andar_frontal(fr, f, costas=r in (3, 4)) for f in range(4)]
         yq = quadril(fr)
         for c, q in enumerate(quadros):
+            q = costurar(fechar_capuz(q) if nome in CAPUZ else q)
             cp, mp = separar_maos(q, yq, pele, lado=r == 2)
             sl = (slice(r * FH, (r + 1) * FH), slice(c * FW, (c + 1) * FW))
             corpo[sl] = q; maos[sl] = mp   # o corpo fica inteiro; as mãos separadas servem só para o brilho do Senkai

@@ -17,6 +17,7 @@ const MACACO = {
   velBanana: 240,
   danoBanana: 3,
   alturaCopa: 46,       // onde ele fica sentado, acima do pé da árvore
+  disfarceLucas: 110,   // o Lucas se disfarça: os macacos só percebem ele quando chega bem perto
 };
 
 export const sistemaMacacos = {
@@ -54,14 +55,19 @@ export const sistemaMacacos = {
   atualizarMacacos(dt){
     // alvo de cada macaco: o herói vivo mais perto (jogador ou aliado do computador)
     // quem está na área segura (a vila) não vira alvo dos macacos
-    // o Lucas passa despercebido: os macacos não enxergam ele
+    // o Lucas se disfarça: os macacos só enxergam ele de bem perto (MACACO.disfarceLucas)
     const herois = (this.jogadores ? this.heroisVivos().map(i => ({ i, p: this.dadosJogador(i).p, id: this.dadosJogador(i).heroiId })) : [{ i: 0, p: this.p, id: this.heroiId }])
-      .filter(h => !this.naAreaSegura(h.p.x, h.p.y) && h.id !== 'lucas');
+      .filter(h => !this.naAreaSegura(h.p.x, h.p.y));
     const pDe = i => this.jogadores ? this.dadosJogador(i).p : this.p;
     for (const m of this.macacos) {
       if (!m.vivo) continue;
       let alvo = herois[0], dm = Infinity;
-      for (const h of herois) { const d = Math.hypot(h.p.x - m.x, h.p.y - m.y); if (d < dm) { dm = d; alvo = h; } }
+      alvo = null;
+      for (const h of herois) {
+        const d = Math.hypot(h.p.x - m.x, h.p.y - m.y);
+        if (h.id === 'lucas' && d > MACACO.disfarceLucas) continue;   // longe: ele passa por mais um macaco no meio das folhas
+        if (d < dm) { dm = d; alvo = h; }
+      }
       if (!alvo) continue;
       const p = alvo.p;
       m.spr.setFlipX(p.x < m.x);

@@ -27,6 +27,19 @@ export const MISSOES_VILA = {
                         'Eu não lembro onde! Pode ser em qualquer canto da floresta. Você procura pra mim? Ele brilha um pouquinho.'],
                lembrete: 'Achou meu pião? Ele é azul e vermelho e brilha um pouquinho. Pode estar em qualquer lugar da floresta...',
                fim: ['MEU PIÃO! Você achou!', 'Toma, são todas as minhas moedas. Você é o melhor herói do mundo!'] },
+  // ----- extras do começo (opcionais: não contam para liberar o Lobo Gigante) -----
+  golensPedra: { npc: 'armadureira', titulo: 'Pedra dos golens', alvo: ['golem'], qtd: 3, moedas: 12, xp: 15, extra: 'bandagem',
+               pedido: ['Você tem cara de quem aguenta pancada. Sabe os golens da floresta, aqueles de pedra?',
+                        'Eles são lentos, mas batem forte. A pedra do peito deles serve pra reforçar armadura.',
+                        'Derrota {qtd} deles pra mim? Fique longe dos golpes e ataque pelas costas.'],
+               lembrete: 'Os golens ficam na floresta. Faltam {falta}. Não troque soco com eles, hein!',
+               fim: ['Que pedra pesada! Vai dar placas ótimas.', 'Leve essas moedas e uma bandagem. Com golem por perto, você vai precisar.'] },
+  macacos:   { npc: 'mascate', titulo: 'Macacos na estrada', alvo: ['macaco'], qtd: 2, moedas: 10, xp: 12, extra: 'pao',
+               pedido: ['Herói, toda vez que eu levo mercadoria pela estrada, os macacos me enchem de banana na cabeça!',
+                        'Não adianta bater neles, ficam lá no alto. Tem que derrubar a árvore: com um machado ou com um soco de Senkai.',
+                        'Derruba {qtd} macacos pra mim?'],
+               lembrete: 'Os macacos continuam nas árvores perto das estradas. Faltam {falta}. Derrube a árvore deles!',
+               fim: ['Agora sim, a estrada está tranquila! Nenhuma banana na cabeça hoje.', 'Toma, umas moedas e um pão caseiro da minha banca.'] },
   // ----- depois do festival: o grupo segue o herói e a vila tem mais trabalho -----
   ratos:     { npc: 'mascate', titulo: 'Ratos roxos no estoque', alvo: ['rato'], qtd: 15, moedas: 15, xp: 25, depois: true,
                pedido: ['Herói! Uns ratos esquisitos, roxos, apareceram no meu estoque. Roeram tudo!',
@@ -51,7 +64,8 @@ export const MISSOES_VILA = {
 };
 const ORDEM_VILA = ['lobos', 'cobras', 'brinquedo'];               // capítulo 1: liberam o Lobo Gigante
 const ORDEM_DEPOIS = ['ratos', 'aranhas', 'golens', 'alfas'];       // depois do festival (com o grupo)
-const TODAS_VILA = [...ORDEM_VILA, ...ORDEM_DEPOIS];
+const EXTRAS_INICIO = ['golensPedra', 'macacos'];               // opcionais do começo
+const TODAS_VILA = [...ORDEM_VILA, ...EXTRAS_INICIO, ...ORDEM_DEPOIS];
 const qtdVila = (M, s) => (s && s.qtd) || M.qtd;   // a quantidade fica guardada ao aceitar (com o grupo, multiplicada)
 export const LIMITE_MISSOES = 1;   // missões secundárias ao mesmo tempo
 
