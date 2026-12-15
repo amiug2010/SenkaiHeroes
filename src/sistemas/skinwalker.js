@@ -356,7 +356,7 @@ export const sistemaSkinwalker = {
     }
     else if (forma === 'macaco') s.setTexture('macaco', 0).setOrigin(.5, .8);
     else s.setTexture(MONSTROS[forma].tex, 0).setOrigin(.5, .88);
-    e.maos.setVisible(!!heroi);
+    e.maos.setVisible(!!heroi && !HEROIS_HD.includes(heroi));   // (arte nova dos heróis: as mãos já estão no corpo)
     if (!heroi) this.armarCopia(e, null);
     if (!silencioso) {
       this.particulas.setParticleTint(0x2a0f3a); this.particulas.explode(26, e.x, e.y - 20);
