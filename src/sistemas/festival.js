@@ -256,7 +256,7 @@ export const sistemaFestival = {
       const especial = {
         xeno: async () => { await fala('E o seu prêmio especial: um par de adagas! Leves e afiadas: você bate mais rápido e com o dobro de força.'); dar('adagasDuplas', 'Você já tinha as adagas duplas: ganhou 20 moedas no lugar.');
           await fala('E leve também esta pedra. Dizem que ela leva quem a usa para outro lugar... guarde bem, um dia ela vai servir.'); dar('pedraTeleporte'); },
-        lucas: async () => { await fala('E mais: dois ingressos para a exposição do museu do Reino Toad! Leve alguém com você.'); dar('ingressos'); },
+        lucas: async () => { await fala('E mais: dois ingressos para a exposição do museu do Reino dos Cogumelos! Leve alguém com você.'); dar('ingressos'); },
         yone: async () => { await fala('E um prêmio à altura desses braços: uma marreta! Metade da do Robson, mas bate que é uma beleza.'); dar('marretaYone'); },
         gatovei: async () => { await fala('Era pra ter um prêmio especial... mas os prêmios acabaram! Leve mais 20 moedas no lugar.'); com(() => { this.ouro += 20; }); },
         kaiser: async () => { await fala('E o seu prêmio especial: duas espadas, uma pra cada mão! O dobro de lâmina, o dobro de estrago.'); dar('duasEspadas', 'Você já tinha as duas espadas: ganhou 20 moedas no lugar.'); },

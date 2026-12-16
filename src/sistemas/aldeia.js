@@ -616,8 +616,8 @@ export const sistemaAldeia = {
       v.objs.forEach(o => { if (o.texture && o.texture.key === 'carrocaQuebrada') o.setAngle(0).setTexture('carroca'); });
       cam.centerOn(cx + 30, cy + 10); cam.fadeIn(700, 0, 0, 0); await c.espera(700);
       await c.fala('Gordão', 'Vocês demoraram! Desvirei a carroça sozinho, tá? De nada.');
-      await c.fala('Toad 1', 'O Yone tá com um chifre?!');
-      await c.fala('Toad 2', 'E o arqueiro tá todo sujo de sangue?!');
+      await c.fala('Cogumelo 1', 'O Yone tá com um chifre?!');
+      await c.fala('Cogumelo 2', 'E o arqueiro tá todo sujo de sangue?!');
       await c.fala('Erik', 'Longa história.');
       if (qy) {
         await c.fala(NOME('yone'), '...A máscara. Ela saiu do meu rosto sozinha.');
@@ -737,8 +737,8 @@ export const sistemaAldeia = {
     c1.destruir(); c2.destruir();
     for (const d of (this.jogadores || []).map((_, i) => this.dadosJogador(i))) d.boneco.c.setAngle(0);
     await c.fala(this.falaDe(['lucas', 'xeno', 'gatovei']), 'ELES LEVARAM O KAIRSER E O YONE!'.replace('KAIRSER', 'KAISER'));
-    await c.fala('Toad 1', 'A gente fica com a carroça! Vão atrás deles!');
-    await c.fala('Gordão', 'Eu protejo os Toads. Corre!');
+    await c.fala('Cogumelo 1', 'A gente fica com a carroça! Vão atrás deles!');
+    await c.fala('Gordão', 'Eu protejo os homens cogumelo. Corre!');
     // o Kaiser e o Yone vão para os lugares deles na aldeia
     this.prenderNaAldeia('yone'); this.prenderNaAldeia('kaiser');
     cam.startFollow(this.boneco.c, true, .12, .12);

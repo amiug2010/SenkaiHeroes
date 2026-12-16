@@ -29,22 +29,22 @@ export const PERSONAGENS_TOAD = ['toad1', 'toad2', 'toad3', 'toadCurandeiro', 't
 
 // Moradores do reino (todos Toads; os vendedores só mudam de roupa). loja: qual loja da vila eles repetem.
 export const NPCS_TOAD = [
-  { id: 'toadArmeiro', nome: 'Toad Armeiro', tx: 279, ty: 20.8, fixo: true, loja: 'vendedor' },
-  { id: 'toadArmadureira', nome: 'Toad Armadureira', tx: 289.5, ty: 20.8, fixo: true, loja: 'armadureira' },
-  { id: 'toadMascate', nome: 'Toad Mascate', tx: 279, ty: 31.4, fixo: true, loja: 'mascate' },
-  { id: 'toadQuitandeira', nome: 'Toad Quitandeira', tx: 289.5, ty: 31.4, fixo: true, loja: 'lavradora' },
-  { id: 'toadCurandeiro', nome: 'Toad Curandeiro', tx: TOAD.curandeiro.x, ty: TOAD.curandeiro.y + .6, fixo: true,
+  { id: 'toadArmeiro', nome: 'Cogumelo Armeiro', tx: 279, ty: 20.8, fixo: true, loja: 'vendedor' },
+  { id: 'toadArmadureira', nome: 'Cogumelo Armadureira', tx: 289.5, ty: 20.8, fixo: true, loja: 'armadureira' },
+  { id: 'toadMascate', nome: 'Cogumelo Mascate', tx: 279, ty: 31.4, fixo: true, loja: 'mascate' },
+  { id: 'toadQuitandeira', nome: 'Cogumelo Quitandeira', tx: 289.5, ty: 31.4, fixo: true, loja: 'lavradora' },
+  { id: 'toadCurandeiro', nome: 'Cogumelo Curandeiro', tx: TOAD.curandeiro.x, ty: TOAD.curandeiro.y + .6, fixo: true,
     falas: ['Sou o curandeiro do reino. Machucou? Venha aqui. Quebrou alguma coisa? Venha aqui também... mas apanha.',
             'Desde que o rei sumiu, só aparece gente com dor de cabeça de tanto chorar. Pra tristeza eu não tenho remédio.'] },
-  { id: 'toadCarteiro', sprite: 'toadCidadao1', nome: 'Toad Carteiro', tx: 270, ty: 27, falas: ['Entrego cartas no reino todo. Ultimamente, só cartas perguntando do rei...', 'Ninguém responde. Nem ele.'] },
-  { id: 'toadMoradora', sprite: 'toadCidadao2', nome: 'Toad Moradora', tx: 300, ty: 22, falas: ['Bem-vindos ao Reino Toad... queria que fosse num dia mais feliz.', 'O nosso rei desapareceu faz poucos dias. Ninguém sabe se ele foi embora ou se levaram ele.'] },
-  { id: 'toadVovo', sprite: 'toadIdosa', nome: 'Vovó Toad', tx: 296, ty: 31, falas: ['Já vi três reis nesse trono, meu filho. Mas um rei sumir assim, sem deixar nem um bilhete... nunca.', 'Na minha época, o museu era só um cogumelo grande com umas pedras dentro.'] },
-  { id: 'toadRaivoso', nome: 'Toad Raivoso', tx: 264, ty: 4.8, fixo: true },   // segredo do reino (src/sistemas/toadRaivoso.js)
+  { id: 'toadCarteiro', sprite: 'toadCidadao1', nome: 'Cogumelo Carteiro', tx: 270, ty: 27, falas: ['Entrego cartas no reino todo. Ultimamente, só cartas perguntando do rei...', 'Ninguém responde. Nem ele.'] },
+  { id: 'toadMoradora', sprite: 'toadCidadao2', nome: 'Mulher Cogumelo', tx: 300, ty: 22, falas: ['Bem-vindos ao Reino dos Cogumelos... queria que fosse num dia mais feliz.', 'O nosso rei desapareceu faz poucos dias. Ninguém sabe se ele foi embora ou se levaram ele.'] },
+  { id: 'toadVovo', sprite: 'toadIdosa', nome: 'Vovó Cogumelo', tx: 296, ty: 31, falas: ['Já vi três reis nesse trono, meu filho. Mas um rei sumir assim, sem deixar nem um bilhete... nunca.', 'Na minha época, o museu era só um cogumelo grande com umas pedras dentro.'] },
+  { id: 'toadRaivoso', nome: 'Cogumelo Raivoso', tx: 264, ty: 4.8, fixo: true },   // segredo do reino (src/sistemas/toadRaivoso.js)
   // os trigêmeos ficam sentados no banco da praça (BANCO: centro do banco; cada um num lugar)
-  { id: 'toad1', nome: 'Toad 1', tx: 284.4 - 30/32 - .5, ty: 30.7 - .5 + 2/32, fixo: true, trigemeo: true, sentado: true },
-  { id: 'toad2', nome: 'Toad 2', tx: 284.4 - .5, ty: 30.7 - .5 + 2/32, fixo: true, trigemeo: true, sentado: true },
-  { id: 'toad3', nome: 'Toad 3', tx: 284.4 + 30/32 - .5, ty: 30.7 - .5 + 2/32, fixo: true, trigemeo: true, sentado: true },
-  { id: 'guardaPuma', nome: 'Guarda Puma', tx: TOAD.muro - 3.4, ty: 23.6, fixo: true, falas: ['Museu Real do Reino Toad. Só entra quem tem ingresso.', 'Rei sumido ou não, as regras continuam as mesmas.'] },
+  { id: 'toad1', nome: 'Cogumelo 1', tx: 284.4 - 30/32 - .5, ty: 30.7 - .5 + 2/32, fixo: true, trigemeo: true, sentado: true },
+  { id: 'toad2', nome: 'Cogumelo 2', tx: 284.4 - .5, ty: 30.7 - .5 + 2/32, fixo: true, trigemeo: true, sentado: true },
+  { id: 'toad3', nome: 'Cogumelo 3', tx: 284.4 + 30/32 - .5, ty: 30.7 - .5 + 2/32, fixo: true, trigemeo: true, sentado: true },
+  { id: 'guardaPuma', nome: 'Guarda Puma', tx: TOAD.muro - 3.4, ty: 23.6, fixo: true, falas: ['Museu Real do Reino dos Cogumelos. Só entra quem tem ingresso.', 'Rei sumido ou não, as regras continuam as mesmas.'] },
   { id: 'guardaLobo', nome: 'Guarda Lobo', tx: TOAD.muro - 3.4, ty: 27, fixo: true, falas: ['Circulando. Sem ingresso, sem museu.', '...E se souberem alguma coisa do rei, avisem a guarda.'] },
 ];
 
@@ -214,7 +214,7 @@ export const sistemaReinoToad = {
     if (m) { this.falar(npc, m.falas, m.aoFim || (npc.loja ? () => this.abrirLoja(npc) : null)); return; }
     if (npc.loja) { this.abrirLoja(npc); return; }
     if (npc.id === 'guardaPuma' || npc.id === 'guardaLobo') { this.falar(npc, npc.falas); return; }
-    this.falar(npc, npc.falas || ['Bem-vindos ao Reino Toad!']);
+    this.falar(npc, npc.falas || ['Bem-vindos ao Reino dos Cogumelos!']);
   },
 
   temFeridoGrave(){ return (this.jogadores ? this.jogadores.map((_, i) => this.dadosJogador(i)) : [{ p: this.p }]).some(d => d.p.ferida && !d.p.morto); },
@@ -260,7 +260,7 @@ export const sistemaReinoToad = {
 
   textoMissaoToad(){
     if (!this.arcoToad || this.arcoToad < 1) return;
-    $('missao').textContent = this.arcoToad === 1 ? 'Reino Toad: ajude os moradores (fale com eles)' : this.arcoToad === 2 ? 'Fale com os trigêmeos no banco da praça'
+    $('missao').textContent = this.arcoToad === 1 ? 'Reino dos Cogumelos: ajude os moradores (fale com eles)' : this.arcoToad === 2 ? 'Fale com os trigêmeos no banco da praça'
       : this.arcoToad === 3 ? (this.invasao ? 'Invasão! Derrote o seu invasor' : 'Museu Real: veja a exposição das vitrines do meio') : '';
   },
 
@@ -332,7 +332,7 @@ export const sistemaReinoToad = {
   pegarAchado(it){
     it.spr.destroy(); it.brilho.destroy(); this.interativos = this.interativos.filter(i => i !== it);
     this.achadosToad.push(it.id); const s = this.missoesToad.achados; s.n = this.achadosToad.length;
-    this.faixa(`Você achou: ${ITENS[it.id].nome}! (${s.n}/3)` + (s.n >= 3 ? ' Leve tudo para o Toad Carteiro.' : ''), 3500); som('achar');
+    this.faixa(`Você achou: ${ITENS[it.id].nome}! (${s.n}/3)` + (s.n >= 3 ? ' Leve tudo para o Cogumelo Carteiro.' : ''), 3500); som('achar');
     this.atualizarTextoVila();
   },
 
@@ -385,9 +385,9 @@ export const sistemaReinoToad = {
 
   cenaConviteToad(){
     this.rodarCena(async c => {
-      await c.fala('Robson', 'Ei, garotos! Vi que o Lucas ganhou ingressos para a exposição do museu do Reino Toad. Tão querendo ir?');
+      await c.fala('Robson', 'Ei, garotos! Vi que o Lucas ganhou ingressos para a exposição do museu do Reino dos Cogumelos. Tão querendo ir?');
       await c.fala(NOME('gatovei'), 'Museu? Lá deve ter lanchonete, né?');
-      await c.fala(NOME('kaiser'), 'O Reino Toad fica longe. Como a gente chegaria lá? A pé leva dias.');
+      await c.fala(NOME('kaiser'), 'O Reino dos Cogumelos fica longe. Como a gente chegaria lá? A pé leva dias.');
       await c.fala(NOME('xeno'), 'E com aqueles lobos alfa na estrada... a pé é arriscado.');
       await c.fala('Robson', 'Relaxem! Eu tenho uma carroça velha atrás da minha casa. Podem pegar ela.');
       await c.fala(NOME('lucas'), 'Deixa que eu piloto! Eu sou muito bom nisso.');
@@ -441,7 +441,7 @@ export const sistemaReinoToad = {
     const acelera = (v, ms = 800) => new Promise(ok => this.tweens.add({ targets: L, vel: v, duration: ms, onComplete: ok }));
     await acelera(260);
     // a cantoria (letra original)
-    await c.fala(NOME('lucas'), 'Segurem firme! Próxima parada: Reino Toad!');
+    await c.fala(NOME('lucas'), 'Segurem firme! Próxima parada: Reino dos Cogumelos!');
     await c.fala(NOME('gatovei'), '♪ Pela estrada de terra, a carroça vai... ♪');
     await c.fala(NOME('lucas'), '♪ Com o Lucas no comando, ninguém cai! ♪');
     await c.fala(NOME('kaiser'), '♪ Cinco heróis sem memória e sem mapa... ♪');
@@ -466,7 +466,7 @@ export const sistemaReinoToad = {
     await c.espera(560);
     cam.shake(400, .02); cam.flash(150, 255, 255, 255); som('rugido'); som('impacto');
     toads.forEach(s => { s.c.setScale(1.5); this.tweens.add({ targets: s.c, scale: 1, duration: 300 }); });
-    await c.fala('Toad 1', 'BUUU!');
+    await c.fala('Cogumelo 1', 'BUUU!');
     // o Yone, que estava do lado de fora, acha que é um bicho e parte para cima do Toad 1
     await c.fala(NOME('yone'), '...Bicho.');
     const t1 = toads[0], yoneFora = this.figurante('yone', car.x - 40, car.y - 10); yoneFora.c.setDepth(CY + 70);   // o Yone pula de dentro da carroça
@@ -481,21 +481,21 @@ export const sistemaReinoToad = {
     this.texto(yoneFora.c.x, yoneFora.c.y - 60, 'POW!', '#ff8f8f');
     await new Promise(ok => this.tweens.add({ targets: yoneFora.c, x: yoneFora.c.x - 70, y: CY + 70, angle: -90, duration: 420, ease: 'Quad.easeOut', onComplete: ok }));
     this.particulas.setParticleTint(0xb8a890); this.particulas.explode(14, yoneFora.c.x, yoneFora.c.y);
-    await c.fala(NOME('gatovei'), 'O Toad derrubou o YONE?! Com um golpe só?!');
-    await c.fala('Toad 1', 'Opa! Você veio para cima de mim e eu revidei sem pensar...');
-    await c.fala('Toad 1', 'Desculpa. Nós, Toads, não sabemos controlar muito a nossa força.');
+    await c.fala(NOME('gatovei'), 'O Homem Cogumelo derrubou o YONE?! Com um golpe só?!');
+    await c.fala('Cogumelo 1', 'Opa! Você veio para cima de mim e eu revidei sem pensar...');
+    await c.fala('Cogumelo 1', 'Desculpa. Nós, o povo cogumelo, não sabemos controlar muito a nossa força.');
     await c.fala(NOME('yone'), '...(do chão) ...Achei que era um bicho.');
     await c.fala(NOME('kaiser'), 'É só um mal-entendido. Ninguém aqui é bicho... eu acho.');
     await c.fala(NOME('gatovei'), 'AAAAAH! ...Mas que susto, hein? Vocês nos assustaram!');
     this.tweens.add({ targets: yoneFora.c, angle: 0, x: car.x - 40, y: car.y - 10, alpha: 0, duration: 700, onComplete: () => yoneFora.destruir() });   // o Yone levanta e volta para dentro da carroça
     som('pulo');
-    await c.fala('Toad 2', 'Hehehe, desculpa! A gente achou que eram ladrões de estrada.');
+    await c.fala('Cogumelo 2', 'Hehehe, desculpa! A gente achou que eram ladrões de estrada.');
     await c.fala(NOME('lucas'), 'E quem são vocês?');
-    await c.fala('Toad 1', 'Eu sou o Toad 1.');
-    await c.fala('Toad 2', 'Toad 2.');
-    await c.fala('Toad 3', 'E eu sou o Toad 3. Somos trigêmeos!');
-    await c.fala(NOME('kaiser'), '...Toad 1, 2 e 3? Os pais de vocês não estavam muito criativos naquele dia.');
-    await c.fala('Toad 3', 'A gente está voltando para o nosso reino. Vamos juntos? A estrada é perigosa de noite.');
+    await c.fala('Cogumelo 1', 'Eu sou o Cogumelo 1.');
+    await c.fala('Cogumelo 2', 'Cogumelo 2.');
+    await c.fala('Cogumelo 3', 'E eu sou o Cogumelo 3. Somos trigêmeos!');
+    await c.fala(NOME('kaiser'), '...Cogumelo 1, 2 e 3? Os pais de vocês não estavam muito criativos naquele dia.');
+    await c.fala('Cogumelo 3', 'A gente está voltando para o nosso reino. Vamos juntos? A estrada é perigosa de noite.');
     cabecas.forEach(s => s.destruir());
     // a carroça dos Toads chega por trás e emparelha com a nossa
     const car2 = this.add.image(CX - 700, CY + 120, 'carrocaToad').setOrigin(.5, .9).setDepth(CY + 120);
@@ -535,16 +535,16 @@ export const sistemaReinoToad = {
     await c.fala(NOME('lucas'), 'Eles quebraram a carroça! TODO MUNDO PRA FORA!');
     await this.lutaLobosEstrada(c, car, lobos);
     // todos para a carroça dos Toads
-    await c.fala('Toad 2', 'A carroça de vocês já era... Subam na nossa! Cabe todo mundo, se ninguém respirar muito.');
+    await c.fala('Cogumelo 2', 'A carroça de vocês já era... Subam na nossa! Cabe todo mundo, se ninguém respirar muito.');
     this.esconderGrupo(true);
     cam.stopFollow(); cam.pan(car2.x, CY, 600);
     car.destroy();
     await acelera(260);
     await c.espera(2500);
     // quase chegando: o Xeno assume a carroça e tomba
-    await c.fala('Toad 1', '(bocejo) Alguém assume aqui? Eu tô morrendo de sono...');
+    await c.fala('Cogumelo 1', '(bocejo) Alguém assume aqui? Eu tô morrendo de sono...');
     await c.fala(NOME('xeno'), 'Pode deixar. Conduzir uma carroça é só física básica: força, atrito e direção.');
-    await c.fala('Toad 1', 'Valeu... (o Toad 1 vai deitar lá atrás)');
+    await c.fala('Cogumelo 1', 'Valeu... (o Cogumelo 1 vai deitar lá atrás)');
     segue2.remove(); if (piloto2) piloto2.c.setVisible(false);
     const segue3 = this.time.addEvent({ delay: 16, loop: true, callback: () => { if (!cavalo2.solto) cavalo2.setPosition(car2.x + 112, car2.y - 4); } });
     const pilotoX = this.figurante('xeno', car2.x + 50, car2.y - 32); pilotoX.c.setDepth(car2.y + 1);
@@ -569,16 +569,16 @@ export const sistemaReinoToad = {
     toads.forEach((s, i) => { s.c.setVisible(true).setAlpha(1).setAngle(0).setScale(1).setPosition(car2.x - 20 + i*30, car2.y + 20).setDepth(car2.y + 60 + i); s.atualizar(0, { anda: false, ang: Math.PI/2, golpe: -1 }); });
     toads.forEach((s, i) => this.tweens.add({ targets: s.c, x: car2.x - 40 + i*34, y: car2.y + 56, duration: 380, delay: i*90, ease: 'Quad.easeOut' }));
     som('pulo'); await c.espera(600);
-    await c.fala('Toad 1', 'A roda quebrou... Não podemos ir andando com esses lobos no caminho.');
-    await c.fala('Toad 1', 'Eu não queria ter que usar isso... mas, dadas as circunstâncias...');
+    await c.fala('Cogumelo 1', 'A roda quebrou... Não podemos ir andando com esses lobos no caminho.');
+    await c.fala('Cogumelo 1', 'Eu não queria ter que usar isso... mas, dadas as circunstâncias...');
     // o Toad 1 tira a pedra de teleporte do bolso: ela aparece na mão dele, brilhando
     const tPedra = toads[0], pedra = ITENS.pedraTeleporte;
     await new Promise(ok => this.tweens.add({ targets: tPedra.c, y: tPedra.c.y + 22, duration: 300, onComplete: ok }));   // dá um passo à frente
     tPedra.c.setDepth(tPedra.c.y + 1); tPedra.atualizar(0, { anda: false, ang: Math.PI/2, golpe: -1, arma: pedra, armaBrilho: true });
     this.particulas.setParticleTint(0x9be7ff); this.particulas.explode(12, tPedra.c.x + 8, tPedra.c.y - 20); som('portal');
-    await c.fala('Toad 1', '(O Toad 1 tira do bolso uma pedra de teleporte, igualzinha à do Xeno.)');
+    await c.fala('Cogumelo 1', '(O Cogumelo 1 tira do bolso uma pedra de teleporte, igualzinha à do Xeno.)');
     await c.fala(NOME('xeno'), 'Ei... essa pedra é igual à minha!');
-    await c.fala('Toad 3', 'Essa pedra vai abrir um portal. Todo mundo entra junto, ok?');
+    await c.fala('Cogumelo 3', 'Essa pedra vai abrir um portal. Todo mundo entra junto, ok?');
     const portal = this.add.image(car2.x - 150, car2.y + 40, 'portal').setOrigin(.5, .9).setScale(0).setDepth(car2.y + 40);
     this.tweens.add({ targets: portal, scale: 1.3, duration: 700, ease: 'Back.easeOut' }); som('portal');
     await c.espera(900);
@@ -663,43 +663,43 @@ export const sistemaReinoToad = {
     await c.fala(NOME('gatovei'), 'Noooossssaaaa! Nunca vi tantos cogumelos na minha vida... que são poucos dias, mas mesmo assim!');
     await c.fala(NOME('kaiser'), 'As casas são cogumelos. Os postes são cogumelos. Até as árvores...');
     await c.fala(NOME('lucas'), 'Mas... por que todo mundo aqui tá com essa cara de enterro?');
-    await c.fala('Toad 2', '...O nosso rei. O Rei Toad desapareceu faz poucos dias.');
-    await c.fala('Toad 3', 'Ninguém sabe se ele foi embora sozinho ou se alguém levou ele. O reino inteiro está procurando.');
-    await c.fala('Toad 1', 'Por isso tá todo mundo triste. Mas a gente não desiste! ...Primeiro, vamos levar o Xeno ao curandeiro.');
+    await c.fala('Cogumelo 2', '...O nosso rei. O Rei dos Cogumelos desapareceu faz poucos dias.');
+    await c.fala('Cogumelo 3', 'Ninguém sabe se ele foi embora sozinho ou se alguém levou ele. O reino inteiro está procurando.');
+    await c.fala('Cogumelo 1', 'Por isso tá todo mundo triste. Mas a gente não desiste! ...Primeiro, vamos levar o Xeno ao curandeiro.');
     cam.fadeOut(500, 0, 0, 0); await c.espera(600);
     const C = TOAD.curandeiro;
     this.posicionarGrupo(C.x*T, (C.y + 2.6)*T);
     toads.forEach((n, i) => { n.sentado = false; n.x = (C.x - 2 + i*2)*T; n.y = (C.y + 4.2)*T; n.b.c.setPosition(n.x, n.y); });
     cam.centerOn(C.x*T, (C.y + 2)*T); cam.fadeIn(500, 0, 0, 0); await c.espera(500);
-    await c.fala('Toad Curandeiro', 'Hm. Perna quebrada. Deixa eu ver isso...');
-    await c.fala('Toad Curandeiro', '(Ele imobiliza a perna do Xeno, passa um unguento de cogumelo azul e enfaixa tudo.)');
+    await c.fala('Cogumelo Curandeiro', 'Hm. Perna quebrada. Deixa eu ver isso...');
+    await c.fala('Cogumelo Curandeiro', '(Ele imobiliza a perna do Xeno, passa um unguento de cogumelo azul e enfaixa tudo.)');
     const x = this.quemE('xeno'); if (x) { x.p.ferida = false; x.p.testouFerida = false; x.p.vida = x.h.vida; }
     this.particulas.setParticleTint(0x8dff9a); this.particulas.explode(24, this.p.x, this.p.y - 20); som('cura');
-    await c.fala('Toad Curandeiro', 'Pronto, novo em folha. Agora...');
+    await c.fala('Cogumelo Curandeiro', 'Pronto, novo em folha. Agora...');
     cam.shake(300, .02); cam.flash(120, 255, 255, 255); som('tapa');
     if (x) this.texto(x.p.x, x.p.y - 70, 'PÁ!', '#ffffff');
-    await c.fala('Toad Curandeiro', '...ISSO é por ter quebrado a carroça dos meninos!');
+    await c.fala('Cogumelo Curandeiro', '...ISSO é por ter quebrado a carroça dos meninos!');
     await c.fala(NOME('xeno'), 'Ai! Mas eu sou o paciente!');
-    await c.fala('Toad 3', 'Hehe. Bom, agora que todo mundo está inteiro: se aventurem! A cidade é grande.');
-    await c.fala('Toad 3', 'Quando terminarem, encontrem a gente no banco da praça. Aí vamos juntos ao museu.');
+    await c.fala('Cogumelo 3', 'Hehe. Bom, agora que todo mundo está inteiro: se aventurem! A cidade é grande.');
+    await c.fala('Cogumelo 3', 'Quando terminarem, encontrem a gente no banco da praça. Aí vamos juntos ao museu.');
     // os trigêmeos vão para o banco
     ['toad1', 'toad2', 'toad3'].forEach((id, i) => { const n = this.npcToad(id); n.x = 284.4*T + (i - 1)*30; n.y = 30.7*T + 2; n.cx = n.x; n.cy = n.y; n.sentado = true; n.b.c.setPosition(n.x, n.y); });
     this.arcoToad = 1; this.salvar('toad'); this.textoMissaoToad();
-    this.faixa('Reino Toad! Ajude os moradores: a Quitandeira, o Curandeiro e o Carteiro precisam de você.', 6000);
+    this.faixa('Reino dos Cogumelos! Ajude os moradores: a Quitandeira, o Curandeiro e o Carteiro precisam de você.', 6000);
   },
 
   // ---------- trigêmeos -> museu ----------
   cenaCaminhoMuseu(){
     this.rodarCena(async c => {
       const cam = this.cameras.main;
-      await c.fala('Toad 1', 'Terminaram tudo? Então bora pro museu! A gente vai junto.');
+      await c.fala('Cogumelo 1', 'Terminaram tudo? Então bora pro museu! A gente vai junto.');
       cam.fadeOut(500, 0, 0, 0); await c.espera(600);
       const gx = (TOAD.muro - 7)*T, gy = 25*T + 16;
       this.posicionarGrupo(gx - 40, gy); cam.centerOn(gx, gy);
       ['toad1', 'toad2', 'toad3'].forEach((id, i) => { const n = this.npcToad(id); n.sentado = false; n.x = gx - 120 + i*30; n.y = gy - 40; n.b.c.setPosition(n.x, n.y); });
       cam.fadeIn(500, 0, 0, 0); await c.espera(500);
-      await c.fala('Toad 2', 'Só tem um probleminha... vocês só têm dois ingressos.');
-      await c.fala('Toad 3', 'E somos oito. Alguns de nós vão ter que entrar escondido.');
+      await c.fala('Cogumelo 2', 'Só tem um probleminha... vocês só têm dois ingressos.');
+      await c.fala('Cogumelo 3', 'E somos oito. Alguns de nós vão ter que entrar escondido.');
       await c.fala(NOME('kaiser'), 'Entrar escondido num museu real? Que ideia brilhante.');
       await c.fala(NOME('gatovei'), 'Eu topo!');
       await this.cenaGuardas(c);
@@ -726,14 +726,14 @@ export const sistemaReinoToad = {
     }
     await c.fala(NOME('yone'), '...Bonito machado.');
     som('grito');
-    await c.fala('Vovó Toad', 'SOCOOORRO! LADRÃO! ELE QUER O MEU MACHADO DE GUERRA!');
+    await c.fala('Vovó Cogumelo', 'SOCOOORRO! LADRÃO! ELE QUER O MEU MACHADO DE GUERRA!');
     // os guardas correm e espancam o Yone no chão
     const yx = yone ? yone.boneco.c.x : idosa.c.x - 22, yy = yone ? yone.boneco.c.y : idosa.c.y;
     this.tweens.add({ targets: puma, x: yx + 26, y: yy - 6, duration: 500 }); this.tweens.add({ targets: lobo, x: yx - 26, y: yy + 6, duration: 500 });   // (o NPC é movido; o boneco segue)
     await c.espera(550);
     if (yone) this.tweens.add({ targets: yone.boneco.c, angle: 90, duration: 250 });
     for (let i = 0; i < 6; i++) { cam.shake(120, .01); som('acerto'); this.texto(yx + (Math.random() - .5)*30, yy - 50, ['POW!', 'TUM!', 'PAF!'][i % 3], '#ff8f8f'); await c.espera(220); }
-    await c.fala('Toad 1', 'VENHAM! RÁPIDO!');
+    await c.fala('Cogumelo 1', 'VENHAM! RÁPIDO!');
     cam.fadeOut(600, 0, 0, 0); await c.espera(700);
     puma.x = puma.cx; puma.y = puma.cy; lobo.x = lobo.cx; lobo.y = lobo.cy; idosa.destruir(); mach.destroy();
     if (yone) yone.boneco.c.setAngle(0);
@@ -750,14 +750,14 @@ export const sistemaReinoToad = {
     this.sincronizarToad1();
     cam.fadeIn(600, 0, 0, 0); await c.espera(600);
     await c.fala(NOME('kaiser'), '(gritando) O QUE ACABOU DE ACONTECER LÁ FORA?!');
-    await c.fala('Toad 2', 'Shhh! Parece que o Yone resolveu assaltar uma idosa... na hora perfeita.');
-    await c.fala('Toad 3', 'Os dois guardas correram atrás dele. O portão ficou sem ninguém.');
-    await c.fala('Toad 1', 'E isso deu a abertura pra gente entrar no museu sem ingresso!');
+    await c.fala('Cogumelo 2', 'Shhh! Parece que o Yone resolveu assaltar uma idosa... na hora perfeita.');
+    await c.fala('Cogumelo 3', 'Os dois guardas correram atrás dele. O portão ficou sem ninguém.');
+    await c.fala('Cogumelo 1', 'E isso deu a abertura pra gente entrar no museu sem ingresso!');
     await c.fala(NOME('lucas'), 'Então o Yone... foi um gênio?');
     await c.fala(NOME('xeno'), 'Não. Ele só queria o machado da velhinha. A gente que teve sorte.');
     await c.fala(NOME('gatovei'), 'Coitado. Ele tá levando uma surra lá fora.');
-    await c.fala('Toad 3', 'Ele aguenta. Vamos ver a exposição antes que os guardas voltem!');
-    this.faixa('Museu Real do Reino Toad. Veja a exposição (aperte E nas vitrines do meio).', 4500); this.textoMissaoToad();
+    await c.fala('Cogumelo 3', 'Ele aguenta. Vamos ver a exposição antes que os guardas voltem!');
+    this.faixa('Museu Real do Reino dos Cogumelos. Veja a exposição (aperte E nas vitrines do meio).', 4500); this.textoMissaoToad();
   },
 
   // O Yone fica de fora (apanhando dos guardas). Se alguém joga de Yone, controla o Toad 1 até ele voltar.
@@ -771,7 +771,7 @@ export const sistemaReinoToad = {
       d.bonecoYone = d.boneco; d.bonecoYone.c.setVisible(false);
       d.boneco = new HeroiSprite(this, 'toad1', y.p.x, y.p.y, 0xffffff); y.p.comoToad = true;
       if (!this.jogadores || y.idx === 0) { this.boneco = d.boneco; this.cameras.main.startFollow(this.boneco.c, true, .12, .12); }
-      this.faixa('Enquanto o Yone apanha lá fora, você controla o Toad 1.', 4000);
+      this.faixa('Enquanto o Yone apanha lá fora, você controla o Cogumelo 1.', 4000);
     } else if (!sim && d.bonecoYone) {
       d.boneco.destruir(); d.boneco = d.bonecoYone; d.bonecoYone = null; d.boneco.c.setVisible(true); y.p.comoToad = false;
       if (!this.jogadores || y.idx === 0) { this.boneco = d.boneco; this.cameras.main.startFollow(this.boneco.c, true, .12, .12); }
@@ -805,7 +805,7 @@ export const sistemaReinoToad = {
       await c.fala(NOME('kaiser'), 'Lendária, é? Deixa eu tentar levantar. (Ele puxa com toda a força...) ...Nada.');
       await c.fala(NOME('xeno'), 'Minha vez. Alavanca, ponto de apoio... (nada). A física não está do meu lado hoje.');
       await c.fala(NOME('gatovei'), 'Hnnnnngh! ...Ela pesa uma tonelada!');
-      await c.fala('Toad 1', 'Nem tentem com a gente. A gente mal levanta um garfo.');
+      await c.fala('Cogumelo 1', 'Nem tentem com a gente. A gente mal levanta um garfo.');
       await c.fala(NOME('lucas'), 'Deixa eu ver...');
       this.particulas.setParticleTint(0xffe066); this.particulas.explode(40, (MUSEU.x0 + 12)*T, 18*T); this.cameras.main.flash(300, 255, 240, 180); som('conquista');
       await c.fala(NOME('lucas'), '...Ela saiu! Levinha!');
@@ -846,7 +846,7 @@ export const sistemaReinoToad = {
     await c.espera(800);
     await c.fala('Mestre dos Punhos', 'ISSO É UMA INVASÃO!! TODO MUNDO NO CHÃO!');
     for (const s of this.figToad || []) { s.atualizar(0, { anda: false, ang: Math.PI/2, golpe: -1, agachado: true }); s.c.setScale(1, .72); }   // abaixados
-    await c.fala('Toad 3', '(Os Toads se jogam no chão, com as mãos na cabeça.)');
+    await c.fala('Cogumelo 3', '(Os homens cogumelo se jogam no chão, com as mãos na cabeça.)');
     await c.fala('Arqueiro Encapuzado', '...Por que esses quatro continuam de pé?');
     await c.fala(NOME('lucas'), 'Porque a gente é herói. Cada um escolhe o seu!');
     fig.forEach(s => s.destruir());

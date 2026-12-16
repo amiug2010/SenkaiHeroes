@@ -112,7 +112,7 @@ export const sistemaTemporada2 = {
       v.arqueiro = this.figuranteT2('invasorArqueiro', gx + 100, gy + 50);
       cam.stopFollow(); cam.startFollow(this.boneco.c, true, .12, .12); this.musicaForcada = 'desastre';
       cam.fadeIn(900, 0, 0, 0); await c.espera(900);
-      await c.fala('Toad 1', '...O que aconteceu aqui?');
+      await c.fala('Cogumelo 1', '...O que aconteceu aqui?');
       await c.fala('Arqueiro Encapuzado', '(baixinho) Eles chegaram antes da gente...');
       await c.fala(NOME('gatovei'), 'Tá tudo... pegando fogo...');
       await c.espera(700);
@@ -120,7 +120,7 @@ export const sistemaTemporada2 = {
       await c.fala(NOME('kaiser'), 'Acordem! Não é hora de ficar parado!');
       await c.fala(NOME('lucas'), 'Cada um numa casa. Vamos tirar todo mundo de lá!');
       await c.fala(NOME('xeno'), 'Cuidado com o fogo. E fiquem abaixados: a fumaça não deixa ver quase nada lá dentro.');
-      await c.fala('Toad 2', 'A gente vai procurar baldes! Vão, vão!');
+      await c.fala('Cogumelo 2', 'A gente vai procurar baldes! Vão, vão!');
       v.toads.forEach((s, i) => this.tweens.add({ targets: s.c, x: s.c.x - 300, alpha: 0, duration: 1200, delay: i*120, onComplete: () => s.c.setVisible(false) }));
       $('missao').textContent = 'Salve os moradores presos nas casas em chamas';
       this.faixa('Entre nas casas em chamas (setas verdes) e traga os moradores para fora.', 5000);
@@ -437,12 +437,12 @@ export const sistemaTemporada2 = {
     for (const s of v.toads) s.destruir(); v.toads = [];
     const t2 = this.figuranteT2('toad2', p.x + 160, p.y + 10); v.toads.push(t2);
     await new Promise(ok => this.tweens.add({ targets: t2.c, x: p.x + 70, duration: 600, onComplete: ok }));
-    await c.fala('Toad 2', 'Vocês tiraram todo mundo! Agora é apagar esse fogo. Achamos baldes, os outros já tão jogando água!');
+    await c.fala('Cogumelo 2', 'Vocês tiraram todo mundo! Agora é apagar esse fogo. Achamos baldes, os outros já tão jogando água!');
     const b = this.add.image(t2.c.x, t2.c.y - 30, 'baldeT2').setDepth(90010).setScale(1.6);
     som('lancar');
     await new Promise(ok => this.tweens.add({ targets: b, x: p.x, y: p.y - 24, angle: 360, duration: 500, ease: 'Quad.easeOut', onComplete: ok }));
     b.destroy();
-    await c.fala('Toad 2', 'Pega esse aqui e ajuda a gente! Enche no poço e joga nas casas!');
+    await c.fala('Cogumelo 2', 'Pega esse aqui e ajuda a gente! Enche no poço e joga nas casas!');
     t2.destruir(); v.toads = [];
     this.t2.baldes = true; this.darBaldes(); this.toadsComBaldes();
     this.faixa(`Todos salvos! Agora você tem um balde: encha no poço e jogue nas casas (${AGUAS} vezes).`, 6000);
@@ -521,7 +521,7 @@ export const sistemaTemporada2 = {
     cam.fadeIn(900, 0, 0, 0); await c.espera(900);
     await c.fala(NOME('kaiser'), 'Acabou... o fogo apagou.');
     await c.fala('Curandeira', 'Que bom que ninguém se feriu.');
-    await c.fala('Toad 3', 'Ufa... foi por pouco. Muito pouco.');
+    await c.fala('Cogumelo 3', 'Ufa... foi por pouco. Muito pouco.');
     await c.fala(NOME('gatovei'), 'Peraí... cadê o Robson?');
     await c.fala(NOME('lucas'), 'Ninguém viu ele desde que a gente chegou.');
     await c.fala('Pescador', 'Ele tava aqui quando o fogo começou... depois sumiu.');
@@ -702,9 +702,9 @@ export const sistemaTemporada2 = {
     cam.fadeIn(600, 0, 0, 0); await c.espera(600);
     await c.fala('Pescador', 'A carroça é de vocês. Tragam o Robson de volta. É só isso que eu peço.');
     await c.fala('Gordão', 'Eu vou junto! O Robson me ensinou a lutar. Agora é minha vez de ajudar ele.');
-    await c.fala('Toad 1', 'A gente também vai. Ninguém fica pra trás.');
-    await c.fala('Toad 3', 'Eu fico. Alguém precisa ajudar a reconstruir a vila. Quando vocês voltarem, vai estar tudo de pé de novo.');
-    await c.fala('Toad 2', 'Se cuida, mano.');
+    await c.fala('Cogumelo 1', 'A gente também vai. Ninguém fica pra trás.');
+    await c.fala('Cogumelo 3', 'Eu fico. Alguém precisa ajudar a reconstruir a vila. Quando vocês voltarem, vai estar tudo de pé de novo.');
+    await c.fala('Cogumelo 2', 'Se cuida, mano.');
     await c.fala('Arqueiro Encapuzado', 'Eu também vou. Depois de tudo... é o mínimo que eu posso fazer.');
     await c.fala(NOME('kaiser'), '...Obrigado.');
     gordao.destruir();
@@ -724,7 +724,7 @@ export const sistemaTemporada2 = {
     const acelera = (vv, ms = 800) => new Promise(ok => this.tweens.add({ targets: P, vel: vv, duration: ms, onComplete: ok }));
     await acelera(240);
     await c.espera(1400);
-    await c.fala('Toad 2', '...');
+    await c.fala('Cogumelo 2', '...');
     await c.fala(NOME('gatovei'), 'Ninguém tá a fim de cantar hoje, né?');
     await c.fala(NOME('kaiser'), 'Não.');
     await c.espera(1800);

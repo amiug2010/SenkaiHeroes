@@ -39,7 +39,7 @@ export const CONQUISTAS = [
   { id: 'revanche',    c: 8, l: 5, pai: 'skinwalker', icone: '⚔️', nome: 'Revanche', desc: 'Vença um chefe de novo, no pilar.' },
   { id: 'grupo',       c: 8, l: 6, pai: 'skinwalker', icone: '🤜', nome: 'Somos um grupo', desc: 'Conheça os outros viajantes na vila.' },
   // secreta: não aparece no quadro (nem como "?") até ser conquistada, como o "How Did We Get Here?" do Minecraft
-  { id: 'raivoso',     c: 9, l: 7, pai: 'grupo', secreta: true, icone: '🍄', nome: 'Raiva enterrada', desc: 'Derrote o Toad Raivoso no porão das raízes.' },
+  { id: 'raivoso',     c: 9, l: 7, pai: 'grupo', secreta: true, icone: '🍄', nome: 'Raiva enterrada', desc: 'Derrote o Cogumelo Raivoso no porão das raízes.' },
   { id: 'festival',    c: 9, l: 6, pai: 'grupo', icone: '🎪', nome: 'Campeão do festival', desc: 'Fique em primeiro lugar na sua atração do festival.' },
 ];
 const POR_ID = Object.fromEntries(CONQUISTAS.map(c => [c.id, c]));

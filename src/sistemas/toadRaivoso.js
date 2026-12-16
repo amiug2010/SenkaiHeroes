@@ -126,12 +126,12 @@ export const sistemaToadRaivoso = {
   cenaRaivoso(npc){
     this.rodarCena(async c => {
       const cam = this.cameras.main, eu = NOME(this.heroiId);
-      await c.fala('Toad Raivoso', 'O que foi AGORA?! O rei sumiu e vocês vêm me encher a paciên... ');
-      await c.fala('Toad Raivoso', '...Esse brilho. Isso na sua mão é... um cogumelo DOURADO?');
-      await c.fala('Toad Raivoso', 'A minha mãe era dourada. O toad mais brilhante do reino inteiro... até o dia em que ela se foi.');
-      await c.fala('Toad Raivoso', 'E vocês ARRANCAM um parente dela do chão e ainda vêm balançar na minha cara?!');
+      await c.fala('Cogumelo Raivoso', 'O que foi AGORA?! O rei sumiu e vocês vêm me encher a paciên... ');
+      await c.fala('Cogumelo Raivoso', '...Esse brilho. Isso na sua mão é... um cogumelo DOURADO?');
+      await c.fala('Cogumelo Raivoso', 'A minha mãe era dourada. A Mulher Cogumelo mais brilhante do reino inteiro... até o dia em que ela se foi.');
+      await c.fala('Cogumelo Raivoso', 'E vocês ARRANCAM um parente dela do chão e ainda vêm balançar na minha cara?!');
       await c.fala(eu, 'Calma! A gente nem sabia! A gente só achou ele no meio dos amarelos...');
-      await c.fala('Toad Raivoso', 'CHEGA! O rei sumiu, minha mãe se foi... e agora ISSO?! VOCÊS VÃO VER O QUE É RAIVA!');
+      await c.fala('Cogumelo Raivoso', 'CHEGA! O rei sumiu, minha mãe se foi... e agora ISSO?! VOCÊS VÃO VER O QUE É RAIVA!');
       som('rugido'); cam.shake(1400, .02);
       npc.b.corpo.setTint(0xff6a6a);
       // um buraco se abre embaixo do grupo
@@ -161,8 +161,8 @@ export const sistemaToadRaivoso = {
       g.atualizar(0, { anda: false, ang: Math.PI/2, golpe: -1 });
       await new Promise(ok => this.tweens.add({ targets: g.c, y: (C.y - 4)*T, duration: 600, ease: 'Quad.easeIn', onComplete: ok }));
       som('impacto'); som('explosao'); cam.shake(700, .03); this.particulas.setParticleTint(0x7a5034); this.particulas.explode(40, C.x*T, (C.y - 4)*T);
-      await c.fala('Toad Raivoso', 'Bem-vindos ao porão das raízes! Aqui embaixo, o cogumelo cresce do jeito que EU quero!');
-      await c.fala('Toad Raivoso', 'MINIS! Venham ajudar o papai a ensinar boas maneiras pra esses forasteiros!');
+      await c.fala('Cogumelo Raivoso', 'Bem-vindos ao porão das raízes! Aqui embaixo, o cogumelo cresce do jeito que EU quero!');
+      await c.fala('Cogumelo Raivoso', 'MINIS! Venham ajudar o papai a ensinar boas maneiras pra esses forasteiros!');
       g.destruir();
       cam.startFollow(this.boneco.c, true, .12, .12);
       this.iniciarLutaRaivoso();
@@ -195,9 +195,9 @@ export const sistemaToadRaivoso = {
     e.boneco = new HeroiSprite(this, 'toadRaivoso', x, y, 0xffffff); e.boneco.esc = 3.2; e.boneco.c.setScale(3.2);
     e.ang = Math.PI/2; e.tAtk = 2.2; e.ciclo = 0; e.fase = null;
     this.lutaRaivoso = { e, t: 0, fim: false, g: this.add.graphics().setDepth(-9000) };
-    this.chefeHud = e; $('nomeChefe').textContent = 'Toad Raivoso'; $('chefe').classList.remove('furia'); $('chefe').classList.add('on');
+    this.chefeHud = e; $('nomeChefe').textContent = 'Cogumelo Raivoso'; $('chefe').classList.remove('furia'); $('chefe').classList.add('on');
     this.estado = 'jogando';
-    this.faixa('O Toad Raivoso ficou GIGANTE! Fuja dos círculos vermelhos e derrote os mini toads que atiram cogumelos.', 5500);
+    this.faixa('O Cogumelo Raivoso ficou GIGANTE! Fuja dos círculos vermelhos e derrote os mini cogumelos que atiram cogumelos.', 5500);
   },
 
   // Chamado por atualizarInimigo (src/sistemas/inimigos.js) com o herói alvo como ativo. Velocidade em e.vRaiv.
@@ -347,8 +347,8 @@ export const sistemaToadRaivoso = {
     }
     if (e.fase === 'prepInvestida') L.g.lineStyle(10, 0xff3030, .35).lineBetween(e.x, e.y, e.x + Math.cos(e.dirInv)*500, e.y + Math.sin(e.dirInv)*500);
     if (!e.furia && e.vida < e.max/2) {   // metade da vida: furioso (mais rápido, mais minis, mais cogumelos)
-      e.furia = true; $('chefe').classList.add('furia'); $('nomeChefe').textContent = 'Toad Raivoso (FURIOSO)';
-      som('rugido'); this.cameras.main.shake(600, .015); this.faixa('O Toad Raivoso está FURIOSO!', 3000);
+      e.furia = true; $('chefe').classList.add('furia'); $('nomeChefe').textContent = 'Cogumelo Raivoso (FURIOSO)';
+      som('rugido'); this.cameras.main.shake(600, .015); this.faixa('O Cogumelo Raivoso está FURIOSO!', 3000);
     }
   },
 
@@ -377,23 +377,23 @@ export const sistemaToadRaivoso = {
       this.particulas.setParticleTint(0xffffff); this.particulas.explode(40, x, y - 60);
       await new Promise(ok => this.tweens.add({ targets: g.c, scale: 1, duration: 900, ease: 'Sine.easeInOut', onComplete: ok }));
       this.posicionarGrupo(x, y + 90, 60);
-      await c.fala('Toad Raivoso', '...Chega. Chega. Eu... desculpem.');
-      await c.fala('Toad Raivoso', 'Desde que o rei sumiu eu não durmo direito. E quando eu vi aquele brilho dourado... lembrei da minha mãe.');
+      await c.fala('Cogumelo Raivoso', '...Chega. Chega. Eu... desculpem.');
+      await c.fala('Cogumelo Raivoso', 'Desde que o rei sumiu eu não durmo direito. E quando eu vi aquele brilho dourado... lembrei da minha mãe.');
       await c.fala(eu, 'A gente sente muito. De verdade. Fica com o cogumelo dourado, ele é seu.');
-      await c.fala('Toad Raivoso', '(Ele segura o cogumelo dourado com cuidado, como quem segura uma foto antiga.)');
-      await c.fala('Toad Raivoso', 'Tomem. É o meu peitoral de cogumelo reforçado. Foi ela que fez. Aguenta qualquer pancada... inclusive as minhas.');
-      await c.fala('Toad Raivoso', 'E levem essas moedas também. Não quero ver mais nada brilhando na minha frente hoje.');
+      await c.fala('Cogumelo Raivoso', '(Ele segura o cogumelo dourado com cuidado, como quem segura uma foto antiga.)');
+      await c.fala('Cogumelo Raivoso', 'Tomem. É o meu peitoral de cogumelo reforçado. Foi ela que fez. Aguenta qualquer pancada... inclusive as minhas.');
+      await c.fala('Cogumelo Raivoso', 'E levem essas moedas também. Não quero ver mais nada brilhando na minha frente hoje.');
       this.tirarDeTudo('cogumeloDourado'); this.desenharItens();
       this.ganharArmadura('peitoralCogumelo'); this.ganharOuro(RAIV.moedas); this.ganharXp(RAIV.xp);
       $('linhaOuro').style.display = ''; som('missao'); this.raivosoVencido = true; this.conquistar('raivoso');
       this.particulas.setParticleTint(0xffd34d); this.particulas.explode(24, this.p.x, this.p.y - 30);
       this.faixa(`Você ganhou: Peitoral de cogumelo reforçado (+9 de resistência) e ${RAIV.moedas} moedas! Vista pelo menu de equipamentos.`, 6000);
-      await c.fala('Toad Raivoso', 'Agora segurem firme. Eu levo vocês lá pra cima.');
+      await c.fala('Cogumelo Raivoso', 'Agora segurem firme. Eu levo vocês lá pra cima.');
       this.cameras.main.fadeOut(600, 0, 0, 0); await c.espera(700);
       g.destruir();
       if (this.modoDev && this.devArenaDireto) { this.fimTesteDev(); return; }
       this.voltarDaArena();
-      await c.fala('Toad Raivoso', 'E se acharem o rei... me avisem primeiro. Eu quero dar um abraço nele. Bem apertado. De raiva.');
+      await c.fala('Cogumelo Raivoso', 'E se acharem o rei... me avisem primeiro. Eu quero dar um abraço nele. Bem apertado. De raiva.');
       this.salvar();
       if (this.modoDev) this.fimTesteDev();
     });
@@ -421,8 +421,8 @@ export const sistemaToadRaivoso = {
       this.cameras.main.fadeOut(500, 0, 0, 0); await c.espera(600);
       if (this.modoDev && this.devArenaDireto) { this.fimTesteDev(); return; }
       this.voltarDaArena();
-      await c.fala('Toad Raivoso', 'HUNF! Voltem quando aprenderem a respeitar os mortos. E o meu humor.');
-      this.faixa('Vocês foram derrotados pelo Toad Raivoso. Com o cogumelo dourado, dá para tentar de novo.', 5000);
+      await c.fala('Cogumelo Raivoso', 'HUNF! Voltem quando aprenderem a respeitar os mortos. E o meu humor.');
+      this.faixa('Vocês foram derrotados pelo Cogumelo Raivoso. Com o cogumelo dourado, dá para tentar de novo.', 5000);
     });
   },
 };

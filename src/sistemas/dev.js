@@ -70,7 +70,7 @@ export const sistemaDev = {
         if (acao === 'conversaRaivoso') {
           this.arcoToad = 1; if (this.dourado && this.dourado.ativo !== false) this.sumirDourado(); this.douradoPego = true;
           this.receberItem('cogumeloDourado', true); this.desenharItens(); perto(264, 7.5);
-          this.faixa('Modo desenvolvedor: você já tem o cogumelo dourado. Fale com o Toad Raivoso (logo acima).', 5000);
+          this.faixa('Modo desenvolvedor: você já tem o cogumelo dourado. Fale com o Cogumelo Raivoso (logo acima).', 5000);
         }
         if (acao === 'lutaRaivoso') {   // direto na luta: termina quando o Toad Raivoso cai (ou o grupo todo)
           this.arcoToad = 1; this.devArenaDireto = true; this.receberItem('cogumeloDourado', true);

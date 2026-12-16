@@ -67,7 +67,7 @@ export const sistemaCombate = {
   jogandoNoCelular(){ return this.jogadorRemoto && this.jogadorRemoto() ? !!this.entradaRemota('cel') : !!this.modoCelular; },
 
   atacar(){
-    if (this.p.comoToad) { this.texto(this.p.x, this.p.y - 56, 'O Toad 1 não sabe lutar!', '#9fb8bf'); return; }
+    if (this.p.comoToad) { this.texto(this.p.x, this.p.y - 56, 'O Cogumelo 1 não sabe lutar!', '#9fb8bf'); return; }
     const p = this.p;
     if (p.carga > 0 || p.curaT > 0 || this.heroiPreso()) return;
     const item = this.itemEquipado();

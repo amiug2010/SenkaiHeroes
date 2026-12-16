@@ -20,7 +20,7 @@ try {   // apaga os saves de versões anteriores
 export const CHECKPOINTS = {
   vila: { nome: 'Vila de Robson', area: 'mundo', x: (VC.x + 2)*T + 16, y: (VC.y + 7)*T + 16 },
   dr:   { nome: 'Entrada da dimensão roxa', area: 'roxa', x: (ROXA.chegada.x + 2)*T + 16, y: ROXA.chegada.y*T + 16 },
-  toad: { nome: 'Reino Toad', area: 'toad', x: (TOAD.chegada.x + 2)*T + 16, y: (TOAD.chegada.y + 2)*T + 16 },
+  toad: { nome: 'Reino dos Cogumelos', area: 'toad', x: (TOAD.chegada.x + 2)*T + 16, y: (TOAD.chegada.y + 2)*T + 16 },
   museu: { nome: 'Museu Real (invasão)', area: 'museu', x: (MUSEU.entrada.x + 3)*T, y: MUSEU.entrada.y*T },
 };
 // o que é salvo da partida (fora isso: herói, posição pelo checkpoint, nível, atributos, ouro e itens)

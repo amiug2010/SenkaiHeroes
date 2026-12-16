@@ -9,8 +9,8 @@ export const MONSTROS = {
   aranha:   { xp:3, moeda:{ chance:.1, qtd:1 }, nome:'Aranha', tex:'aranha', vida:18, dano:4, vel:70, raio:12, alcance:240, peso:.8, veneno:5, danoBote:6, velBote:340, alcanceBote:260 },
   boxeador: { xp:0, nome:'Lutador', tex:'boxeador1', vida:45, dano:6, vel:92, raio:12, alcance:9999, peso:.7 },   // festival (src/sistemas/festival.js)
   invasor: { xp:0, nome:'Invasor', tex:'lobo', vida:150, dano:8, vel:110, raio:12, alcance:9999, peso:.6 },   // museu do Reino Toad (src/sistemas/reinoToad.js)
-  toadGigante: { xp:60, moeda:{ chance:1, qtd:3 }, nome:'Toad Raivoso', tex:'toadRaivoso', vida:900, dano:10, vel:70, raio:34, alcance:9999, peso:.05 },   // segredo do Reino Toad (src/sistemas/toadRaivoso.js)
-  miniToad: { xp:3, moeda:{ chance:.3, qtd:1 }, nome:'Mini toad', tex:'miniToad', vida:26, dano:0, vel:0, raio:10, alcance:0, peso:.6 },
+  toadGigante: { xp:60, moeda:{ chance:1, qtd:3 }, nome:'Cogumelo Raivoso', tex:'toadRaivoso', vida:900, dano:10, vel:70, raio:34, alcance:9999, peso:.05 },   // segredo do Reino Toad (src/sistemas/toadRaivoso.js)
+  miniToad: { xp:3, moeda:{ chance:.3, qtd:1 }, nome:'Mini Cogumelo', tex:'miniToad', vida:26, dano:0, vel:0, raio:10, alcance:0, peso:.6 },
   // 2ª temporada: a aldeia dos canibais (src/sistemas/aldeia.js). O canibal é desenhado com o boneco de herói (lança na mão);
   // a oca é uma "construção" que apanha e cai, e de onde saem mais canibais
   canibal: { xp:6, moeda:{ chance:.2, qtd:1 }, nome:'Canibal', tex:'lobo', vida:60, dano:9, vel:112, raio:12, alcance:9999, peso:.7 },

@@ -39,7 +39,7 @@ export const ITENS = {
   superball: { id: 'superball', nome: 'Superball', icone: 'assets/itens/superball.png', arma: true, bola: true, bonusDano: 4, desc: 'Lance ao atacar: volta como bumerangue e derruba árvores' },
   // prêmios do festival da vila (src/sistemas/festival.js)
   pedraTeleporte: { id: 'pedraTeleporte', nome: 'Pedra de teleporte', icone: 'assets/itens/pedraTeleporte.png', prova: true, desc: 'Guardada para uma situação especial' },
-  ingressos:  { id: 'ingressos', nome: '2 ingressos do museu', icone: 'assets/itens/ingressos.png', prova: true, desc: 'Exposição no museu do Reino Toad' },
+  ingressos:  { id: 'ingressos', nome: '2 ingressos do museu', icone: 'assets/itens/ingressos.png', prova: true, desc: 'Exposição no museu do Reino dos Cogumelos' },
   marretaYone: { id: 'marretaYone', nome: 'Marreta', icone: 'assets/itens/marretaYone.png', arma: true, machado: true, bonusDano: 10, alcance: 1.5, desc: '+10 de dano, alcança 50% mais longe e derruba árvores' },
   brinquedo: { id: 'brinquedo', nome: 'Pião de madeira', icone: 'assets/itens/brinquedo.png', prova: true },
   // Reino Toad: armas lendárias do museu e objetos perdidos da missão do Carteiro
@@ -48,7 +48,7 @@ export const ITENS = {
   oculosVovo: { id: 'oculosVovo', nome: 'Óculos do vovô', icone: 'assets/itens/oculosVovo.png', prova: true },
   regadorDourado: { id: 'regadorDourado', nome: 'Regador dourado', icone: 'assets/itens/regadorDourado.png', prova: true },
   cogumeloDourado: { id: 'cogumeloDourado', nome: 'Cogumelo dourado', icone: 'assets/itens/cogumeloDourado.png', prova: true },
-  flautaToad: { id: 'flautaToad', nome: 'Flauta Toad', icone: 'assets/itens/flautaToad.png', prova: true },
+  flautaToad: { id: 'flautaToad', nome: 'Flauta Cogumelo', icone: 'assets/itens/flautaToad.png', prova: true },
 };
 ITENS.cookie.desc = 'Recupera 50 de vida';
 Object.assign(ITENS.machadinho, { desc: '+5 de dano. Derruba árvores com qualquer golpe' });
