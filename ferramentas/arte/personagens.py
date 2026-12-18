@@ -40,8 +40,6 @@ HEROIS = {
 MORADORES = {
     'robson': dict(pele=(201, 140, 96), cabelo=(58, 42, 30), cab='careca', largo=3, armadura=True, oy=-5, th=15,   # alto, forte e careca
                    roupa=(150, 158, 172), detalhe=(170, 40, 40), calca=(92, 98, 112), sapato=(60, 62, 72)),
-    'erik': dict(pele=(241, 201, 160), cabelo=(107, 68, 35), cab='capuz', capuz=(63, 107, 42), barba=True, arco=True,
-                 roupa=(82, 128, 52), detalhe=(138, 90, 43), calca=(74, 58, 40), sapato=(58, 42, 30)),
     'pescador': dict(pele=(224, 176, 136), cabelo=(154, 154, 154), cab='chapeu', barba=True,
                      roupa=(63, 127, 160), detalhe=(232, 224, 200), calca=(107, 90, 64), sapato=(58, 42, 30)),
     'lavradora': dict(pele=(241, 201, 160), cabelo=(107, 59, 31), cab='coque', vestido=True,
@@ -516,7 +514,7 @@ def quadro(v, direcao, anim, i):
 
 # ---------------------------------------------------------------- detalhes finos (arte HD)
 IRIS = {'xeno': (70, 120, 210), 'gatovei': (70, 150, 80), 'kaiser': (150, 90, 200), 'lucas': (110, 66, 36), 'yone': (150, 40, 40),
-        'robson': (90, 70, 50), 'erik': (60, 130, 70), 'crianca': (80, 120, 190)}
+        'robson': (90, 70, 50), 'crianca': (80, 120, 190)}
 
 
 def _pintar(img, alvos, fn, cor):

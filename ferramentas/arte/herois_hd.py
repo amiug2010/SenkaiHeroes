@@ -383,7 +383,7 @@ def gerar(nome, ficha_png, pasta):
 
 # NPCs com arte nova: toda ficha em fichas_ia/npcs/<id>.png (mesmo formato dos heróis), menos as de FICHAS_FORA
 # (as que não são uma ficha de 5 direções, ou que ainda não entram no jogo).
-FICHAS_FORA = {'cientista_deitado', 'erikRosto', 'cogumelo_qual'}
+FICHAS_FORA = {'cientista_deitado', 'erikRosto'}   # erikRosto: Erik de capuz com o rosto à mostra (sem uso por enquanto)
 _PASTA_NPCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fichas_ia', 'npcs')
 NPCS_HD = sorted(f[:-4] for f in os.listdir(_PASTA_NPCS)
                  if f.endswith('.png') and not f.startswith('retrato_') and f[:-4] not in FICHAS_FORA)
