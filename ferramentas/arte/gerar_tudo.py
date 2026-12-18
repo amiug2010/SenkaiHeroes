@@ -66,6 +66,8 @@ import subprocess  # noqa: E402
 subprocess.run([sys.executable, os.path.join(AQUI, 'armaduras.py')], check=True)   # (só os ícones: veja main() lá)
 # ---- 2ª temporada: a foto antiga da casa do Robson ----
 subprocess.run([sys.executable, os.path.join(AQUI, 'foto_robson.py')], check=True)
+# ---- chão (grama e piso do laboratório) e muros do laboratório, mais limpos ----
+subprocess.run([sys.executable, os.path.join(AQUI, 'minimalista.py')], check=True)
 # ---- os 5 heróis em alta definição (das fichas da IA) e os retratos ----
 subprocess.run([sys.executable, os.path.join(AQUI, 'herois_hd.py')], check=True)
 print('ok')

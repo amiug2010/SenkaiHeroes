@@ -133,11 +133,16 @@ export const sistemaMapa = {
     }
     // muros: horizontais e verticais, deixando buracos (portas) onde for preciso
     // altura: quanto do chão o pedaço de muro bloqueia (nos verticais, o espaço todo até o próximo pedaço, sem frestas)
-    const muro = (x, y, altura = 18) => { this.add.image(x, y, 'muroLab').setOrigin(.5, 1).setDepth(y); this.obstaculos.push({ ret: true, x1: x - 30, x2: x + 30, y1: y - altura, y2: y }); };
+    // (os desenhos emendam sem costura: src/../ferramentas/arte/minimalista.py)
+    const muro = (x, y, altura = 18, tex = 'muroLab', meia = 30) => { this.add.image(x, y, tex).setOrigin(.5, 1).setDepth(y); this.obstaculos.push({ ret: true, x1: x - meia, x2: x + meia, y1: y - altura, y2: y }); };
     const aberto = (v, [a, b]) => v > a*T && v < (b + 1)*T;
     const horizontal = (xa, xb, ty, porta) => { for (let x = xa*T + 32; x <= (xb + 1)*T; x += 60) if (!porta || !aberto(x, porta)) muro(x, ty*T); };
-    // a ponta de cima de cada muro vertical ganha um pedaço extra, por cima do muro horizontal: assim os cantos não ficam com frestas
-    const vertical = (tx, ya, yb, porta) => { muro(tx*T, ya*T + 2, 30); for (let y = ya*T + 40; y <= (yb + 1)*T; y += 40) if (!porta || !aberto(y - 20, porta)) muro(tx*T, y, 41); };
+    // muro vertical: visto de cima (o topo), e a ponta de baixo de cada trecho mostra a frente do muro.
+    // A ponta de cima ganha um pedaço extra, por cima do muro horizontal: assim os cantos não ficam com frestas.
+    const vertical = (tx, ya, yb, porta) => {
+      const ys = [ya*T + 2]; for (let y = ya*T + 40; y <= (yb + 1)*T; y += 40) if (!porta || !aberto(y - 20, porta)) ys.push(y);
+      ys.forEach((y, i) => { const prox = i === 0 ? ya*T + 40 : y + 40; muro(tx*T, y, i === 0 ? 30 : 41, ys.includes(prox) ? 'muroLabV' : 'muroLabPe', 18); });
+    };
     horizontal(L.x0, L.x1, L.y0 - .2); horizontal(L.x0, L.x1, L.y1 + 1.3);
     vertical(L.x0 - .3, L.y0, L.y1, P); vertical(L.x1 + 1.3, L.y0, L.y1);
     vertical(ROXA.paredeA, L.y0, L.y1, P);                                  // pátio | salão central

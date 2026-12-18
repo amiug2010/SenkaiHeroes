@@ -139,7 +139,7 @@ export class Jogo extends Phaser.Scene {
     carregarHerois(this, PERSONAGENS); carregarChifre(this);
     this.load.spritesheet('chao', 'assets/mapas/chao.png', { frameWidth: hd(32), frameHeight: hd(32) });
     this.load.spritesheet('cavalo', 'assets/objetos/cavalo.png', { frameWidth: hd(72), frameHeight: hd(56) });   // cavalos das carroças (src/sistemas/reinoCogumelos.js)
-    for (const k of ['arvore', 'pedra', 'casa', 'poco', 'lenha', 'chama', 'espantalho', 'pico', 'barreira', 'arvoreRoxa', 'laboratorio', 'muroLab', 'portal',
+    for (const k of ['arvore', 'pedra', 'casa', 'poco', 'lenha', 'chama', 'espantalho', 'pico', 'barreira', 'arvoreRoxa', 'laboratorio', 'muroLab', 'muroLabV', 'muroLabPe', 'portal',
                      'livroAberto', 'bocaSW', 'barril', 'mesaLab', 'tanque', 'pilar', ...OBJ_VILA, ...OBJ_COGUMELO])
       this.load.image(k, `assets/objetos/${k}.png`);
     this.load.spritesheet('bau', 'assets/objetos/bau.png', { frameWidth: hd(32), frameHeight: hd(30) });
@@ -161,7 +161,7 @@ export class Jogo extends Phaser.Scene {
     this.cenaToken = (this.cenaToken || 0) + 1;   // invalida cutscenes de uma partida anterior
     this.cenaAvancar = null; this.cenaEscolher = null; this.guia = null; this.portal = null; this.temPata = false;
     this.filaCenas = Promise.resolve(); this.cenaEmCurso = null; this.descansandoFogo = false; this._hudCache = {}; this._atalhos = null; this._grade = null;
-    for (const k of ['chao', 'arvore', 'pedra', 'casa', 'poco', 'lenha', 'chama', 'espantalho', 'pico', 'barreira', 'lobo', 'loboAlfa', 'golem', 'loboGigante', 'loboGiganteFuria', 'cobra', 'machadinho', 'cookie', 'macaco', 'banana', 'arvoreRoxa', 'laboratorio', 'muroLab', 'portal', 'rato', 'aranha', 'pata', 'livroAberto', 'bocaSW', 'barril', 'mesaLab', 'tanque', 'bau', 'grimorio', 'grimorioAceso', 'quimera', 'marreta', 'moeda', 'pilar', ...ARTE_EQUIP, ...OBJ_VILA, ...PERSONAGENS])
+    for (const k of ['chao', 'arvore', 'pedra', 'casa', 'poco', 'lenha', 'chama', 'espantalho', 'pico', 'barreira', 'lobo', 'loboAlfa', 'golem', 'loboGigante', 'loboGiganteFuria', 'cobra', 'machadinho', 'cookie', 'macaco', 'banana', 'arvoreRoxa', 'laboratorio', 'muroLab', 'muroLabV', 'muroLabPe', 'portal', 'rato', 'aranha', 'pata', 'livroAberto', 'bocaSW', 'barril', 'mesaLab', 'tanque', 'bau', 'grimorio', 'grimorioAceso', 'quimera', 'marreta', 'moeda', 'pilar', ...ARTE_EQUIP, ...OBJ_VILA, ...PERSONAGENS])
       if (this.textures.exists(k) && !ARTE_HD.includes(k)) this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);  // pixel art nítida
     if (!this.anims.exists('chefe_parado')) {
       this.anims.create({ key: 'chefe_parado', frames: this.anims.generateFrameNumbers('loboGigante', { start: 0, end: 1 }), frameRate: 2, repeat: -1 });
