@@ -16,13 +16,25 @@ A = os.path.join(AQUI, '..', '..', 'public', 'assets')
 B = 40   # bloco na imagem (32 no mundo, arte em 1,25x)
 
 
-def grama(base, fio, fio_claro, n, semente):
-    """Cor lisa e poucos fiozinhos de grama: o chão fica calmo e o que importa (monstros, itens) aparece."""
+def grama(base, fio, fio_claro, n, semente, flores=0, cor_flor=(250, 236, 140)):
+    """Grama calma, mas viva: manchinhas suaves de 2x2 num tom vizinho, tufos em "V" e, às vezes, florzinhas.
+    (o ruído de pixel em pixel de antes cansava a vista; liso demais ficava seco)"""
     img = Image.new('RGBA', (B, B), base + (255,)); px = img.load(); rnd = random.Random(semente)
-    for _ in range(n):
-        x, y = rnd.randrange(3, B - 4), rnd.randrange(4, B - 3)
-        px[x, y] = px[x, y - 1] = fio + (255,)
-        px[x + 2, y] = px[x + 2, y - 1] = fio + (255,); px[x + 2, y - 2] = fio_claro + (255,)
+    perto = tuple(max(0, min(255, c + d)) for c, d in zip(base, (-8, -10, -7)))
+    claro = tuple(min(255, c + 8) for c in base)
+    for _ in range(26):   # manchinhas (emendam com o bloco do lado: usam o bloco inteiro)
+        x, y = rnd.randrange(0, B - 1), rnd.randrange(0, B - 1); cor = perto if rnd.random() < .65 else claro
+        for dx in (0, 1):
+            for dy in (0, 1): px[x + dx, y + dy] = cor + (255,)
+    for _ in range(n):   # tufos
+        x, y = rnd.randrange(2, B - 4), rnd.randrange(4, B - 1)
+        for xx, yy in ((x, y), (x, y - 1), (x - 1, y - 2), (x + 2, y), (x + 2, y - 1), (x + 3, y - 2), (x + 1, y), (x + 1, y - 1), (x + 1, y - 2), (x + 1, y - 3)):
+            px[xx, yy] = fio + (255,)
+        px[x + 1, y - 3] = px[x - 1, y - 2] = fio_claro + (255,)
+    for _ in range(flores):
+        x, y = rnd.randrange(4, B - 4), rnd.randrange(4, B - 4)
+        for dx, dy in ((0, -1), (-1, 0), (1, 0), (0, 1)): px[x + dx, y + dy] = cor_flor + (255,)
+        px[x, y] = (236, 150, 70, 255)
     return img
 
 
@@ -41,14 +53,15 @@ def chao():
     caminho = os.path.join(A, 'mapas', 'chao.png')
     folha = Image.open(caminho).convert('RGBA')
     tipos = {
-        2: ((92, 168, 76), (80, 152, 66), (110, 182, 90), (3, 4, 2)),     # grama
-        3: ((88, 164, 73), (77, 149, 64), (104, 178, 87), (3, 3, 2)),     # grama escura (bem perto da clara: sem manchas quadradas)
-        8: ((112, 66, 150), (98, 56, 134), (130, 84, 168), (3, 4, 2)),    # grama roxa
-        9: ((108, 63, 145), (95, 54, 130), (124, 80, 162), (3, 3, 2)),    # grama roxa escura
+        2: ((92, 168, 76), (70, 140, 58), (118, 190, 96), (5, 6, 6)),     # grama
+        3: ((88, 164, 73), (67, 136, 56), (114, 186, 93), (5, 5, 6)),     # grama escura (bem perto da clara: sem manchas quadradas)
+        8: ((112, 66, 150), (88, 46, 122), (138, 92, 176), (5, 6, 6)),    # grama roxa
+        9: ((108, 63, 145), (85, 44, 118), (134, 88, 170), (5, 5, 6)),    # grama roxa escura
     }
     for t, (base, fio, claro, ns) in tipos.items():
         for var in range(3):
-            folha.paste(grama(base, fio, claro, ns[var], t*31 + var*7), (t*B, var*B))
+            flor = (2 if t in (2, 8) else 1) if var == 2 else 0   # a variação 2 é rara no mapa: uma florzinha de vez em quando
+            folha.paste(grama(base, fio, claro, ns[var], t*31 + var*7, flor, (250, 236, 140) if t in (2, 3) else (220, 200, 255)), (t*B, var*B))
     for var in range(3):
         folha.paste(piso_lab(var), (11*B, var*B))
     folha.save(caminho)
