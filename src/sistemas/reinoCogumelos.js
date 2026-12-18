@@ -518,8 +518,8 @@ export const sistemaReinoCogumelos = {
     som('uivo'); await c.espera(1200); som('uivo');
     const lobos = [];
     for (let i = 0; i < 12; i++) {   // 12 lobos alfa, em três fileiras
-      const fila = Math.floor(i/4), y = CY - 120 + (i % 4)*80 + (fila % 2)*20 - (fila === 2)*10, s = this.add.sprite(CX - 900 - i*60, y, 'loboAlfa').setOrigin(.5, .88).setDepth(y);
-      lobos.push(s); this.tweens.add({ targets: s, x: CX - 380 + (i % 4)*60 - fila*150, duration: 1800 + i*110, ease: 'Sine.easeOut' });
+      const fila = Math.floor(i/4), y = CY - 120 + (i % 4)*80 + (fila % 2)*20 - (fila === 2)*10, s = this.add.sprite(CX - 900 - i*60, y, 'loboAlfa', 0).setOrigin(.5, .88).setDepth(y).play('loboAlfa_anda');
+      lobos.push(s); this.tweens.add({ targets: s, x: CX - 380 + (i % 4)*60 - fila*150, duration: 1800 + i*110, ease: 'Sine.easeOut', onComplete: () => s.play('loboAlfa_parado') });
     }
     await c.espera(1600);
     await c.fala(NOME('yone'), '...Lobos.');

@@ -39,6 +39,9 @@ import { sistemaTumulo } from '../sistemas/tumulo.js';
 import { sistemaSegredos } from '../sistemas/segredos.js';
 import { sistemaEventos } from '../sistemas/eventos.js';
 import { sistemaDesafios } from '../sistemas/desafios.js';
+import ARTE_MONSTROS from '../dados/arteMonstros.json';
+// quadros por segundo das animações dos monstros (o padrão: 3 parado, 10 andando)
+const VELOCIDADE_ANIM = { golem: { anda: 6, parado: 2 }, rato: { anda: 13 }, aranha: { anda: 12 }, cobra: { anda: 6 }, loboAlfa: { anda: 9 } };
 import { atualizarCartasSave } from '../ui/cartas.js';
 import { sistemaHud } from '../ui/hud.js';
 import { sistemaEquipamentos } from '../sistemas/equipamentos.js';
@@ -145,15 +148,13 @@ export class Jogo extends Phaser.Scene {
                      'livroAberto', 'bocaSW', 'barril', 'mesaLab', 'tanque', 'pilar', ...OBJ_VILA, ...OBJ_COGUMELO])
       this.load.image(k, `assets/objetos/${k}.png`);
     this.load.spritesheet('bau', 'assets/objetos/bau.png', { frameWidth: hd(32), frameHeight: hd(30) });
-    for (const k of ['lobo', 'loboAlfa', 'golem', 'rato', 'aranha']) this.load.image(k, `assets/monstros/${k}.png`);
     for (const k of ['moeda', ...ARTE_EQUIP]) this.load.image(k, `assets/itens/${k}.png`);
-    this.load.spritesheet('macaco', 'assets/monstros/macaco.png', { frameWidth: hd(28), frameHeight: hd(28) });
-    this.load.image('banana', 'assets/monstros/banana.png');
+    // monstros com a arte nova (ferramentas/arte/monstros_hd.py): faixas de quadros, F pixels da imagem por pixel do mundo
+    for (const [k, M] of Object.entries(ARTE_MONSTROS)) this.load.spritesheet(k, `assets/monstros/${k}.png`, { frameWidth: M.fw, frameHeight: M.fh });
     this.load.spritesheet('loboGigante', 'assets/monstros/loboGigante.png', { frameWidth: hd(72), frameHeight: hd(88) });
     this.load.spritesheet('loboGiganteFuria', 'assets/monstros/loboGiganteFuria.png', { frameWidth: hd(72), frameHeight: hd(88) });
     this.load.spritesheet('quimera', 'assets/monstros/quimera.png', { frameWidth: hd(72), frameHeight: hd(88) });
     this.load.image('marreta', 'assets/objetos/marreta.png');
-    this.load.spritesheet('cobra', 'assets/monstros/cobra.png', { frameWidth: hd(44), frameHeight: hd(22) });
   }
 
   create(){
@@ -164,7 +165,7 @@ export class Jogo extends Phaser.Scene {
     this.cenaAvancar = null; this.cenaEscolher = null; this.guia = null; this.portal = null; this.temPata = false;
     this.filaCenas = Promise.resolve(); this.cenaEmCurso = null; this.descansandoFogo = false; this._hudCache = {}; this._atalhos = null; this._grade = null;
     for (const k of ['chao', 'arvore', 'pedra', 'casa', 'poco', 'lenha', 'chama', 'espantalho', 'pico', 'barreira', 'lobo', 'loboAlfa', 'golem', 'loboGigante', 'loboGiganteFuria', 'cobra', 'machadinho', 'cookie', 'macaco', 'banana', 'arvoreRoxa', 'laboratorio', 'muroLab', 'muroLabV', 'muroLabPe', 'portal', 'rato', 'aranha', 'pata', 'livroAberto', 'bocaSW', 'barril', 'mesaLab', 'tanque', 'bau', 'grimorio', 'grimorioAceso', 'quimera', 'marreta', 'moeda', 'pilar', ...ARTE_EQUIP, ...OBJ_VILA, ...PERSONAGENS])
-      if (this.textures.exists(k) && !ARTE_HD.includes(k)) this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);  // pixel art nítida
+      if (this.textures.exists(k) && !ARTE_HD.includes(k) && !ARTE_MONSTROS[k]) this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);  // pixel art nítida
     if (!this.anims.exists('chefe_parado')) {
       this.anims.create({ key: 'chefe_parado', frames: this.anims.generateFrameNumbers('loboGigante', { start: 0, end: 1 }), frameRate: 2, repeat: -1 });
       this.anims.create({ key: 'chefe_andando', frames: this.anims.generateFrameNumbers('loboGigante', { start: 2, end: 5 }), frameRate: 8, repeat: -1 });
@@ -172,7 +173,12 @@ export class Jogo extends Phaser.Scene {
       this.anims.create({ key: 'chefeF_andando', frames: this.anims.generateFrameNumbers('loboGiganteFuria', { start: 2, end: 5 }), frameRate: 10, repeat: -1 });
       this.anims.create({ key: 'quimera_parado', frames: this.anims.generateFrameNumbers('quimera', { start: 0, end: 1 }), frameRate: 3, repeat: -1 });
       this.anims.create({ key: 'quimera_andando', frames: this.anims.generateFrameNumbers('quimera', { start: 2, end: 5 }), frameRate: 10, repeat: -1 });
-      this.anims.create({ key: 'cobra_rasteja', frames: this.anims.generateFrameNumbers('cobra', { start: 0, end: 1 }), frameRate: 5, repeat: -1 });
+    }
+    // monstros da arte nova: medem o tamanho do mundo, ficam suaves e ganham as animações (<monstro>_<animação>)
+    for (const [k, M] of Object.entries(ARTE_MONSTROS)) {
+      const t = this.textures.get(k); reduzirTexturaHD(t, M.F); t.setFilter(Phaser.Textures.FilterMode.LINEAR);
+      for (const [a, quadros] of Object.entries(M.animacoes)) if (!this.anims.exists(`${k}_${a}`))
+        this.anims.create({ key: `${k}_${a}`, frames: quadros.map(frame => ({ key: k, frame })), frameRate: VELOCIDADE_ANIM[k]?.[a] || (a === 'parado' ? 3 : 10), repeat: -1 });
     }
     // arte em alta resolução: as texturas carregadas passam a medir o tamanho do mundo (src/util.js)
     for (const k of this.textures.getTextureKeys()) if (!k.startsWith('__') && this.textures.get(k).source[0] && this.textures.get(k).source[0].image instanceof HTMLImageElement) reduzirTexturaHD(this.textures.get(k));

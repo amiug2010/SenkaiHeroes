@@ -234,7 +234,7 @@ export const sistemaInimigos = {
     if (e.fase === 'investindo' && tentou > 1 && Math.hypot(e.x - ax0, e.y - ay0) < tentou*.3) this.baterNaParede(e);
     if (e.fase === 'rolando' && tentou > 1 && Math.hypot(e.x - ax0, e.y - ay0) < tentou*.3) this.rolagemBateu(e);   // golem do skinwalker
     const forma = e.forma || e.tipo;   // o skinwalker se comporta como a forma atual
-    if (vx && forma !== 'copia') e.s.setFlipX(['lobo', 'loboAlfa', 'loboSombrio', 'loboDourado', 'cobra', 'rato', 'aranha', 'chefe', 'lobisomem'].includes(forma) ? vx < 0 : false);
+    if (vx && forma !== 'copia') e.s.setFlipX(['lobo', 'loboAlfa', 'loboSombrio', 'loboDourado', 'cobra', 'rato', 'aranha', 'golem', 'golemAnciao', 'chefe', 'lobisomem'].includes(forma) ? vx < 0 : false);
     if (!e.M.foge && d < p.r + e.r + 4 + (e.corteRapido > 0 ? COPIA_SW.alcanceCorte : 0) + (e.alcanceArmaSW || 0) && e.fase !== 'dormindo' && e.fase !== 'pulando' && e.fase !== 'atordoado' && e.fase !== 'transformando' && !(e.tStun > 0) && !e.semContato) {
       const bruto = e.fase === 'investindo' ? e.M.danoInvestida : e.fase === 'bote' ? e.M.danoBote : e.fase === 'rolando' ? e.M.dano*2 : e.M.dano;
       const acertou = this.tomarDano(Math.round(danoChefe(e, bruto)*(e.berserk > 0 ? COPIA_SW.berserkDano : 1)), e);
@@ -283,16 +283,12 @@ export const sistemaInimigos = {
   // Trote dos lobos, balanço do golem e respiração do chefe.
   animarInimigo(e, vx, vy){
     const t = e.forma || e.tipo;   // o skinwalker anima como a forma atual
-    const mov = Math.hypot(vx, vy) > 1, ph = this.agora*(t === 'golem' ? 5 : 13) + e.sb.x*.01;
+    const mov = Math.hypot(vx, vy) > 1;
     if (t === 'chefe' || t === 'lobisomem' || t === 'quimera') { this.animarChefe(e, mov); return; }   // a quimera usa o corpo do lobisomem
     if (e.heroi || t === 'macaco') { this.animarSW(e, vx, vy); return; }                                 // cópias de heróis (e do próprio jogador)
-    if (t === 'rato') { e.s.y -= mov ? Math.abs(Math.sin(ph*1.4))*2 : 0; }
-    if (t === 'aranha') e.s.setAngle(mov ? Math.sin(ph*1.6)*6 : 0);
-    if (t === 'lobo' || t === 'loboAlfa') { e.s.y -= mov ? Math.abs(Math.sin(ph))*3 : 0; e.s.setAngle(mov ? Math.sin(ph)*4 : Math.sin(this.agora*2)*1); }
-    if (t === 'golem') e.s.setAngle(mov ? Math.sin(ph)*5 : 0);
-    if (t === 'cobra') {
-      if (e.fase === 'bote' || e.fase === 'preparandoBote') { e.s.anims.stop(); e.s.setFrame(e.fase === 'bote' ? 2 : 0); }
-      else if (mov) e.s.play('cobra_rasteja', true); else { e.s.anims.stop(); e.s.setFrame(0); }
-    }
+    // arte nova (ferramentas/arte/monstros_hd.py): anda e parado são animações de verdade
+    const tex = e.s.texture.key;
+    if (t === 'cobra' && (e.fase === 'bote' || e.fase === 'preparandoBote')) { e.s.play(e.fase === 'bote' ? 'cobra_bote' : 'cobra_preparo', true); return; }
+    if (this.anims.exists(`${tex}_anda`)) e.s.play(mov ? `${tex}_anda` : `${tex}_parado`, true);
   }
 };

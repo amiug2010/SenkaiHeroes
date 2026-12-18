@@ -22,7 +22,9 @@ FORA = {'objetos/bau.png', 'objetos/cavalo.png', 'monstros/macaco.png', 'monstro
         'monstros/loboGiganteFuria.png', 'monstros/quimera.png', 'monstros/cobra.png',
         # arte em alta definição (quadros de 160x240: ferramentas/arte/herois_hd.py, lista em src/dados/arteHD.json)
         *[f'personagens/{h}{s}.png' for h in _HD['herois'] + _HD['npcs'] for s in ('', '_maos')],
-        'personagens/chifreYone.png', 'personagens/cientistaDeitado.png'}
+        'personagens/chifreYone.png', 'personagens/cientistaDeitado.png',
+        # monstros da arte nova (ferramentas/arte/monstros_hd.py, lista em src/dados/arteMonstros.json)
+        *[f'monstros/{m}.png' for m in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'dados', 'arteMonstros.json')))]}
 
 
 def pecas():

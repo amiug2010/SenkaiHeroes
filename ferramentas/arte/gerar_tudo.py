@@ -25,8 +25,11 @@ MONSTROS = {'lobo', 'loboAlfa', 'golem', 'rato', 'aranha', 'loboGigante', 'loboG
 # ---- ambiente.py: solo, cenário e monstros (o script salva tudo numa pasta só) ----
 tmp = tempfile.mkdtemp()
 ambiente.gerar(tmp)
+import json  # noqa: E402
+MONSTROS_HD = set(json.load(open('src/dados/arteMonstros.json')))   # arte nova (monstros_hd.py): não sobrescrever
 for f in os.listdir(tmp):
     nome = f[:-4]
+    if nome in MONSTROS_HD: continue
     destino = 'mapas' if nome == 'chao' else 'monstros' if nome in MONSTROS else 'objetos'
     shutil.move(os.path.join(tmp, f), f'{A}/{destino}/{f}')
 # chão: o "ruído" de cada bloco refeito pixel a pixel na resolução nova (grão mais fino; tufos e ondas ficam)
