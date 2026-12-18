@@ -14,7 +14,7 @@ export const DESAFIOS = {
   senkai:    { nome: 'Punho de Senkai', desc: 'Derrote 5 monstros com golpes de Senkai (até 120 s). Os outros golpes não contam.', qtd: 5, tempo: 120, premio: { moedas: 25, item: 'tonico' } },
 };
 const PREMIO_REPETIDO = 5;   // moedas por vencer de novo um desafio
-const QUADRO = { x: 90, y: 19 };            // bloco do quadro de desafios
+const QUADRO = { x: 85, y: 16 };            // bloco do quadro de desafios (ao norte da praça, longe de portas e lampiões)
 const ANCIAO = { x: 145, y: 40 };           // onde o Golem Ancião dorme (canto leste da floresta)
 
 // meta: quantos derrotar; moedas: prêmio; bonus: texto do bônus (o efeito está em bonusTrofeu)
