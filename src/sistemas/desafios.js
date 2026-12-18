@@ -70,7 +70,7 @@ export const sistemaDesafios = {
     if (this.desafio) { this.faixa(`Você já está no desafio "${DESAFIOS[this.desafio.id].nome}". Termine ele primeiro!`, 3000); return; }
     const ids = Object.keys(DESAFIOS);
     const ops = [...ids.map(id => `${DESAFIOS[id].nome}${this.desafiosVencidos[id] ? ' ✔' : ''} (${this.textoRecorde(id)})`), 'Nada'];
-    const comecar = i => { const id = ids[i]; if (id) this.confirmarDesafio(id); };
+    const comecar = i => { const id = ids[i]; if (id) this.comecarDesafio(id); };
     const remoto = this.pedirAoConvidado && this.pedirAoConvidado('esc', { quem: 'Quadro de desafios', texto: 'Escolha um desafio. Ele começa assim que você aceitar.', opcoes: ops });
     if (remoto) { const idx = this.jogAtivo; remoto.then(i => this.comJogador(idx, () => comecar(i))); return; }
     this.rodarCena(async c => {
@@ -81,7 +81,6 @@ export const sistemaDesafios = {
       if (ok === 0) { this.estado = 'jogando'; this.comecarDesafio(ids[i]); }
     });
   },
-  confirmarDesafio(id){ this.comecarDesafio(id); },
 
   comecarDesafio(id){
     const D = DESAFIOS[id];
@@ -150,8 +149,7 @@ export const sistemaDesafios = {
   },
   anciaoDerrotado(e){
     this.anciaoVencido = true; this.anciao = null;
-    const i = this.inimigos.indexOf(e); if (i >= 0) this.inimigos.splice(i, 1);
-    this.time.delayedCall(500, () => { e.s.destroy(); e.sb.destroy(); });
+    this.removerInimigo(e);
     this.cameras.main.shake(700, .012);
     this.particulas.setParticleTint(0xb08a5a); this.particulas.explode(40, e.x, e.y - 30);
     this.faixa('Você derrotou o Golem Ancião! A floresta inteira respira aliviada.', 5000); som('conquista');

@@ -50,7 +50,7 @@ export const ITENS = {
   cogumeloDourado: { id: 'cogumeloDourado', nome: 'Cogumelo dourado', icone: 'assets/itens/cogumeloDourado.png', prova: true },
   flautaCogumelo: { id: 'flautaCogumelo', nome: 'Flauta Cogumelo', icone: 'assets/itens/flautaCogumelo.png', prova: true },
   // histórias dos moradores (src/sistemas/vila.js: as missões em sequência)
-  redePescador:  { id: 'redePescador', nome: 'Rede do Pescador', icone: 'assets/itens/redePescador.png', prova: true, desc: 'A rede que a maré levou. Leve para o Pescador' },
+  redePescador:  { id: 'redePescador', nome: 'Rede do Pescador', icone: 'assets/itens/redePescador.png', prova: true, desc: 'A rede que o vento levou. Leve para o Pescador' },
   sementes:      { id: 'sementes', nome: 'Sementes raras', icone: 'assets/itens/sementes.png', prova: true, desc: 'Já estão brotando! Leve para a Lavradora' },
   pipa:          { id: 'pipa', nome: 'Pipa', icone: 'assets/itens/pipa.png', prova: true, desc: 'A pipa da Criança' },
   pacoteMascate: { id: 'pacoteMascate', nome: 'Pacote lacrado', icone: 'assets/itens/pacoteMascate.png', prova: true, desc: 'Caiu da carroça do Mascate. Não abra!' },

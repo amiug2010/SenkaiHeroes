@@ -5,7 +5,6 @@ const imagemDoQuadro = f => { if (!f) return ''; const R = recorteReal(f), c = d
 import { T, MW, MH, MUNDO_W, ROXA_X0, ROXA_X1, REINO, MUSEU, ESTRADA, ARENA_COGUMELO , MH_ARCO, CASA_INT, ALDEIA } from '../mundo/constantes.js';
 import { MONSTROS } from '../dados/monstros.js';
 import { LOJAS } from './lojas.js';
-import { MISSOES_VILA } from './vila.js';
 import { TROFEUS } from './desafios.js';
 
 // Minimapa (canto da tela) e diário (tecla M): mapa grande, missões e bestiário.
@@ -71,9 +70,9 @@ export const sistemaDiario = {
     const L = [], [x0, x1] = this.limitesArea(), dentro = o => o.x/T >= x0 && o.x/T < x1;
     for (const it of this.interativos) {
       if (it.npc) continue;
-      const cor = { fogo: '#ff9a3c', poco: '#50dcff', portal: '#b46bff', pilar: '#ff4d6d', bau: '#ffd34d', bauVila: '#ffd34d', pesca: '#9fe8ff', piao: '#ffe066' }[it.tipo];
+      const cor = { fogo: '#ff9a3c', poco: '#50dcff', portal: '#b46bff', pilar: '#ff4d6d', bau: '#ffd34d', bauVila: '#ffd34d', pesca: '#9fe8ff' }[it.tipo];
       const cor2 = cor || (it.tipo === 'busca' ? '#ffe066' : null);
-      if (cor2 && dentro(it)) L.push({ x: it.x, y: it.y, cor: cor2, forma: it.tipo === 'piao' || it.tipo === 'busca' ? 'estrela' : 'ponto' });
+      if (cor2 && dentro(it)) L.push({ x: it.x, y: it.y, cor: cor2, forma: it.tipo === 'busca' ? 'estrela' : 'ponto' });
     }
     for (const n of this.npcs || []) {
       if (!dentro(n) || !n.b.c.visible) continue;

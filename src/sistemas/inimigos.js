@@ -24,6 +24,24 @@ export const sistemaInimigos = {
     return x > (m1(y/T) + 3)*T && x < (MUNDO_W - 2)*T && Math.hypot(x/T - VC.x, y/T - VC.y) > 20 && Math.hypot(x/T - BA.x, y/T - BA.y) > 12;
   },
 
+  // um lugar livre de grama (ou areia) numa região do mundo normal
+  lugarLivre(zona){
+    for (let n = 0; n < 600; n++) {
+      const ty = 3 + Math.random()*(MH - 6), [a, b] = zona === 'praia' ? [praia(ty) + 1, m0(ty) - 3] : [m1(ty) + 3, MUNDO_W - 2];
+      const x = (a + Math.random()*(b - a))*T, y = ty*T;
+      if ([1, 2, 3].includes(this.tile(x, y)) && !this.bloqueado(x, y, 16) && this.naZona(x, y, zona)) return { x, y };
+    }
+    return null;
+  },
+
+  // Tira um monstro do jogo de vez (os de evento e os chefes escondidos não renascem).
+  // sumir: em ms, some devagar (ele não foi derrotado: o dia chegou); sem isso, espera a explosão de partículas e apaga.
+  removerInimigo(e, sumir){
+    const i = this.inimigos.indexOf(e); if (i >= 0) this.inimigos.splice(i, 1);
+    if (sumir) this.tweens.add({ targets: [e.s, e.sb], alpha: 0, duration: sumir, onComplete: () => { e.s.destroy(); e.sb.destroy(); } });
+    else this.time.delayedCall(500, () => { e.s.destroy(); e.sb.destroy(); });
+  },
+
   criarInimigo(tipo, zona){
     if (zona === 'praia' && this.mapaEncolhido) return;   // a praia sumiu junto com a montanha (src/sistemas/mapa.js: encolherMapa)
     if (this.boxe && zona !== 'boxe') { this.time.delayedCall(3000, () => this.criarInimigo(tipo, zona)); return; }   // luta de boxe: espera acabar

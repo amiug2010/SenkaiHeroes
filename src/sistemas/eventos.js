@@ -1,4 +1,3 @@
-import { T, MH, MUNDO_W, m1, m0, praia } from '../mundo/constantes.js';
 import { som } from '../audio/efeitos.js';
 
 // Mundo que reage: coisas que acontecem sozinhas conforme a hora do dia.
@@ -67,10 +66,7 @@ export const sistemaEventos = {
 
   // monstro de evento que sai de cena sem morrer (o dia chegou): some devagar
   sumirInimigo(e){
-    this.apagarLuz(e);
-    const i = this.inimigos.indexOf(e); if (i < 0) return;
-    this.inimigos.splice(i, 1);
-    this.tweens.add({ targets: [e.s, e.sb], alpha: 0, duration: 900, onComplete: () => { e.s.destroy(); e.sb.destroy(); } });
+    this.apagarLuz(e); this.removerInimigo(e, 900);
   },
   tirarDourado(){ if (this.ev.dourado) { this.sumirInimigo(this.ev.dourado); this.ev.dourado = null; } },
   // tira da lista os que já foram derrotados
@@ -81,9 +77,7 @@ export const sistemaEventos = {
   },
   // derrotado: sai da lista de monstros (ele não renasce)
   aoDerrotarEvento(e){
-    this.apagarLuz(e);
-    const i = this.inimigos.indexOf(e); if (i >= 0) this.inimigos.splice(i, 1);
-    this.time.delayedCall(500, () => { e.s.destroy(); e.sb.destroy(); });
+    this.apagarLuz(e); this.removerInimigo(e);
     if (e.tipo === 'loboDourado') { this.eventosVistos.douradoVencido = true; this.faixa('Você pegou o lobo dourado! Olha quanta moeda!', 3500); som('conquista'); this.conquistar('dourado'); }
   },
 
@@ -126,16 +120,6 @@ export const sistemaEventos = {
     this.tweens.killTweensOf([s.spr, s.brilho]);
     if (devagar) this.tweens.add({ targets: [s.spr, s.brilho], alpha: 0, duration: 800, onComplete: () => { s.spr.destroy(); s.brilho.destroy(); } });
     else { s.spr.destroy(); s.brilho.destroy(); }
-  },
-
-  // um lugar livre de grama (ou areia) numa região do mundo normal
-  lugarLivre(zona){
-    for (let n = 0; n < 600; n++) {
-      const ty = 3 + Math.random()*(MH - 6), [a, b] = zona === 'praia' ? [praia(ty) + 1, m0(ty) - 3] : [m1(ty) + 3, MUNDO_W - 2];
-      const x = (a + Math.random()*(b - a))*T, y = ty*T;
-      if ([1, 2, 3].includes(this.tile(x, y)) && !this.bloqueado(x, y, 16) && this.naZona(x, y, zona)) return { x, y };
-    }
-    return null;
   },
 
   // pontos no mapa do diário e no minimapa

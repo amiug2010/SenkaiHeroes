@@ -357,6 +357,20 @@ def fechar_capuz(q):
     return o
 
 
+def reduzir_metade(rgba):
+    """Folha dos NPCs pela metade (quadros de 80x120; no mundo continuam 32x48). Cada folha cheia ocupa ~6 MB de memória
+    de vídeo e são 80 folhas de NPC: pela metade, o jogo gasta 4x menos (e no mundo, de 32x48, não dá para ver a diferença).
+    Os heróis ficam inteiros (aparecem grandes na escolha de herói). Reduz com a cor pré-multiplicada pela transparência,
+    para a borda não escurecer."""
+    f = rgba.astype(np.float32); a = f[..., 3:4] / 255
+    f[..., :3] *= a
+    h, w = rgba.shape[:2]
+    r = cv2.resize(f, (w // 2, h // 2), interpolation=cv2.INTER_AREA)
+    al = r[..., 3:4] / 255
+    r[..., :3] = np.where(al > 0, r[..., :3] / np.maximum(al, 1e-6), 0)
+    return np.clip(np.rint(r), 0, 255).astype(np.uint8)
+
+
 def gerar(nome, ficha_png, pasta):
     ficha = cv2.cvtColor(cv2.imread(ficha_png), cv2.COLOR_BGR2RGB)
     troca = LINHA_TROCADA.get(nome, {})
@@ -376,6 +390,8 @@ def gerar(nome, ficha_png, pasta):
             sl = (slice(r * FH, (r + 1) * FH), slice(c * FW, (c + 1) * FW))
             corpo[sl] = q; maos[sl] = mp   # o corpo fica inteiro; as mãos separadas servem só para o brilho do Senkai
             if nome == 'yone': chif[sl] = chifre(q, DIRS[r])
+    if nome not in HEROIS:   # NPCs: folha com metade da resolução (veja reduzir_metade)
+        corpo, maos = reduzir_metade(corpo), reduzir_metade(maos)
     Image.fromarray(corpo).save(f'{pasta}/{nome}.png')
     Image.fromarray(maos).save(f'{pasta}/{nome}_maos.png')
     if nome == 'yone': Image.fromarray(chif).save(f'{pasta}/chifreYone.png')

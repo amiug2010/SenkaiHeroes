@@ -15,8 +15,13 @@ export const HEROIS_HD = ['xeno', 'gatovei', 'kaiser', 'lucas', 'yone'];
 export const NPCS_HD = ARTE.npcs;
 export const ARTE_HD = [...HEROIS_HD, ...NPCS_HD];
 const RETRATOS_HD = ARTE.retratos;   // public/assets/retratos/<id>.png
-const ESCALA_HD = 5, COLUNAS_HD = 8, QUADRO_HD = [160, 240];
+const COLUNAS_HD = 8, QUADRO_HD = [160, 240];
 const ehHD = id => ARTE_HD.includes(id);
+// Os NPCs têm a folha pela metade (quadros de 80x120: ferramentas/arte/herois_hd.py, reduzir_metade), para gastar
+// 4x menos memória de vídeo; os heróis ficam inteiros. No mundo, todos medem 32x48.
+export const METADE_HD = id => ehHD(id) && !HEROIS_HD.includes(id);
+const quadroHD = id => METADE_HD(id) ? [QUADRO_HD[0]/2, QUADRO_HD[1]/2] : QUADRO_HD;
+const escalaHD = id => quadroHD(id)[0]/32;   // quantos pixels da imagem por pixel do mundo (5 nos heróis, 2,5 nos NPCs)
 
 // Os 8 setores de direção (a partir da direita, no sentido horário) → linha da folha e se espelha.
 const SETORES = [
@@ -36,7 +41,7 @@ const chavesArmadura = id => [...PECAS_ARMADURA.map(p => chaveArmadura(p, id)), 
 
 export function carregarHerois(cena, ids){
   for (const id of ids) {
-    const [fw, fh] = ehHD(id) ? QUADRO_HD : [QUADRO_L, QUADRO_A];
+    const [fw, fh] = ehHD(id) ? quadroHD(id) : [QUADRO_L, QUADRO_A];
     cena.load.spritesheet(id, `assets/personagens/${id}.png`, { frameWidth: fw, frameHeight: fh });
     cena.load.spritesheet(id + '_maos', `assets/personagens/${id}_maos.png`, { frameWidth: fw, frameHeight: fh });
     if (ehHD(id)) { if (RETRATOS_HD.includes(id)) cena.load.image('retrato_' + id, `assets/retratos/${id}.png`); continue; }   // retrato grande da caixa de diálogo
@@ -55,7 +60,7 @@ export function criarAnimacoesHerois(cena, ids){
   // arte HD: as texturas "encolhem" 5x (um quadro de 160x240 ocupa 32x48 no mundo) e são suavizadas ao reduzir
   for (const id of ids) if (ehHD(id)) for (const k of [id, id + '_maos', ...(id === 'yone' ? ['chifreYone'] : []), ...(id === 'xeno' ? ['cientistaDeitado'] : [])]) {
     const t = cena.textures.exists(k) && cena.textures.get(k);
-    if (t) { reduzirTexturaHD(t, ESCALA_HD); t.setFilter(Phaser.Textures.FilterMode.LINEAR); }
+    if (t) { reduzirTexturaHD(t, k === 'cientistaDeitado' || k === 'chifreYone' ? 5 : escalaHD(id)); t.setFilter(Phaser.Textures.FilterMode.LINEAR); }
   }
   for (const id of ids) {
     const hdArte = ehHD(id), cols = hdArte ? COLUNAS_HD : COLUNAS, nParado = hdArte ? 4 : 2;

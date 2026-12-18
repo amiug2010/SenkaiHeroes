@@ -39,8 +39,8 @@ export const sistemaDialogo = {
     ctx.clearRect(0, 0, cv.width, cv.height); ctx.imageSmoothingEnabled = false;
     if (!fr) return;
     if (ARTE_HD.includes(id)) {   // arte nova (quadro de 160x240): a cabeça, reduzida para o retrato pequeno, com as mãos já no desenho
-      const R = recorteReal(fr); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(fr.source.image, R.x + 12, R.y + 6, 136, 128, 0, 0, cv.width, cv.height);
+      const R = recorteReal(fr), k = R.w/160; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';   // (k: os NPCs têm a folha pela metade)
+      ctx.drawImage(fr.source.image, R.x + 12*k, R.y + 6*k, 136*k, 128*k, 0, 0, cv.width, cv.height);
       return;
     }
     // a parte de cima do quadro (32 x 30) ampliada para caber no retrato
@@ -184,7 +184,7 @@ export const sistemaDialogo = {
     // em cima do túmulo de um amigo, o botão de interagir serve para reviver (segurando); no celular, o botão precisa aparecer
     const tumba = !p.morto && !!(this.tumulos && this.tumulos.some(t => Math.hypot(t.x - p.x, t.y - p.y) < 34));
     if (tumba) alvo = null;
-    const acao = { fogo: 'descansar na fogueira', bau: 'abrir o baú', bauVila: 'abrir o baú da vila', pesca: 'pescar', painelLab: 'usar o painel da porta', bilhete: 'pegar o papel', portal: 'entrar no portal', pilar: 'tocar no pilar', piao: 'pegar o pião', achado: 'pegar o objeto perdido', exposicao: 'ver a exposição', porta: 'bater na porta' };
+    const acao = { fogo: 'descansar na fogueira', bau: 'abrir o baú', bauVila: 'abrir o baú da vila', pesca: 'pescar', painelLab: 'usar o painel da porta', bilhete: 'pegar o papel', portal: 'entrar no portal', pilar: 'tocar no pilar', achado: 'pegar o objeto perdido', exposicao: 'ver a exposição', porta: 'bater na porta' };
     const txt = tumba ? 'segurar para reviver' : alvo && alvo.rotulo ? (typeof alvo.rotulo === 'function' ? alvo.rotulo() : alvo.rotulo) : alvo ? (alvo.tipo === 'fogo' && this.receitasPossiveis().length ? 'cozinhar ou descansar' : acao[alvo.tipo] || ((LOJAS[alvo.npc.id] && !this.falasMissaoVila(alvo.npc) && !(alvo.npc.doReino && this.falasMissaoCogumelo(alvo.npc))) ? 'ver a loja de ' : 'conversar com ') + alvo.npc.nome) : '';
     if (this.onlineNormal && this.jogadores) {   // Normal online: cada convidado recebe o aviso dele; aqui aparece só o do anfitrião
       (this._avisosOn = this._avisosOn || [])[idx] = txt;
@@ -203,7 +203,6 @@ export const sistemaDialogo = {
       else if (alvo.tipo === 'fogo') this.menuFogueira(alvo); else if (alvo.tipo === 'bau') this.abrirBau(alvo);
       else if (alvo.tipo === 'bauVila') this.abrirBauVila(); else if (alvo.tipo === 'pesca') this.pescar(); else if (alvo.tipo === 'painelLab') this.usarPainelLab(); else if (alvo.tipo === 'bilhete') this.pegarBilhete(alvo);
       else if (alvo.tipo === 'portal') this.viajarPortal(alvo); else if (alvo.tipo === 'pilar') this.usarPilar(alvo);
-      else if (alvo.tipo === 'piao') this.pegarPiao();
       else if (alvo.tipo === 'achado') this.pegarAchado(alvo); else if (alvo.tipo === 'exposicao') this.verExposicao();
       else if (alvo.tipo === 'porta') this.baterNaPorta(alvo);
       else this.falar(alvo.npc);

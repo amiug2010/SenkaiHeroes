@@ -1,5 +1,4 @@
 import { $ } from '../util.js';
-import { T, MH, MUNDO_W, m1, m0, praia } from '../mundo/constantes.js';
 import { ITENS } from './missoes.js';
 import { som } from '../audio/efeitos.js';
 
@@ -22,7 +21,7 @@ export const MISSOES_VILA = {
                         'Elas vêm da floresta. Derrota {qtd} delas pra mim?'],
                lembrete: 'As cobras continuam lá na floresta. Faltam {falta}.',
                fim: ['Você conseguiu! A colheita está salva.', 'Leve essas moedas e uma torta de frutas, quentinha.'] },
-  brinquedo: { npc: 'crianca', titulo: 'O pião perdido', busca: 'brinquedo', moedas: 6, xp: 10,
+  brinquedo: { npc: 'crianca', titulo: 'O pião perdido', busca: 'brinquedo', zona: 'floresta', moedas: 6, xp: 10,
                pedido: ['Herói... eu perdi meu pião na floresta. Fui brincar escondido e ele caiu em algum lugar...',
                         'Eu não lembro onde! Pode ser em qualquer canto da floresta. Você procura pra mim? Ele brilha um pouquinho.'],
                lembrete: 'Achou meu pião? Ele é azul e vermelho e brilha um pouquinho. Pode estar em qualquer lugar da floresta...',
@@ -65,10 +64,10 @@ export const MISSOES_VILA = {
   // requer: missões (ou 'loboGigante') que precisam estar concluídas. busca + zona: um objeto perdido aparece num lugar
   // sorteado da região. entrega: trazer itens que o jogador já tem (pesca, comida...). segredos: quantos segredos achados.
   // vantagem: a última missão de cada história dá uma vantagem que muda o jogo (VANTAGENS, abaixo).
-  redeMare:  { npc: 'pescador', titulo: 'A rede que a maré levou', requer: ['lobos'], busca: 'redePescador', zona: 'praia', moedas: 10, xp: 15,
-               pedido: ['Sabe aquela tempestade de anteontem? A maré levou minha rede de pesca embora.',
-                        'Ela deve ter parado em algum canto da praia, a oeste. Tem uma boia laranja, não tem como errar.'],
-               lembrete: 'Achou minha rede? Procure pela praia, a oeste. Ela tem uma boia laranja.',
+  redeMare:  { npc: 'pescador', titulo: 'A rede que o vento levou', requer: ['lobos'], busca: 'redePescador', zona: 'floresta', moedas: 10, xp: 15,
+               pedido: ['Sabe aquela ventania de anteontem? Levou minha rede de pesca, que estava secando no varal.',
+                        'Ela deve ter parado em algum canto da floresta. Tem uma boia laranja, não tem como errar.'],
+               lembrete: 'Achou minha rede? Procure pela floresta. Ela tem uma boia laranja.',
                fim: ['Minha rede! Um pouco rasgada, mas nada que uma linha não resolva.', 'Toma, pelo trabalho. E volte depois, que eu tenho mais um pedido.'] },
   peixeAssado: { npc: 'pescador', titulo: 'Jantar do Pescador', requer: ['redeMare'], entrega: { item: 'peixeAssado', qtd: 2 }, moedas: 12, xp: 20, vantagem: 'anzol',
                pedido: ['Vou te contar um segredo: eu passo o dia pescando e nunca tenho tempo de assar um peixe pra mim.',
@@ -151,7 +150,7 @@ export const LIMITE_MISSOES = 1;   // missões secundárias ao mesmo tempo
 export const sistemaVila = {
   iniciarVila(){
     this.missoesVila = Object.fromEntries(TODAS_VILA.map(k => [k, { estado: 'nenhuma', n: 0 }]));
-    this.piao = null; this.buscas = {}; this.vantagens = {};
+    this.buscas = {}; this.vantagens = {};
   },
 
   // ---------- vantagens das histórias dos moradores ----------
@@ -268,7 +267,7 @@ export const sistemaVila = {
   aceitarMissaoVila(k){
     const s = this.missoesVila[k]; s.estado = 'aceita'; s.n = 0;
     if (MISSOES_VILA[k].qtd) s.qtd = MISSOES_VILA[k].qtd*this.multMissao();   // buscar um item não muda com o grupo
-    if (k === 'brinquedo') this.colocarPiao(); else if (MISSOES_VILA[k].busca) this.colocarBusca(k);
+    if (MISSOES_VILA[k].busca) this.colocarBusca(k);
     this.faixa(`Nova missão: ${MISSOES_VILA[k].titulo}`, 3200); som('missao');
     this.atualizarTextoVila(); this.salvar();
   },
@@ -311,43 +310,13 @@ export const sistemaVila = {
     const j = this.mochila.indexOf(id); if (j >= 0) this.mochila.splice(j, 1);
   },
 
-  // ---------- o pião perdido ----------
-  colocarPiao(){
-    if (this.piao || this.temItem('brinquedo')) return;
-    // um lugar livre qualquer da floresta (onde os monstros andam), sorteado de novo a cada vez
-    let x = 0, y = 0;
-    for (let n = 0; n < 600; n++) {
-      x = (m1(25) + 4 + Math.random()*(MUNDO_W - m1(25) - 8))*T; y = (3 + Math.random()*(MH - 6))*T;
-      if ([2, 3].includes(this.tile(x, y)) && !this.bloqueado(x, y, 16) && this.naZona(x, y, 'floresta')) break;
-    }
-    const spr = this.add.image(x, y, 'brinquedo').setOrigin(.5, .8).setDepth(y).setScale(1.5);
-    const brilho = this.add.circle(x, y - 6, 16, 0xfff2a8, .35).setDepth(y - 1);
-    this.tweens.add({ targets: brilho, scale: 1.6, alpha: 0, duration: 1100, repeat: -1 });
-    this.piao = { x, y, spr, brilho };
-    this.interativos.push({ tipo: 'piao', x, y, raio: 44 });
-  },
-
-  pegarPiao(){
-    if (!this.piao) return;
-    if (this.receberItem('brinquedo') === 'cheia') { this.faixa('A barra e a mochila estão cheias. Libere um espaço para pegar o pião.', 3000); return; }
-    this.piao.spr.destroy(); this.piao.brilho.destroy();
-    this.interativos = this.interativos.filter(i => i.tipo !== 'piao'); this.piao = null;
-    this.missoesVila.brinquedo.estado = 'pronta';
-    this.faixa('Você achou o pião! Leve para a Criança, na vila.', 3500); som('moeda');
-    this.atualizarTextoVila();
-  },
-
-  // ---------- objetos perdidos das histórias (rede, sementes, pipa...) ----------
-  // Aparece num lugar livre sorteado da região da missão, com um brilho em volta.
+  // ---------- objetos perdidos das missões (o pião, a rede, as sementes...) ----------
+  // Aparece num lugar livre sorteado da região da missão (lugarLivre: src/sistemas/inimigos.js), com um brilho em volta.
   colocarBusca(k){
     const M = MISSOES_VILA[k];
     if (!M.busca || this.buscas[k] || this.temItem(M.busca)) return;
-    let x = 0, y = 0;
-    for (let n = 0; n < 900; n++) {
-      const ty = 3 + Math.random()*(MH - 6), [a, b] = M.zona === 'praia' ? [praia(ty) + 1, m0(ty) - 3] : [m1(ty) + 3, MUNDO_W - 2];
-      x = (a + Math.random()*(b - a))*T; y = ty*T;
-      if ([1, 2, 3].includes(this.tile(x, y)) && !this.bloqueado(x, y, 16) && this.naZona(x, y, M.zona)) break;
-    }
+    const ponto = this.lugarLivre(M.zona); if (!ponto) return;
+    const { x, y } = ponto;
     const spr = this.add.image(x, y, M.busca).setOrigin(.5, .8).setDepth(y).setScale(1.4);
     const brilho = this.add.circle(x, y - 6, 16, 0xfff2a8, .35).setDepth(y - 1);
     this.tweens.add({ targets: brilho, scale: 1.6, alpha: 0, duration: 1100, repeat: -1 });
@@ -369,7 +338,7 @@ export const sistemaVila = {
     for (const k of TODAS_VILA) {
       const M = MISSOES_VILA[k];
       if (!M.busca || this.missoesVila[k].estado !== 'aceita' || this.temItem(M.busca)) continue;
-      if (k === 'brinquedo') this.colocarPiao(); else this.colocarBusca(k);
+      this.colocarBusca(k);
     }
   },
 
