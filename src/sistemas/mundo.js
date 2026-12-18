@@ -5,9 +5,9 @@
 // ---------- dificuldade ----------
 const CHAVE_DIF = 'senkaiHeroes.dificuldade';
 export const DIFICULDADES = {
-  facil:   { nome: 'Fácil',   danoRecebido: .65, perdaMoedas: .1, chanceItem: .3 },
-  normal:  { nome: 'Normal',  danoRecebido: 1,   perdaMoedas: .2, chanceItem: .5 },
-  dificil: { nome: 'Difícil', danoRecebido: 1.35, perdaMoedas: .3, chanceItem: .7 },
+  facil:   { nome: 'Fácil',   danoRecebido: .65, chanceItem: .3 },
+  normal:  { nome: 'Normal',  danoRecebido: 1,   chanceItem: .5 },
+  dificil: { nome: 'Difícil', danoRecebido: 1.35, chanceItem: .7 },
 };
 export function dificuldade(){ try { const d = localStorage.getItem(CHAVE_DIF); return DIFICULDADES[d] ? d : 'normal'; } catch { return 'normal'; } }
 export function mudarDificuldade(d){ try { localStorage.setItem(CHAVE_DIF, d); } catch {} }

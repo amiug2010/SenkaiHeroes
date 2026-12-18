@@ -128,6 +128,8 @@ export const DICAS_DERROTA = [
   'Robson: "Músculo nenhum ganha de quem não desiste."',
   'Robson: "Ninguém nasce forte. A gente vai ficando."',
   'Dica: defender no instante exato do golpe faz uma defesa perfeita.',
+  'Dica: suas moedas ficam num túmulo perto de onde você caiu. Bata nele para recuperar, mas cuidado: se cair de novo antes, elas somem.',
+  'Robson: "Volta lá e pega o que é seu. As moedas não andam sozinhas."',
   'Dica: bater num monstro logo depois de um aliado dá Combo (+25%).',
   'Dica: monstro tonto leva Crítico (+30%). Empurre ele contra uma árvore!',
   'Dica: jogar um monstro contra outro machuca os dois.',

@@ -133,6 +133,7 @@ export const sistemaOnlineNormal = {
       if (salvo) for (const c of ['nivel', 'xp', 'pontos', 'ouro', 'mochila', 'tipoMochila', 'armaduras', 'vestido', 'tecnica', 'dashCortante']) if (salvo[c] !== undefined) jg[c] = salvo[c];
       while (jg.itens.length < 3) jg.itens.push(null);
       this.jogadores.push(jg);
+      if (salvo && salvo.tumulo) this.comJogador(idx, () => this.mostrarTumulo(salvo.tumulo));   // as moedas que ele deixou (só ele vê)
     }
     if (O.remotos[id] && O.remotos[id].canal) O.remotos[id].canal.fechar(false);
     const R = O.remotos[id] = { id, idx, nome: j.nome || 'Amigo', est: { enviado: new Map() }, tp: 1, ult: null, cont: {}, dom: {}, ctl: 'h', q: 0, obstVer: -1, reqs: [], ent: null,
@@ -250,6 +251,7 @@ export const sistemaOnlineNormal = {
       const d = this.dadosJogador(R.idx), p = d.p, e = R.ent || {};
       const cx = e.cx ?? p.x, cy = e.cy ?? p.y, vw = (e.vw || 1200)/2 + 420, vh = (e.vh || 800)/2 + 420;
       const pular = new Set([d.seta, d.arco]); if (R.ctl === 'c') pular.add(d.boneco.c);
+      for (const o of this.pecasTumulosDeOutros(R.idx)) pular.add(o);   // cada um só vê o próprio túmulo (src/sistemas/tumulo.js)
       const dd = {};
       for (const [id, v] of Object.entries(dom)) { const s = v.join('\u0001'); if (R.dom[id] !== s) { R.dom[id] = s; dd[id] = v; } }
       const vis = diferencas(this, R.est, { x0: cx - vw, y0: cy - vh, x1: cx + vw, y1: cy + vh }, pular, cache);
@@ -349,6 +351,7 @@ export const sistemaOnlineNormal = {
       const d = this.dadosJogador(i), o = {};
       for (const c of ['nivel', 'xp', 'pontos', 'ouro', 'flechas', 'mochila', 'tipoMochila', 'armaduras', 'vestido', 'tecnica', 'dashCortante']) o[c] = d[c];
       o.itens = d.itens.map(it => it && it.id); o.atrib = { F: d.h.F, I: d.h.I, V: d.h.V, C: d.h.C }; o.skMax = d.h.sk;
+      o.tumulo = this.dadosTumulo(d.tumulo);
       L.push({ heroi: d.heroiId, dados: o });
     });
     return L;

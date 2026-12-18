@@ -60,6 +60,9 @@ export const sistemaCombate = {
       const d = Math.hypot(e.x - p.x, e.y - p.y) - (e.r || 0);
       if (d < dm && this.visao(p.x, p.y, e.x, e.y, null)) { dm = d; melhor = e; }
     }
+    // o túmulo das moedas, quando não há monstro mais perto (src/sistemas/tumulo.js)
+    const t = this.tumulo;
+    if (t && Math.hypot(t.x - p.x, t.y - 12 - p.y) < Math.min(dm, 90)) melhor = { x: t.x, y: t.y - 4 };
     if (melhor) p.ang = Math.atan2(melhor.y - 8 - (p.y - 12), melhor.x - p.x);
   },
 
@@ -122,7 +125,8 @@ export const sistemaCombate = {
     const cogus = (this.arvoresCogu || []).filter(o => o.ativo !== false && noArco(o.x, o.y, o.r));   // Reino dos Cogumelos: árvores-cogumelo
     const arvores = this.obstaculos.filter(o => (o.arvore || (o.roxa && machado)) && o.ativo !== false && noArco(o.x, o.y, o.r) && this.visao(p.x, p.y, o.x, o.y, o));
     const objetos = this.obstaculos.filter(o => o.quebravel && o.ativo !== false && noArco(o.x, o.y, o.r) && this.visao(p.x, p.y, o.x, o.y, o));
-    const temAlvo = inimigos.length || esp || arvores.length || objetos.length || cogus.length;
+    const tumulo = this.tumuloNoGolpe(noArco);   // o túmulo das moedas (src/sistemas/tumulo.js)
+    const temAlvo = inimigos.length || esp || arvores.length || objetos.length || cogus.length || tumulo;
     for (const o of cogus) this.baterCogumelo(o);   // qualquer golpe conta (2 golpes e a árvore estoura)
     p.ultimoCombate = this.agora;
     let res;
@@ -140,6 +144,7 @@ export const sistemaCombate = {
     if (!temAlvo) return;
     // objetos do laboratório não desviam: qualquer golpe quebra
     for (const o of objetos) this.quebrarObjeto(o);
+    if (tumulo) this.quebrarTumulo();   // quebra com qualquer golpe, mesmo o que "erra"
     // o machadinho derruba qualquer árvore que ele acertar, mesmo quando o golpe "erra"
     if (machado && arvores.length) { for (const o of arvores) this.derrubarArvore(o, o.x - p.x); arvores.length = 0; }
     if (res === 'erro') { if (inimigos.length || esp) this.texto(p.x, p.y - 56, 'Errou!', '#c9d4d8'); return; }

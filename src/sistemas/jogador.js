@@ -407,7 +407,7 @@ export const sistemaJogador = {
     if (this.jogadores) this.usar(0);
     $('fimTitulo').textContent = 'Game over'; $('bDeNovo').textContent = 'Tentar de novo (R)'; $('bTrocar').textContent = 'Trocar herói (Enter)'; $('bDeNovo').disabled = false;
     this.estado = 'fim'; $('fimMotivo').textContent = motivo; $('fimDica').textContent = this.dicaDerrota(); $('fim').classList.add('on'); som('morte'); this.conquistar('morrer');
-    const perda = this.punirMorte();   // perde moedas e, às vezes, um item (src/sistemas/save.js)
+    const perda = this.punirMorte();   // as moedas vão para um túmulo e, às vezes, perde um item (src/sistemas/save.js)
     if (perda) $('fimMotivo').textContent = motivo + ' ' + perda;
     if (this.modoDev) {   // teste de desenvolvedor: depois do game over, volta ao lobby sozinho
       $('fimMotivo').textContent = motivo + ' Voltando ao lobby...';

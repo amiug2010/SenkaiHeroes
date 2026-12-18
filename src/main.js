@@ -195,7 +195,7 @@ $('bCompartilhar').addEventListener('click', () => compartilharProgresso());
 const mostrarDificuldade = () => {
   const d = dificuldade(), D = DIFICULDADES[d];
   document.querySelectorAll('#abasDificuldade button').forEach(b => b.classList.toggle('sel', b.dataset.dif === d));
-  $('textoDificuldade').textContent = `Dano recebido: ${Math.round(D.danoRecebido*100)}% · ao desmaiar, perde ${Math.round(D.perdaMoedas*100)}% das moedas e tem ${Math.round(D.chanceItem*100)}% de chance de perder um item`;
+  $('textoDificuldade').textContent = `Dano recebido: ${Math.round(D.danoRecebido*100)}% · ao desmaiar, as moedas ficam num túmulo (bata nele para recuperar) e há ${Math.round(D.chanceItem*100)}% de chance de perder um item`;
 };
 document.querySelectorAll('#abasDificuldade button').forEach(b => b.addEventListener('click', () => { mudarDificuldade(b.dataset.dif); mostrarDificuldade(); }));
 mostrarDificuldade();

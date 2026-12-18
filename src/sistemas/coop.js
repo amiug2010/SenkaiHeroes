@@ -23,7 +23,7 @@ import { toque } from '../ui/toque.js';
 
 // o que é de cada jogador (o resto da cena, como as missões e a história, é do grupo)
 const CHAVES = ['p', 'h', 'boneco', 'seta', 'heroiId', 'corSenkai', 'itens', 'slot', 'mochila', 'tipoMochila', 'armaduras', 'vestido',
-  'tecnica', 'dashCortante', 'recargaTecnica', 'barreiraK', 'bolaFora', 'nivel', 'xp', 'pontos', 'ouro', 'flechas', '_anda', '_vel', 'teclas', 'gTec', 'arco', 'tFaiscaTec'];
+  'tecnica', 'dashCortante', 'recargaTecnica', 'barreiraK', 'bolaFora', 'nivel', 'xp', 'pontos', 'ouro', 'flechas', '_anda', '_vel', 'teclas', 'gTec', 'arco', 'tFaiscaTec', 'tumulo'];
 // o que vai para o save, por herói do Jogador 2
 const CHAVES_SAVE = ['nivel', 'xp', 'pontos', 'ouro', 'flechas', 'mochila', 'tipoMochila', 'armaduras', 'vestido', 'tecnica', 'dashCortante'];
 export const REVIVER = { tempo: 10, tempoKaiser: 5, raio: 34, vidaVolta: .5 };
@@ -93,6 +93,7 @@ export const sistemaCoop = {
     };
     if (salvo) for (const c of CHAVES_SAVE) if (salvo[c] !== undefined) this.jogadores[1][c] = salvo[c];
     while (this.jogadores[1].itens.length < 3) this.jogadores[1].itens.push(null);
+    if (salvo && salvo.tumulo) this.comJogador(1, () => this.mostrarTumulo(salvo.tumulo));   // as moedas do Jogador 2 (src/sistemas/tumulo.js)
     $('h2Nome').textContent = h.nome;
     this.desenharItensJ2();
   },
@@ -197,6 +198,7 @@ export const sistemaCoop = {
       cam.setViewport(0, 0, W, H);
       cam.startFollow(this.alvoCam, true, .12, .12);
     }
+    this.visaoTumulos();   // com a tela dividida, cada metade só mostra o túmulo do seu jogador
   },
 
   // Setas na borda da tela apontando para o outro jogador:
@@ -370,6 +372,7 @@ export const sistemaCoop = {
     const d = this.dadosJogador(1), o = {};
     for (const c of CHAVES_SAVE) o[c] = d[c];
     o.itens = d.itens.map(it => it && it.id); o.atrib = { F: d.h.F, I: d.h.I, V: d.h.V, C: d.h.C }; o.skMax = d.h.sk;
+    o.tumulo = this.dadosTumulo(d.tumulo);
     return { heroi: d.heroiId, dados: o };
   },
 };

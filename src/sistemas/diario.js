@@ -78,6 +78,7 @@ export const sistemaDiario = {
       const robson = n.id === 'robson' && this.missaoLobo === 'nenhuma' && this.vilaConcluida();
       L.push({ x: n.x, y: n.y, cor: missao || robson ? '#ffe066' : LOJAS[n.id] ? '#f2c14e' : '#e8e0c8', forma: missao || robson ? 'alerta' : LOJAS[n.id] ? 'loja' : 'npc' });
     }
+    if (this.tumulo && dentro(this.tumulo)) L.push({ x: this.tumulo.x, y: this.tumulo.y, cor: '#ffd34d', forma: 'tumulo' });   // as moedas de quando desmaiou
     const ch = this.chefe;
     if (ch && ch.s.visible && dentro(ch)) L.push({ x: ch.x, y: ch.y, cor: this.arenaTrancada ? '#8a8a9a' : '#ff3b3b', forma: 'chefe' });
     return L;
@@ -88,6 +89,7 @@ export const sistemaDiario = {
     ctx.fillStyle = m.cor; ctx.strokeStyle = '#0b141a'; ctx.lineWidth = 1;
     if (m.forma === 'alerta') { ctx.font = `bold ${Math.round(r*4)}px sans-serif`; ctx.textAlign = 'center'; ctx.strokeText('!', x, y + r*1.4); ctx.fillText('!', x, y + r*1.4); return; }
     if (m.forma === 'estrela') { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, rr = i % 2 ? r*.8 : r*2; ctx.lineTo(x + Math.cos(a)*rr, y + Math.sin(a)*rr); } ctx.closePath(); ctx.fill(); ctx.stroke(); return; }
+    if (m.forma === 'tumulo') { ctx.fillStyle = '#8c8c9c'; ctx.fillRect(x - r, y - r*1.4, r*2, r*2.4); ctx.strokeRect(x - r, y - r*1.4, r*2, r*2.4); ctx.fillStyle = m.cor; ctx.beginPath(); ctx.arc(x, y - r*.1, r*.7, 0, Math.PI*2); ctx.fill(); return; }
     if (m.forma === 'chefe') { ctx.beginPath(); ctx.arc(x, y, r*1.8, 0, Math.PI*2); ctx.fill(); ctx.stroke(); return; }
     if (m.forma === 'loja') { ctx.fillRect(x - r, y - r, r*2, r*2); ctx.strokeRect(x - r, y - r, r*2, r*2); return; }
     ctx.beginPath(); ctx.arc(x, y, m.forma === 'npc' ? r*.8 : r, 0, Math.PI*2); ctx.fill(); ctx.stroke();
@@ -156,7 +158,7 @@ export const sistemaDiario = {
     ctx.drawImage(this.baseMapa(), x0, 0, larg, alt, 0, 0, cv.width, cv.height);
     for (const m of this.marcadores()) this.desenharMarcador(ctx, m, (m.x/T - x0)*esc, (m.y/T)*esc, esc);
     this.desenharHeroi(ctx, (this.p.x/T - x0)*esc, (this.p.y/T)*esc, esc);
-    $('mapaLegenda').innerHTML = [['#ffffff', 'Você'], ['#ffe066', '! Missão'], ['#f2c14e', 'Loja'], ['#ff9a3c', 'Fogueira'], ['#b46bff', 'Portal'], ['#9fe8ff', 'Pescaria'], ['#ff3b3b', 'Chefe']]
+    $('mapaLegenda').innerHTML = [['#ffffff', 'Você'], ['#ffe066', '! Missão'], ['#f2c14e', 'Loja'], ['#ff9a3c', 'Fogueira'], ['#b46bff', 'Portal'], ['#9fe8ff', 'Pescaria'], ['#ff3b3b', 'Chefe'], ['#ffd34d', 'Túmulo das moedas']]
       .map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('') + `<span>${this.textoHora()}</span>`;
   },
 

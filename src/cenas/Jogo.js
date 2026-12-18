@@ -35,6 +35,7 @@ import { sistemaCenas } from '../sistemas/cenas.js';
 import { sistemaSkinwalker } from '../sistemas/skinwalker.js';
 import { sistemaProgresso } from '../sistemas/progresso.js';
 import { sistemaSave, lerSave, lerSaveOnline, FLAGS } from '../sistemas/save.js';
+import { sistemaTumulo } from '../sistemas/tumulo.js';
 import { atualizarCartasSave } from '../ui/cartas.js';
 import { sistemaHud } from '../ui/hud.js';
 import { sistemaEquipamentos } from '../sistemas/equipamentos.js';
@@ -386,5 +387,5 @@ export class Jogo extends Phaser.Scene {
 }
 
 Object.assign(Jogo.prototype,
-  sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave,
+  sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave, sistemaTumulo,
   sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaArco, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoCogumelos, sistemaCogumeloRaivoso, sistemaTemporada2, sistemaInteracoes, sistemaHudTransparente, sistemaAldeia, sistemaPvp, sistemaOnline, sistemaOnlineNormal, sistemaImpacto, sistemaAmbiente);

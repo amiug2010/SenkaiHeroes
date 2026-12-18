@@ -51,7 +51,8 @@ export function gravarSaveLocal(d){ if (d && d.heroi) try { localStorage.setItem
 const NUNCA_PERDE = new Set(['espadaLendaria', 'superballReal', 'pedraTeleporte', 'ingressos', 'marretaYone', 'superball', 'brinquedo', 'adagasDuplas', 'adagaVenenosa', 'espadaEnferrujada', 'lancaFerro', 'duasEspadas', 'pata', 'grimorio', 'grimorioAceso', 'cogumeloDourado']);
 
 export const sistemaSave = {
-  // Punição por morrer: perde 20% das moedas e, com 50% de chance, um item aleatório (menos os do Robson e os da história).
+  // Punição por morrer: todas as moedas ficam num túmulo (dá para buscar) e, com uma chance que depende da dificuldade,
+  // perde um item aleatório (menos os do Robson e os da história).
   // Vale para o save (é dele que o herói volta), por isso muda o save guardado. Devolve o texto do que foi perdido.
   // o save desta partida (no Normal online, o espaço escolhido pelo anfitrião)
   lerMeuSave(){ return this.slotOnline ? lerSaveOnline(this.slotOnline) : lerSave(this.heroiId); },
@@ -60,9 +61,14 @@ export const sistemaSave = {
   punirMorte(){
     const s = this.lerMeuSave();
     if (!s || s.partida !== this.idPartida || this.modoDev) return '';
-    const perdas = [];
-    const moedas = s.ouro > 0 ? Math.ceil(s.ouro*dadosDificuldade().perdaMoedas) : 0;
-    if (moedas) { s.ouro -= moedas; perdas.push(`${moedas} moeda${moedas > 1 ? 's' : ''}`); }
+    const perdas = [], tumulo = this.enterrarMoedas(s);   // todas as moedas vão para um túmulo (src/sistemas/tumulo.js)
+    // vários jogadores (o grupo todo caiu): cada pessoa deixa o próprio túmulo, guardado com o herói dela no save
+    const outros = [];
+    if (this.jogadores) for (const i of this.humanos()) if (i !== 0) this.comJogador(i, () => {
+      const g = s.grupo && s.grupo[this.heroiId]; if (!g) return;
+      const n = Math.max(0, this.ouro || 0); this.enterrarMoedas(g);
+      if (n) outros.push(`${this.h.nome} deixou ${n} moeda${n > 1 ? 's' : ''} no túmulo dele.`);
+    });
     if (Math.random() < dadosDificuldade().chanceItem) {
       const opcoes = [...s.itens.map((id, i) => ({ id, onde: 'itens', i })), ...(s.mochila || []).map((id, i) => ({ id, onde: 'mochila', i }))]
         .filter(o => o.id && !NUNCA_PERDE.has(o.id));
@@ -72,9 +78,8 @@ export const sistemaSave = {
         perdas.push(ITENS[o.id] ? ITENS[o.id].nome : o.id);
       }
     }
-    if (!perdas.length) return '';
     this.gravarMeuSave(s);
-    return 'Você perdeu: ' + perdas.join(' e ') + '.';
+    return [tumulo, ...outros, perdas.length ? 'Você perdeu: ' + perdas.join(' e ') + '.' : ''].filter(Boolean).join(' ');
   },
 
   // Salva o progresso. Com um checkpoint, ele passa a ser o ponto de volta.
@@ -90,6 +95,7 @@ export const sistemaSave = {
       atrib: { F: h.F, I: h.I, V: h.V, C: h.C }, skMax: h.sk, ouro: this.ouro, flechas: this.flechas || 0,
       itens: this.itens.map(it => it && it.id), mochila: this.mochila, tipoMochila: this.tipoMochila, armaduras: this.armaduras, vestido: this.vestido,
       flags: Object.fromEntries(FLAGS.map(k => [k, this[k]])), ferida: !!this.p.ferida,
+      tumulo: this.tumulo ? { x: this.tumulo.x, y: this.tumulo.y, moedas: this.tumulo.moedas } : null,   // moedas deixadas ao desmaiar
     };
     // 2 jogadores: o Jogador 2 fica guardado dentro do save, por herói (dá para trocar de herói na próxima vez)
     const antigo = this.lerMeuSave(), j2 = this.dadosSaveJ2 ? this.dadosSaveJ2() : null;
@@ -113,6 +119,7 @@ export const sistemaSave = {
     Object.assign(h, d.atrib); h.sk = d.skMax;
     this.nivel = d.nivel; this.xp = d.xp; this.pontos = d.pontos; this.biomas = d.biomas;
     this.ouro = d.ouro; this.flechas = d.flechas || 0;
+    this.mostrarTumulo(d.tumulo);   // as moedas da última vez que desmaiou (src/sistemas/tumulo.js)
     for (const k of FLAGS) if (d.flags[k] !== undefined) this[k] = d.flags[k];
     if (d.flags.livroLido === undefined && d.flags.drConcluida) this.livroLido = true;   // saves antigos: o Senkai do livro já foi contado
     if (this.tutorial > 0) this.machadoPedra = this.robsonConhecido = true;   // (saves de antes do encontro na porta)
