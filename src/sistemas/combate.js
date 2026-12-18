@@ -33,6 +33,8 @@ export const sistemaCombate = {
     if (e.tipo === 'invasor' && e.alvoBot) dano = Math.max(1, Math.round(dano*.6));   // a luta dos aliados dura um pouco (eles vencem no fim)   // os aliados sempre vencem os seus invasores
     if (e.tipo === 'cogumeloGigante' && this.ehBot()) dano = Math.max(1, Math.round(dano*.5));   // Cogumelo Raivoso: os aliados ajudam, mas quem decide a luta é o jogador
     if (!semImpacto) dano = this.bonusGolpe(e, dano);   // combo de grupo e crítico no monstro tonto (src/sistemas/interacoes.js)
+    dano = Math.max(1, Math.round(dano*this.bonusTrofeu(e)));   // troféu do bestiário: +10% contra esse monstro
+    e.ultimoSenkai = !!this._golpeSenkai;
     e.vida -= dano; e.flash = .12; som('acerto');
     if (empurra) { e.kx = dx/d*260*e.M.peso; e.ky = dy/d*260*e.M.peso; }
     this.texto(e.x, e.y - e.r*2 - 8, txt, cor);
@@ -155,7 +157,9 @@ export const sistemaCombate = {
     const cor = critico ? '#ffd34d' : res === 'senkai' ? hex(this.corSenkai) : '#ffffff', txt = (critico ? 'CRÍTICO! ' : '') + dano;
     if (critico) this.cameras.main.shake(150, .008);
     if (res === 'senkai') { this.particulas.setParticleTint(this.corSenkai); this.particulas.explode(14, p.x + Math.cos(p.ang)*40, p.y - 18 + Math.sin(p.ang)*30); }
+    this._golpeSenkai = res === 'senkai';   // (desafio Punho de Senkai)
     for (const e of inimigos) { this.ferirInimigo(e, dano, txt, cor, true); if (armado && arma.veneno && e.vida > 0 && e.s.visible) this.envenenarInimigo(e, arma.veneno.s, arma.veneno.dps); }
+    this._golpeSenkai = false;
     if (esp) {
       const ex = this.esp.x - p.x;
       this.tweens.add({ targets: this.espSpr, angle: { from: ex > 0 ? 14 : -14, to: 0 }, duration: 420, ease: 'Back.easeOut' });

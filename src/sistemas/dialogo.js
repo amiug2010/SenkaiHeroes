@@ -1,6 +1,6 @@
 import { som } from '../audio/efeitos.js';
 import Phaser from 'phaser';
-import { NPCS } from '../dados/npcs.js';
+import { NPCS, FALAS_HEROI } from '../dados/npcs.js';
 import { HEROIS, VISUAL } from '../dados/herois.js';
 import { $, recorteReal } from '../util.js';
 import { ARTE_HD } from '../entidades/HeroiSprite.js';
@@ -73,6 +73,13 @@ export const sistemaDialogo = {
     });
   },
 
+  // a fala sobre o herói, só na primeira conversa com esse morador (em cada partida)
+  falaDoHeroi(npc){
+    const f = FALAS_HEROI[npc.id] && FALAS_HEROI[npc.id][this.heroiId], vistos = npc._sobreHeroi || (npc._sobreHeroi = new Set());
+    if (!f || vistos.has(this.heroiId)) return [];
+    vistos.add(this.heroiId); return [f];
+  },
+
   falar(npc, falas, aoFim = null){
     if (!falas && this.precisaMachado(npc)) { this.conversaMachado(npc); return; }   // o primeiro morador dá o machado de pedra
     if (!falas && npc.id === 'robson') { this.conversarRobson(npc); return; }
@@ -87,7 +94,9 @@ export const sistemaDialogo = {
       if (m) { falas = m.falas; aoFim = m.aoFim || (loja ? () => this.abrirLoja(npc) : null); }
       else if (loja) { this.abrirLoja(npc); return; }
     }
-    if (!falas && !npc.doReino && npc.falas) { const cm = this.comentarioDoMomento(npc); if (cm) falas = [cm, ...npc.falas]; }   // o morador comenta o que aconteceu (src/sistemas/interacoes.js)
+    if (!falas && !npc.doReino && npc.falas) { const cm = this.comentarioDoMomento(npc); if (cm) falas = [cm, ...npc.falas]; }
+    if (!falas && npc.falas && !this.t2) falas = [...this.falaDoHeroi(npc), ...npc.falas];   // comentário sobre o herói (dados/npcs.js: FALAS_HEROI)
+    else if (falas && falas === npc.falas && !this.t2) falas = [...this.falaDoHeroi(npc), ...falas];   // o morador comenta o que aconteceu (src/sistemas/interacoes.js)
     falas = falas || npc.falas;
     if (this.conversaParticular()) {
       // Normal online com amigos na sala: a conversa com um morador é só de quem falou; o jogo segue para os outros

@@ -107,7 +107,7 @@ export const sistemaMacacos = {
         const acertar = () => {
           if (b.dono && b.dono.arvore) { b.dono.hostil = this.agora; (b.dono.atacou || (b.dono.atacou = {}))[this.jogAtivo || 0] = this.agora; }   // o grupo revida no macaco
           if (p.refletir > 0 && p.invul <= 0) { this.refletirBanana(b); return 'refletiu'; }
-          this.tomarDano(MACACO.danoBanana, b); return 'acertou';
+          this.tomarDano(Math.round(MACACO.danoBanana*(this.temTrofeu('macaco') ? .5 : 1)), b);   // troféu dos macacos: metade return 'acertou';
         };
         const r = this.jogadores ? this.comJogador(b.alvo || 0, acertar) : acertar();
         if (r === 'refletiu') continue;

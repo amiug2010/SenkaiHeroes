@@ -6,6 +6,7 @@ import { T, MW, MH, MUNDO_W, ROXA_X0, ROXA_X1, REINO, MUSEU, ESTRADA, ARENA_COGU
 import { MONSTROS } from '../dados/monstros.js';
 import { LOJAS } from './lojas.js';
 import { MISSOES_VILA } from './vila.js';
+import { TROFEUS } from './desafios.js';
 
 // Minimapa (canto da tela) e diário (tecla M): mapa grande, missões e bestiário.
 // O minimapa é desenhado a partir de uma imagem pequena do terreno (1 pixel por bloco), feita uma vez só
@@ -21,7 +22,7 @@ const MONTANHA_X = 48;   // coluna onde começa a montanha   // 3 pixels por blo
 const doMonstro = id => { const M = MONSTROS[id]; return { id, nome: M.nome, tex: M.tex, info: `Vida ${M.vida} · dano ${M.dano} · ${M.xp} XP` + (M.veneno ? ' · venenoso' : '') }; };
 const BESTIARIO = [
   { mundo: 'Mundo normal', lista: [doMonstro('lobo'), doMonstro('loboAlfa'), doMonstro('cobra'),
-    { id: 'macaco', nome: 'Macaco', tex: 'macaco', info: '1 XP · joga bananas do alto' }, doMonstro('golem'), { ...doMonstro('loboSombrio'), filtro: 'sombrio' }, { ...doMonstro('loboDourado'), filtro: 'dourado' }, { ...doMonstro('chefe'), nome: 'Lobo Gigante (lobisomem)' }] },
+    { id: 'macaco', nome: 'Macaco', tex: 'macaco', info: '1 XP · joga bananas do alto' }, doMonstro('golem'), { ...doMonstro('loboSombrio'), filtro: 'sombrio' }, { ...doMonstro('loboDourado'), filtro: 'dourado' }, { ...doMonstro('golemAnciao'), filtro: 'anciao' }, { ...doMonstro('chefe'), nome: 'Lobo Gigante (lobisomem)' }] },
   { mundo: 'Mundo roxo', lista: [doMonstro('rato'), doMonstro('aranha'),
     { id: 'skinwalker', nome: 'Skinwalker', tex: 'quimera', info: 'Copia quem ele vê · 40 XP' }] },
 ];
@@ -30,7 +31,7 @@ const DICAS = {
   golem: 'Lento, mas cada golpe dói muito.', rato: 'Morde e envenena. Vive no mundo roxo.', aranha: 'Pula em você e envenena.',
   chefe: 'O lobisomem da clareira. Quando cai para 10% de vida, fica descontrolado.', macaco: 'Não adianta bater nele: derrube a árvore.',
   skinwalker: 'Muda de forma e copia as técnicas dos heróis.',
-  loboSombrio: 'Só sai à noite, depois do Lobo Gigante. Some quando amanhece.', loboDourado: 'Raro, de dia. Não ataca: foge. Vale um monte de moedas.',
+  loboSombrio: 'Só sai à noite, depois do Lobo Gigante. Some quando amanhece.', loboDourado: 'Raro, de dia. Não ataca: foge. Vale um monte de moedas.', golemAnciao: 'Dorme no leste da floresta. Só acorda para quem vence todos os desafios.',
 };
 
 export const sistemaDiario = {
@@ -40,7 +41,7 @@ export const sistemaDiario = {
 
   registrarAbate(tipo){
     this.abates[tipo] = (this.abates[tipo] || 0) + 1;
-    this.progressoVila(tipo);
+    this.progressoVila(tipo); this.checarTrofeu(tipo);   // troféus do bestiário (src/sistemas/desafios.js)
   },
 
   // ---------- imagem do terreno ----------
@@ -185,7 +186,8 @@ export const sistemaDiario = {
     };
     const carta = b => {
       const n = this.abates[b.id] || 0;
-      return n ? `<div class="itemDiario besta"><img src="${img(b.tex)}" alt=""${b.filtro ? ` class="filtro-${b.filtro}"` : ''}><div><b>${b.nome}</b><small>${b.info}</small><small>${DICAS[b.id] || ''}</small></div><i>${n}×</i></div>`
+      const R = TROFEUS[b.id], tro = R ? (n >= R.meta ? `<small class="trofeu">🏆 Troféu: ${R.bonus}</small>` : `<small class="trofeu falta">Troféu: ${n}/${R.meta} (${R.bonus})</small>`) : '';
+      return n ? `<div class="itemDiario besta"><img src="${img(b.tex)}" alt=""${b.filtro ? ` class="filtro-${b.filtro}"` : ''}><div><b>${b.nome}</b><small>${b.info}</small><small>${DICAS[b.id] || ''}</small>${tro}</div><i>${n}×</i></div>`
                : `<div class="itemDiario besta oculto"><span class="interroga">?</span><div><b>???</b><small>Derrote um para descobrir.</small></div></div>`;
     };
     $('diarioLista').innerHTML = `<div class="bestiario">${BESTIARIO.map(g => `<h4>${g.mundo}</h4><div class="grade">${g.lista.map(carta).join('')}</div>`).join('')}</div>`;

@@ -51,7 +51,8 @@ export const sistemaProgresso = {
   // ---------- moedas no chão ----------
   soltarMoedas(e){
     const m = e.M.moeda; if (!m || Math.random() >= m.chance) return;
-    for (let i = 0; i < m.qtd; i++) {
+    const qtd = m.qtd + (e.tipo === 'loboDourado' && this.temTrofeu('loboDourado') ? 5 : 0);
+    for (let i = 0; i < qtd; i++) {
       const x = e.x + (Math.random() - .5)*30, y = e.y + (Math.random() - .5)*20;
       const spr = this.add.image(x, y - 20, 'moeda').setDepth(y).setScale(1.4);
       this.tweens.add({ targets: spr, y, duration: 450, ease: 'Bounce.easeOut' });

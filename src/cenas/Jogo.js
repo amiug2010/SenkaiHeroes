@@ -38,6 +38,7 @@ import { sistemaSave, lerSave, lerSaveOnline, FLAGS } from '../sistemas/save.js'
 import { sistemaTumulo } from '../sistemas/tumulo.js';
 import { sistemaSegredos } from '../sistemas/segredos.js';
 import { sistemaEventos } from '../sistemas/eventos.js';
+import { sistemaDesafios } from '../sistemas/desafios.js';
 import { atualizarCartasSave } from '../ui/cartas.js';
 import { sistemaHud } from '../ui/hud.js';
 import { sistemaEquipamentos } from '../sistemas/equipamentos.js';
@@ -217,7 +218,7 @@ export class Jogo extends Phaser.Scene {
     for (const k of FLAGS) this[k] = undefined;
     this.pedrasTranca = null; this.arenaTrancada = false; this.voltaBoxe = null; this.minigameAberto = false; this.fecharMinigame = null; this.portaSW = null; this.obstPortaSW = null;   // restos visuais da partida anterior   // a cena é reaproveitada entre partidas: nada do progresso da partida anterior (ou de um teste do modo dev) pode sobrar
     this.senkai = false; this.tutorial = 0; this.dash = false; this.cura = false;
-    this.iniciarMissoes(); this.iniciarEquipamentos(); this.iniciarTecnicas(); this.iniciarPortais(); this.iniciarVila(); this.iniciarEventos(); this.iniciarMundo(); this.iniciarDiario(); this.iniciarSuperball();
+    this.iniciarMissoes(); this.iniciarEquipamentos(); this.iniciarTecnicas(); this.iniciarPortais(); this.iniciarVila(); this.iniciarEventos(); this.iniciarDesafios(); this.iniciarMundo(); this.iniciarDiario(); this.iniciarSuperball();
     this.iniciarProgresso(); this.checkpoint = null; this.naVila = false; this.modoAliados = 'normal'; this.encapuzadoSeguido = false; this.drConcluida = false; this.tunelFechado = false; this.mapaEncolhido = false; this.pedrasTunel = [];
     this.criarChefe();
     this.criarMacacos();
@@ -255,7 +256,7 @@ export class Jogo extends Phaser.Scene {
     else if (temSave) this.carregarSave(this.dadosSave);
     if (cfgOn && cfgOn.anfitriao) this.iniciarAnfitriaoNormal(cfgOn);
     if (this.coop) this.criarJogador2(this.heroi2, this.dadosSave && this.dadosSave.grupo);   // 2 jogadores (src/sistemas/coop.js)
-    if (!this.modoPvp && !this.pvpDados) this.criarSegredos();   // baús, cristais e selos escondidos (src/sistemas/segredos.js)
+    if (!this.modoPvp && !this.pvpDados) { this.criarSegredos(); this.criarQuadroDesafios(); this.criarAnciao(); }   // baús, cristais e selos escondidos (src/sistemas/segredos.js)
     if (this.onlineDados) this.iniciarOnline();
     else if (this.pvpDados && this.coop) this.iniciarPvp();
     else if (!this.dev && !temSave) { if (this.coop || (cfgOn && this.humanos().length > 1)) this.cenaAberturaGrupo(); else this.cenaAbertura(); }   // abertura: sozinho ou em grupo
@@ -328,7 +329,7 @@ export class Jogo extends Phaser.Scene {
     if (this.estado !== 'jogando') { this.fimQuadroCoop(); return; }
     if (!this.p.morto) { this.atualizarSenkai(dt); this.atualizarTecnicas(dt); }
     if (this.jogadores) { this.atualizarJogador2(dt); if (this.estado !== 'jogando' || this.scene.isPaused()) { this.fimQuadroCoop(); return; } this.atualizarTumulos(dt); this.juntarJogadores(); }
-    this.atualizarMundo(dt); this.atualizarEventos();   // eventos do dia e da noite (src/sistemas/eventos.js)
+    this.atualizarMundo(dt); this.atualizarEventos(); this.atualizarDesafio(dt);   // eventos do dia e da noite (src/sistemas/eventos.js)
     this.atualizarSuperball(dt); this.atualizarFlechas(dt);
     this.atualizarInimigos(dt);
     this.atualizarProjCogumelo(dt); this.atualizarInvasao(dt); this.setasInvasao(); this.regenCogumelo1(dt); this.atualizarRaivoso(dt); this.atualizarPvp(); this.atualizarOnline(dt);   // invasão do museu (src/sistemas/reinoCogumelos.js)
@@ -391,5 +392,5 @@ export class Jogo extends Phaser.Scene {
 }
 
 Object.assign(Jogo.prototype,
-  sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave, sistemaTumulo, sistemaSegredos, sistemaEventos,
+  sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave, sistemaTumulo, sistemaSegredos, sistemaEventos, sistemaDesafios,
   sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaArco, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoCogumelos, sistemaCogumeloRaivoso, sistemaTemporada2, sistemaInteracoes, sistemaHudTransparente, sistemaAldeia, sistemaPvp, sistemaOnline, sistemaOnlineNormal, sistemaImpacto, sistemaAmbiente);

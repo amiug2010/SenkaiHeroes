@@ -46,3 +46,30 @@ export const FALAS_TREINO = {
   3: ['Vá treinar na floresta. E os macacos? Não adianta bater neles: derrube a árvore.',
       'O pessoal da vila anda precisando de ajuda. Depois que você enfrentar o lobisomem da clareira, eu te ensino a sua técnica especial.']
 };
+// Falas que mudam conforme o herói: na primeira conversa com cada morador (por partida), ele comenta algo do herói.
+export const FALAS_HEROI = {
+  pescador: {
+    xeno: 'Você é do tipo que pensa antes de agir, né? Pescaria é igual: quem tem paciência leva o peixe.',
+    gatovei: 'Dizem que você acerta qualquer coisa de longe. Consegue acertar um peixe pulando?',
+    kaiser: 'Você fala bonito, hein? Parece até gente da cidade grande.',
+    lucas: 'Rapaz, você anda tão leve que nem os peixes te escutam chegando.',
+    yone: 'Cuidado no píer, grandão! Ele é velho e range até comigo em cima.' },
+  lavradora: {
+    xeno: 'Você olha a horta como quem faz contas. Tá calculando quantas abóboras cabem aí?',
+    gatovei: 'Se quiser treinar pontaria, espanta os corvos da minha plantação!',
+    kaiser: 'Você tem cara de quem nunca pegou numa enxada, mas é educado. Isso já vale muito.',
+    lucas: 'Você come que nem saco sem fundo, hein? Passa aqui no fim do dia, que sempre sobra pão.',
+    yone: 'Com esses braços, você arava o campo inteiro numa tarde! Pensa nisso...' },
+  crianca: {
+    xeno: 'Você fala pouco, mas parece que já sabe tudo o que vai acontecer. Como faz isso?',
+    gatovei: 'Me ensina a mirar? Eu nunca acerto a lata em cima do muro!',
+    kaiser: 'Você é um príncipe? Fala igualzinho a um príncipe!',
+    lucas: 'Me ensina a ficar quietinho igual você? Os macacos nem te veem!',
+    yone: 'Você é o moço mais alto que eu já vi! Me põe no ombro?' },
+  curandeira: {
+    xeno: 'Nada de se arriscar à toa, viu? Nem o melhor plano evita todo arranhão.',
+    gatovei: 'Quem luta de longe se machuca menos. Continue assim, que eu agradeço.',
+    kaiser: 'Você cuida dos outros, eu percebo. Mas lembre de cuidar de você também.',
+    lucas: 'Você vive aparecendo com o punho ralado. Bata com menos raiva, menino!',
+    yone: 'Você aguenta pancada demais. Isso não quer dizer que não dói, tá?' },
+};

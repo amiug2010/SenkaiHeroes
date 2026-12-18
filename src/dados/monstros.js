@@ -19,6 +19,7 @@ export const MONSTROS = {
   // eventos do mundo (src/sistemas/eventos.js). tint: cor por cima da arte; foge: não ataca, corre do herói
   loboSombrio: { xp:7, moeda:{ chance:.5, qtd:2 }, nome:'Lobo sombrio', tex:'lobo', tint:0x6670ff, vida:34, dano:11, vel:122, raio:12, alcance:330, peso:.9 },
   loboDourado: { xp:12, moeda:{ chance:1, qtd:10 }, nome:'Lobo dourado', tex:'loboAlfa', tint:0xffd34d, vida:40, dano:0, vel:150, raio:12, alcance:280, peso:.9, foge:true },
+  golemAnciao: { xp:40, moeda:{ chance:1, qtd:25 }, nome:'Golem Ancião', tex:'golem', tint:0xc79a62, escala:1.9, vida:700, dano:26, vel:36, raio:30, alcance:300, peso:.12 },   // chefe escondido (src/sistemas/desafios.js)
   golem:  { xp:5, nome:'Golem',   tex:'golem', vida:80, dano:18, vel:38,  raio:18, alcance:200, peso:.35 },
   chefe:  { xp:20, moeda:{ chance:1, qtd:2 }, nome:'Lobo Gigante', tex:'loboGigante', vida:350, dano:14, vel:76, raio:30, alcance:9999, peso:.08, danoInvestida:22, velInvestida:416 }   // velocidades já 20% menores
 };

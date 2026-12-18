@@ -383,6 +383,7 @@ export const sistemaVila = {
       if (s.estado === 'pronta') linhas.push(`${M.titulo}: volte à vila`);
     }
     if (this.linhasMissoesCogumelo) linhas.push(...this.linhasMissoesCogumelo());
+    if (this.linhasDesafio) linhas.unshift(...this.linhasDesafio());   // desafio do quadro, com o tempo (src/sistemas/desafios.js)
     this.hud('missaoVila', 't', linhas.join(' · '));
   },
 
