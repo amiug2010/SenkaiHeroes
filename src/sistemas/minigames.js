@@ -15,6 +15,7 @@ const facilidade = I => Math.max(0, Math.min(1, (I - 1)/9));
 
 // Cada jogo: titulo, instrucoes, e criar(f, cor) que devolve { atualizar(dt), desenhar(ctx), tecla(k), clique(x, y), placar() }
 // e marca .fim = 'venceu' | 'perdeu'.
+const PESCA_FOGE = .75;   // pescaria: 75% das tentativas o peixe foge antes de morder
 export const JOGOS = {
   dash: {
     titulo: 'Treino: dash cortante',
@@ -209,17 +210,19 @@ export const JOGOS = {
     },
   },
   // ---------- pescaria no lago (src/sistemas/minigames.js: pescar) ----------
+  // (PESCA_FOGE: chance de o peixe fugir antes de morder)
   // 1) espere a boia afundar e aperte na hora; 2) segure Espaço para subir a faixa verde e mantenha o peixe dentro dela até a barra encher.
   pesca: {
     titulo: 'Pescaria no lago',
-    instrucoes: 'Espere a boia afundar e aperte Espaço (ou toque) na hora! Depois, segure Espaço para subir a faixa verde e solte para ela descer: mantenha o peixe dentro da faixa até a barra encher.',
+    instrucoes: 'Espere a boia afundar e aperte Espaço (ou toque) na hora! (Muitas vezes o peixe só belisca a isca e foge: paciência.) Depois, segure Espaço para subir a faixa verde e solte para ela descer: mantenha o peixe dentro da faixa até a barra encher.',
     criar(f){
       const sorte = this.temVantagem('anzol'), sorteio = Math.random(), tipo = sorteio < (sorte ? .16 : .07) ? 'peixeDourado' : sorteio < (sorte ? .5 : .35) ? 'peixeGrande' : 'peixe';   // Anzol da sorte (Pescador)
       const forca = { peixe: 1, peixeGrande: 1.45, peixeDourado: 2.1 }[tipo];
       JOGOS.pesca.ultimo = tipo;
-      const j = { fase: 'espera', t: 1.6 + Math.random()*3, peixeY: .5, alvo: .5, tAlvo: 0, caixa: .45, vCaixa: 0, alt: .26 + .08*f, prog: .3, segura: false, msg: '' };
+      // 75% das vezes o peixe só belisca a isca e foge (não dá para puxar); nas outras 25%, ele morde de verdade
+      const j = { fase: 'espera', t: 1.6 + Math.random()*3, foge: Math.random() < PESCA_FOGE, peixeY: .5, alvo: .5, tAlvo: 0, caixa: .45, vCaixa: 0, alt: .26 + .08*f, prog: .3, segura: false, msg: '' };
       j.atualizar = dt => {
-        if (j.fase === 'espera') { j.t -= dt; if (j.t <= 0) { j.fase = 'mordeu'; j.t = .75; som('pulo'); } return; }
+        if (j.fase === 'espera') { j.t -= dt; if (j.t <= 0) { if (j.foge) { j.msg = 'O peixe beliscou a isca e fugiu...'; j.fim = 'perdeu'; som('agua'); } else { j.fase = 'mordeu'; j.t = .75; som('pulo'); } } return; }
         if (j.fase === 'mordeu') { j.t -= dt; if (j.t <= 0) { j.msg = 'O peixe escapou...'; j.fim = 'perdeu'; } return; }
         // puxando: o peixe nada para cima e para baixo; a faixa sobe enquanto segura e cai quando solta
         j.tAlvo -= dt; if (j.tAlvo <= 0) { j.alvo = Math.random(); j.tAlvo = (.6 + Math.random()*1.2)/forca; }

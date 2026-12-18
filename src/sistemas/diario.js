@@ -21,7 +21,7 @@ const MONTANHA_X = 48;   // coluna onde começa a montanha   // 3 pixels por blo
 const doMonstro = id => { const M = MONSTROS[id]; return { id, nome: M.nome, tex: M.tex, info: `Vida ${M.vida} · dano ${M.dano} · ${M.xp} XP` + (M.veneno ? ' · venenoso' : '') }; };
 const BESTIARIO = [
   { mundo: 'Mundo normal', lista: [doMonstro('lobo'), doMonstro('loboAlfa'), doMonstro('cobra'),
-    { id: 'macaco', nome: 'Macaco', tex: 'macaco', info: '1 XP · joga bananas do alto' }, doMonstro('golem'), { ...doMonstro('chefe'), nome: 'Lobo Gigante (lobisomem)' }] },
+    { id: 'macaco', nome: 'Macaco', tex: 'macaco', info: '1 XP · joga bananas do alto' }, doMonstro('golem'), { ...doMonstro('loboSombrio'), filtro: 'sombrio' }, { ...doMonstro('loboDourado'), filtro: 'dourado' }, { ...doMonstro('chefe'), nome: 'Lobo Gigante (lobisomem)' }] },
   { mundo: 'Mundo roxo', lista: [doMonstro('rato'), doMonstro('aranha'),
     { id: 'skinwalker', nome: 'Skinwalker', tex: 'quimera', info: 'Copia quem ele vê · 40 XP' }] },
 ];
@@ -30,6 +30,7 @@ const DICAS = {
   golem: 'Lento, mas cada golpe dói muito.', rato: 'Morde e envenena. Vive no mundo roxo.', aranha: 'Pula em você e envenena.',
   chefe: 'O lobisomem da clareira. Quando cai para 10% de vida, fica descontrolado.', macaco: 'Não adianta bater nele: derrube a árvore.',
   skinwalker: 'Muda de forma e copia as técnicas dos heróis.',
+  loboSombrio: 'Só sai à noite, depois do Lobo Gigante. Some quando amanhece.', loboDourado: 'Raro, de dia. Não ataca: foge. Vale um monte de moedas.',
 };
 
 export const sistemaDiario = {
@@ -79,6 +80,7 @@ export const sistemaDiario = {
       const robson = n.id === 'robson' && this.missaoLobo === 'nenhuma' && this.vilaConcluida();
       L.push({ x: n.x, y: n.y, cor: missao || robson ? '#ffe066' : LOJAS[n.id] ? '#f2c14e' : '#e8e0c8', forma: missao || robson ? 'alerta' : LOJAS[n.id] ? 'loja' : 'npc' });
     }
+    if (this.ev) L.push(...this.marcadoresEventos(dentro));   // chuva de estrelas (src/sistemas/eventos.js)
     if (this.temVantagem('olho')) for (const sg of this.segredosNoMapa || []) if (!sg.aberto && dentro(sg)) L.push({ x: sg.x, y: sg.y, cor: '#8fe0ff', forma: 'segredo' });   // Olho de criança
     if (this.tumulo && dentro(this.tumulo)) L.push({ x: this.tumulo.x, y: this.tumulo.y, cor: '#ffd34d', forma: 'tumulo' });   // as moedas de quando desmaiou
     const ch = this.chefe;
@@ -183,7 +185,7 @@ export const sistemaDiario = {
     };
     const carta = b => {
       const n = this.abates[b.id] || 0;
-      return n ? `<div class="itemDiario besta"><img src="${img(b.tex)}" alt=""><div><b>${b.nome}</b><small>${b.info}</small><small>${DICAS[b.id] || ''}</small></div><i>${n}×</i></div>`
+      return n ? `<div class="itemDiario besta"><img src="${img(b.tex)}" alt=""${b.filtro ? ` class="filtro-${b.filtro}"` : ''}><div><b>${b.nome}</b><small>${b.info}</small><small>${DICAS[b.id] || ''}</small></div><i>${n}×</i></div>`
                : `<div class="itemDiario besta oculto"><span class="interroga">?</span><div><b>???</b><small>Derrote um para descobrir.</small></div></div>`;
     };
     $('diarioLista').innerHTML = `<div class="bestiario">${BESTIARIO.map(g => `<h4>${g.mundo}</h4><div class="grade">${g.lista.map(carta).join('')}</div>`).join('')}</div>`;

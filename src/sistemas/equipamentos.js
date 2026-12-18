@@ -80,7 +80,7 @@ export const sistemaEquipamentos = {
   atualizarVenenoInimigo(e, dt){
     if (!(e.veneno > 0)) return;
     e.veneno -= dt; e.tVeneno += dt;
-    if (e.veneno <= 0) e.s.clearTint();
+    if (e.veneno <= 0) { e.s.clearTint(); if (e.tint) e.s.setTint(e.tint); }
     if (e.tVeneno >= 1) { e.tVeneno -= 1; this.ferirInimigo(e, e.venenoDps, '-' + e.venenoDps, '#8dff6a', false, true); }
   },
 

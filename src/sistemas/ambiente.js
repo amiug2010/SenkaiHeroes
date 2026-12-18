@@ -43,7 +43,7 @@ export const sistemaAmbiente = {
   // Uma luz que acende com a escuridão e fica por cima da camada da noite (por isso brilha de verdade).
   luzNoturna(x, y, escala = .7, tinta = 0xffc870, forca = .85){
     const l = this.add.image(x, y, 'luz').setBlendMode(Phaser.BlendModes.ADD).setTint(tinta).setScale(escala).setAlpha(0).setDepth(AMB.profundidade.luz);
-    this.luzesNoite.push({ l, forca }); return l;
+    this.luzesNoite.push({ l, forca }); this._noiteChave = null; return l;   // (acende já no próximo quadro, mesmo no meio da noite)
   },
   janelasAcesas(){
     for (const c of CASAS) {

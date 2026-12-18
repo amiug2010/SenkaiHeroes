@@ -29,6 +29,7 @@ export const CONQUISTAS = [
   { id: 'compra',      c: 3, l: 6, pai: 'vila', icone: '🪙', nome: 'Freguês', desc: 'Compre algo numa loja.' },
   { id: 'vantagem1',   c: 4, l: 3, pai: 'missaoVila', icone: '🎁', nome: 'De confiança', desc: 'Termine a história de um morador da vila.' },
   { id: 'vantagens',   c: 5, l: 3, pai: 'vantagem1', icone: '🏡', nome: 'Da família', desc: 'Termine as histórias de todos os moradores da vila.' },
+  { id: 'dourado',     c: 5, l: 5, pai: 'vilaToda', icone: '✨', nome: 'Pelo de ouro', desc: 'Pegue um lobo dourado.' },
   { id: 'vilaToda',    c: 4, l: 4, pai: 'missaoVila', icone: '🏅', nome: 'Herói da vila', desc: 'Ajude o Pescador, a Lavradora e a Criança.' },
   { id: 'armadura',    c: 4, l: 5, pai: 'compra', icone: '🛡️', nome: 'Bem protegido', desc: 'Compre uma armadura.' },
   { id: 'mochila',     c: 4, l: 6, pai: 'compra', icone: '🎒', nome: 'Espaço de sobra', desc: 'Compre uma mochila maior.' },

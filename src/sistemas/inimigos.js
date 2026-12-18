@@ -46,7 +46,8 @@ export const sistemaInimigos = {
     if (tipo !== 'chefe' && zona !== 'sw') this.tweens.add({ targets: s, scaleY: tipo === 'golem' ? .97 : .95, scaleX: 1.02, duration: 380 + Math.random()*120, yoyo: true, repeat: -1 });
     // 2 jogadores: monstros +50% de vida e de força; os chefes, o dobro (N vezes, com N jogadores)
     const mult = !(this.coop || (this.onlineNormalCfg && Object.keys(this.onlineNormalCfg.jogadores || {}).length > 1)) ? 1 : tipo === 'chefe' ? 2 : tipo === 'boxeador' ? 1 : 1.5;
-    const e = { tipo, zona, M, x, y, r: M.raio, vida: M.vida*mult, max: M.vida*mult, multGrupo: mult, s, sb, kx: 0, ky: 0, alvo: null, tAlvo: 0, flash: 0 };
+    if (M.tint) s.setTint(M.tint);
+    const e = { tipo, zona, M, tint: M.tint, x, y, r: M.raio, vida: M.vida*mult, max: M.vida*mult, multGrupo: mult, s, sb, kx: 0, ky: 0, alvo: null, tAlvo: 0, flash: 0 };
     this.inimigos.push(e); return e;
   },
 
@@ -73,9 +74,10 @@ export const sistemaInimigos = {
       this.cenaPata(e); return;
     }
     som('inimigoMorre');
-    if (!e.semXp) { this.ganharXp(e.M.xp); this.soltarMoedas(e); this.registrarAbate(e.tipo); }   // os lobos chamados na revanche não dão XP
+    if (!e.semXp) { this.ganharXp(e.M.xp); this.soltarMoedas(e); this.registrarAbate(e.tipo); }
+    if (e.tipo === 'loboDourado' || e.tipo === 'loboSombrio') this.aoDerrotarEvento(e);   // os lobos chamados na revanche não dão XP
     if (e.zona === 'arena' || e.semRespawn) { e.s.setVisible(false); e.sb.setVisible(false); this.particulas.setParticleTint(0x9aa0b0); this.particulas.explode(16, e.x, e.y - 8); return; }
-    this.particulas.setParticleTint({ lobo: 0xd0d4da, loboAlfa: 0x6a7080, golem: 0xa8b0bc, cobra: 0x5c963e, rato: 0x8aff6a, aranha: 0x5a2a6a }[e.tipo]); this.particulas.explode(16, e.x, e.y - 8);
+    this.particulas.setParticleTint({ lobo: 0xd0d4da, loboAlfa: 0x6a7080, loboSombrio: 0x7c86ff, loboDourado: 0xffd34d, golem: 0xa8b0bc, cobra: 0x5c963e, rato: 0x8aff6a, aranha: 0x5a2a6a }[e.tipo]); this.particulas.explode(16, e.x, e.y - 8);
     e.s.setVisible(false); e.sb.setVisible(false);
     this.time.delayedCall(8000, () => { const i = this.inimigos.indexOf(e); if (i >= 0) { e.s.destroy(); e.sb.destroy(); this.inimigos.splice(i, 1); this.criarInimigo(e.tipo, e.zona); } });
   },
@@ -188,11 +190,12 @@ export const sistemaInimigos = {
     else if ((e.tipo === 'canibal' || e.tipo === 'oca') && this.movimentoCanibal(e, dt, dx, dy, d)) [vx, vy] = e.vCan;
     else if (e.tipo === 'cogumeloGigante' && this.movimentoRaivoso(e, dt, dx, dy, d)) [vx, vy] = e.vRaiv;   // segredo do Reino dos Cogumelos (src/sistemas/cogumeloRaivoso.js)
     else if (e.tipo === 'miniCogumelo' && this.movimentoMini(e, dt)) [vx, vy] = e.vMini;   // src/sistemas/reinoCogumelos.js   // festival (src/sistemas/festival.js)
+    else if (e.M.foge && d < e.M.alcance) { vx = -dx/d*e.M.vel; vy = -dy/d*e.M.vel; }   // lobo dourado: corre do herói (src/sistemas/eventos.js)
     else if (e.M.alcanceBote && this.boteCobra(e, dt, dx, dy, d)) [vx, vy] = e.vBote;   // cobra e aranha dão bote
     else if (d < e.M.alcance * (p.agachado ? REGRA.alcanceAgachado : 1)) { const v = e.M.vel*(e.berserk > 0 ? COPIA_SW.berserkVel : 1); vx = dx/d*v; vy = dy/d*v; }   // berserk (cópia do Yone): mais rápido
     else { e.tAlvo -= dt; if (e.tAlvo <= 0 || !e.alvo) { e.alvo = { x: e.x + (Math.random() - .5)*160, y: e.y + (Math.random() - .5)*160 }; e.tAlvo = 2 + Math.random()*2; }
       const ax = e.alvo.x - e.x, ay = e.alvo.y - e.y, ad = Math.hypot(ax, ay); if (ad > 4) { vx = ax/ad*30; vy = ay/ad*30; } }
-    if (e.tipo === 'skinwalker') [vx, vy] = this.desviarObstaculos(e, vx, vy, dt);   // não fica preso atrás dos tubos e mesas do laboratório
+    if (e.tipo === 'skinwalker' || e.M.foge) [vx, vy] = this.desviarObstaculos(e, vx, vy, dt);   // não fica preso atrás dos tubos e mesas do laboratório
     if (e.tStun > 0) { e.tStun -= dt; vx = vy = 0; }   // atordoado: não anda nem ataca
     this.atualizarVenenoInimigo(e, dt); if (!e.s.visible || this.estado !== 'jogando') return;
     const ax0 = e.x, ay0 = e.y;
@@ -210,8 +213,8 @@ export const sistemaInimigos = {
     if (e.fase === 'investindo' && tentou > 1 && Math.hypot(e.x - ax0, e.y - ay0) < tentou*.3) this.baterNaParede(e);
     if (e.fase === 'rolando' && tentou > 1 && Math.hypot(e.x - ax0, e.y - ay0) < tentou*.3) this.rolagemBateu(e);   // golem do skinwalker
     const forma = e.forma || e.tipo;   // o skinwalker se comporta como a forma atual
-    if (vx && forma !== 'copia') e.s.setFlipX(['lobo', 'loboAlfa', 'cobra', 'rato', 'aranha', 'chefe', 'lobisomem'].includes(forma) ? vx < 0 : false);
-    if (d < p.r + e.r + 4 + (e.corteRapido > 0 ? COPIA_SW.alcanceCorte : 0) + (e.alcanceArmaSW || 0) && e.fase !== 'dormindo' && e.fase !== 'pulando' && e.fase !== 'atordoado' && e.fase !== 'transformando' && !(e.tStun > 0) && !e.semContato) {
+    if (vx && forma !== 'copia') e.s.setFlipX(['lobo', 'loboAlfa', 'loboSombrio', 'loboDourado', 'cobra', 'rato', 'aranha', 'chefe', 'lobisomem'].includes(forma) ? vx < 0 : false);
+    if (!e.M.foge && d < p.r + e.r + 4 + (e.corteRapido > 0 ? COPIA_SW.alcanceCorte : 0) + (e.alcanceArmaSW || 0) && e.fase !== 'dormindo' && e.fase !== 'pulando' && e.fase !== 'atordoado' && e.fase !== 'transformando' && !(e.tStun > 0) && !e.semContato) {
       const bruto = e.fase === 'investindo' ? e.M.danoInvestida : e.fase === 'bote' ? e.M.danoBote : e.fase === 'rolando' ? e.M.dano*2 : e.M.dano;
       const acertou = this.tomarDano(Math.round(danoChefe(e, bruto)*(e.berserk > 0 ? COPIA_SW.berserkDano : 1)), e);
       if (acertou && e.fase === 'dashSW') this.atordoarHeroi(COPIA_SW.atordoaDash);   // dash cortante da cópia: atordoa o herói
@@ -224,6 +227,7 @@ export const sistemaInimigos = {
     if (e.flash > 0) { e.s.setTintFill(0xffffff); e.piscando = true; }
     else if (e.tipo === 'skinwalker') { if (e.piscando) { e.piscando = false; e.s.clearTint(); } }
     else if (e.tipo !== 'chefe' && forma !== 'lobisomem') { if (e.fase !== 'preparandoBote' && e.fase !== 'preparandoSoco') e.s.clearTint(); } else if (!['preparando', 'preparandoGarra', 'dormindo', 'atordoado'].includes(e.fase)) e.s.clearTint();
+    else if (e.tint && !(e.veneno > 0) && e.fase !== 'preparandoBote') e.s.setTint(e.tint);   // cor dos monstros de evento
     if (e.veneno > 0 && e.flash <= 0) e.s.setTint(0xa6ff8a);   // envenenado (adaga do Xeno): esverdeado
     if (e.tStun > 0 && e.flash <= 0) {
       e.s.setTint(0xa8b4d0);

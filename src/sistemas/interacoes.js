@@ -98,7 +98,12 @@ export const sistemaInteracoes = {
 
   // Os moradores comentam o que aconteceu de importante (uma vez por acontecimento, na primeira conversa depois dele).
   comentarioDoMomento(npc){
+    const V = this.eventosVistos || {};
     const marcos = [
+      ['douradoVencido', V.douradoVencido, ['Ouvi dizer que você pegou o lobo dourado! Ninguém nunca tinha conseguido.', 'Lobo dourado? Você? Que sorte, hein!', 'Dizem que o pelo do lobo dourado dá sorte. Você deve estar rico!']],
+      ['estrelas', V.estrelas, ['Viu a chuva de estrelas? Dizem que o pó delas enche a gente de energia.', 'Eu fiz um pedido na chuva de estrelas. Não conto qual!', 'Choveu estrela ontem à noite! Achou alguma?']],
+      ['sombrios', V.sombrios, ['Depois que o Lobo Gigante caiu, uns lobos sombrios andam aparecendo à noite. Cuidado.', 'À noite eu tranco a porta: tem lobo de olho azul rondando.', 'Os lobos sombrios só saem no escuro. De dia, nem sinal deles.']],
+      ['dourado', V.dourado, ['Alguém viu um lobo dourado correndo na floresta! Ele foge de todo mundo.', 'Um lobo dourado? Se pegar, divide comigo!']],
       ['festival', this.festivalRes, ['Que festival, hein! Ainda tô falando daquelas lutas.', 'Nunca vi a praça tão cheia quanto no festival!', 'Vi você no festival. Que coragem!']],
       ['lobo', this.chefeDerrotado, ['Vocês derrotaram o Lobo Gigante! Agora dá pra dormir sem ouvir uivo.', 'Ouvi dizer que foi você que venceu o Lobo Gigante. Obrigado!', 'Desde que o Lobo caiu, as crianças voltaram a brincar lá fora.']],
     ];

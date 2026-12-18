@@ -84,7 +84,7 @@ export const MISSOES_VILA = {
                pedido: ['Plantei as sementes, mas as cobras voltaram. Acho que tem um ninho delas na floresta.',
                         'Derrota {qtd} pra elas aprenderem que essa horta tem dona?'],
                lembrete: 'Ainda tem cobra chegando perto da horta. Faltam {falta}.',
-               fim: ['A horta está em paz! E já tem pão de semente nova saindo do forno.', 'De agora em diante, toda manhã eu deixo um pão pra você. Herói não trabalha de barriga vazia!'] },
+               fim: ['A horta está em paz! E já tem pão de semente nova saindo do forno.', 'De agora em diante, a cada duas noites eu deixo um pão pra você. Herói não trabalha de barriga vazia!'] },
   pipaPerdida: { npc: 'crianca', titulo: 'A pipa no vento', requer: ['brinquedo'], busca: 'pipa', zona: 'floresta', moedas: 6, xp: 15,
                pedido: ['Herói! Eu tava soltando pipa e a linha arrebentou!', 'Ela voou pra floresta. É vermelha e amarela. Busca pra mim?'],
                lembrete: 'Minha pipa é vermelha e amarela. Ela caiu na floresta, em algum lugar...',
@@ -132,7 +132,7 @@ export const MISSOES_VILA = {
 // Vantagens das histórias dos moradores (a última missão de cada uma). Valem para todos os heróis do save.
 export const VANTAGENS = {
   anzol:   { nome: 'Anzol da sorte', desc: 'Peixe grande e peixe dourado mordem muito mais', npc: 'Pescador' },
-  cesta:   { nome: 'Cesta da Lavradora', desc: 'Toda manhã, um pão caseiro', npc: 'Lavradora' },
+  cesta:   { nome: 'Cesta da Lavradora', desc: 'Um pão caseiro a cada duas noites', npc: 'Lavradora' },
   olho:    { nome: 'Olho de criança', desc: 'Os segredos que faltam aparecem no mapa (?)', npc: 'Criança' },
   seda:    { nome: 'Forro de escamas', desc: '+1 de Resistência', npc: 'Armadureira' },
   fregues: { nome: 'Freguês da casa', desc: '+10% de desconto nas lojas da vila', npc: 'Mascate' },
@@ -162,11 +162,16 @@ export const sistemaVila = {
     this.time.delayedCall(5300, () => this.faixa(`Nova vantagem: ${V.nome}! ${V.desc}.`, 5000));
     this.conquistar('vantagem1'); if (Object.keys(VANTAGENS).every(k => this.temVantagem(k))) this.conquistar('vantagens');
   },
-  // Cesta da Lavradora: um pão a cada manhã (se tiver espaço)
+  // Cesta da Lavradora: um pão a cada DUAS noites que passam (amanhecer depois de uma noite, dormindo ou não).
+  // Dormir de dia não conta: assim ninguém tira pão infinito da fogueira.
   cestaDoDia(){
     if (!this.temVantagem('cesta') || this.modoPvp) return;
+    this.noitesCesta = (this.noitesCesta || 0) + 1;
+    if (this.noitesCesta < 2) return;
     const onde = this.receberItem('pao');
-    if (onde !== 'cheia') this.faixa('A Lavradora deixou um pão caseiro pra você' + (onde === 'mochila' ? ' (na mochila).' : '.'), 3500);
+    if (onde === 'cheia') return;   // (sem espaço: o pão espera a próxima manhã)
+    this.noitesCesta = 0;
+    this.faixa('A Lavradora deixou um pão caseiro pra você' + (onde === 'mochila' ? ' (na mochila).' : '.'), 3500);
   },
   listaVantagens(){ return Object.keys(VANTAGENS).filter(k => this.temVantagem(k)).map(k => VANTAGENS[k]); },
 
