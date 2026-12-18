@@ -8,9 +8,9 @@ export const MONSTROS = {
   rato:     { xp:3, nome:'Rato radioativo', tex:'rato', vida:10, dano:3, vel:125, raio:9,  alcance:230, peso:1, veneno:4 },
   aranha:   { xp:3, moeda:{ chance:.1, qtd:1 }, nome:'Aranha', tex:'aranha', vida:18, dano:4, vel:70, raio:12, alcance:240, peso:.8, veneno:5, danoBote:6, velBote:340, alcanceBote:260 },
   boxeador: { xp:0, nome:'Lutador', tex:'boxeador1', vida:45, dano:6, vel:92, raio:12, alcance:9999, peso:.7 },   // festival (src/sistemas/festival.js)
-  invasor: { xp:0, nome:'Invasor', tex:'lobo', vida:150, dano:8, vel:110, raio:12, alcance:9999, peso:.6 },   // museu do Reino Toad (src/sistemas/reinoToad.js)
-  toadGigante: { xp:60, moeda:{ chance:1, qtd:3 }, nome:'Cogumelo Raivoso', tex:'toadRaivoso', vida:900, dano:10, vel:70, raio:34, alcance:9999, peso:.05 },   // segredo do Reino Toad (src/sistemas/toadRaivoso.js)
-  miniToad: { xp:3, moeda:{ chance:.3, qtd:1 }, nome:'Mini Cogumelo', tex:'miniToad', vida:26, dano:0, vel:0, raio:10, alcance:0, peso:.6 },
+  invasor: { xp:0, nome:'Invasor', tex:'lobo', vida:150, dano:8, vel:110, raio:12, alcance:9999, peso:.6 },   // museu do Reino dos Cogumelos (src/sistemas/reinoCogumelos.js)
+  cogumeloGigante: { xp:60, moeda:{ chance:1, qtd:3 }, nome:'Cogumelo Raivoso', tex:'cogumeloRaivoso', vida:900, dano:10, vel:70, raio:34, alcance:9999, peso:.05 },   // segredo do Reino dos Cogumelos (src/sistemas/cogumeloRaivoso.js)
+  miniCogumelo: { xp:3, moeda:{ chance:.3, qtd:1 }, nome:'Mini Cogumelo', tex:'miniCogumelo', vida:26, dano:0, vel:0, raio:10, alcance:0, peso:.6 },
   // 2ª temporada: a aldeia dos canibais (src/sistemas/aldeia.js). O canibal é desenhado com o boneco de herói (lança na mão);
   // a oca é uma "construção" que apanha e cai, e de onde saem mais canibais
   canibal: { xp:6, moeda:{ chance:.2, qtd:1 }, nome:'Canibal', tex:'lobo', vida:60, dano:9, vel:112, raio:12, alcance:9999, peso:.7 },
@@ -21,4 +21,5 @@ export const MONSTROS = {
 };
 // As geleias (só de teste) saíram: a cada 3 removidas entrou 1 lobo comum. Os lobos alfa ficaram em menor número.
 // O laboratório fica no mundo roxo (só se chega pelo portal); ratos e aranhas envenenam ao morder.
-export const ZONAS = { praia: { lobo: 2, loboAlfa: 1, cobra: 2 }, floresta: { lobo: 1, loboAlfa: 4, golem: 6, cobra: 4 }, roxa: {}, laboratorio: { rato: 6, aranha: 4 } };
+// quantos de cada monstro em cada zona (os mortos renascem). Mundo normal = praia + floresta; o lobo alfa fica com a quantidade de antes.
+export const ZONAS = { praia: { lobo: 4, loboAlfa: 1, cobra: 4 }, floresta: { lobo: 3, loboAlfa: 4, golem: 9, cobra: 6 }, roxa: {}, laboratorio: { rato: 6, aranha: 4 } };

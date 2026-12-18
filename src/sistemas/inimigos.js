@@ -1,6 +1,6 @@
 import { MONSTROS, ZONAS } from '../dados/monstros.js';
 import { REGRA } from '../regras.js';
-import { BA, T, MH, MH_ARCO, VC, praia, m0, m1, MUNDO_W, ROXA, ROXA_X0, ESTRADA, MUSEU, ARENA_TOAD, ALDEIA } from '../mundo/constantes.js';
+import { BA, T, MH, MH_ARCO, VC, praia, m0, m1, MUNDO_W, ROXA, ROXA_X0, ESTRADA, MUSEU, ARENA_COGUMELO, ALDEIA } from '../mundo/constantes.js';
 import { $ } from '../util.js';
 import { danoChefe } from './chefe.js';
 import { COPIA_SW } from './skinwalker.js';
@@ -13,7 +13,7 @@ export const sistemaInimigos = {
     if (zona === 'praia') return x < (m0(y/T) - 3)*T && x > (praia(y/T) + 1)*T;
     if (zona === 'boxe') return this.dentroRingue(x, y, 0);
     if (zona === 'estrada') return x > ESTRADA.x0*T && x < (ESTRADA.x1 + 1)*T;
-    if (zona === 'arenaToad') return Math.hypot(x/T - ARENA_TOAD.centro.x, y/T - ARENA_TOAD.centro.y) < ARENA_TOAD.raio - .8;   // porão do Toad Raivoso
+    if (zona === 'arenaCogumelo') return Math.hypot(x/T - ARENA_COGUMELO.centro.x, y/T - ARENA_COGUMELO.centro.y) < ARENA_COGUMELO.raio - .8;   // porão do Cogumelo Raivoso
     if (zona === 'museu') return x > MUSEU.x0*T && x < (MUSEU.x1 + 1)*T && y > MUSEU.y0*T && y < (MUSEU.y1 + 1)*T;
     if (zona === 'arena') return Math.hypot(x/T - BA.x - .5, y/T - BA.y - .5) < 8.3; // dentro da parede da arena (centro no meio do bloco, igual ao arenaC)
     const L = ROXA.lab;
@@ -53,9 +53,9 @@ export const sistemaInimigos = {
   matar(e){
     if (e.tipo === 'boxeador') { e.vida = 1; this.fimRodadaBoxe(true); return; }   // nocaute no festival
     if (e.tipo === 'skinwalker') { this.derrotarSW(e); return; }
-    if (e.tipo === 'invasor') { this.invasorCaiu(e); return; }   // museu do Reino Toad
+    if (e.tipo === 'invasor') { this.invasorCaiu(e); return; }   // museu do Reino dos Cogumelos
     if (e.tipo === 'canibal' || e.tipo === 'oca') { this.caiuNaAldeia(e); return; }   // aldeia dos canibais (src/sistemas/aldeia.js)
-    if (e.tipo === 'toadGigante') { this.raivosoDerrotado(e); return; }   // segredo do Reino Toad (src/sistemas/toadRaivoso.js)
+    if (e.tipo === 'cogumeloGigante') { this.raivosoDerrotado(e); return; }   // segredo do Reino dos Cogumelos (src/sistemas/cogumeloRaivoso.js)
     if (e.tipo === 'chefe' && e.revanche) {   // revanche no pilar: sem XP, sem moedas e sem pata
       this.particulas.setParticleTint(0xff3b3b); this.particulas.explode(30, e.x, e.y - 20);
       e.s.setVisible(false); e.sb.setVisible(false); this.chefe = null; $('chefe').classList.remove('on', 'furia');
@@ -87,7 +87,7 @@ export const sistemaInimigos = {
       e.s.destroy(); e.sb.destroy(); { const _i = this.inimigos.indexOf(e); if (_i >= 0) this.inimigos.splice(_i, 1); }
     }
     for (const zona in ZONAS) for (const tipo in ZONAS[zona]) for (let i = 0; i < ZONAS[zona][tipo]; i++) this.criarInimigo(tipo, zona);
-    if (this.repovoarCogumelos) this.repovoarCogumelos();   // Reino Toad: as árvores-cogumelo colhidas nascem de novo
+    if (this.repovoarCogumelos) this.repovoarCogumelos();   // Reino dos Cogumelos: as árvores-cogumelo colhidas nascem de novo
     if (this.repovoarMacacos) this.repovoarMacacos();   // os macacos voltam para as árvores (src/sistemas/macacos.js)
   },
 
@@ -186,8 +186,8 @@ export const sistemaInimigos = {
     else if (e.tipo === 'boxeador' && this.movimentoBoxe(e, dt, dx, dy, d)) [vx, vy] = e.vBox;
     else if (e.tipo === 'invasor' && this.movimentoInvasor(e, dt, dx, dy, d)) [vx, vy] = e.vInv;
     else if ((e.tipo === 'canibal' || e.tipo === 'oca') && this.movimentoCanibal(e, dt, dx, dy, d)) [vx, vy] = e.vCan;
-    else if (e.tipo === 'toadGigante' && this.movimentoRaivoso(e, dt, dx, dy, d)) [vx, vy] = e.vRaiv;   // segredo do Reino Toad (src/sistemas/toadRaivoso.js)
-    else if (e.tipo === 'miniToad' && this.movimentoMini(e, dt)) [vx, vy] = e.vMini;   // src/sistemas/reinoToad.js   // festival (src/sistemas/festival.js)
+    else if (e.tipo === 'cogumeloGigante' && this.movimentoRaivoso(e, dt, dx, dy, d)) [vx, vy] = e.vRaiv;   // segredo do Reino dos Cogumelos (src/sistemas/cogumeloRaivoso.js)
+    else if (e.tipo === 'miniCogumelo' && this.movimentoMini(e, dt)) [vx, vy] = e.vMini;   // src/sistemas/reinoCogumelos.js   // festival (src/sistemas/festival.js)
     else if (e.M.alcanceBote && this.boteCobra(e, dt, dx, dy, d)) [vx, vy] = e.vBote;   // cobra e aranha dão bote
     else if (d < e.M.alcance * (p.agachado ? REGRA.alcanceAgachado : 1)) { const v = e.M.vel*(e.berserk > 0 ? COPIA_SW.berserkVel : 1); vx = dx/d*v; vy = dy/d*v; }   // berserk (cópia do Yone): mais rápido
     else { e.tAlvo -= dt; if (e.tAlvo <= 0 || !e.alvo) { e.alvo = { x: e.x + (Math.random() - .5)*160, y: e.y + (Math.random() - .5)*160 }; e.tAlvo = 2 + Math.random()*2; }

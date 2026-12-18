@@ -64,34 +64,34 @@ MORADORES = {
     # curandeira da vila: trata ferida grave (de graça)
     'curandeira': dict(pele=(224, 176, 136), cabelo=(200, 200, 206), cab='coque', vestido=True,
                        roupa=(240, 240, 232), detalhe=(70, 160, 110), calca=(90, 150, 110), sapato=(60, 50, 44)),
-    # ----- arco 2: Reino Toad -----
-    # os trigêmeos Toad (iguais: chapéu vermelho de pintas brancas; muda só o colete)
-    'toad1': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(214, 52, 52), oy=3, th=9,
+    # ----- arco 2: Reino dos Cogumelos -----
+    # os trigêmeos Cogumelo (iguais: chapéu vermelho de pintas brancas; muda só o colete)
+    'cogumelo1': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(214, 52, 52), oy=3, th=9,
                   roupa=(60, 110, 200), detalhe=(232, 197, 71), calca=(240, 236, 224), sapato=(120, 72, 40)),
-    'toad2': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(214, 52, 52), oy=3, th=9,
+    'cogumelo2': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(214, 52, 52), oy=3, th=9,
                   roupa=(60, 160, 90), detalhe=(232, 197, 71), calca=(240, 236, 224), sapato=(120, 72, 40)),
-    'toad3': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(214, 52, 52), oy=3, th=9,
+    'cogumelo3': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(214, 52, 52), oy=3, th=9,
                   roupa=(232, 170, 50), detalhe=(60, 110, 200), calca=(240, 236, 224), sapato=(120, 72, 40)),
-    'toadCurandeiro': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(70, 170, 110), oy=3, th=9,
+    'cogumeloCurandeiro': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(70, 170, 110), oy=3, th=9,
                            roupa=(240, 240, 232), detalhe=(214, 52, 52), calca=(200, 200, 200), sapato=(90, 70, 60)),
-    'toadArmeiro': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(90, 90, 104), pinta=(200, 200, 210), oy=3, th=9,
+    'cogumeloArmeiro': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(90, 90, 104), pinta=(200, 200, 210), oy=3, th=9,
                         roupa=(120, 80, 50), detalhe=(232, 197, 71), calca=(70, 60, 56), sapato=(42, 29, 23)),
-    'toadArmadureira': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(160, 60, 40), oy=3, th=9, vestido=True,
+    'cogumeloArmadureira': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(160, 60, 40), oy=3, th=9, vestido=True,
                             roupa=(90, 90, 104), detalhe=(232, 197, 71), calca=(70, 60, 56), sapato=(42, 29, 23)),
-    'toadMascate': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(150, 60, 150), oy=3, th=9,
+    'cogumeloMascate': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(150, 60, 150), oy=3, th=9,
                         roupa=(150, 60, 90), detalhe=(232, 197, 71), calca=(70, 64, 58), sapato=(58, 42, 30)),
-    'toadQuitandeira': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(240, 170, 40), oy=3, th=9, vestido=True,
+    'cogumeloQuitandeira': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(240, 170, 40), oy=3, th=9, vestido=True,
                             roupa=(192, 96, 58), detalhe=(246, 231, 200), calca=(150, 72, 44), sapato=(90, 58, 30)),
-    'toadIdosa': dict(pele=(240, 214, 186), cabelo=(240, 214, 186), cab='cogumelo', cap=(130, 90, 170), oy=4, th=8, vestido=True,
+    'cogumeloIdosa': dict(pele=(240, 214, 186), cabelo=(240, 214, 186), cab='cogumelo', cap=(130, 90, 170), oy=4, th=8, vestido=True,
                       roupa=(110, 80, 120), detalhe=(220, 210, 190), calca=(80, 60, 90), sapato=(60, 50, 44)),
-    'toadCidadao1': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(60, 110, 200), oy=3, th=9,
+    'cogumeloCidadao1': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(60, 110, 200), oy=3, th=9,
                          roupa=(214, 120, 60), detalhe=(250, 240, 220), calca=(240, 236, 224), sapato=(120, 72, 40)),
-    'toadCidadao2': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(240, 200, 60), pinta=(214, 52, 52), oy=3, th=9, vestido=True,
+    'cogumeloCidadao2': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(240, 200, 60), pinta=(214, 52, 52), oy=3, th=9, vestido=True,
                          roupa=(200, 90, 140), detalhe=(250, 240, 220), calca=(240, 236, 224), sapato=(120, 72, 40)),
-    # segredo do reino: o Toad Raivoso (de peitoral de cogumelo reforçado) e os mini toads que ele chama
-    'toadRaivoso': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(120, 60, 40), pinta=(232, 197, 71), oy=3, th=9, olho=(200, 30, 30),
+    # segredo do reino: o Cogumelo Raivoso (de peitoral de cogumelo reforçado) e os mini cogumelos que ele chama
+    'cogumeloRaivoso': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(120, 60, 40), pinta=(232, 197, 71), oy=3, th=9, olho=(200, 30, 30),
                         roupa=(150, 96, 60), detalhe=(214, 52, 52), calca=(90, 60, 44), sapato=(52, 36, 28)),
-    'miniToad': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(130, 82, 44), oy=3, th=9, olho=(200, 30, 30),
+    'miniCogumelo': dict(pele=(250, 226, 196), cabelo=(250, 226, 196), cab='cogumelo', cap=(130, 82, 44), oy=3, th=9, olho=(200, 30, 30),
                      roupa=(110, 70, 44), detalhe=(232, 197, 71), calca=(90, 60, 44), sapato=(52, 36, 28)),
     # guardas do museu: híbridos de humano com puma e com lobo
     'guardaPuma': dict(pele=(40, 36, 44), cabelo=(40, 36, 44), cab='puma', focinho=(70, 64, 74), olho=(230, 200, 60),
@@ -258,7 +258,7 @@ def cabelo(d, v, direcao, topo):
         d.arc([5, topo - 1, 26, topo + 20], 200, 340, fill=cap_s)
         if not v.get('sem_rosto'):  # pena (só o Erik; o encapuzado não tem enfeite)
             d.polygon([(22, topo + 2), (27, topo - 7), (24, topo + 4)], fill=(217, 74, 58, 255))
-    elif e == 'cogumelo':  # Toad: chapéu de cogumelo grande, com pintas
+    elif e == 'cogumelo':  # Cogumelo: chapéu de cogumelo grande, com pintas
         cap = v.get('cap', (214, 52, 52)) + (255,); cs_ = tom(v.get('cap', (214, 52, 52)), .72); pinta = v.get('pinta', (250, 248, 240)) + (255,)
         d.ellipse([1, topo - 7, 30, topo + 12], fill=cap)
         d.arc([1, topo - 7, 30, topo + 12], 20, 160, fill=cs_)

@@ -1,5 +1,5 @@
 import { $ } from '../util.js';
-import { T, VC, ROXA, TOAD, MUSEU } from '../mundo/constantes.js';
+import { T, VC, ROXA, REINO, MUSEU } from '../mundo/constantes.js';
 import { ITENS } from './missoes.js';
 import { dadosDificuldade } from './mundo.js';
 import { marcarAberturaVista } from './cenas.js';
@@ -15,17 +15,17 @@ import { atualizarRanking } from '../ui/ranking.js';
 const chave = heroi => `senkaiHeroes.save.v${VERSAO_SAVE}.` + heroi;
 const HEROIS_SAVE = ['xeno', 'gatovei', 'kaiser', 'lucas', 'yone'];
 try {   // apaga os saves de versões anteriores
-  for (const k of Object.keys(localStorage)) if (/^senkaiHeroes\.save\.v\d/.test(k) && !k.startsWith(`senkaiHeroes.save.v${VERSAO_SAVE}.`)) localStorage.removeItem(k);
+  for (const k of Object.keys(localStorage)) if (/^senkaiHeroes\.save(Online)?\.v\d/.test(k) && !k.startsWith(`senkaiHeroes.save.v${VERSAO_SAVE}.`) && !k.startsWith(`senkaiHeroes.saveOnline.v${VERSAO_SAVE}.`)) localStorage.removeItem(k);
 } catch {}
 export const CHECKPOINTS = {
   vila: { nome: 'Vila de Robson', area: 'mundo', x: (VC.x + 2)*T + 16, y: (VC.y + 7)*T + 16 },
   dr:   { nome: 'Entrada da dimensão roxa', area: 'roxa', x: (ROXA.chegada.x + 2)*T + 16, y: ROXA.chegada.y*T + 16 },
-  toad: { nome: 'Reino dos Cogumelos', area: 'toad', x: (TOAD.chegada.x + 2)*T + 16, y: (TOAD.chegada.y + 2)*T + 16 },
+  reino: { nome: 'Reino dos Cogumelos', area: 'reino', x: (REINO.chegada.x + 2)*T + 16, y: (REINO.chegada.y + 2)*T + 16 },
   museu: { nome: 'Museu Real (invasão)', area: 'museu', x: (MUSEU.entrada.x + 3)*T, y: MUSEU.entrada.y*T },
 };
 // o que é salvo da partida (fora isso: herói, posição pelo checkpoint, nível, atributos, ouro e itens)
 export const FLAGS = ['senkai', 'dash', 'cura', 'tutorial', 'missaoLobo', 'chefeDerrotado', 'recompensaDada', 'temPata', 'encapuzadoSeguido',
-               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas', 'missoesVila', 'abates', 'festival', 'grupoFormado', 'festivalRes', 'festivalPremio', 'festivalTerceiro', 'festRes', 'festPremio', 'festTerceiro', 'grupoSegue', 'livroLido', 'modoAliados', 'arcoToad', 'missoesToad', 'achadosToad', 'fimTemporada1', 'lendariosDados', 'douradoPego', 'raivosoVencido', 'bauVila', 'codigoLab', 'bilhetesLab', 'portaLabAberta', 'peixesPescados', 'machadoPedra', 'robsonConhecido', 't2'];
+               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas', 'missoesVila', 'abates', 'festival', 'grupoFormado', 'festivalRes', 'festivalPremio', 'festivalTerceiro', 'festRes', 'festPremio', 'festTerceiro', 'grupoSegue', 'livroLido', 'modoAliados', 'arcoCogumelo', 'missoesCogumelo', 'achadosCogumelo', 'fimTemporada1', 'lendariosDados', 'douradoPego', 'raivosoVencido', 'bauVila', 'codigoLab', 'bilhetesLab', 'portaLabAberta', 'peixesPescados', 'machadoPedra', 'robsonConhecido', 't2'];
 
 // Normal online: 3 espaços de save só do online (o anfitrião escolhe um ao criar a sala; o lobby, em Opções, gerencia)
 export const ESPACOS_ONLINE = 3;
@@ -146,8 +146,8 @@ export const sistemaSave = {
     const cp = CHECKPOINTS[this.checkpoint] || CHECKPOINTS.vila;   // (checkpoint desconhecido: volta para a vila)
     this.area = cp.area; this.ajustarCamera();
     p.x = cp.x; p.y = cp.y; this.boneco.c.setPosition(p.x, p.y);
-    this.ajustarReinoToad(); this.textoMissaoToad();   // Reino Toad (src/sistemas/reinoToad.js)
-    if (this.arcoToad > 0 && this.arcoToad < 1) this.arcoToad = 0;   // a viagem de carroça não fica pela metade
+    this.ajustarReinoCogumelos(); this.textoMissaoCogumelo();   // Reino dos Cogumelos (src/sistemas/reinoCogumelos.js)
+    if (this.arcoCogumelo > 0 && this.arcoCogumelo < 1) this.arcoCogumelo = 0;   // a viagem de carroça não fica pela metade
     if (this.checkpoint === 'museu') this.time.delayedCall(80, () => this.iniciarInvasao(true));   // morreu na invasão: ela recomeça
     this.cameras.main.centerOn(p.x, p.y);
     this.faixa(`Jogo carregado: ${cp.nome}`, 2500);

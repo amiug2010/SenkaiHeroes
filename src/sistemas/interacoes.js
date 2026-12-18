@@ -17,7 +17,7 @@ export const INTER = {
 };
 
 // monstros comuns (os chefes e as lutas especiais têm regras próprias)
-const ESPECIAIS = new Set(['chefe', 'skinwalker', 'boxeador', 'invasor', 'toadGigante', 'miniToad', 'pvpAlvo']);
+const ESPECIAIS = new Set(['chefe', 'skinwalker', 'boxeador', 'invasor', 'cogumeloGigante', 'miniCogumelo', 'pvpAlvo']);
 export const monstroComum = e => !ESPECIAIS.has(e.tipo);
 
 export const sistemaInteracoes = {

@@ -6,8 +6,8 @@ import { T, MW, MH, BA, VC, semente } from '../mundo/constantes.js';
 // (com um soco de Senkai ou com o machadinho).
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
 const MACACO = {
-  quantidade: 4,        // do outro lado da montanha, perto das estradas
-  quantidadePraia: 2,   // antes da montanha
+  quantidade: 6,        // do outro lado da montanha, perto das estradas
+  quantidadePraia: 3,   // antes da montanha
   curva: 2.4,           // quanto a banana consegue virar por segundo (radianos), para perseguir o jogador
   vidaBanana: 1.8,      // segundos até a banana cair no chão
   distEstrada: 5,       // árvore a até 5 blocos de uma estrada de terra

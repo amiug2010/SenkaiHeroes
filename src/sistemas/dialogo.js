@@ -6,15 +6,15 @@ import { $, recorteReal } from '../util.js';
 import { ARTE_HD } from '../entidades/HeroiSprite.js';
 import { paraToque } from '../ui/toque.js';
 import { LOJAS } from './lojas.js';
-import { NPCS_TOAD } from './reinoToad.js';
+import { NPCS_COGUMELO } from './reinoCogumelos.js';
 
 // Diálogos e NPCs: conversas, falas em sequência e o aviso de interação.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
 // nome de quem fala -> sprite do retrato
 export const RETRATO = { Encapuzado: 'encapuzado', Cientista: 'cientista', 'Homem ferido': 'cientista', 'Vendedor': 'vendedor' };
 for (const n of NPCS) RETRATO[n.nome] = n.id;
-for (const n of NPCS_TOAD) RETRATO[n.nome] = n.sprite || n.id;
-Object.assign(RETRATO, { 'Gordão': 'boxeador1', 'Vovó Cogumelo': 'toadIdosa', 'Mestre dos Punhos': 'invasorPunho', 'Espadachim da Katana': 'invasorKatana', 'Arqueiro Encapuzado': 'invasorArqueiro', 'Mago Encapuzado': 'encapuzado', 'Aquele Cara Lá': 'encapuzado', 'Homem encapuzado': 'encapuzado', Erik: 'erikSemCapuz', Cacique: 'cacique', Canibal: 'canibal', Litch: 'litch' });
+for (const n of NPCS_COGUMELO) RETRATO[n.nome] = n.sprite || n.id;
+Object.assign(RETRATO, { 'Gordão': 'boxeador1', 'Vovó Cogumelo': 'cogumeloIdosa', 'Mestre dos Punhos': 'invasorPunho', 'Espadachim da Katana': 'invasorKatana', 'Arqueiro Encapuzado': 'invasorArqueiro', 'Mago Encapuzado': 'encapuzado', 'Aquele Cara Lá': 'encapuzado', 'Homem encapuzado': 'encapuzado', Erik: 'erikSemCapuz', Cacique: 'cacique', Canibal: 'canibal', Litch: 'litch' });
 for (const [id, h] of Object.entries(HEROIS)) RETRATO[h.nome] = id;
 
 export const sistemaDialogo = {
@@ -77,13 +77,13 @@ export const sistemaDialogo = {
     if (npc.heroiGrupo && !falas) { this.conversarGrupo(npc); return; }   // os outros viajantes
     if (npc.id === 'encapuzado') { this.conversarEncapuzado(npc); return; }
     if (npc.id === 'curandeira' && !falas) { this.conversarCurandeira(npc); return; }
-    if (npc.toad && !falas) { this.conversarToad(npc); return; }   // Reino Toad (src/sistemas/reinoToad.js)
+    if (npc.doReino && !falas) { this.conversarCogumelo(npc); return; }   // Reino dos Cogumelos (src/sistemas/reinoCogumelos.js)
     if (!falas) {   // missões da vila (src/sistemas/vila.js) e lojas (src/sistemas/lojas.js)
       const m = this.falasMissaoVila(npc), loja = LOJAS[npc.id];
       if (m) { falas = m.falas; aoFim = m.aoFim || (loja ? () => this.abrirLoja(npc) : null); }
       else if (loja) { this.abrirLoja(npc); return; }
     }
-    if (!falas && !npc.toad && npc.falas) { const cm = this.comentarioDoMomento(npc); if (cm) falas = [cm, ...npc.falas]; }   // o morador comenta o que aconteceu (src/sistemas/interacoes.js)
+    if (!falas && !npc.doReino && npc.falas) { const cm = this.comentarioDoMomento(npc); if (cm) falas = [cm, ...npc.falas]; }   // o morador comenta o que aconteceu (src/sistemas/interacoes.js)
     falas = falas || npc.falas;
     if (this.conversaParticular()) {
       // Normal online com amigos na sala: a conversa com um morador é só de quem falou; o jogo segue para os outros
@@ -172,7 +172,7 @@ export const sistemaDialogo = {
     const tumba = !p.morto && !!(this.tumulos && this.tumulos.some(t => Math.hypot(t.x - p.x, t.y - p.y) < 34));
     if (tumba) alvo = null;
     const acao = { fogo: 'descansar na fogueira', bau: 'abrir o baú', bauVila: 'abrir o baú da vila', pesca: 'pescar', painelLab: 'usar o painel da porta', bilhete: 'pegar o papel', portal: 'entrar no portal', pilar: 'tocar no pilar', piao: 'pegar o pião', achado: 'pegar o objeto perdido', exposicao: 'ver a exposição', porta: 'bater na porta' };
-    const txt = tumba ? 'segurar para reviver' : alvo && alvo.rotulo ? (typeof alvo.rotulo === 'function' ? alvo.rotulo() : alvo.rotulo) : alvo ? (alvo.tipo === 'fogo' && this.receitasPossiveis().length ? 'cozinhar ou descansar' : acao[alvo.tipo] || ((LOJAS[alvo.npc.id] && !this.falasMissaoVila(alvo.npc) && !(alvo.npc.toad && this.falasMissaoToad(alvo.npc))) ? 'ver a loja de ' : 'conversar com ') + alvo.npc.nome) : '';
+    const txt = tumba ? 'segurar para reviver' : alvo && alvo.rotulo ? (typeof alvo.rotulo === 'function' ? alvo.rotulo() : alvo.rotulo) : alvo ? (alvo.tipo === 'fogo' && this.receitasPossiveis().length ? 'cozinhar ou descansar' : acao[alvo.tipo] || ((LOJAS[alvo.npc.id] && !this.falasMissaoVila(alvo.npc) && !(alvo.npc.doReino && this.falasMissaoCogumelo(alvo.npc))) ? 'ver a loja de ' : 'conversar com ') + alvo.npc.nome) : '';
     if (this.onlineNormal && this.jogadores) {   // Normal online: cada convidado recebe o aviso dele; aqui aparece só o do anfitrião
       (this._avisosOn = this._avisosOn || [])[idx] = txt;
       if (idx === 0) { this.hud('aviso', 'h', txt ? '<span class="tecla">E</span> ' + txt : ''); this.hud('aviso', 'd', txt && !this.modoCelular ? 'block' : 'none'); }

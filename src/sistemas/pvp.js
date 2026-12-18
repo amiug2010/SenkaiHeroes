@@ -1,5 +1,5 @@
 import { $ , tela } from '../util.js';
-import { T, ARENA_TOAD as A } from '../mundo/constantes.js';
+import { T, ARENA_COGUMELO as A } from '../mundo/constantes.js';
 import { som } from '../audio/efeitos.js';
 import { HEROIS } from '../dados/herois.js';
 import { ITENS } from './missoes.js';
@@ -39,12 +39,12 @@ export const sistemaPvp = {
     this.desenharItens(); if (this.desenharItensJ2) this.desenharItensJ2();
     // a arena
     const C = A.centro;
-    this.irParaArea('arenaToad', C.x*T, C.y*T); this.montarArenaToad();
+    this.irParaArea('arenaCogumelo', C.x*T, C.y*T); this.montarArenaCogumelo();
     const lugares = [[C.x - 7, C.y], [C.x + 7, C.y]];
     [0, 1].forEach(i => { const d = this.dadosJogador(i), [tx, ty] = lugares[i]; d.p.x = tx*T + 16; d.p.y = ty*T + 16; d.p.ang = i ? Math.PI : 0; d.boneco.c.setPosition(d.p.x, d.p.y); });
     // os alvos invisíveis
     this.pvpAlvos = [0, 1].map(i => {
-      const d = this.dadosJogador(i), e = this.adicionarInimigo('pvpAlvo', 'arenaToad', d.p.x, d.p.y);
+      const d = this.dadosJogador(i), e = this.adicionarInimigo('pvpAlvo', 'arenaCogumelo', d.p.x, d.p.y);
       e.s.setAlpha(0); e.sb.setVisible(false); e.semContato = true; e.semRespawn = true; e.semXp = true; e.pvpIdx = i;
       return e;
     });

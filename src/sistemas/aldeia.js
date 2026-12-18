@@ -130,10 +130,10 @@ export const sistemaAldeia = {
     this.area = 'aldeia'; this.ajustarCamera(); this.rastroLider = []; this.desenharNoite && this.desenharNoite();
     const [cx, cy] = px(A.carroca.x, A.carroca.y);
     this.posicionarGrupo(cx + 70, cy + 10, 46);
-    // a carroça capotada, o Gordão e os Toads (ficam esperando)
+    // a carroça capotada, o Gordão e os homens cogumelo (ficam esperando)
     v.objs.push(this.add.image(cx, cy + 8, 'carrocaQuebrada').setOrigin(.5, .9).setAngle(-12).setDepth(cy + 8));
     this.obstaculos.push(v.obstCarroca = { x: cx, y: cy - 4, r: 30 });
-    v.figs.push(this.figurante('boxeador1', cx - 40, cy + 40), this.figurante('toad1', cx - 70, cy + 10), this.figurante('toad2', cx - 60, cy + 44));
+    v.figs.push(this.figurante('boxeador1', cx - 40, cy + 40), this.figurante('cogumelo1', cx - 70, cy + 10), this.figurante('cogumelo2', cx - 60, cy + 44));
     // o Erik vem junto (e ajuda com o arco)
     v.erik = { x: cx + 30, y: cy + 50, r: 12, tFlecha: 1.5, b: new HeroiSprite(this, 'erikSemCapuz', cx + 30, cy + 50, 0xffffff) };
     v.erik.b.atualizar(0, { anda: false, ang: 0, golpe: -1 });
@@ -225,7 +225,7 @@ export const sistemaAldeia = {
     else if (e.kind === 'canibal' && e.tLanca <= 0 && d > CANIBAL.lanca[0] && d < CANIBAL.lanca[1] && this.visao(e.x, e.y, p.x, p.y, null)) {   // de longe, às vezes arremessa a lança
       e.tLanca = 5 + Math.random()*4;
       const g = this.add.graphics().setDepth(90002);
-      this.projToad.push({ x: e.x + Math.cos(ang)*18, y: e.y - 20 + Math.sin(ang)*12, vx: Math.cos(ang)*CANIBAL.velLanca, vy: Math.sin(ang)*CANIBAL.velLanca, vida: 1.4, dano: Math.round(C.dano*.8), de: e, g, cor: 0xb02020, kind: 'lanca', ang });
+      this.projCogumelo.push({ x: e.x + Math.cos(ang)*18, y: e.y - 20 + Math.sin(ang)*12, vx: Math.cos(ang)*CANIBAL.velLanca, vy: Math.sin(ang)*CANIBAL.velLanca, vida: 1.4, dano: Math.round(C.dano*.8), de: e, g, cor: 0xb02020, kind: 'lanca', ang });
       som('lancar'); e.golpeT = .2;
     }
     return true;

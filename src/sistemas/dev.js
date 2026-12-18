@@ -1,4 +1,4 @@
-import { T, BA, ROXA, VC, TOAD, ARENA_TOAD } from '../mundo/constantes.js';
+import { T, BA, ROXA, VC, REINO, ARENA_COGUMELO } from '../mundo/constantes.js';
 import { ARMA_DO_HEROI } from './portais.js';
 import { ARMADURAS } from './equipamentos.js';
 
@@ -50,39 +50,39 @@ export const sistemaDev = {
       }));
       this.faixa('Modo desenvolvedor: o jogo não salva.', 3000);
       return;
-    } else if (['viagemToad', 'reinoToad', 'museu', 'invasao', 'batalhaMuseu', 'bosqueDourado', 'conversaRaivoso', 'lutaRaivoso'].includes(acao)) {   // arco do Reino Toad (src/sistemas/reinoToad.js)
+    } else if (['viagemCogumelo', 'reinoCogumelos', 'museu', 'invasao', 'batalhaMuseu', 'bosqueDourado', 'conversaRaivoso', 'lutaRaivoso'].includes(acao)) {   // arco do Reino dos Cogumelos (src/sistemas/reinoCogumelos.js)
       this.chefeDerrotado = true; this.recompensaDada = true; this.drConcluida = true; this.armasDadas = true; this.grupoFormado = true; this.festival = 'fim'; this.festivalRes = 1;
       this.missaoLobo = 'concluida'; this.removerChefeDormindo(); this.desabou = true; this.grupoSegue = true;
       for (const k of ['ratos', 'aranhas', 'golens', 'alfas']) this.missoesVila[k] = { estado: 'concluida', n: 0 };
       if (this.heroiId === 'lucas') this.receberItem('ingressos', true);
       ir(VC.x, VC.y + 4);
       this.time.delayedCall(400, () => {
-        if (acao === 'viagemToad') { this.devAtePortal = true; this.rodarCena(c => this.viagemCarroca(c)); return; }   // direto na carroça; termina no portal
-        this.arcoToad = acao === 'reinoToad' ? 1 : 2;
-        this.irParaArea('toad', (TOAD.chegada.x + 2)*T, TOAD.chegada.y*T); this.cameras.main.startFollow(this.boneco.c, true, .12, .12);
-        this.textoMissaoToad();
+        if (acao === 'viagemCogumelo') { this.devAtePortal = true; this.rodarCena(c => this.viagemCarroca(c)); return; }   // direto na carroça; termina no portal
+        this.arcoCogumelo = acao === 'reinoCogumelos' ? 1 : 2;
+        this.irParaArea('reino', (REINO.chegada.x + 2)*T, REINO.chegada.y*T); this.cameras.main.startFollow(this.boneco.c, true, .12, .12);
+        this.textoMissaoCogumelo();
         if (acao === 'museu') { this.devAteExposicao = true; this.cenaCaminhoMuseu(); }   // termina ao ver a exposição
         if (acao === 'invasao') this.rodarCena(async c => { await this.entrarMuseu(c); this.darLendarios(); await this.chegadaInvasores(c); });
-        if (acao === 'batalhaMuseu') { this.arcoToad = 3; this.darLendarios(); this.iniciarInvasao(true); this.cameras.main.startFollow(this.boneco.c, true, .12, .12); }   // direto na luta, sem cutscenes
-        // segredo do reino (src/sistemas/toadRaivoso.js)
-        const perto = (tx, ty) => { this.irParaArea('toad', tx*T, ty*T); this.posicionarGrupo(tx*T, ty*T, 46); this.cameras.main.startFollow(this.boneco.c, true, .12, .12); };
-        if (acao === 'bosqueDourado') { this.arcoToad = 1; perto(254, 12.5); this.faixa('Modo desenvolvedor: o cogumelo dourado está escondido no bosque amarelo, logo acima. Quebre com 3 dashes cortantes.', 6000); }
+        if (acao === 'batalhaMuseu') { this.arcoCogumelo = 3; this.darLendarios(); this.iniciarInvasao(true); this.cameras.main.startFollow(this.boneco.c, true, .12, .12); }   // direto na luta, sem cutscenes
+        // segredo do reino (src/sistemas/cogumeloRaivoso.js)
+        const perto = (tx, ty) => { this.irParaArea('reino', tx*T, ty*T); this.posicionarGrupo(tx*T, ty*T, 46); this.cameras.main.startFollow(this.boneco.c, true, .12, .12); };
+        if (acao === 'bosqueDourado') { this.arcoCogumelo = 1; perto(254, 12.5); this.faixa('Modo desenvolvedor: o cogumelo dourado está escondido no bosque amarelo, logo acima. Quebre com 3 dashes cortantes.', 6000); }
         if (acao === 'conversaRaivoso') {
-          this.arcoToad = 1; if (this.dourado && this.dourado.ativo !== false) this.sumirDourado(); this.douradoPego = true;
+          this.arcoCogumelo = 1; if (this.dourado && this.dourado.ativo !== false) this.sumirDourado(); this.douradoPego = true;
           this.receberItem('cogumeloDourado', true); this.desenharItens(); perto(264, 7.5);
           this.faixa('Modo desenvolvedor: você já tem o cogumelo dourado. Fale com o Cogumelo Raivoso (logo acima).', 5000);
         }
-        if (acao === 'lutaRaivoso') {   // direto na luta: termina quando o Toad Raivoso cai (ou o grupo todo)
-          this.arcoToad = 1; this.devArenaDireto = true; this.receberItem('cogumeloDourado', true);
-          const C = ARENA_TOAD.centro; this.irParaArea('arenaToad', C.x*T, (C.y + 9)*T); this.montarArenaToad();
+        if (acao === 'lutaRaivoso') {   // direto na luta: termina quando o Cogumelo Raivoso cai (ou o grupo todo)
+          this.arcoCogumelo = 1; this.devArenaDireto = true; this.receberItem('cogumeloDourado', true);
+          const C = ARENA_COGUMELO.centro; this.irParaArea('arenaCogumelo', C.x*T, (C.y + 9)*T); this.montarArenaCogumelo();
           this.posicionarGrupo(C.x*T, (C.y + 9)*T, 60); this.cameras.main.startFollow(this.boneco.c, true, .12, .12);
-          this.npcToad('toadRaivoso').b.c.setVisible(false); this.iniciarLutaRaivoso();
+          this.npcCogumelo('cogumeloRaivoso').b.c.setVisible(false); this.iniciarLutaRaivoso();
         }
       });
       return;
     } else if (['t2Inicio', 't2Viagem', 't2Aldeia'].includes(acao)) {   // 2ª temporada (src/sistemas/temporada2.js e aldeia.js)
       this.chefeDerrotado = true; this.recompensaDada = true; this.drConcluida = true; this.armasDadas = true; this.grupoFormado = true; this.festival = 'fim'; this.festivalRes = 1;
-      this.missaoLobo = 'concluida'; this.removerChefeDormindo(); this.desabou = true; this.grupoSegue = true; this.arcoToad = 4; this.fimTemporada1 = true;
+      this.missaoLobo = 'concluida'; this.removerChefeDormindo(); this.desabou = true; this.grupoSegue = true; this.arcoCogumelo = 4; this.fimTemporada1 = true;
       for (const k of ['ratos', 'aranhas', 'golens', 'alfas']) this.missoesVila[k] = { estado: 'concluida', n: 0 };
       ir(VC.x, VC.y + 4); this.botsDev();
       this.time.delayedCall(400, () => {

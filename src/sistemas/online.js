@@ -1,5 +1,5 @@
 import { $ } from '../util.js';
-import { T, ARENA_TOAD as A } from '../mundo/constantes.js';
+import { T, ARENA_COGUMELO as A } from '../mundo/constantes.js';
 import { som } from '../audio/efeitos.js';
 import { HEROIS, COR_SENKAI, SENKAI_DE } from '../dados/herois.js';
 import { HeroiSprite } from '../entidades/HeroiSprite.js';
@@ -37,14 +37,14 @@ export const sistemaOnline = {
     this.p.vida = this.h.vida; this.p.sk = this.h.sk;
     // arena: cada um num ponto do círculo
     const C = A.centro, ids = Object.keys(O.jogadores).sort(), n = ids.length;
-    this.irParaArea('arenaToad', C.x*T, C.y*T); this.montarArenaToad();
+    this.irParaArea('arenaCogumelo', C.x*T, C.y*T); this.montarArenaCogumelo();
     const lugar = i => { const a = i/n*Math.PI*2 + Math.PI; return [C.x*T + 16 + Math.cos(a)*7*T, C.y*T + 16 + Math.sin(a)*6*T]; };
     ids.forEach((jid, i) => {
       const [x, y] = lugar(i), j = O.jogadores[jid];
       if (jid === meuId) { this.p.x = x; this.p.y = y; this.p.ang = Math.atan2(C.y*T - y, C.x*T - x); this.boneco.c.setPosition(x, y); return; }
       const heroi = HEROIS[j.heroi] ? j.heroi : 'xeno';
       const b = new HeroiSprite(this, heroi, x, y, COR_SENKAI[SENKAI_DE[heroi]]);
-      const e = this.adicionarInimigo('pvpAlvo', 'arenaToad', x, y);
+      const e = this.adicionarInimigo('pvpAlvo', 'arenaCogumelo', x, y);
       e.s.setAlpha(0); e.sb.setVisible(false); e.semContato = true; e.semRespawn = true; e.semXp = true; e.onlineId = jid;
       const nome = this.add.text(x, y - 62, j.nome, { fontFamily: 'sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#ffe9a8', stroke: '#0b141a', strokeThickness: 3 }).setOrigin(.5).setDepth(95000);
       O.remotos[jid] = { id: jid, heroi, b, e, nome, x, y, alvoX: x, alvoY: y, ang: 0, anda: 0, golpe: 0, vida: HEROIS[heroi].vida, max: HEROIS[heroi].vida, morto: false, visto: this.agora || 0, bola: null };

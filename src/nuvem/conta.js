@@ -38,7 +38,7 @@ export async function entrar(){
 export function sair(){ return auth ? signOut(auth) : Promise.resolve(); }
 
 // Versão dos saves: mudar este número reinicia os saves de todo mundo (veja src/sistemas/save.js).
-export const VERSAO_SAVE = 5;   // 3: reinício geral de dezembro de 2026; 4: outro reinício geral (03/12/2026); 5: só os saves (03/12/2026)
+export const VERSAO_SAVE = 6;   // 3: reinício geral de dezembro de 2026; 4: outro reinício geral (03/12/2026); 5: só os saves (03/12/2026); 6: só os saves (18/12/2026, arte nova)
 export const VERSAO_CONQUISTAS = 4;   // conquistas e ranking: mudar este número zera os dois
 
 // Saves na nuvem: os saves de todos os heróis, guardados como texto (o mesmo JSON do localStorage).

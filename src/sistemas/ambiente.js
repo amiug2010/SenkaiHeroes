@@ -1,4 +1,4 @@
-// Pacote de ambiente (mundo normal e Reino Toad):
+// Pacote de ambiente (mundo normal e Reino dos Cogumelos):
 //   - a cor do dia: laranja no fim da tarde, rosado no amanhecer, azul à noite (uma camada que tinge o jogo; o HUD fica de fora);
 //   - luzes que brilham POR CIMA da noite: lampiões, fogueiras e as janelas das casas da vila;
 //   - uma "piscina" de imagens reaproveitadas (projéteis e efeitos voltam para ela em vez de serem criados de novo).
@@ -70,7 +70,7 @@ export const sistemaAmbiente = {
 
   // A camada que tinge o jogo (multiplica as cores) e as luzes por cima dela.
   desenharNoite(){
-    const fora = ((this.area === 'mundo' && this.p && this.p.x < MUNDO_W*T && !this.noTunel) || this.area === 'toad' || this.area === 'estrada' || this.area === 'aldeia');
+    const fora = ((this.area === 'mundo' && this.p && this.p.x < MUNDO_W*T && !this.noTunel) || this.area === 'reino' || this.area === 'estrada' || this.area === 'aldeia');
     let [c, a] = this.corDoCeu();
     if (this.noiteForcada) { c = AMB.cor.noite; a = .55; } else if (!fora) a = 0;   // noiteForcada: viagem de carroça
     if (!this.camadaNoite || !this.camadaNoite.active)

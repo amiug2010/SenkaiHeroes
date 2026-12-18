@@ -2,24 +2,24 @@
 // casa: em qual casa da vila o morador dorme (índice em CASAS, src/sistemas/vilaMapa.js); à noite ele entra nela.
 // fixo: fica parado no lugar (quem cuida de uma barraca).
 export const NPCS = [
-  { id:'robson', nome:'Robson', tex:'robson', tx:85, ty:20, casa:2, falas:[
+  { id:'robson', nome:'Robson', tx:85, ty:20, casa:2, falas:[
     'Ei! Rosto novo na vila? Não lembro de ter te visto por aqui.',
     'A vila é pequena: todo mundo aqui se conhece. Por isso estranhei você.',
     'Eu sou o Robson. A vila nem tem nome, então todo mundo chama de Vila de Robson.',
     'Precisando levantar alguma coisa pesada, é só me chamar.' ] },
-  { id:'pescador', nome:'Pescador', tex:'npc_pescador', tx:75, ty:26, casa:0, falas:[
+  { id:'pescador', nome:'Pescador', tx:75, ty:26, casa:0, falas:[
     'O lago anda cheio de peixe esses dias. Dizem que é sinal de mudança.',
     'Lembra do que eu te ensinei: no píer, espere o peixe morder e puxe na hora certa. O lago fica logo ali, ao sul da vila.' ] },
-  { id:'lavradora', nome:'Lavradora', tex:'npc_lavradora', tx:81, ty:28.6, casa:4, fixo:true, falas:[
+  { id:'lavradora', nome:'Lavradora', tx:81, ty:28.6, casa:4, fixo:true, falas:[
     'Bem-vindo! Aqui a vida é simples: planta, colhe e descansa.',
     'A fogueira da praça é de todo mundo. Pode descansar quando quiser.' ] },
-  { id:'crianca', nome:'Criança', tex:'npc_crianca', tx:82, ty:23, casa:4, falas:[
+  { id:'crianca', nome:'Criança', tx:82, ty:23, casa:4, falas:[
     'Você é um herói? Tem cara de herói.',
     'O Robson levanta uma carroça sozinho. Eu vi!' ] },
-  { id:'vendedor', nome:'Armeiro', tex:'npc_vendedor', tx:89, ty:29.6, casa:5, fixo:true, falas:[] },     // lojas: src/sistemas/lojas.js
-  { id:'armadureira', nome:'Armadureira', tex:'npc_armadureira', tx:92.5, ty:28.6, casa:1, fixo:true, falas:[] },
-  { id:'mascate', nome:'Mascate', tex:'npc_mascate', tx:77.5, ty:28.6, casa:6, fixo:true, falas:[] },
-  { id:'curandeira', nome:'Curandeira', tex:'npc_curandeira', tx:72.5, ty:32.2, casa:3, fixo:true, falas:[
+  { id:'vendedor', nome:'Armeiro', tx:89, ty:29.6, casa:5, fixo:true, falas:[] },     // lojas: src/sistemas/lojas.js
+  { id:'armadureira', nome:'Armadureira', tx:92.5, ty:28.6, casa:1, fixo:true, falas:[] },
+  { id:'mascate', nome:'Mascate', tx:77.5, ty:28.6, casa:6, fixo:true, falas:[] },
+  { id:'curandeira', nome:'Curandeira', tx:72.5, ty:32.2, casa:3, fixo:true, falas:[
     'Sou a curandeira da vila. Corte, mordida, osso fora do lugar... eu cuido de tudo.',
     'Ferida grave não sara com Senkai, viu? Se acontecer, venha direto pra cá. Aqui ninguém paga.' ] },
 ];

@@ -12,6 +12,7 @@ No jogo um quadro de 160x240 aparece com 32x48 (escala 5; src/entidades/HeroiSpr
 Andar: frente, diagonais e costas são montados por partes a partir do quadro parado (a caminhada da IA manca);
 de lado usa a caminhada da própria ficha.
 """
+import os
 import sys
 import numpy as np
 import cv2
@@ -52,48 +53,52 @@ def finalizar(tela):
     return o
 
 
-def linha_inteira(ficha, r):
-    """Todos os quadros da linha r da ficha, em 160x240, na escala do quadro parado (pés no chão)."""
+def poses_da_linha(ficha, r):
+    """Os desenhos da linha r da ficha, cada um recortado justo, já sem o fundo."""
     m = ficha.astype(int).sum(2) > 40
-    y0, y1 = trechos(m.any(1))[r]
+    linhas = trechos(m.any(1))
+    assert len(linhas) == 5, f'esperava 5 linhas na ficha, achei {len(linhas)}'
+    y0, y1 = linhas[r]
     poses = []
     for x0, x1 in trechos(m[y0:y1].any(0)):
         p = sem_fundo(ficha[max(0, y0 - 6):y1 + 6, max(0, x0 - 8):x1 + 8])
         ys, xs = np.where(p[..., 3] > 0)
         poses.append(p[ys.min():ys.max() + 1, xs.min():xs.max() + 1])
-    k = min(226 * ESC / poses[0].shape[0], (FW * ESC - 4) / max(p.shape[1] for p in poses))
+    return poses
+
+
+def centro_tronco(p):
+    """x do meio da cabeça e do tronco (os 45% de cima): é por ele que os quadros se alinham, não pela largura
+    total, que muda quando a perna avança ou quando há rabo, arma ou mochila de um lado só."""
+    topo = p[:max(1, int(p.shape[0] * .45)), :, 3] > 0
+    xs = np.where(topo)[1]
+    return float(xs.mean()) if len(xs) else p.shape[1] / 2
+
+
+def linha_inteira(ficha, r):
+    """Todos os quadros da linha r da ficha, em 160x240: altura do quadro parado (coluna 0) = 226 px,
+    pés no chão e o tronco no meio do quadro. Quem é largo (martelo, rabo) encolhe até caber."""
+    poses = poses_da_linha(ficha, r)
+    k_altura = 226 * ESC / poses[0].shape[0]
+    meia = max(max(c, p.shape[1] - c) for p, c in ((p, centro_tronco(p)) for p in poses))
+    # encolhe até 15% para caber o que sai do corpo (rabo, martelo); passando disso, a ponta fica cortada
+    k = max(min(k_altura, (FW * ESC / 2 - 2) / meia), .85 * k_altura)
     out = []
     for p in poses:
-        p = cv2.resize(p, (round(p.shape[1] * k), round(p.shape[0] * k)), interpolation=cv2.INTER_AREA)
+        c = centro_tronco(p) * k
+        p = cv2.resize(p, (max(1, round(p.shape[1] * k)), max(1, round(p.shape[0] * k))), interpolation=cv2.INTER_AREA)
         tela = np.zeros((FH * ESC, FW * ESC, 4), np.uint8)
-        x = (FW * ESC - p.shape[1]) // 2; y = FH * ESC - 3 * ESC - p.shape[0]
+        x = round(FW * ESC / 2 - c); y = FH * ESC - 3 * ESC - p.shape[0]
         x0 = max(0, x); xs0 = x0 - x; w = min(p.shape[1] - xs0, FW * ESC - x0)
-        tela[max(0, y):y + p.shape[0], x0:x0 + w] = p[max(0, -y):, xs0:xs0 + w]
+        y0 = max(0, y); ys0 = y0 - y
+        tela[y0:y + p.shape[0], x0:x0 + w] = p[ys0:, xs0:xs0 + w]
         out.append(finalizar(tela))
     return out
 
 
 def parados(ficha):
-    """Devolve o quadro parado (coluna 0) de cada uma das 5 direções, já em 160x240, mesma altura."""
-    m = ficha.astype(int).sum(2) > 40
-    linhas = trechos(m.any(1))
-    assert len(linhas) == 5, f'esperava 5 linhas na ficha, achei {len(linhas)}'
-    poses = []
-    for y0, y1 in linhas:
-        cols = trechos(m[y0:y1].any(0))
-        x0, x1 = cols[0]
-        p = sem_fundo(ficha[max(0, y0 - 6):y1 + 6, max(0, x0 - 8):x1 + 8])
-        ys, xs = np.where(p[..., 3] > 0)
-        poses.append(p[ys.min():ys.max() + 1, xs.min():xs.max() + 1])
-    out = []
-    for p in poses:
-        k = min(226 * ESC / p.shape[0], (FW * ESC - 4) / p.shape[1])   # (quem carrega algo largo, como o martelo, encolhe para caber)
-        p = cv2.resize(p, (round(p.shape[1] * k), round(p.shape[0] * k)), interpolation=cv2.INTER_AREA)
-        tela = np.zeros((FH * ESC, FW * ESC, 4), np.uint8)
-        x = (FW * ESC - p.shape[1]) // 2; y = FH * ESC - 3 * ESC - p.shape[0]
-        tela[y:y + p.shape[0], max(0, x):x + p.shape[1]] = p[:, max(0, -x):]
-        out.append(finalizar(tela))
-    return out
+    """O quadro parado (coluna 0) de cada uma das 5 direções, já em 160x240."""
+    return [linha_inteira(ficha, r)[0] for r in range(5)]
 
 
 # ------------------------------------------------------------ partes do corpo
@@ -321,6 +326,8 @@ def chifre(fr, direcao):
 DIRS = ['frente', 'diag_frente', 'lado', 'diag_costas', 'costas']
 COLS = 8   # 4 parado (respirando) + 4 andando
 CAPUZ = {'encapuzado'}   # quem tem o rosto escondido no capuz (preto puro como o fundo da ficha)
+# ficha em que uma linha veio errada da IA: direção -> linha da ficha que vai no lugar (ex.: diagonal de costas saiu de lado)
+LINHA_TROCADA = {'boxeador3': {3: 4}}
 
 
 def costurar(q):
@@ -352,14 +359,16 @@ def fechar_capuz(q):
 
 def gerar(nome, ficha_png, pasta):
     ficha = cv2.cvtColor(cv2.imread(ficha_png), cv2.COLOR_BGR2RGB)
-    base = parados(ficha)
+    troca = LINHA_TROCADA.get(nome, {})
+    linhas = [linha_inteira(ficha, troca.get(r, r)) for r in range(5)]
+    base = [l[0] for l in linhas]
     pele = cor_pele(base[0])
-    lado = linha_inteira(ficha, 2)
     corpo = np.zeros((FH * 5, FW * COLS, 4), np.uint8); maos = np.zeros_like(corpo); chif = np.zeros_like(corpo)
     for r, fr in enumerate(base):
         quadros = [respirar(fr, n) for n in (0, 1, 2, 1)]
-        if r == 2: quadros += lado[2:6]
-        else: quadros += [andar_frontal(fr, f, costas=r in (3, 4)) for f in range(4)]
+        # caminhada: os 4 quadros de andar da própria ficha (colunas 3 a 6); se a linha vier com menos, monta por partes
+        anda = linhas[r][2:6]
+        quadros += anda if len(anda) == 4 else [andar_frontal(fr, f, costas=r in (3, 4)) for f in range(4)]
         yq = quadril(fr)
         for c, q in enumerate(quadros):
             q = costurar(fechar_capuz(q) if nome in CAPUZ else q)
@@ -372,9 +381,12 @@ def gerar(nome, ficha_png, pasta):
     if nome == 'yone': Image.fromarray(chif).save(f'{pasta}/chifreYone.png')
 
 
-# NPCs com arte nova (fichas em fichas_ia/npcs/<id>.png, mesmo formato dos heróis)
-NPCS_HD = ['robson', 'pescador', 'lavradora', 'crianca', 'curandeira', 'vendedor', 'armadureira', 'mascate', 'encapuzado',
-           'taverneiro', 'atiradora', 'marreteiro', 'juiz']
+# NPCs com arte nova: toda ficha em fichas_ia/npcs/<id>.png (mesmo formato dos heróis), menos as de FICHAS_FORA
+# (as que não são uma ficha de 5 direções, ou que ainda não entram no jogo).
+FICHAS_FORA = {'cientista_deitado', 'erikRosto', 'cogumelo_qual'}
+_PASTA_NPCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fichas_ia', 'npcs')
+NPCS_HD = sorted(f[:-4] for f in os.listdir(_PASTA_NPCS)
+                 if f.endswith('.png') and not f.startswith('retrato_') and f[:-4] not in FICHAS_FORA)
 HEROIS = ['xeno', 'gatovei', 'kaiser', 'lucas', 'yone']
 
 
@@ -402,8 +414,18 @@ def cientista_deitado(origem, destino):
     return QW, QH
 
 
+def escrever_lista():
+    """src/dados/arteHD.json: quem tem arte nova e quem tem retrato grande. O jogo (HeroiSprite.js) e o atlas.py leem daqui."""
+    import json
+    raiz = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    pers = os.path.join(raiz, 'public', 'assets', 'personagens'); ret = os.path.join(raiz, 'public', 'assets', 'retratos')
+    npcs = [n for n in NPCS_HD if os.path.exists(os.path.join(pers, n + '.png'))]
+    retratos = sorted(f[:-4] for f in os.listdir(ret) if f.endswith('.png')) if os.path.isdir(ret) else []
+    with open(os.path.join(raiz, 'src', 'dados', 'arteHD.json'), 'w') as f:
+        json.dump({'herois': HEROIS, 'npcs': npcs, 'retratos': retratos}, f, indent=1)
+
+
 if __name__ == '__main__':
-    import os
     AQUI = os.path.dirname(os.path.abspath(__file__))
     sys.path.insert(0, AQUI)
     import retratos_hd
@@ -416,3 +438,4 @@ if __name__ == '__main__':
         ret = f'{AQUI}/fichas_ia/retrato_{h}.png' if h in HEROIS else f'{AQUI}/fichas_ia/npcs/retrato_{h}.png'
         if os.path.exists(ret): retratos_hd.gerar(h, ret, 'public/assets/retratos')
         print('ok:', h)
+    escrever_lista()

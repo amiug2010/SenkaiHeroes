@@ -11,12 +11,12 @@ export function resumoProgresso(){
   const saves = Object.values(lerSaves()), conq = totalConquistas();
   const niveis = saves.reduce((s, x) => s + (x.nivel || 1), 0);
   const melhor = saves.sort((a, b) => (b.nivel || 0) - (a.nivel || 0))[0];
-  // por herói: nível e arcos completados (arco 1: o grupo formado depois do festival; arco 2: o Reino Toad, fim da temporada 1)
+  // por herói: nível e arcos completados (arco 1: o grupo formado depois do festival; arco 2: o Reino dos Cogumelos, fim da temporada 1)
   const porHeroi = {};
   for (const x of saves) if (x.heroi && HEROIS[x.heroi]) porHeroi[x.heroi] = { n: x.nivel || 1, a: arcosCompletos(x) };
   return { pontos: conq*10 + niveis, conquistas: conq, herois: saves.length, melhorNivel: melhor ? melhor.nivel : 0, melhorHeroi: melhor ? HEROIS[melhor.heroi].nome : '', porHeroi };
 }
-const arcosCompletos = sv => { const f = sv.flags || {}; return (f.grupoSegue || f.arcoToad > 0 || f.fimTemporada1 ? 1 : 0) + (f.fimTemporada1 ? 1 : 0); };
+const arcosCompletos = sv => { const f = sv.flags || {}; return (f.grupoSegue || f.arcoCogumelo > 0 || f.fimTemporada1 ? 1 : 0) + (f.fimTemporada1 ? 1 : 0); };
 const ORDEM = ['xeno', 'lucas', 'yone', 'gatovei', 'kaiser'];
 // fichinhas com a inicial de cada personagem (na cor dele) e quantos arcos ele completou
 const fichas = ph => !ph ? '' : '<div class="fichasRank">' + ORDEM.filter(id => ph[id]).map(id => {

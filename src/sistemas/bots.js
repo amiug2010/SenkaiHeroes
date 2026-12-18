@@ -117,7 +117,7 @@ export const sistemaBots = {
   perigoPerto(x, y, mult = 1){
     for (const e of this.inimigos) {
       if (!e.s.visible || e.morto || e.caido || e.fase === 'dormindo' || e.tipo === 'pvpAlvo') continue;
-      const chefe = e.tipo === 'chefe' || e.tipo === 'skinwalker' || e.tipo === 'toadGigante';
+      const chefe = e.tipo === 'chefe' || e.tipo === 'skinwalker' || e.tipo === 'cogumeloGigante';
       const alvoPulo = e.pulo && (e.fase === 'mirandoPulo' || e.fase === 'pulando') && Math.hypot(e.pulo.ax - x, e.pulo.ay - y) < 130;
       if (alvoPulo || Math.hypot(e.x - x, e.y - y) < (chefe ? 150 : 90)*mult + e.r) return e;
     }
@@ -163,7 +163,7 @@ export const sistemaBots = {
 
   // Chefe: de vez em quando, mira em quem está revivendo, só para atrapalhar.
   focoDoChefe(e){
-    if (e.tipo !== 'chefe' && e.tipo !== 'skinwalker' && e.tipo !== 'toadGigante') return null;
+    if (e.tipo !== 'chefe' && e.tipo !== 'skinwalker' && e.tipo !== 'cogumeloGigante') return null;
     if (!(this.agora < e.proxFoco)) { e.proxFoco = this.agora + IA.focoIntervalo; e.focando = Math.random() < IA.focoChance; }
     if (!e.focando) return null;
     return this.quemRevive();
@@ -176,7 +176,7 @@ export const sistemaBots = {
     for (const e of this.inimigos) {
       if (!e.s.visible || e.fase === 'dormindo' || e.tipo === 'boxeador' || e.morto) continue;
       if (e.tipo === 'invasor' && e.alvoIdx !== this.jogAtivo) continue;   // no museu, cada um luta sozinho contra o seu
-      const chefe = e.tipo === 'chefe' || e.tipo === 'skinwalker' || e.tipo === 'toadGigante' || e.tipo === 'miniToad', modo = this.modoAliados || 'normal';
+      const chefe = e.tipo === 'chefe' || e.tipo === 'skinwalker' || e.tipo === 'cogumeloGigante' || e.tipo === 'miniCogumelo', modo = this.modoAliados || 'normal';
       const meAtacou = e.atacou && this.agora - (e.atacou[this.jogAtivo] ?? -99) < IA.esqueceHostil;
       if (modo === 'pacifico' || modo === 'parado') { if (!meAtacou) continue; }                                          // só se defende
       else if (modo === 'normal' && !chefe && !(e.hostil && this.agora - e.hostil < IA.esqueceHostil)) continue;         // só quem atacou o grupo

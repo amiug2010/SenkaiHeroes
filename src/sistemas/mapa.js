@@ -24,7 +24,7 @@ export const sistemaMapa = {
         { const dL = Math.hypot((x + .5 - LAGO.x)/LAGO.rx, (y + .5 - LAGO.y)/LAGO.ry) + Math.sin(x*1.7 + y*2.1)*.06;   // laguinho (pescaria)
           if (dL < 1) t = 0; else if (dL < 1.32 && x < MUNDO_W) t = 1;
           if (x === LAGO.pier.x && y >= LAGO.pier.y0 && y <= LAGO.pier.y1) t = 7; }   // píer de madeira (por cima da água)
-        if (x >= MUNDO_W) t = y >= MH_ARCO ? 10 : x >= ROXA_X1 ? this.tileExtra(x, y) : this.tileRoxo(x, y);   // (as outras áreas não descem além da linha 50)   // vazio, mundo roxo e o arco do Reino Toad (src/sistemas/reinoToad.js)
+        if (x >= MUNDO_W) t = y >= MH_ARCO ? 10 : x >= ROXA_X1 ? this.tileExtra(x, y) : this.tileRoxo(x, y);   // (as outras áreas não descem além da linha 50)   // vazio, mundo roxo e o arco do Reino dos Cogumelos (src/sistemas/reinoCogumelos.js)
         L.push(t); }
       this.mapa.push(L); }
     this.tunFim = Math.max(...TUN.map(y => Math.ceil(m1(y)) - 1));
@@ -98,7 +98,7 @@ export const sistemaMapa = {
         this.obstaculos.push({ x: cx, y: cy, r: 12 }); this.add.image(cx, cy, 'pedra').setOrigin(.5, .7).setDepth(cy); }
     }
     this.montarMundoRoxo(rnd);
-    this.montarArcoToad(rnd2);   // Reino Toad, museu e estrada (src/sistemas/reinoToad.js)
+    this.montarArcoCogumelo(rnd2);   // Reino dos Cogumelos, museu e estrada (src/sistemas/reinoCogumelos.js)
     this.montarMapaAldeia(semente(20261205));   // a aldeia dos canibais (2ª temporada, src/sistemas/aldeia.js)
     this.montarLago();
     for (let i = 0; i < 50; i++) {

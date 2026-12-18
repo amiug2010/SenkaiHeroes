@@ -186,7 +186,7 @@ export const sistemaJogador = {
       const qx = a.x + bx*t, qy = a.y + by*t;
       if (Math.hypot(e.x - qx, e.y - qy) <= REGRA.larguraCorte + e.r && this.visao(qx, qy, e.x, e.y, null)) this.golpeDoCorte(e);   // não corta através de muros
     }
-    if (this.dourado) this.cortarDourado(a, bx, by, L2, c.atingidos);   // o cogumelo dourado do Reino Toad (src/sistemas/toadRaivoso.js)
+    if (this.dourado) this.cortarDourado(a, bx, by, L2, c.atingidos);   // o cogumelo dourado do Reino dos Cogumelos (src/sistemas/cogumeloRaivoso.js)
     // árvores no corredor ou logo à frente caem (assim o dash segue em frente)
     const fx = p.x + Math.cos(p.dashDir)*20, fy = p.y + Math.sin(p.dashDir)*20;
     for (const o of this.obstaculos) {
@@ -311,7 +311,7 @@ export const sistemaJogador = {
     if (perfeito) { dano = Math.max(0, Math.round(dano*(1 - REGRA.reducaoPerfect))); this.avisoBlock(true); }
     else if (p.bloqueando) { dano = Math.max(1, Math.round(dano*(1 - REGRA.reducaoBlock))); this.avisoBlock(false); }
     p.ultimoGolpeRecebido = { t: this.agora, dano, semBlock, perfeito };   // (Espaço logo depois do golpe também vale perfect block)
-    if (this.semMorte || this.noBoxe() || p.comoToad) dano = Math.min(dano, p.vida - 1);   // (o Toad 1, no lugar do Yone, também não cai)   // no boxe ninguém morre: com 1 de vida, perdeu a rodada   // depois que o skinwalker vira quimera, o herói fica com 1 de vida, no mínimo
+    if (this.semMorte || this.noBoxe() || p.comoCogumelo) dano = Math.min(dano, p.vida - 1);   // (o Cogumelo 1, no lugar do Yone, também não cai)   // no boxe ninguém morre: com 1 de vida, perdeu a rodada   // depois que o skinwalker vira quimera, o herói fica com 1 de vida, no mínimo
     if (p.descanso !== null) { p.descanso = null; this.texto(p.x, p.y - 70, 'Descanso interrompido!', '#ff8fa3'); }
     if (p.carga > 0) { p.carga = 0; this.texto(p.x, p.y - 70, 'Concentração interrompida', '#8fa7ad'); }
     this.interromperCura();
@@ -336,7 +336,7 @@ export const sistemaJogador = {
     this.texto(p.x, p.y - 80, 'FERIDA GRAVE!', '#ff4646'); this.piscarTela('#ff2a3a'); som('falhou');
     this.faixa(`${this.h.nome} sofreu uma ferida grave: fica lento e não consegue usar Senkai nem se curar. Só a curandeira da vila trata (de graça).`, 6000);
   },
-  feridaImpede(){ const p = this.p; if (p.comoToad) return true; if (!p.ferida) return false; if (!(this.agora - (p.tAvisoFerida || -9) < 1.5)) { p.tAvisoFerida = this.agora; this.texto(p.x, p.y - 56, 'Ferida grave: procure a curandeira', '#ff8f8f'); } return true; },
+  feridaImpede(){ const p = this.p; if (p.comoCogumelo) return true; if (!p.ferida) return false; if (!(this.agora - (p.tAvisoFerida || -9) < 1.5)) { p.tAvisoFerida = this.agora; this.texto(p.x, p.y - 56, 'Ferida grave: procure a curandeira', '#ff8f8f'); } return true; },
 
   // Descanso na fogueira (cerca de 5 s): o herói se senta virado para o fogo, a câmera se aproxima,
   // brasas sobem, "z z z" saem da cabeça dele, a noite passa (tela escura e quente) e ele acorda recuperado.
@@ -403,7 +403,7 @@ export const sistemaJogador = {
     if (this.invasao && this.kaiserCaiuNaInvasao && this.kaiserCaiuNaInvasao()) return;   // museu: o Kaiser caiu e o Yone (jogador) assume
     // 2 jogadores: se o outro ainda está de pé, este vira um túmulo (src/sistemas/coop.js)
     if (this.jogadores && (!this.invasao || this.ehBot()) && this.heroisVivos().filter(i => i !== this.jogAtivo).length) { this.cairJogador(motivo); return; }   // na invasão do museu, qualquer jogador que cair faz a invasão recomeçar
-    if (this.lutaRaivoso && !this.lutaRaivoso.fim) { this.raivosoPerdeu(); return; }   // arena do Toad Raivoso: todos voltam para o reino
+    if (this.lutaRaivoso && !this.lutaRaivoso.fim) { this.raivosoPerdeu(); return; }   // arena do Cogumelo Raivoso: todos voltam para o reino
     if (this.jogadores) this.usar(0);
     $('fimTitulo').textContent = 'Game over'; $('bDeNovo').textContent = 'Tentar de novo (R)'; $('bTrocar').textContent = 'Trocar herói (Enter)'; $('bDeNovo').disabled = false;
     this.estado = 'fim'; $('fimMotivo').textContent = motivo; $('fimDica').textContent = this.dicaDerrota(); $('fim').classList.add('on'); som('morte'); this.conquistar('morrer');

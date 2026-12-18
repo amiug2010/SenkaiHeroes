@@ -87,14 +87,14 @@ export const TEMAS = {
       'D5 - . F5 . A5 - . D6 - . C6 . A5 - .', 'Bb5 - - - F5 - - - D5 - F5 - Bb5 - - -',
       'C6 - . G5 . E5 - . C5 - . E5 . G5 - .', 'A5 - - - C#6 - - - E6 - - - A5 - - -'] },
     bateria: { kick: 'x...x.x.x...x.x.', caixa: '....x.......x...', chimbal: 'x.x.x.x.x.x.x.x.' } },
-  // Toad Raivoso gigante: chefe bravo mas meio cômico, em Si bemol
+  // Cogumelo Raivoso gigante: chefe bravo mas meio cômico, em Si bemol
   raivoso: { bpm: 136, acordes: ['Bbm', 'Gb', 'Ab', 'F'],
     baixo: 'x..xx..xx..xx..x', baixoOnda: 'sawtooth', arpejo: { padrao: '0.1.2.1.0.1.2.1.', oitava: 5, onda: 'square', vol: .025 }, pad: { onda: 'sawtooth', vol: .03, oitava: 3, filtro: 1400 },
     melodia: { onda: 'square', vol: .055, compassos: [
       'Bb4 . Db5 . F5 . Bb5 - Ab5 . F5 . Db5 - . .', 'Gb5 - . Gb5 . Bb5 - . Db6 - - - Bb5 - . .',
       'Ab5 . F5 . Eb5 . C5 - Eb5 . Ab5 . C6 - . .', 'A5 - - - F5 - - - C6 - - - A5 - - -'] },
     bateria: { kick: 'x...x...x..xx...', caixa: '....x.......x.x.', chimbal: 'x.x.x.x.x.x.x.x.' } },
-  // ----- arco do Reino Toad -----
+  // ----- arco do Reino dos Cogumelos -----
   // viagem de carroça: alegre, com o baixo "galopando", em Ré maior
   viagem: { bpm: 116, acordes: ['D', 'A', 'Bm', 'G', 'D', 'A', 'G', 'A'],
     baixo: 'x..xx..xx..xx..x', arpejo: { padrao: '0.1.2.1.0.1.2.1.', oitava: 4, onda: 'triangle', vol: .05 },
@@ -104,8 +104,8 @@ export const TEMAS = {
       'F#5 - - A5 - - D6 - - - E6 - F#6 - - -', 'E6 - - - C#6 - - - A5 - - - C#6 - E6 -',
       'D6 - - - B5 - - - G5 - - - B5 - A5 -', 'A5 - - - - - - - . . . . . . . .'] },
     bateria: { kick: 'x.....x.x.....x.', caixa: '....x.......x...', chimbal: 'x.x.x.x.x.x.x.x.' } },
-  // Reino Toad: brincalhão, notas curtas, em Fá maior
-  reinoToad: { bpm: 108, acordes: ['F', 'Bb', 'C', 'F', 'Dm', 'Bb', 'C', 'C'],
+  // Reino dos Cogumelos: brincalhão, notas curtas, em Fá maior
+  reinoCogumelos: { bpm: 108, acordes: ['F', 'Bb', 'C', 'F', 'Dm', 'Bb', 'C', 'C'],
     baixo: 'x...x...x...x...', arpejo: { padrao: '0.2.1.2.0.2.1.2.', oitava: 5, onda: 'square', vol: .025 }, pad: { onda: 'triangle', vol: .035, oitava: 3 },
     sinos: { notas: ['F6', 'A6', 'C7', 'G6'], chance: .05, vol: .03 },
     melodia: { onda: 'triangle', vol: .08, compassos: [

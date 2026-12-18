@@ -5,8 +5,8 @@ import { sistemaVilaMapa } from '../sistemas/vilaMapa.js';
 import { sistemaFestival } from '../sistemas/festival.js';
 import { sistemaCoop } from '../sistemas/coop.js';
 import { sistemaBots } from '../sistemas/bots.js';
-import { sistemaReinoToad, OBJ_TOAD, PERSONAGENS_TOAD } from '../sistemas/reinoToad.js';
-import { sistemaToadRaivoso } from '../sistemas/toadRaivoso.js';
+import { sistemaReinoCogumelos, OBJ_COGUMELO, PERSONAGENS_COGUMELO } from '../sistemas/reinoCogumelos.js';
+import { sistemaCogumeloRaivoso } from '../sistemas/cogumeloRaivoso.js';
 import { sistemaTemporada2 } from '../sistemas/temporada2.js';
 import { sistemaInteracoes } from '../sistemas/interacoes.js';
 import { sistemaHudTransparente } from '../sistemas/hudTransparente.js';
@@ -60,7 +60,7 @@ import { ARMADURAS, MOCHILAS } from '../sistemas/equipamentos.js';
 
 // todos os bonecos (heróis, moradores, festival e lutadores de boxe)
 const OBJ_VILA = ['casaA', 'casaB', 'casaC', 'estalagem', 'barraca_armas', 'barraca_armaduras', 'barraca_mascate', 'barraca_quitanda', 'lampiao', 'canteiro', 'cerca', 'caixote', 'praca', 'bandeirolas', 'mesaBebidas', 'alvoTiro', 'marteloForca', 'placaFestival', 'setaJogador'];
-const PERSONAGENS = [...ORDEM, ...NPCS.map(n => n.id), ...NPCS_FESTIVAL.map(n => n.id), 'boxeador1', 'boxeador2', 'boxeador3', 'encapuzado', 'cientista', ...PERSONAGENS_TOAD, 'erikSemCapuz', 'canibal', 'cacique', 'litch'];
+const PERSONAGENS = [...ORDEM, ...NPCS.map(n => n.id), ...NPCS_FESTIVAL.map(n => n.id), 'boxeador1', 'boxeador2', 'boxeador3', 'encapuzado', 'cientista', ...PERSONAGENS_COGUMELO, 'erikSemCapuz', 'canibal', 'cacique', 'litch'];
 
 // Cena principal do jogo. Aqui fica só a ordem das coisas (criar e atualizar).
 // Cada sistema (mapa, herói, Senkai, combate, monstros, chefe, diálogo, interface) mora no seu arquivo.
@@ -135,9 +135,9 @@ export class Jogo extends Phaser.Scene {
   carregarArquivos(){
     carregarHerois(this, PERSONAGENS); carregarChifre(this);
     this.load.spritesheet('chao', 'assets/mapas/chao.png', { frameWidth: hd(32), frameHeight: hd(32) });
-    this.load.spritesheet('cavalo', 'assets/objetos/cavalo.png', { frameWidth: hd(72), frameHeight: hd(56) });   // cavalos das carroças (src/sistemas/reinoToad.js)
+    this.load.spritesheet('cavalo', 'assets/objetos/cavalo.png', { frameWidth: hd(72), frameHeight: hd(56) });   // cavalos das carroças (src/sistemas/reinoCogumelos.js)
     for (const k of ['arvore', 'pedra', 'casa', 'poco', 'lenha', 'chama', 'espantalho', 'pico', 'barreira', 'arvoreRoxa', 'laboratorio', 'muroLab', 'portal',
-                     'livroAberto', 'bocaSW', 'barril', 'mesaLab', 'tanque', 'pilar', ...OBJ_VILA, ...OBJ_TOAD])
+                     'livroAberto', 'bocaSW', 'barril', 'mesaLab', 'tanque', 'pilar', ...OBJ_VILA, ...OBJ_COGUMELO])
       this.load.image(k, `assets/objetos/${k}.png`);
     this.load.spritesheet('bau', 'assets/objetos/bau.png', { frameWidth: hd(32), frameHeight: hd(30) });
     for (const k of ['lobo', 'loboAlfa', 'golem', 'rato', 'aranha']) this.load.image(k, `assets/monstros/${k}.png`);
@@ -219,8 +219,8 @@ export class Jogo extends Phaser.Scene {
     this.criarMacacos();
     this.iniciarLaboratorio();
     this.npcs = NPCS.map(n => this.criarNpc(n));   // moradores (src/sistemas/vilaMapa.js)
-    this.iniciarToadRaivoso();   // segredo do reino (src/sistemas/toadRaivoso.js)
-    this.iniciarReinoToad();   // moradores do Reino Toad e o estado do arco (src/sistemas/reinoToad.js)
+    this.iniciarCogumeloRaivoso();   // segredo do reino (src/sistemas/cogumeloRaivoso.js)
+    this.iniciarReinoCogumelos();   // moradores do Reino dos Cogumelos e o estado do arco (src/sistemas/reinoCogumelos.js)
     this.t2v = null; this.t2Interativos = false;   // 2ª temporada (src/sistemas/temporada2.js)
     this.iniciarFestival();
     this.desabou = false; this.mouseAtivo = false; this.conversa = null;
@@ -270,16 +270,16 @@ export class Jogo extends Phaser.Scene {
   temaMusica(){
     if (this.estado === 'escolha') return 'lobby';
     if (this.estado === 'fim') return null;
-    if (this.musicaForcada) return this.musicaForcada;   // momentos do arco do Reino Toad (Aquele Cara Lá, a vila destruída)
+    if (this.musicaForcada) return this.musicaForcada;   // momentos do arco do Reino dos Cogumelos (Aquele Cara Lá, a vila destruída)
     if (this.pvpDados || this.onlineDados) return 'pvp';   // PvP (presencial e online)
     if (this.boxe) return 'chefe';
     if (this.lutaSW) return 'skinwalker';
     if (this.invasao && !this.invasao.fim) return 'invasao';
     if (this.lutaEstrada) return 'chefe';
     if (this.area === 'estrada') return 'viagem';
-    if (this.area === 'toad') return 'reinoToad';
+    if (this.area === 'reino') return 'reinoCogumelos';
     if (this.area === 'museu') return 'museu';
-    if (this.area === 'arenaToad') return 'raivoso';
+    if (this.area === 'arenaCogumelo') return 'raivoso';
     if (this.chefe && this.chefe.tipo === 'chefe' && this.arenaFechada) return 'chefe';
     if (this.area === 'roxa') return this.tile(this.p.x, this.p.y) === 11 ? 'laboratorio' : 'roxo';
     if (this.naVila) return this.festival === 'ativo' || this.festival === 'preparando' ? 'festival' : 'vila';
@@ -326,7 +326,7 @@ export class Jogo extends Phaser.Scene {
     this.atualizarMundo(dt);
     this.atualizarSuperball(dt); this.atualizarFlechas(dt);
     this.atualizarInimigos(dt);
-    this.atualizarProjToad(dt); this.atualizarInvasao(dt); this.setasInvasao(); this.regenToad1(dt); this.atualizarRaivoso(dt); this.atualizarPvp(); this.atualizarOnline(dt);   // invasão do museu (src/sistemas/reinoToad.js)
+    this.atualizarProjCogumelo(dt); this.atualizarInvasao(dt); this.setasInvasao(); this.regenCogumelo1(dt); this.atualizarRaivoso(dt); this.atualizarPvp(); this.atualizarOnline(dt);   // invasão do museu (src/sistemas/reinoCogumelos.js)
     if (this.estado === 'jogando') { this.atualizarTemporada2(dt); this.atualizarAldeia(dt); }   // (a aldeia dos canibais: src/sistemas/aldeia.js)   // fogo dentro das casas
     if (this.estado === 'jogando') { this.atualizarMacacos(dt); this.atualizarGuia(dt); this.atualizarMundoRoxo(); this.atualizarMoedas(); this.verificarCheckpoints(); }
     if (this.estado !== 'jogando') { this.fimQuadroCoop(); return; }
@@ -387,4 +387,4 @@ export class Jogo extends Phaser.Scene {
 
 Object.assign(Jogo.prototype,
   sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave,
-  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaArco, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoToad, sistemaToadRaivoso, sistemaTemporada2, sistemaInteracoes, sistemaHudTransparente, sistemaAldeia, sistemaPvp, sistemaOnline, sistemaOnlineNormal, sistemaImpacto, sistemaAmbiente);
+  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaArco, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoCogumelos, sistemaCogumeloRaivoso, sistemaTemporada2, sistemaInteracoes, sistemaHudTransparente, sistemaAldeia, sistemaPvp, sistemaOnline, sistemaOnlineNormal, sistemaImpacto, sistemaAmbiente);

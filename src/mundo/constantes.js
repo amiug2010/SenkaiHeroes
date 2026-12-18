@@ -6,12 +6,12 @@ export const T = 32, MW = 594, MH = 66, TUN = [23, 24, 25], VC = { x: 84, y: 24 
 // O mapa tem duas áreas separadas por uma faixa de vazio (só se passa pelo portal):
 // o mundo normal (colunas 0 a 149) e o mundo roxo (colunas 153 a 239).
 export const MUNDO_W = 150, VAZIO = [150, 152], ROXA_X0 = 153, ROXA_X1 = 240;
-// Arco do Reino Toad (colunas 243 em diante): o reino, o interior do museu e a estrada da viagem de carroça.
-export const TOAD = { x0: 243, x1: 332, chegada: { x: 250, y: 25 }, praca: { x: 284, y: 25 }, muro: 322, portao: { x: 322, y: 25 }, curandeiro: { x: 262, y: 20 } };
+// Arco do Reino dos Cogumelos (colunas 243 em diante): o reino, o interior do museu e a estrada da viagem de carroça.
+export const REINO = { x0: 243, x1: 332, chegada: { x: 250, y: 25 }, praca: { x: 284, y: 25 }, muro: 322, portao: { x: 322, y: 25 }, curandeiro: { x: 262, y: 20 } };
 export const MUSEU = { x0: 336, x1: 377, y0: 10, y1: 40, entrada: { x: 339, y: 25 } };   // salão do museu (bem maior por dentro)
 export const ESTRADA = { x0: 381, x1: 438, y: 25 };
-// Segredo do reino: o porão das raízes, a arena redonda onde se luta contra o Toad Raivoso gigante (src/sistemas/toadRaivoso.js).
-export const ARENA_TOAD = { x0: 442, x1: 488, centro: { x: 465, y: 25 }, raio: 16 };
+// Segredo do reino: o porão das raízes, a arena redonda onde se luta contra o Cogumelo Raivoso gigante (src/sistemas/cogumeloRaivoso.js).
+export const ARENA_COGUMELO = { x0: 442, x1: 488, centro: { x: 465, y: 25 }, raio: 16 };
 // 2ª temporada: o interior das casas da vila (um lugar só, montado de novo a cada casa; src/sistemas/temporada2.js)
 export const CASA_INT = { x0: 494, x1: 524, y0: 12, y1: 38 };
 // 2ª temporada: a estrada onde a carroça capotou e a aldeia dos canibais, no meio do mato (src/sistemas/aldeia.js)

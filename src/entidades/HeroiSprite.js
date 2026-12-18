@@ -1,20 +1,20 @@
 import Phaser from 'phaser';
 import { VISUAL } from '../dados/herois.js';
 import { hd, reduzirTexturaHD } from '../util.js';
+import ARTE from '../dados/arteHD.json';
 
 // Folhas de sprites dos personagens (public/assets/personagens):
 // 5 linhas de direção, todas olhando para a direita; 6 colunas (2 parado + 4 andando).
 export const DIRECOES = ['frente', 'diag_frente', 'lado', 'diag_costas', 'costas'];
 const COLUNAS = 6, QUADRO_L = hd(32), QUADRO_A = hd(48);   // (na imagem; no mundo, 32x48: veja ARTE_HD em src/util.js)
-// Os 5 heróis têm arte em alta definição (estilo anime, feita a partir das fichas da IA: ferramentas/arte/herois_hd.py):
-// quadros de 160x240 (no mundo continuam 32x48: escala 5) e 8 colunas (4 parado respirando + 4 andando).
-// As mãos já estão desenhadas no corpo; a folha _maos é uma cópia delas, só para o brilho do Senkai.
+// Arte nova (estilo anime, feita a partir das fichas da IA: ferramentas/arte/herois_hd.py): os heróis e os NPCs de
+// src/dados/arteHD.json. Quadros de 160x240 (no mundo continuam 32x48: escala 5) e 8 colunas (4 parado respirando +
+// 4 andando). As mãos já estão desenhadas no corpo; a folha _maos é uma cópia delas, só para o brilho do Senkai.
 export const HEROIS_HD = ['xeno', 'gatovei', 'kaiser', 'lucas', 'yone'];
-// NPCs que já têm a arte nova (mesmo formato; a lista sai de ferramentas/arte/herois_hd.py: NPCS_HD)
-export const NPCS_HD = ['robson', 'pescador', 'lavradora', 'crianca', 'curandeira', 'vendedor', 'armadureira', 'mascate', 'encapuzado',
-                        'taverneiro', 'atiradora', 'marreteiro', 'juiz'];
+// quem tem arte nova e quem tem retrato grande: lista gerada por ferramentas/arte/herois_hd.py
+export const NPCS_HD = ARTE.npcs;
 export const ARTE_HD = [...HEROIS_HD, ...NPCS_HD];
-const RETRATOS_HD = [...HEROIS_HD, 'robson'];   // quem tem retrato grande próprio (public/assets/retratos)
+const RETRATOS_HD = ARTE.retratos;   // public/assets/retratos/<id>.png
 const ESCALA_HD = 5, COLUNAS_HD = 8, QUADRO_HD = [160, 240];
 const ehHD = id => ARTE_HD.includes(id);
 
@@ -223,7 +223,7 @@ export class HeroiSprite {
         this.arma2.clearTint();
       }
     }
-    this.c.setScale(this.esc, this.esc*(o.agachado ? .85 : 1));   // esc: tamanho do boneco (o Toad Raivoso gigante usa 3,2)
+    this.c.setScale(this.esc, this.esc*(o.agachado ? .85 : 1));   // esc: tamanho do boneco (o Cogumelo Raivoso gigante usa 3,2)
   }
 
   destruir(){ this.c.destroy(); }

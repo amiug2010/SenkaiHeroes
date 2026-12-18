@@ -211,7 +211,7 @@ def pedraTeleporte():
 
 
 def ingressos():
-    """Dois ingressos para a exposição do museu do Reino Toad (prêmio do Lucas)."""
+    """Dois ingressos para a exposição do museu do Reino dos Cogumelos (prêmio do Lucas)."""
     img, d = nova(22, 18)
     for dx, dy, cor in ((0, 4, (232, 197, 71)), (5, 0, (250, 220, 120))):
         d.rectangle([dx, dy, dx + 15, dy + 11], fill=cor)

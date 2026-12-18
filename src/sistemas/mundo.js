@@ -46,13 +46,13 @@ export const sistemaMundo = {
     this.hora = (this.hora + dt/DURACAO_DIA) % 1;
     const noite = this.ehNoite();
     if (noite !== antes && this.estado === 'jogando') this.faixa(noite ? 'Anoiteceu. Os monstros ficam mais fortes à noite.' : 'Amanheceu!', 3000);
-    this.desenharNoite(); this.acenderLampioes(); this.acenderLuzesToad();
+    this.desenharNoite(); this.acenderLampioes(); this.acenderLuzesCogumelo();
   },
 
   // (a camada da noite e as luzes ficam em src/sistemas/ambiente.js: desenharNoite)
 
   textoHora(){
     const e = this.escuridao();
-    return this.area !== 'mundo' && this.area !== 'toad' ? '' : e > .5 ? '🌙 Noite' : e > 0 ? (this.hora > .5 ? '🌇 Entardecer' : '🌅 Amanhecer') : '☀️ Dia';
+    return this.area !== 'mundo' && this.area !== 'reino' ? '' : e > .5 ? '🌙 Noite' : e > 0 ? (this.hora > .5 ? '🌇 Entardecer' : '🌅 Amanhecer') : '☀️ Dia';
   },
 };

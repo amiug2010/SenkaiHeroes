@@ -59,7 +59,7 @@ for h in personagens.TODOS:
     if h != 'yoneChifre' and h not in personagens.HEROIS and h not in NPCS_HD: personagens.gerar(h, f'{A}/personagens')
 
 # ---- itens e objetos (cada script salva nas pastas certas) ----
-for s in ('equipamentos', 'loja', 'vila', 'extras', 'toad', 'toadRaivoso'):
+for s in ('equipamentos', 'loja', 'vila', 'extras', 'reino', 'cogumeloRaivoso'):
     runpy.run_path(os.path.join(AQUI, s + '.py'), run_name='__main__')
 # ---- armaduras vestidas nos heróis e ícones das armaduras (desenha direto na resolução final, sem a camada HD) ----
 import subprocess  # noqa: E402

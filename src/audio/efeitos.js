@@ -84,7 +84,7 @@ const EFEITOS = {
   rugido:   (c, t) => { tom(c, t, 110, 70, .7, 'sawtooth', .25); chiado(c, t, .6, 350, .2, 'lowpass'); },
   tumulo:   (c, t) => [392, 330, 262].forEach((f, i) => tom(c, t + i*.15, f, f, .35, 'triangle', .14)),
   equipar:  (c, t) => { chiado(c, t, .05, 3000, .1); tom(c, t + .03, 1400, 1100, .06, 'square', .06); },
-  // --- arco do Reino Toad ---
+  // --- arco do Reino dos Cogumelos ---
   relincho: (c, t) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(700, t);
                         for (let i = 0; i < 6; i++) o.frequency.linearRampToValueAtTime(i % 2 ? 560 : 900, t + .08 + i*.08); o.frequency.linearRampToValueAtTime(300, t + .75);
                         g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(.12, t + .05); g.gain.exponentialRampToValueAtTime(.001, t + .8); o.connect(g); g.connect(saida); o.start(t); o.stop(t + .82); },

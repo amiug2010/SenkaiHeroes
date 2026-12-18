@@ -82,10 +82,10 @@ export const sistemaVila = {
     this.missoesVila = m;
   },
 
-  // Missões secundárias em andamento (vila + Reino Toad). Só dá para ter LIMITE_MISSOES ao mesmo tempo (1).
+  // Missões secundárias em andamento (vila + Reino dos Cogumelos). Só dá para ter LIMITE_MISSOES ao mesmo tempo (1).
   missoesAtivas(){
     let n = TODAS_VILA.filter(k => ['aceita', 'pronta'].includes(this.missoesVila[k].estado)).length;
-    if (this.missoesToad) n += Object.values(this.missoesToad).filter(s => s.estado === 'aceita').length;
+    if (this.missoesCogumelo) n += Object.values(this.missoesCogumelo).filter(s => s.estado === 'aceita').length;
     return n;
   },
   falaLimiteMissoes(){ return LIMITE_MISSOES === 1 ? 'Vejo que você já está ocupado com outra missão. Termine ela e volte aqui, que eu tenho um pedido pra você!' : `Vejo que você já está ocupado com ${LIMITE_MISSOES} missões. Termine uma delas e volte aqui, que eu tenho um pedido pra você!`; },
@@ -219,7 +219,7 @@ export const sistemaVila = {
       if (s.estado === 'aceita') linhas.push(M.busca ? `${M.titulo}` : `${M.titulo} ${s.n}/${qtdVila(M, s)}`);
       if (s.estado === 'pronta') linhas.push(`${M.titulo}: volte à vila`);
     }
-    if (this.linhasMissoesToad) linhas.push(...this.linhasMissoesToad());
+    if (this.linhasMissoesCogumelo) linhas.push(...this.linhasMissoesCogumelo());
     this.hud('missaoVila', 't', linhas.join(' · '));
   },
 
@@ -232,7 +232,7 @@ export const sistemaVila = {
       const M = MISSOES_VILA[k], s = this.missoesVila[k];
       if (s.estado === 'pronta' || (s.estado === 'aceita' && M.busca && this.temItem(M.busca))) ids.push(M.npc);
     }
-    if (this.idsMissaoProntaToad) ids.push(...this.idsMissaoProntaToad());
+    if (this.idsMissaoProntaCogumelo) ids.push(...this.idsMissaoProntaCogumelo());
     if (this.temPata && !this.recompensaDada) ids.push('robson');
     return ids;
   },
@@ -241,7 +241,7 @@ export const sistemaVila = {
     const pontos = this.alvosSetaT2 && this.alvosSetaT2();   // 2ª temporada: casas, poço, casa do Robson (src/sistemas/temporada2.js)
     if (pontos) return pontos.map(q => ({ x: q.x, y: q.y, alt: 62 }));
     const L = [], lim = this.cameras.main.getBounds(), ids = this.npcsMissaoPronta();
-    if (this.arcoToad === 2) ids.push('toad2');   // história: falar com os trigêmeos no banco da praça
+    if (this.arcoCogumelo === 2) ids.push('cogumelo2');   // história: falar com os trigêmeos no banco da praça
     if (!this.recompensaDada && !this.temPata && this.missaoLobo === 'nenhuma' && this.vilaConcluida && this.vilaConcluida()) ids.push('robson');   // história: o Robson pede o Lobo Gigante
     for (const n of this.npcs) {
       if (!ids.includes(n.id) || !lim.contains(n.x, n.y) || (n.b && n.b.c && n.b.c.visible === false)) continue;
@@ -292,7 +292,7 @@ export const sistemaVila = {
     const lobo = this.recompensaDada ? 'concluida' : this.missaoLobo === 'aceita' || this.temPata ? 'aceita' : this.vilaConcluida() ? 'disponivel' : 'bloqueada';
     L.push({ titulo: 'O Lobo Gigante (último do capítulo)', quem: 'Robson', estado: lobo,
              progresso: lobo === 'bloqueada' ? `Ajude a vila primeiro (${this.missoesVilaFeitas()}/3)` : lobo === 'disponivel' ? 'Fale com o Robson' : '' });
-    if (this.listaMissoesToad && this.arcoToad >= 1) L.push(...this.listaMissoesToad());
+    if (this.listaMissoesCogumelo && this.arcoCogumelo >= 1) L.push(...this.listaMissoesCogumelo());
     if (this.festival && this.festival !== 'nenhum') {
       const res = this.festivalRes;
       L.push({ titulo: 'Festival da vila', quem: 'Vila de Robson', estado: res ? 'concluida' : this.festival === 'ativo' ? 'aceita' : 'bloqueada',

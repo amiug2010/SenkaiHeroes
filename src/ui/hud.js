@@ -126,7 +126,7 @@ export const sistemaHud = {
     this.hud('bSt', 'w', pct(p.st / REGRA.staminaMax * 100)); this.hud('tSt', 't', `${Math.round(p.st)}`);
     this.hud('linhaSk', 'd', this.senkai ? '' : 'none');
     this.hud('linhaSt', 'd', this.dash ? '' : 'none');
-    const ch = this.chefeHud || this.chefe;   // chefeHud: o Toad Raivoso (src/sistemas/toadRaivoso.js)
+    const ch = this.chefeHud || this.chefe;   // chefeHud: o Cogumelo Raivoso (src/sistemas/cogumeloRaivoso.js)
     if (ch) this.hud('bChefe', 'w', pct(ch.vida/ch.max*100));
     if (p.reservaAtiva) {
       const max = reservaMax(h);
