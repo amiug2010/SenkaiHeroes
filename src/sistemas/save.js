@@ -95,6 +95,7 @@ export const sistemaSave = {
       atrib: { F: h.F, I: h.I, V: h.V, C: h.C }, skMax: h.sk, ouro: this.ouro, flechas: this.flechas || 0,
       itens: this.itens.map(it => it && it.id), mochila: this.mochila, tipoMochila: this.tipoMochila, armaduras: this.armaduras, vestido: this.vestido,
       flags: Object.fromEntries(FLAGS.map(k => [k, this[k]])), ferida: !!this.p.ferida,
+      segredos: this.segredosAchados,   // segredos do mapa já achados (src/sistemas/segredos.js)
       tumulo: this.tumulo ? { x: this.tumulo.x, y: this.tumulo.y, moedas: this.tumulo.moedas } : null,   // moedas deixadas ao desmaiar
     };
     // 2 jogadores: o Jogador 2 fica guardado dentro do save, por herói (dá para trocar de herói na próxima vez)
@@ -119,7 +120,8 @@ export const sistemaSave = {
     Object.assign(h, d.atrib); h.sk = d.skMax;
     this.nivel = d.nivel; this.xp = d.xp; this.pontos = d.pontos; this.biomas = d.biomas;
     this.ouro = d.ouro; this.flechas = d.flechas || 0;
-    this.mostrarTumulo(d.tumulo);   // as moedas da última vez que desmaiou (src/sistemas/tumulo.js)
+    this.mostrarTumulo(d.tumulo);
+    this.segredosAchados = { ...(d.segredos || {}) };   // as moedas da última vez que desmaiou (src/sistemas/tumulo.js)
     for (const k of FLAGS) if (d.flags[k] !== undefined) this[k] = d.flags[k];
     if (d.flags.livroLido === undefined && d.flags.drConcluida) this.livroLido = true;   // saves antigos: o Senkai do livro já foi contado
     if (this.tutorial > 0) this.machadoPedra = this.robsonConhecido = true;   // (saves de antes do encontro na porta)

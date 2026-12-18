@@ -2,7 +2,6 @@
 
 Saída: public/assets/objetos/
   casaA.png casaB.png casaC.png 112x110 (telhados vermelho, azul e verde) | estalagem.png 160x136
-  barraca_armas, barraca_armaduras, barraca_mascate, barraca_quitanda: 72x64 (toldos coloridos)
   lampiao.png 14x50 | canteiro.png 48x18 | cerca.png 34x22 | caixote.png 22x20 | praca.png 416x352 (calçamento)
   bandeirolas.png 160x30 | mesaBebidas.png 72x44 | alvoTiro.png 50x64 | marteloForca.png 40x120 | placaFestival.png 70x60
 
@@ -209,10 +208,6 @@ if __name__ == '__main__':
     casa((60, 104, 170), porta=(70, 100, 140), parede=(226, 214, 186)).save(f'{o}/casaB.png')
     casa((80, 140, 70), porta=(140, 70, 50), parede=(206, 176, 140)).save(f'{o}/casaC.png')
     casa((140, 60, 120), w=160, h=136, andares=2, placa=True, parede=(220, 196, 156)).save(f'{o}/estalagem.png')
-    barraca((200, 50, 50), (240, 230, 220), [(170, 176, 190), (140, 146, 160), (190, 196, 210), (160, 110, 60)]).save(f'{o}/barraca_armas.png')
-    barraca((70, 90, 150), (220, 220, 230), [(150, 156, 168), (150, 96, 52), (120, 126, 138), (150, 96, 52)]).save(f'{o}/barraca_armaduras.png')
-    barraca((140, 60, 150), (240, 200, 80), [(150, 96, 52), (240, 236, 224), (150, 110, 255), (80, 110, 70)]).save(f'{o}/barraca_mascate.png')
-    barraca((70, 150, 70), (245, 235, 200), [(204, 140, 70), (180, 40, 60), (226, 170, 96), (240, 200, 60)]).save(f'{o}/barraca_quitanda.png')
     lampiao().save(f'{o}/lampiao.png'); canteiro().save(f'{o}/canteiro.png'); cerca().save(f'{o}/cerca.png'); caixote().save(f'{o}/caixote.png')
     praca().save(f'{o}/praca.png'); bandeirolas().save(f'{o}/bandeirolas.png')
     mesaBebidas().save(f'{o}/mesaBebidas.png'); alvoTiro().save(f'{o}/alvoTiro.png'); marteloForca().save(f'{o}/marteloForca.png')

@@ -19,6 +19,8 @@ export const CONQUISTAS = [
   { id: 'senkai',      c: 1, l: 3, pai: 'acordar', icone: '✨', nome: 'Primeira faísca', desc: 'Desperte o seu Senkai.' },
   { id: 'morrer',      c: 1, l: 6, pai: 'acordar', icone: '💫', nome: 'Faz parte', desc: 'Desmaie pela primeira vez.' },
   { id: 'nivel5',      c: 1, l: 7, pai: 'acordar', icone: '⭐', nome: 'Experiente', desc: 'Chegue ao nível 5.' },
+  { id: 'segredo1',    c: 2, l: 7, pai: 'nivel5', icone: '🗝️', nome: 'Curioso', desc: 'Ache o primeiro segredo do mapa.' },
+  { id: 'segredos',    c: 3, l: 7, pai: 'segredo1', icone: '🏆', nome: 'Caçador de segredos', desc: 'Ache todos os segredos do mapa.' },
   { id: 'dash',        c: 2, l: 2, pai: 'senkai', icone: '💨', nome: 'Pés ligeiros', desc: 'Aprenda o dash.' },
   { id: 'cura',        c: 2, l: 3, pai: 'senkai', icone: '💚', nome: 'Feridas fechadas', desc: 'Aprenda a cura de Senkai.' },
   { id: 'vila',        c: 2, l: 4, pai: 'senkai', icone: '🏘️', nome: 'Vila de Robson', desc: 'Chegue à Vila de Robson.' },

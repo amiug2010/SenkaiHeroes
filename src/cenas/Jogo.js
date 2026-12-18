@@ -36,6 +36,7 @@ import { sistemaSkinwalker } from '../sistemas/skinwalker.js';
 import { sistemaProgresso } from '../sistemas/progresso.js';
 import { sistemaSave, lerSave, lerSaveOnline, FLAGS } from '../sistemas/save.js';
 import { sistemaTumulo } from '../sistemas/tumulo.js';
+import { sistemaSegredos } from '../sistemas/segredos.js';
 import { atualizarCartasSave } from '../ui/cartas.js';
 import { sistemaHud } from '../ui/hud.js';
 import { sistemaEquipamentos } from '../sistemas/equipamentos.js';
@@ -60,7 +61,7 @@ import { ITENS } from '../sistemas/missoes.js';
 import { ARMADURAS, MOCHILAS } from '../sistemas/equipamentos.js';
 
 // todos os bonecos (heróis, moradores, festival e lutadores de boxe)
-const OBJ_VILA = ['casaA', 'casaB', 'casaC', 'estalagem', 'barraca_armas', 'barraca_armaduras', 'barraca_mascate', 'barraca_quitanda', 'lampiao', 'canteiro', 'cerca', 'caixote', 'praca', 'bandeirolas', 'mesaBebidas', 'alvoTiro', 'marteloForca', 'placaFestival', 'setaJogador'];
+const OBJ_VILA = ['casaA', 'casaB', 'casaC', 'estalagem', 'lampiao', 'canteiro', 'cerca', 'caixote', 'praca', 'bandeirolas', 'mesaBebidas', 'alvoTiro', 'marteloForca', 'placaFestival', 'setaJogador'];
 const PERSONAGENS = [...ORDEM, ...NPCS.map(n => n.id), ...NPCS_FESTIVAL.map(n => n.id), 'boxeador1', 'boxeador2', 'boxeador3', 'encapuzado', 'cientista', ...PERSONAGENS_COGUMELO, 'erikSemCapuz', 'canibal', 'cacique', 'litch'];
 
 // Cena principal do jogo. Aqui fica só a ordem das coisas (criar e atualizar).
@@ -106,6 +107,7 @@ export class Jogo extends Phaser.Scene {
 
   // d.heroi: herói escolhido; d.carregar: continuar do save; d.partida: identifica a partida (para o "tentar de novo")
   init(d){
+    this.tumulo = null; this.segredosAchados = {}; this.segredosNoMapa = [];   // (a cena é reaproveitada: nada da partida anterior fica)
     this.heroiId = d && d.heroi; this.estado = this.heroiId ? 'jogando' : 'escolha'; this.pausado = false; this.equipDireto = false; this.heroi2 = (d && d.heroi2) || null; this.retentativa = !!(d && d.partida && !d.carregar); this.telaDividida = false; this.cam2 = null; this.lojaAberta = null; this.diarioAberto = false;   // retentativa: "tentar de novo" sem save
     this.slotOnline = (d && d.onlineNormal && d.onlineNormal.anfitriao && d.onlineNormal.slot) || null;   // Normal online: espaço de save escolhido
     this.dadosSave = d && d.carregar ? (this.slotOnline ? lerSaveOnline(this.slotOnline) : lerSave(d.heroi)) : null;
@@ -252,6 +254,7 @@ export class Jogo extends Phaser.Scene {
     else if (temSave) this.carregarSave(this.dadosSave);
     if (cfgOn && cfgOn.anfitriao) this.iniciarAnfitriaoNormal(cfgOn);
     if (this.coop) this.criarJogador2(this.heroi2, this.dadosSave && this.dadosSave.grupo);   // 2 jogadores (src/sistemas/coop.js)
+    if (!this.modoPvp && !this.pvpDados) this.criarSegredos();   // baús, cristais e selos escondidos (src/sistemas/segredos.js)
     if (this.onlineDados) this.iniciarOnline();
     else if (this.pvpDados && this.coop) this.iniciarPvp();
     else if (!this.dev && !temSave) { if (this.coop || (cfgOn && this.humanos().length > 1)) this.cenaAberturaGrupo(); else this.cenaAbertura(); }   // abertura: sozinho ou em grupo
@@ -387,5 +390,5 @@ export class Jogo extends Phaser.Scene {
 }
 
 Object.assign(Jogo.prototype,
-  sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave, sistemaTumulo,
+  sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave, sistemaTumulo, sistemaSegredos,
   sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaArco, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoCogumelos, sistemaCogumeloRaivoso, sistemaTemporada2, sistemaInteracoes, sistemaHudTransparente, sistemaAldeia, sistemaPvp, sistemaOnline, sistemaOnlineNormal, sistemaImpacto, sistemaAmbiente);

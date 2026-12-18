@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { T, VC } from '../mundo/constantes.js';
 import { HeroiSprite } from '../entidades/HeroiSprite.js';
 
-// A Vila de Robson: casas, praça calçada, barracas das lojas, lampiões, canteiros e cercas;
+// A Vila de Robson: casas, praça calçada, lampiões, canteiros e cercas (os vendedores ficam na praça, sem barraca);
 // os moradores (que entram em casa à noite) e os enfeites e atrações do festival.
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
 
@@ -16,11 +16,6 @@ export const CASAS = [
   { tex: 'casaC', x: 78, y: 34 },   // 4: Lavradora e a Criança
   { tex: 'casaA', x: 91, y: 34 },   // 5: Armeiro
   { tex: 'estalagem', x: 99, y: 20, larg: 160, alt: 64 },   // 6: estalagem (Mascate, viajantes e o pessoal do festival)
-];
-// Barracas das lojas (o vendedor fica atrás do balcão)
-const BARRACAS = [
-  { tex: 'barraca_mascate', x: 78, y: 30 }, { tex: 'barraca_quitanda', x: 81.5, y: 30 },
-  { tex: 'barraca_armas', x: 89.5, y: 31 }, { tex: 'barraca_armaduras', x: 93, y: 30 },
 ];
 const LAMPIOES = [[79, 19.6], [89.2, 19.6], [75.4, 27.4], [94.2, 25.6], [82.4, 32], [87.6, 32], [95, 21.4], [70, 25.5]];
 const CAIXOTES = [[76.2, 30.4], [83.6, 30.6], [95, 30.2], [74, 17.4], [94, 34.4]];
@@ -45,7 +40,6 @@ export const sistemaVilaMapa = {
       if (CASAS.indexOf(c) === CASA_ROBSON) this.interativos.push({ tipo: 'porta', casa: CASAS.indexOf(c), x: c.x*T, y: c.y*T + 26, raio: 40 });   // bater na porta (src/sistemas/tutorial.js)
       return { x: c.x*T, y: c.y*T, porta: { x: c.x*T, y: c.y*T + 8 } };
     });
-    for (const b of BARRACAS) { img(b.tex, b.x, b.y); this.obstaculos.push({ ret: true, x1: b.x*T - 34, x2: b.x*T + 34, y1: b.y*T - 26, y2: b.y*T }); }
     this.luzesVila = LAMPIOES.map(([x, y]) => {
       img('lampiao', x, y); this.obstaculos.push({ x: x*T, y: y*T - 2, r: 5 });
       return this.add.image(x*T, y*T - 42, 'luz').setBlendMode(Phaser.BlendModes.ADD).setTint(0xffc870).setDepth(89950).setScale(.7).setAlpha(0);   // (por cima da camada da noite: src/sistemas/ambiente.js)

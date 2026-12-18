@@ -159,7 +159,8 @@ export const sistemaDiario = {
     for (const m of this.marcadores()) this.desenharMarcador(ctx, m, (m.x/T - x0)*esc, (m.y/T)*esc, esc);
     this.desenharHeroi(ctx, (this.p.x/T - x0)*esc, (this.p.y/T)*esc, esc);
     $('mapaLegenda').innerHTML = [['#ffffff', 'Você'], ['#ffe066', '! Missão'], ['#f2c14e', 'Loja'], ['#ff9a3c', 'Fogueira'], ['#b46bff', 'Portal'], ['#9fe8ff', 'Pescaria'], ['#ff3b3b', 'Chefe'], ['#ffd34d', 'Túmulo das moedas']]
-      .map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('') + `<span>${this.textoHora()}</span>`;
+      .map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('') + `<span>${this.textoHora()}</span>`
+      + `<div class="segredosDiario">🗝️ Segredos: ${this.textoSegredos()}</div>`;   // quantos faltam em cada área (src/sistemas/segredos.js)
   },
 
   desenharMissoes(){

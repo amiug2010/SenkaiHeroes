@@ -126,7 +126,8 @@ export const sistemaCombate = {
     const arvores = this.obstaculos.filter(o => (o.arvore || (o.roxa && machado)) && o.ativo !== false && noArco(o.x, o.y, o.r) && this.visao(p.x, p.y, o.x, o.y, o));
     const objetos = this.obstaculos.filter(o => o.quebravel && o.ativo !== false && noArco(o.x, o.y, o.r) && this.visao(p.x, p.y, o.x, o.y, o));
     const tumulo = this.tumuloNoGolpe(noArco);   // o túmulo das moedas (src/sistemas/tumulo.js)
-    const temAlvo = inimigos.length || esp || arvores.length || objetos.length || cogus.length || tumulo;
+    const cristal = this.cristalNoGolpe(noArco);   // cristais de Senkai escondidos (src/sistemas/segredos.js)
+    const temAlvo = inimigos.length || esp || arvores.length || objetos.length || cogus.length || tumulo || cristal;
     for (const o of cogus) this.baterCogumelo(o);   // qualquer golpe conta (2 golpes e a árvore estoura)
     p.ultimoCombate = this.agora;
     let res;
@@ -147,6 +148,7 @@ export const sistemaCombate = {
     if (tumulo) this.quebrarTumulo();   // quebra com qualquer golpe, mesmo o que "erra"
     // o machadinho derruba qualquer árvore que ele acertar, mesmo quando o golpe "erra"
     if (machado && arvores.length) { for (const o of arvores) this.derrubarArvore(o, o.x - p.x); arvores.length = 0; }
+    if (cristal && res !== 'erro') this.golpeNosCristais(noArco, res === 'senkai');
     if (res === 'erro') { if (inimigos.length || esp) this.texto(p.x, p.y - 56, 'Errou!', '#c9d4d8'); return; }
     const base = Math.round(this.danoGolpe(res === 'senkai')*(p.mascara ? 1.3 : 1));   // máscara do cacique: 1,3x de dano
     const critico = Math.random() < REGRA.chanceCritico + (p.mascara ? .1 : 0), dano = critico ? Math.round(base*REGRA.multCritico) : base;
