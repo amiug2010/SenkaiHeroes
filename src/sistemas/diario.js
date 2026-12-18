@@ -70,14 +70,16 @@ export const sistemaDiario = {
     for (const it of this.interativos) {
       if (it.npc) continue;
       const cor = { fogo: '#ff9a3c', poco: '#50dcff', portal: '#b46bff', pilar: '#ff4d6d', bau: '#ffd34d', bauVila: '#ffd34d', pesca: '#9fe8ff', piao: '#ffe066' }[it.tipo];
-      if (cor && dentro(it)) L.push({ x: it.x, y: it.y, cor, forma: it.tipo === 'piao' ? 'estrela' : 'ponto' });
+      const cor2 = cor || (it.tipo === 'busca' ? '#ffe066' : null);
+      if (cor2 && dentro(it)) L.push({ x: it.x, y: it.y, cor: cor2, forma: it.tipo === 'piao' || it.tipo === 'busca' ? 'estrela' : 'ponto' });
     }
     for (const n of this.npcs || []) {
       if (!dentro(n) || !n.b.c.visible) continue;
-      const missao = (() => { const k = Object.keys(MISSOES_VILA).find(id => MISSOES_VILA[id].npc === n.id); if (!k) return null; const s = this.missoesVila[k].estado; return s === 'nenhuma' || s === 'pronta'; })();
+      const missao = (() => { const k = this.missaoDoNpc(n.id); if (!k) return null; const s = this.missoesVila[k].estado; return s === 'nenhuma' || s === 'pronta' || this.conferirPronta(k); })();
       const robson = n.id === 'robson' && this.missaoLobo === 'nenhuma' && this.vilaConcluida();
       L.push({ x: n.x, y: n.y, cor: missao || robson ? '#ffe066' : LOJAS[n.id] ? '#f2c14e' : '#e8e0c8', forma: missao || robson ? 'alerta' : LOJAS[n.id] ? 'loja' : 'npc' });
     }
+    if (this.temVantagem('olho')) for (const sg of this.segredosNoMapa || []) if (!sg.aberto && dentro(sg)) L.push({ x: sg.x, y: sg.y, cor: '#8fe0ff', forma: 'segredo' });   // Olho de criança
     if (this.tumulo && dentro(this.tumulo)) L.push({ x: this.tumulo.x, y: this.tumulo.y, cor: '#ffd34d', forma: 'tumulo' });   // as moedas de quando desmaiou
     const ch = this.chefe;
     if (ch && ch.s.visible && dentro(ch)) L.push({ x: ch.x, y: ch.y, cor: this.arenaTrancada ? '#8a8a9a' : '#ff3b3b', forma: 'chefe' });
@@ -90,6 +92,7 @@ export const sistemaDiario = {
     if (m.forma === 'alerta') { ctx.font = `bold ${Math.round(r*4)}px sans-serif`; ctx.textAlign = 'center'; ctx.strokeText('!', x, y + r*1.4); ctx.fillText('!', x, y + r*1.4); return; }
     if (m.forma === 'estrela') { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, rr = i % 2 ? r*.8 : r*2; ctx.lineTo(x + Math.cos(a)*rr, y + Math.sin(a)*rr); } ctx.closePath(); ctx.fill(); ctx.stroke(); return; }
     if (m.forma === 'tumulo') { ctx.fillStyle = '#8c8c9c'; ctx.fillRect(x - r, y - r*1.4, r*2, r*2.4); ctx.strokeRect(x - r, y - r*1.4, r*2, r*2.4); ctx.fillStyle = m.cor; ctx.beginPath(); ctx.arc(x, y - r*.1, r*.7, 0, Math.PI*2); ctx.fill(); return; }
+    if (m.forma === 'segredo') { ctx.font = `bold ${Math.round(r*3.4)}px sans-serif`; ctx.textAlign = 'center'; ctx.strokeText('?', x, y + r*1.2); ctx.fillText('?', x, y + r*1.2); return; }   // Olho de criança
     if (m.forma === 'chefe') { ctx.beginPath(); ctx.arc(x, y, r*1.8, 0, Math.PI*2); ctx.fill(); ctx.stroke(); return; }
     if (m.forma === 'loja') { ctx.fillRect(x - r, y - r, r*2, r*2); ctx.strokeRect(x - r, y - r, r*2, r*2); return; }
     ctx.beginPath(); ctx.arc(x, y, m.forma === 'npc' ? r*.8 : r, 0, Math.PI*2); ctx.fill(); ctx.stroke();
@@ -158,9 +161,10 @@ export const sistemaDiario = {
     ctx.drawImage(this.baseMapa(), x0, 0, larg, alt, 0, 0, cv.width, cv.height);
     for (const m of this.marcadores()) this.desenharMarcador(ctx, m, (m.x/T - x0)*esc, (m.y/T)*esc, esc);
     this.desenharHeroi(ctx, (this.p.x/T - x0)*esc, (this.p.y/T)*esc, esc);
-    $('mapaLegenda').innerHTML = [['#ffffff', 'Você'], ['#ffe066', '! Missão'], ['#f2c14e', 'Loja'], ['#ff9a3c', 'Fogueira'], ['#b46bff', 'Portal'], ['#9fe8ff', 'Pescaria'], ['#ff3b3b', 'Chefe'], ['#ffd34d', 'Túmulo das moedas']]
+    $('mapaLegenda').innerHTML = [['#ffffff', 'Você'], ['#ffe066', '! Missão'], ['#f2c14e', 'Loja'], ['#ff9a3c', 'Fogueira'], ['#b46bff', 'Portal'], ['#9fe8ff', 'Pescaria'], ['#ff3b3b', 'Chefe'], ['#ffd34d', 'Túmulo das moedas'], ...(this.temVantagem('olho') ? [['#8fe0ff', '? Segredo']] : [])]
       .map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('') + `<span>${this.textoHora()}</span>`
-      + `<div class="segredosDiario">🗝️ Segredos: ${this.textoSegredos()}</div>`;   // quantos faltam em cada área (src/sistemas/segredos.js)
+      + `<div class="segredosDiario">🗝️ Segredos: ${this.textoSegredos()}</div>`
+      + (this.listaVantagens().length ? `<div class="segredosDiario">🎁 Vantagens: ${this.listaVantagens().map(V => `<b title="${V.desc}">${V.nome}</b>`).join(' · ')}</div>` : '');   // histórias dos moradores (src/sistemas/vila.js)   // quantos faltam em cada área (src/sistemas/segredos.js)
   },
 
   desenharMissoes(){

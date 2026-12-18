@@ -214,7 +214,7 @@ export const JOGOS = {
     titulo: 'Pescaria no lago',
     instrucoes: 'Espere a boia afundar e aperte Espaço (ou toque) na hora! Depois, segure Espaço para subir a faixa verde e solte para ela descer: mantenha o peixe dentro da faixa até a barra encher.',
     criar(f){
-      const sorteio = Math.random(), tipo = sorteio < .07 ? 'peixeDourado' : sorteio < .35 ? 'peixeGrande' : 'peixe';
+      const sorte = this.temVantagem('anzol'), sorteio = Math.random(), tipo = sorteio < (sorte ? .16 : .07) ? 'peixeDourado' : sorteio < (sorte ? .5 : .35) ? 'peixeGrande' : 'peixe';   // Anzol da sorte (Pescador)
       const forca = { peixe: 1, peixeGrande: 1.45, peixeDourado: 2.1 }[tipo];
       JOGOS.pesca.ultimo = tipo;
       const j = { fase: 'espera', t: 1.6 + Math.random()*3, peixeY: .5, alvo: .5, tAlvo: 0, caixa: .45, vCaixa: 0, alt: .26 + .08*f, prog: .3, segura: false, msg: '' };

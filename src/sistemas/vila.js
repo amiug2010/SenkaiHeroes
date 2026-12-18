@@ -1,5 +1,5 @@
 import { $ } from '../util.js';
-import { T, MH, MUNDO_W, m1 } from '../mundo/constantes.js';
+import { T, MH, MUNDO_W, m1, m0, praia } from '../mundo/constantes.js';
 import { ITENS } from './missoes.js';
 import { som } from '../audio/efeitos.js';
 
@@ -61,19 +61,114 @@ export const MISSOES_VILA = {
                         'Derrota {qtd} lobos alfa? Aí sim a pesca volta ao normal.'],
                lembrete: 'Os alfas ainda rondam o lago. Faltam {falta}.',
                fim: ['Os alfas sumiram! Agora sim, o lago em paz.', 'Moedas e uma torta da Lavradora, que ela mandou pra você.'] },
+  // ----- histórias dos moradores: duas missões em sequência para cada um, depois da primeira missão dele -----
+  // requer: missões (ou 'loboGigante') que precisam estar concluídas. busca + zona: um objeto perdido aparece num lugar
+  // sorteado da região. entrega: trazer itens que o jogador já tem (pesca, comida...). segredos: quantos segredos achados.
+  // vantagem: a última missão de cada história dá uma vantagem que muda o jogo (VANTAGENS, abaixo).
+  redeMare:  { npc: 'pescador', titulo: 'A rede que a maré levou', requer: ['lobos'], busca: 'redePescador', zona: 'praia', moedas: 10, xp: 15,
+               pedido: ['Sabe aquela tempestade de anteontem? A maré levou minha rede de pesca embora.',
+                        'Ela deve ter parado em algum canto da praia, a oeste. Tem uma boia laranja, não tem como errar.'],
+               lembrete: 'Achou minha rede? Procure pela praia, a oeste. Ela tem uma boia laranja.',
+               fim: ['Minha rede! Um pouco rasgada, mas nada que uma linha não resolva.', 'Toma, pelo trabalho. E volte depois, que eu tenho mais um pedido.'] },
+  peixeAssado: { npc: 'pescador', titulo: 'Jantar do Pescador', requer: ['redeMare'], entrega: { item: 'peixeAssado', qtd: 2 }, moedas: 12, xp: 20, vantagem: 'anzol',
+               pedido: ['Vou te contar um segredo: eu passo o dia pescando e nunca tenho tempo de assar um peixe pra mim.',
+                        'Me traz {qtd} peixes assados? Pesque no píer e asse na fogueira.'],
+               lembrete: 'Ainda quero meus {qtd} peixes assados. Você tem {tem}.',
+               fim: ['Que cheiro! Igualzinho os que a minha mãe fazia.', 'Toma, leve o meu anzol da sorte. Com ele, peixe grande e peixe dourado mordem muito mais.'] },
+  sementesVento: { npc: 'lavradora', titulo: 'Sementes ao vento', requer: ['cobras'], busca: 'sementes', zona: 'floresta', moedas: 10, xp: 15,
+               pedido: ['Deixei um saquinho de sementes raras secando no sol e o vento levou pra floresta!',
+                        'São as únicas que eu tinha. Procura pra mim? Já devem estar brotando, dá pra ver o verdinho.'],
+               lembrete: 'O saquinho de sementes caiu em algum canto da floresta. Já devem estar brotando.',
+               fim: ['Minhas sementes! E já brotaram, olha só.', 'Leve essas moedas. Depois eu preciso de mais uma ajudinha.'] },
+  cobrasNinho: { npc: 'lavradora', titulo: 'O ninho das cobras', requer: ['sementesVento'], alvo: ['cobra'], qtd: 6, moedas: 14, xp: 22, vantagem: 'cesta',
+               pedido: ['Plantei as sementes, mas as cobras voltaram. Acho que tem um ninho delas na floresta.',
+                        'Derrota {qtd} pra elas aprenderem que essa horta tem dona?'],
+               lembrete: 'Ainda tem cobra chegando perto da horta. Faltam {falta}.',
+               fim: ['A horta está em paz! E já tem pão de semente nova saindo do forno.', 'De agora em diante, toda manhã eu deixo um pão pra você. Herói não trabalha de barriga vazia!'] },
+  pipaPerdida: { npc: 'crianca', titulo: 'A pipa no vento', requer: ['brinquedo'], busca: 'pipa', zona: 'floresta', moedas: 6, xp: 15,
+               pedido: ['Herói! Eu tava soltando pipa e a linha arrebentou!', 'Ela voou pra floresta. É vermelha e amarela. Busca pra mim?'],
+               lembrete: 'Minha pipa é vermelha e amarela. Ela caiu na floresta, em algum lugar...',
+               fim: ['MINHA PIPA! Você é o melhor!', 'Toma, guardei essas moedas pra você.'] },
+  segredosCrianca: { npc: 'crianca', titulo: 'Os segredos da floresta', requer: ['pipaPerdida'], segredos: 3, moedas: 8, xp: 25, vantagem: 'olho',
+               pedido: ['Sabia que tem coisas escondidas por aí? Baú atrás de árvore, cristal brilhando, toca de bicho...',
+                        'Ache {qtd} segredos e volta pra me contar! Quero saber de tudo.'],
+               lembrete: 'Você já achou {tem} de {qtd} segredos. Procure atrás das árvores e nos cantinhos!',
+               fim: ['Uau! Você achou mesmo! Eu sabia!', 'Vou te contar um truque: eu sei onde os outros estão. Vou marcar no seu mapa com um ponto de interrogação!'] },
+  coroaAlfa: { npc: 'armadureira', titulo: 'Couro de alfa', requer: ['golensPedra'], alvo: ['loboAlfa'], qtd: 2, moedas: 14, xp: 20,
+               pedido: ['O couro dos lobos alfa é grosso que só. Serve pra forrar qualquer armadura.', 'Derrota {qtd} alfas pra mim? Eles andam pela floresta.'],
+               lembrete: 'Faltam {falta} lobos alfa. Cuidado com a mordida deles.',
+               fim: ['Couro bom de verdade! Agora só falta uma coisa.', 'Leve essas moedas e volte daqui a pouco.'] },
+  escamas:   { npc: 'armadureira', titulo: 'Escamas para o forro', requer: ['coroaAlfa'], alvo: ['cobra'], qtd: 4, moedas: 14, xp: 22, vantagem: 'seda',
+               pedido: ['Pra terminar o forro, preciso de escama de cobra. Ela é leve e aguenta pancada.', 'Derrota {qtd} cobras?'],
+               lembrete: 'Faltam {falta} cobras para as escamas.',
+               fim: ['Pronto! Couro de alfa e escama de cobra. O melhor forro que eu já fiz.', 'E ele é seu: eu forrei por dentro de tudo o que você veste. Vai sentir menos as pancadas.'] },
+  pacotePerdido: { npc: 'mascate', titulo: 'O pacote lacrado', requer: ['macacos'], busca: 'pacoteMascate', zona: 'floresta', moedas: 12, xp: 15,
+               pedido: ['Um pacote caiu da minha carroça quando os macacos me atacaram. É uma encomenda importante!',
+                        'Deve ter ficado na floresta. Busca pra mim? E não abra, hein! É lacrado.'],
+               lembrete: 'Meu pacote lacrado está em algum lugar da floresta. Não abra!',
+               fim: ['O lacre está inteiro! Você é de confiança.', 'Tome. E volte, que eu tenho mais um servicinho.'] },
+  macacosEstrada: { npc: 'mascate', titulo: 'A estrada livre', requer: ['pacotePerdido'], alvo: ['macaco'], qtd: 4, moedas: 14, xp: 22, vantagem: 'fregues',
+               pedido: ['Os macacos voltaram, e trouxeram os primos! Derruba {qtd} deles?'],
+               lembrete: 'Faltam {falta} macacos. Derrube a árvore deles!',
+               fim: ['Estrada livre de novo! Agora sim dá pra trabalhar.', 'De hoje em diante você é freguês da casa: desconto em todas as lojas da vila. Eu falo com o pessoal.'] },
+  minerioAzul: { npc: 'vendedor', titulo: 'O minério azul', requer: ['loboGigante'], busca: 'minerio', zona: 'floresta', moedas: 12, xp: 20,
+               pedido: ['Ouvi falar de um minério azul que aparece na floresta depois das chuvas.',
+                        'Com ele eu consigo afiar qualquer lâmina. Traz um pra mim?'],
+               lembrete: 'O minério azul brilha. Procure pela floresta.',
+               fim: ['É ele mesmo! Que brilho!', 'Agora eu preciso testar a nova pedra de afiar. Volte aqui depois.'] },
+  testeForja: { npc: 'vendedor', titulo: 'Teste da forja', requer: ['minerioAzul'], alvo: ['golem'], qtd: 4, moedas: 16, xp: 26, vantagem: 'forja',
+               pedido: ['Afiei uma lâmina com o minério. Quero ver se ela corta pedra.', 'Derrota {qtd} golens com qualquer arma e me conta como foi.'],
+               lembrete: 'Faltam {falta} golens. Bata com arma, pra testar o fio!',
+               fim: ['Cortou pedra?! Então funciona!', 'Me dá aqui a sua arma... pronto. E qualquer outra que você pegar, eu afio de graça: todas cortam mais agora.'] },
+  ervaLua:   { npc: 'curandeira', titulo: 'A erva-da-lua', requer: ['loboGigante'], busca: 'ervaLua', zona: 'floresta', moedas: 10, xp: 18,
+               pedido: ['Herói, estou sem erva-da-lua. É uma flor pequena que brilha no escuro.', 'Ela nasce na floresta. Traz uma pra mim?'],
+               lembrete: 'A erva-da-lua é branquinha e brilha. Procure na floresta.',
+               fim: ['Que flor linda! Vai dar muito remédio.', 'Volte daqui a pouco: preciso de mais uma coisa pra terminar o preparo.'] },
+  venenoCobra: { npc: 'curandeira', titulo: 'Antídoto de verdade', requer: ['ervaLua'], alvo: ['cobra'], qtd: 5, moedas: 14, xp: 24, vantagem: 'cura',
+               pedido: ['Pra fazer o remédio, preciso de veneno de cobra. Parece estranho, mas é assim que se faz antídoto.', 'Derrota {qtd} cobras?'],
+               lembrete: 'Faltam {falta} cobras.',
+               fim: ['Pronto, o preparo ficou ótimo.', 'Eu benzi a sua mochila com ele. De agora em diante, tudo o que você comer vai curar mais.'] },
+};
+// Vantagens das histórias dos moradores (a última missão de cada uma). Valem para todos os heróis do save.
+export const VANTAGENS = {
+  anzol:   { nome: 'Anzol da sorte', desc: 'Peixe grande e peixe dourado mordem muito mais', npc: 'Pescador' },
+  cesta:   { nome: 'Cesta da Lavradora', desc: 'Toda manhã, um pão caseiro', npc: 'Lavradora' },
+  olho:    { nome: 'Olho de criança', desc: 'Os segredos que faltam aparecem no mapa (?)', npc: 'Criança' },
+  seda:    { nome: 'Forro de escamas', desc: '+1 de Resistência', npc: 'Armadureira' },
+  fregues: { nome: 'Freguês da casa', desc: '+10% de desconto nas lojas da vila', npc: 'Mascate' },
+  forja:   { nome: 'Fio da forja', desc: '+2 de dano em qualquer arma', npc: 'Armeiro' },
+  cura:    { nome: 'Bênção da Curandeira', desc: 'Comidas e bandagens curam 25% a mais', npc: 'Curandeira' },
 };
 const ORDEM_VILA = ['lobos', 'cobras', 'brinquedo'];               // capítulo 1: liberam o Lobo Gigante
 const ORDEM_DEPOIS = ['ratos', 'aranhas', 'golens', 'alfas'];       // depois do festival (com o grupo)
 const EXTRAS_INICIO = ['golensPedra', 'macacos'];               // opcionais do começo
-const TODAS_VILA = [...ORDEM_VILA, ...EXTRAS_INICIO, ...ORDEM_DEPOIS];
+const HISTORIAS = ['redeMare', 'peixeAssado', 'sementesVento', 'cobrasNinho', 'pipaPerdida', 'segredosCrianca', 'coroaAlfa', 'escamas',
+                   'pacotePerdido', 'macacosEstrada', 'minerioAzul', 'testeForja', 'ervaLua', 'venenoCobra'];   // histórias dos moradores
+const TODAS_VILA = [...ORDEM_VILA, ...EXTRAS_INICIO, ...ORDEM_DEPOIS, ...HISTORIAS];
 const qtdVila = (M, s) => (s && s.qtd) || M.qtd;   // a quantidade fica guardada ao aceitar (com o grupo, multiplicada)
 export const LIMITE_MISSOES = 1;   // missões secundárias ao mesmo tempo
 
 export const sistemaVila = {
   iniciarVila(){
     this.missoesVila = Object.fromEntries(TODAS_VILA.map(k => [k, { estado: 'nenhuma', n: 0 }]));
-    this.piao = null;
+    this.piao = null; this.buscas = {}; this.vantagens = {};
   },
+
+  // ---------- vantagens das histórias dos moradores ----------
+  temVantagem(id){ return !!(this.vantagens && this.vantagens[id]); },
+  ganharVantagem(id){
+    if (this.temVantagem(id)) return;
+    this.vantagens[id] = true; const V = VANTAGENS[id];
+    this.time.delayedCall(5300, () => this.faixa(`Nova vantagem: ${V.nome}! ${V.desc}.`, 5000));
+    this.conquistar('vantagem1'); if (Object.keys(VANTAGENS).every(k => this.temVantagem(k))) this.conquistar('vantagens');
+  },
+  // Cesta da Lavradora: um pão a cada manhã (se tiver espaço)
+  cestaDoDia(){
+    if (!this.temVantagem('cesta') || this.modoPvp) return;
+    const onde = this.receberItem('pao');
+    if (onde !== 'cheia') this.faixa('A Lavradora deixou um pão caseiro pra você' + (onde === 'mochila' ? ' (na mochila).' : '.'), 3500);
+  },
+  listaVantagens(){ return Object.keys(VANTAGENS).filter(k => this.temVantagem(k)).map(k => VANTAGENS[k]); },
 
   // Saves antigos não têm missões da vila: completa o que faltar.
   ajustarMissoesVila(){
@@ -124,27 +219,51 @@ export const sistemaVila = {
     return Math.hypot(x - this.arenaC.x, y - this.arenaC.y) < this.arenaR + 30;
   },
 
+  // a missão pode ser oferecida agora? (as de depois do festival só com o grupo; as das histórias depois das anteriores)
+  missaoLiberada(k){
+    const M = MISSOES_VILA[k];
+    if (M.depois && !this.missoesDepoisLiberadas()) return false;
+    return (M.requer || []).every(r => r === 'loboGigante' ? this.recompensaDada : this.missoesVila[r] && this.missoesVila[r].estado === 'concluida');
+  },
+  // a missão em que esse morador está agora (a primeira ainda não concluída que ele já pode pedir)
+  missaoDoNpc(id){ return TODAS_VILA.find(k => MISSOES_VILA[k].npc === id && this.missoesVila[k].estado !== 'concluida' && this.missaoLiberada(k)) || null; },
+  contarItem(id){ return this.itens.filter(it => it && it.id === id).length + this.mochila.filter(m => m === id).length; },
+  segredosAchadosN(){ return this.contarSegredosTodos ? this.contarSegredosTodos()[0] : 0; },
+  // missões de busca, entrega e segredos ficam prontas sozinhas quando o jogador tem o que precisa
+  conferirPronta(k){
+    const M = MISSOES_VILA[k], s = this.missoesVila[k];
+    if (s.estado !== 'aceita') return s.estado === 'pronta';
+    const ok = M.busca ? this.temItem(M.busca) : M.entrega ? this.contarItem(M.entrega.item) >= M.entrega.qtd : M.segredos ? this.segredosAchadosN() >= M.segredos : false;
+    if (ok) s.estado = 'pronta';
+    return ok;
+  },
+  // {qtd} {falta} {tem} das falas
+  textoMissao(k, f){
+    const M = MISSOES_VILA[k], s = this.missoesVila[k];
+    const qtd = M.entrega ? M.entrega.qtd : M.segredos ? M.segredos : M.qtd ? (s.qtd || M.qtd*this.multMissao()) : 0;
+    const tem = M.entrega ? this.contarItem(M.entrega.item) : M.segredos ? this.segredosAchadosN() : 0;
+    return f.replaceAll('{qtd}', qtd).replaceAll('{falta}', qtdVila(M, s) - s.n).replaceAll('{tem}', tem);
+  },
+
   // ---------- conversa com os moradores ----------
   // Devolve { falas, aoFim } quando o morador tem algo a dizer sobre a missão dele; senão, null.
   falasMissaoVila(npc){
-    // a primeira missão desse morador que ainda não foi concluída (as de depois do festival só aparecem com o grupo)
-    const k = TODAS_VILA.find(id => MISSOES_VILA[id].npc === npc.id && this.missoesVila[id].estado !== 'concluida' && (!MISSOES_VILA[id].depois || this.missoesDepoisLiberadas()));
+    const k = this.missaoDoNpc(npc.id);
     if (!k) return null;
     const M = MISSOES_VILA[k], s = this.missoesVila[k];
     if (s.estado === 'nenhuma') {
       if (this.missoesAtivas() >= LIMITE_MISSOES) return { falas: [this.falaLimiteMissoes()], aoFim: null };
-      const q = M.qtd ? M.qtd*this.multMissao() : 0;
-      return { falas: M.pedido.map(f => f.replace('{qtd}', q)), aoFim: () => this.aceitarMissaoVila(k) };
+      return { falas: M.pedido.map(f => this.textoMissao(k, f)), aoFim: () => this.aceitarMissaoVila(k) };
     }
-    if (M.busca && this.temItem(M.busca)) s.estado = 'pronta';
+    this.conferirPronta(k);
     if (s.estado === 'pronta') return { falas: M.fim, aoFim: () => this.concluirMissaoVila(k) };
-    return { falas: [M.lembrete.replace('{falta}', qtdVila(M, s) - s.n)], aoFim: null };
+    return { falas: [this.textoMissao(k, M.lembrete)], aoFim: null };
   },
 
   aceitarMissaoVila(k){
     const s = this.missoesVila[k]; s.estado = 'aceita'; s.n = 0;
     if (MISSOES_VILA[k].qtd) s.qtd = MISSOES_VILA[k].qtd*this.multMissao();   // buscar um item não muda com o grupo
-    if (k === 'brinquedo') this.colocarPiao();
+    if (k === 'brinquedo') this.colocarPiao(); else if (MISSOES_VILA[k].busca) this.colocarBusca(k);
     this.faixa(`Nova missão: ${MISSOES_VILA[k].titulo}`, 3200); som('missao');
     this.atualizarTextoVila(); this.salvar();
   },
@@ -153,6 +272,7 @@ export const sistemaVila = {
     const M = MISSOES_VILA[k], s = this.missoesVila[k];
     s.estado = 'concluida';
     if (M.busca) this.tirarDeTudo(M.busca);
+    if (M.entrega) for (let i = 0; i < M.entrega.qtd; i++) this.tirarDeTudo(M.entrega.item);
     this.ganharOuro(M.moedas); $('linhaOuro').style.display = '';   // com 2 jogadores, para os dois
     let msg = `Missão concluída: ${M.titulo}! +${M.moedas} moedas`;
     if (M.extra) { const onde = this.receberItem(M.extra, true); msg += ` e ${ITENS[M.extra].nome}` + (onde === 'mochila' ? ' (na mochila)' : ''); }
@@ -162,6 +282,7 @@ export const sistemaVila = {
     this.faixa(msg + (fimDepois ? '. A vila inteira agradece! O Robson quer falar com você.' : M.depois ? '.' : this.vilaConcluida() ? '. O Robson quer falar com você.' : '.'), 5000);
     this.particulas.setParticleTint(0xffd34d); this.particulas.explode(20, this.p.x, this.p.y - 30);
     this.atualizarTextoVila(); this.verificarMoedas(); this.salvar();
+    if (M.vantagem) this.ganharVantagem(M.vantagem);
     if (k === 'lobos') this.time.delayedCall(5200, () => this.faixa('Você aprendeu a pescar! Vá até o píer do lago, ao sul da vila.', 4500));
   },
   sabePescar(){ return !!(this.missoesVila && this.missoesVila.lobos && this.missoesVila.lobos.estado === 'concluida'); },
@@ -211,12 +332,49 @@ export const sistemaVila = {
     this.atualizarTextoVila();
   },
 
+  // ---------- objetos perdidos das histórias (rede, sementes, pipa...) ----------
+  // Aparece num lugar livre sorteado da região da missão, com um brilho em volta.
+  colocarBusca(k){
+    const M = MISSOES_VILA[k];
+    if (!M.busca || this.buscas[k] || this.temItem(M.busca)) return;
+    let x = 0, y = 0;
+    for (let n = 0; n < 900; n++) {
+      const ty = 3 + Math.random()*(MH - 6), [a, b] = M.zona === 'praia' ? [praia(ty) + 1, m0(ty) - 3] : [m1(ty) + 3, MUNDO_W - 2];
+      x = (a + Math.random()*(b - a))*T; y = ty*T;
+      if ([1, 2, 3].includes(this.tile(x, y)) && !this.bloqueado(x, y, 16) && this.naZona(x, y, M.zona)) break;
+    }
+    const spr = this.add.image(x, y, M.busca).setOrigin(.5, .8).setDepth(y).setScale(1.4);
+    const brilho = this.add.circle(x, y - 6, 16, 0xfff2a8, .35).setDepth(y - 1);
+    this.tweens.add({ targets: brilho, scale: 1.6, alpha: 0, duration: 1100, repeat: -1 });
+    this.buscas[k] = { x, y, spr, brilho };
+    this.interativos.push({ tipo: 'busca', k, x, y, raio: 44, rotulo: 'pegar ' + ITENS[M.busca].nome.toLowerCase(), acao: () => this.pegarBusca(k) });
+  },
+  pegarBusca(k){
+    const b = this.buscas[k], M = MISSOES_VILA[k]; if (!b) return;
+    if (this.receberItem(M.busca) === 'cheia') { this.faixa('A barra e a mochila estão cheias. Libere um espaço primeiro.', 3000); return; }
+    b.spr.destroy(); b.brilho.destroy(); delete this.buscas[k];
+    this.interativos = this.interativos.filter(i => !(i.tipo === 'busca' && i.k === k));
+    this.missoesVila[k].estado = 'pronta';
+    const quem = this.npcs.find(n => n.id === M.npc);
+    this.faixa(`Você achou: ${ITENS[M.busca].nome}! Leve para ${quem ? quem.nome : 'quem pediu'}, na vila.`, 3800); som('moeda');
+    this.atualizarTextoVila(); this.salvar();
+  },
+  // ao carregar o save: o que ainda não foi achado volta para o mapa
+  recolocarBuscas(){
+    for (const k of TODAS_VILA) {
+      const M = MISSOES_VILA[k];
+      if (!M.busca || this.missoesVila[k].estado !== 'aceita' || this.temItem(M.busca)) continue;
+      if (k === 'brinquedo') this.colocarPiao(); else this.colocarBusca(k);
+    }
+  },
+
   // ---------- texto das missões no canto da tela ----------
   atualizarTextoVila(){
     const linhas = [];
     for (const k of TODAS_VILA) {
       const M = MISSOES_VILA[k], s = this.missoesVila[k];
-      if (s.estado === 'aceita') linhas.push(M.busca ? `${M.titulo}` : `${M.titulo} ${s.n}/${qtdVila(M, s)}`);
+      if (s.estado === 'aceita') linhas.push(M.busca ? `${M.titulo}` : M.entrega ? `${M.titulo} ${Math.min(this.contarItem(M.entrega.item), M.entrega.qtd)}/${M.entrega.qtd}`
+        : M.segredos ? `${M.titulo} ${Math.min(this.segredosAchadosN(), M.segredos)}/${M.segredos}` : `${M.titulo} ${s.n}/${qtdVila(M, s)}`);
       if (s.estado === 'pronta') linhas.push(`${M.titulo}: volte à vila`);
     }
     if (this.linhasMissoesCogumelo) linhas.push(...this.linhasMissoesCogumelo());
@@ -230,7 +388,7 @@ export const sistemaVila = {
     const ids = [];
     for (const k of TODAS_VILA) {
       const M = MISSOES_VILA[k], s = this.missoesVila[k];
-      if (s.estado === 'pronta' || (s.estado === 'aceita' && M.busca && this.temItem(M.busca))) ids.push(M.npc);
+      if (s.estado === 'pronta' || (s.estado === 'aceita' && this.conferirPronta(k))) ids.push(M.npc);
     }
     if (this.idsMissaoProntaCogumelo) ids.push(...this.idsMissaoProntaCogumelo());
     if (this.temPata && !this.recompensaDada) ids.push('robson');
@@ -287,7 +445,10 @@ export const sistemaVila = {
       const M = MISSOES_VILA[k], s = this.missoesVila[k], quem = this.npcs.find(n => n.id === M.npc);
       if (s.estado === 'nenhuma') continue;
       L.push({ titulo: M.titulo, quem: quem ? quem.nome : '', estado: s.estado,
-               progresso: M.qtd ? `${Math.min(s.n, qtdVila(M, s))}/${qtdVila(M, s)}` : s.estado === 'aceita' ? 'Procure pela floresta (ele brilha)' : '' });
+               progresso: M.qtd ? `${Math.min(s.n, qtdVila(M, s))}/${qtdVila(M, s)}`
+                 : M.entrega ? `${Math.min(this.contarItem(M.entrega.item), M.entrega.qtd)}/${M.entrega.qtd} ${ITENS[M.entrega.item].nome.toLowerCase()}`
+                 : M.segredos ? `${Math.min(this.segredosAchadosN(), M.segredos)}/${M.segredos} segredos`
+                 : s.estado === 'aceita' ? `Procure ${M.zona === 'praia' ? 'pela praia' : 'pela floresta'} (brilha)` : '' });
     }
     const lobo = this.recompensaDada ? 'concluida' : this.missaoLobo === 'aceita' || this.temPata ? 'aceita' : this.vilaConcluida() ? 'disponivel' : 'bloqueada';
     L.push({ titulo: 'O Lobo Gigante (último do capítulo)', quem: 'Robson', estado: lobo,

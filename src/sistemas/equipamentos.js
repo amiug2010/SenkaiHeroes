@@ -54,12 +54,12 @@ export const sistemaEquipamentos = {
   // Velocidade: cada ponto acima de 5 deixa o dash 4% mais barato (abaixo de 5, mais caro) e a stamina volta 4% mais rápido.
   fatorVelocidade(){ return Math.max(.6, Math.min(1.4, 1 - ((this.h.V || 5) - 5)*.04)); },
   custoDash(){ return Math.round(REGRA.custoDash*this.fatorVelocidade()*this.armadurasVestidas().reduce((m, a) => m*(1 - (a.descontoDash || 0)), 1)); },
-  resistencia(){ return this.h.R + this.armadurasVestidas().reduce((s, a) => s + (a.R || 0), 0); },
+  resistencia(){ return this.h.R + (this.temVantagem('seda') ? 1 : 0) + this.armadurasVestidas().reduce((s, a) => s + (a.R || 0), 0); },
   danoArmadura(){ return this.armadurasVestidas().reduce((s, a) => s + (a.dano || 0), 0); },
 
   // Dano de um golpe (normal, de Senkai ou do dash cortante), com a arma da mão e o berserk do Yone.
   danoGolpe(senkai){
-    const arma = this.itemEquipado(), bonus = arma && arma.bonusDano ? arma.bonusDano : 0;
+    const arma = this.itemEquipado(), bonus = arma && arma.bonusDano ? arma.bonusDano + (arma.arma && this.temVantagem('forja') ? 2 : 0) : 0;   // Fio da forja (Armeiro): +2 em qualquer arma
     return Math.round((REGRA.danoBase(this.h.F) + bonus + this.danoArmadura()) * (this.h.multDano || 1) * (senkai ? REGRA.multRevestido : 1)
       * (arma && arma.multDanoArma ? arma.multDanoArma : 1) * (this.p.berserk > 0 ? 2 : 1) * (arma && arma.arma && this.p.corteRapido > 0 ? .6 : 1));   // corte rápido: acerta sempre, mas com 40% menos dano
   },

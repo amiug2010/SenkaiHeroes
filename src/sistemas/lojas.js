@@ -31,7 +31,7 @@ const NAO_VENDE = new Set(['flechas', 'espadaLendaria', 'superballReal', 'pedraT
 const dados = id => ITENS[id] || ARMADURAS[id] || MOCHILAS[id];
 
 export const sistemaLojas = {
-  descontoCarisma(){ return Math.min(.3, .03*(this.h.C || 0)); },
+  descontoCarisma(){ return Math.min(.3, .03*(this.h.C || 0)) + (this.temVantagem('fregues') ? .1 : 0); },   // Freguês da casa (Mascate): mais 10%
   precoCompra(base){ return Math.max(1, Math.ceil(base*(1 - this.descontoCarisma()))); },
   precoVenda(id){ return PRECO[id] && !NAO_VENDE.has(id) ? Math.max(1, Math.floor(PRECO[id]*.4)) : 0; },
 

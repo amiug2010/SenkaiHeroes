@@ -25,7 +25,7 @@ export const CHECKPOINTS = {
 };
 // o que é salvo da partida (fora isso: herói, posição pelo checkpoint, nível, atributos, ouro e itens)
 export const FLAGS = ['senkai', 'dash', 'cura', 'tutorial', 'missaoLobo', 'chefeDerrotado', 'recompensaDada', 'temPata', 'encapuzadoSeguido',
-               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas', 'missoesVila', 'abates', 'festival', 'grupoFormado', 'festivalRes', 'festivalPremio', 'festivalTerceiro', 'festRes', 'festPremio', 'festTerceiro', 'grupoSegue', 'livroLido', 'modoAliados', 'arcoCogumelo', 'missoesCogumelo', 'achadosCogumelo', 'fimTemporada1', 'lendariosDados', 'douradoPego', 'raivosoVencido', 'bauVila', 'codigoLab', 'bilhetesLab', 'portaLabAberta', 'peixesPescados', 'machadoPedra', 'robsonConhecido', 't2'];
+               'temGrimorio', 'bauAberto', 'moribundoVisto', 'drConcluida', 'desabou', 'dashCortante', 'tecnica', 'armasDadas', 'missoesVila', 'abates', 'festival', 'grupoFormado', 'festivalRes', 'festivalPremio', 'festivalTerceiro', 'festRes', 'festPremio', 'festTerceiro', 'grupoSegue', 'livroLido', 'modoAliados', 'arcoCogumelo', 'missoesCogumelo', 'achadosCogumelo', 'fimTemporada1', 'lendariosDados', 'douradoPego', 'raivosoVencido', 'bauVila', 'codigoLab', 'bilhetesLab', 'portaLabAberta', 'peixesPescados', 'machadoPedra', 'robsonConhecido', 't2', 'vantagens'];
 
 // Normal online: 3 espaços de save só do online (o anfitrião escolhe um ao criar a sala; o lobby, em Opções, gerencia)
 export const ESPACOS_ONLINE = 3;
@@ -134,7 +134,8 @@ export const sistemaSave = {
     this.mochila = (d.mochila || []).map(troca).filter(id => ITENS[id]); this.tipoMochila = d.tipoMochila || 'bolsa'; this.armaduras = d.armaduras || []; this.vestido = d.vestido || {};
     if (this.recompensaDada) { this.itens = this.itens.map(it => it && it.id === 'pata' ? null : it); this.mochila = this.mochila.filter(id => id !== 'pata'); this.temPata = false; }   // (saves com a pata que ficou para trás)
     this.ajustarMissoesVila(); this.abates = this.abates || {};
-    if (this.missoesVila.brinquedo.estado === 'aceita' && !this.temItem('brinquedo')) this.colocarPiao();
+    this.vantagens = { ...(this.vantagens || {}) };
+    this.recolocarBuscas();   // objetos perdidos das missões aceitas voltam para o mapa
     this.atualizarTextoVila();
     if (this.ouro > 0) $('linhaOuro').style.display = '';
     if (this.itens.some(Boolean)) $('itens').classList.add('on');

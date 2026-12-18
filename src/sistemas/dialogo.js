@@ -60,7 +60,11 @@ export const sistemaDialogo = {
   // Curandeira: trata a ferida grave de todo o grupo, de graça.
   conversarCurandeira(npc){
     const feridos = (this.jogadores ? this.jogadores.map((_, i) => this.dadosJogador(i)) : [{ p: this.p, h: this.h }]).filter(d => d.p.ferida && !d.p.morto);
-    if (!feridos.length) { this.falar(npc, npc.falas); return; }
+    if (!feridos.length) {   // sem ferido: a história dela (src/sistemas/vila.js), ou as falas de sempre
+      const m = !this.t2 && this.falasMissaoVila(npc);
+      if (m) this.falar(npc, m.falas, m.aoFim); else this.falar(npc, npc.falas);
+      return;
+    }
     const nomes = feridos.map(d => d.h.nome).join(' e ');
     this.falar(npc, [`Minha nossa, ${nomes}... que ferida feia. Senta aqui que eu cuido disso.`, '(A curandeira limpa a ferida, passa um unguento e enfaixa com cuidado.)', 'Pronto. Pode voltar a usar o Senkai, mas vai com calma. E não precisa pagar nada!'], () => {
       for (const d of feridos) { d.p.ferida = false; d.p.testouFerida = false; d.p.vida = d.h.vida; }

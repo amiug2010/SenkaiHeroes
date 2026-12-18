@@ -39,13 +39,14 @@ export const sistemaMundo = {
   },
 
   // A fogueira faz a noite passar: o herói acorda de manhã.
-  amanhecer(){ this.hora = .28; },
+  amanhecer(){ this.hora = .28; this.cestaDoDia(); },
 
   atualizarMundo(dt){
     const antes = this.ehNoite();
     this.hora = (this.hora + dt/DURACAO_DIA) % 1;
     const noite = this.ehNoite();
     if (noite !== antes && this.estado === 'jogando') this.faixa(noite ? 'Anoiteceu. Os monstros ficam mais fortes à noite.' : 'Amanheceu!', 3000);
+    if (antes && !noite) this.cestaDoDia();   // Cesta da Lavradora: um pão a cada manhã
     this.desenharNoite(); this.acenderLampioes(); this.acenderLuzesCogumelo();
   },
 

@@ -49,6 +49,13 @@ export const ITENS = {
   regadorDourado: { id: 'regadorDourado', nome: 'Regador dourado', icone: 'assets/itens/regadorDourado.png', prova: true },
   cogumeloDourado: { id: 'cogumeloDourado', nome: 'Cogumelo dourado', icone: 'assets/itens/cogumeloDourado.png', prova: true },
   flautaCogumelo: { id: 'flautaCogumelo', nome: 'Flauta Cogumelo', icone: 'assets/itens/flautaCogumelo.png', prova: true },
+  // histórias dos moradores (src/sistemas/vila.js: as missões em sequência)
+  redePescador:  { id: 'redePescador', nome: 'Rede do Pescador', icone: 'assets/itens/redePescador.png', prova: true, desc: 'A rede que a maré levou. Leve para o Pescador' },
+  sementes:      { id: 'sementes', nome: 'Sementes raras', icone: 'assets/itens/sementes.png', prova: true, desc: 'Já estão brotando! Leve para a Lavradora' },
+  pipa:          { id: 'pipa', nome: 'Pipa', icone: 'assets/itens/pipa.png', prova: true, desc: 'A pipa da Criança' },
+  pacoteMascate: { id: 'pacoteMascate', nome: 'Pacote lacrado', icone: 'assets/itens/pacoteMascate.png', prova: true, desc: 'Caiu da carroça do Mascate. Não abra!' },
+  minerio:       { id: 'minerio', nome: 'Minério azul', icone: 'assets/itens/minerio.png', prova: true, desc: 'Um minério que brilha. O Armeiro vai saber o que fazer' },
+  ervaLua:       { id: 'ervaLua', nome: 'Erva-da-lua', icone: 'assets/itens/ervaLua.png', prova: true, desc: 'Uma flor que brilha no escuro. A Curandeira pediu' },
 };
 ITENS.cookie.desc = 'Recupera 50 de vida';
 Object.assign(ITENS.machadinho, { desc: '+5 de dano. Derruba árvores com qualquer golpe' });
@@ -195,7 +202,7 @@ export const sistemaMissoes = {
       if (p.vida >= this.h.vida && !veneno) { this.texto(p.x, p.y - 56, 'Vida cheia', '#9fb8bf'); return false; }
       if (!veneno && this.venenoImpedeCura()) { this.avisoVenenoCura(); return false; }   // envenenado: comida não cura (só o antídoto, ou em estado crítico)
       if (veneno) { p.veneno = 0; this.texto(p.x, p.y - 80, 'Veneno curado', '#8dff6a'); }
-      const ganho = Math.min(it.cura, this.h.vida - p.vida); p.vida += ganho;
+      const ganho = Math.min(Math.round(it.cura*(this.temVantagem('cura') ? 1.25 : 1)), this.h.vida - p.vida); p.vida += ganho;   // Bênção da Curandeira: comida cura 25% a mais
       this.texto(p.x, p.y - 60, `${it.nome}: +${Math.round(ganho)} de vida`, '#8dff9a'); som('cura');
       this.particulas.setParticleTint(0xd9a25c); this.particulas.explode(10, p.x, p.y - 20);
     }
