@@ -340,6 +340,7 @@ export const sistemaSkinwalker = {
       if (B.alcanceBote) e.M.velBote = B.velBote*1.5;                                                       // bote: +50% velocidade
       if (SW.lentos[forma]) e.M.vel = B.vel*SW.lentos[forma];                                              // formas lentas: mais rápidas
       if (forma === 'rato') { e.M.veneno = B.veneno*1.5; e.M.venenoDps = 3; }                             // veneno mais forte
+      if (B.pisao) e.M.pisao = { ...B.pisao, raio: B.pisao.raio*2 };                                     // golem: pisão com o dobro da distância
     }
     e.M.vel *= SW.multVel; if (e.M.velBote) e.M.velBote *= SW.multVel; if (e.M.velInvestida) e.M.velInvestida *= SW.multVel;
     e.r = e.M.raio; e.sb.setScale(e.r/14);
