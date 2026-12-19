@@ -1,6 +1,6 @@
 {
  "aranha": {
-  "fw": 122,
+  "fw": 121,
   "fh": 91,
   "n": 6,
   "F": 3,
@@ -66,6 +66,33 @@
    ]
   }
  },
+ "golemAnciao": {
+  "fw": 429,
+  "fh": 487,
+  "n": 9,
+  "F": 3,
+  "animacoes": {
+   "parado": [
+    0,
+    1
+   ],
+   "anda": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "pisaoPrep": [
+    6
+   ],
+   "pisaoBate": [
+    7
+   ],
+   "pisaoDepois": [
+    8
+   ]
+  }
+ },
  "lobo": {
   "fw": 144,
   "fh": 118,
@@ -102,8 +129,81 @@
    ]
   }
  },
+ "loboGigante": {
+  "fw": 323,
+  "fh": 275,
+  "n": 9,
+  "F": 3,
+  "animacoes": {
+   "parado": [
+    0,
+    1
+   ],
+   "anda": [
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "poses": {
+   "enfurecendo": 6,
+   "atordoado": 6,
+   "preparando": 6,
+   "preparandoGarra": 6,
+   "mirandoPulo": 6,
+   "aterrissando": 6,
+   "uivando": 7,
+   "pulando": 7,
+   "investindo": 8,
+   "garra": 8
+  }
+ },
+ "loboGiganteFuria": {
+  "fw": 344,
+  "fh": 284,
+  "n": 30,
+  "F": 3,
+  "animacoes": {
+   "parado": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "anda": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "corre": [
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ]
+  },
+  "poses": {
+   "preparando": 18,
+   "preparandoGarra": 19,
+   "mirandoPulo": 18,
+   "aterrissando": 19,
+   "pulando": 20,
+   "uivando": 21,
+   "enfurecendo": 21,
+   "atordoado": 22,
+   "garra": 23
+  }
+ },
  "macaco": {
-  "fw": 113,
+  "fw": 114,
   "fh": 115,
   "n": 2,
   "F": 3,
@@ -114,6 +214,49 @@
    "joga": [
     1
    ]
+  }
+ },
+ "quimera": {
+  "fw": 336,
+  "fh": 289,
+  "n": 30,
+  "F": 3,
+  "animacoes": {
+   "parado": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "anda": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "corre": [
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ]
+  },
+  "poses": {
+   "preparando": 18,
+   "preparandoGarra": 19,
+   "mirandoPulo": 18,
+   "aterrissando": 19,
+   "pulando": 20,
+   "uivando": 21,
+   "enfurecendo": 21,
+   "atordoado": 22,
+   "garra": 23
   }
  },
  "rato": {

@@ -21,7 +21,7 @@ const MONTANHA_X = 48;   // coluna onde começa a montanha   // 3 pixels por blo
 const doMonstro = id => { const M = MONSTROS[id]; return { id, nome: M.nome, tex: M.tex, info: `Vida ${M.vida} · dano ${M.dano} · ${M.xp} XP` + (M.veneno ? ' · venenoso' : '') }; };
 const BESTIARIO = [
   { mundo: 'Mundo normal', lista: [doMonstro('lobo'), doMonstro('loboAlfa'), doMonstro('cobra'),
-    { id: 'macaco', nome: 'Macaco', tex: 'macaco', info: '1 XP · joga bananas do alto' }, doMonstro('golem'), { ...doMonstro('loboSombrio'), filtro: 'sombrio' }, { ...doMonstro('loboDourado'), filtro: 'dourado' }, { ...doMonstro('golemAnciao'), filtro: 'anciao' }, { ...doMonstro('chefe'), nome: 'Lobo Gigante (lobisomem)' }] },
+    { id: 'macaco', nome: 'Macaco', tex: 'macaco', info: '1 XP · joga bananas do alto' }, doMonstro('golem'), { ...doMonstro('loboSombrio'), filtro: 'sombrio' }, { ...doMonstro('loboDourado'), filtro: 'dourado' }, doMonstro('golemAnciao'), { ...doMonstro('chefe'), nome: 'Lobo Gigante (lobisomem)' }] },
   { mundo: 'Mundo roxo', lista: [doMonstro('rato'), doMonstro('aranha'),
     { id: 'skinwalker', nome: 'Skinwalker', tex: 'quimera', info: 'Copia quem ele vê · 40 XP' }] },
 ];

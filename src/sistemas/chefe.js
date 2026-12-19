@@ -1,3 +1,4 @@
+import ARTE_MONSTROS from '../dados/arteMonstros.json';
 import { som } from '../audio/efeitos.js';
 import Phaser from 'phaser';
 import { BA, T, ROXA } from '../mundo/constantes.js';
@@ -161,7 +162,7 @@ export const sistemaChefe = {
   enfurecer(e){
     e.furia = true; e.vida = Math.ceil(e.max*FURIA.voltaPara);
     e.fase = 'enfurecendo'; e.tFase = 1.4; e.kx = e.ky = 0; e.alt = 0;
-    e.s.anims.stop(); e.s.setTexture('loboGiganteFuria', 6).clearTint();
+    e.s.anims.stop(); e.s.setTexture('loboGiganteFuria', 0).clearTint();
     this.marcaPulo.clear(); this.estrelas.clear();
     this.cameras.main.shake(900, .016); this.cameras.main.flash(250, 160, 20, 20); som('rugido'); som('uivo'); this.ondaDeChoque(e, 820);
     this.texto(e.x, e.y - 130, 'GRRRRAAAAAAU!', '#ff5a5a');
@@ -207,9 +208,11 @@ export const sistemaChefe = {
   // Pose e animação do chefe a cada quadro (chamado pelo sistema de inimigos).
   animarChefe(e, mov){
     const s = e.s, f = e.fase;
-    const quadroFixo = { enfurecendo: 6, atordoado: 6, preparando: 6, preparandoGarra: 6, mirandoPulo: 6, aterrissando: 6, uivando: 6, investindo: 8, garra: 8, pulando: 7 }[f];
-    if (quadroFixo !== undefined) { s.anims.stop(); s.setFrame(quadroFixo); }
-    else s.play((e.animPrefixo || (e.furia ? 'chefeF_' : 'chefe_')) + (mov && f === 'cacando' ? 'andando' : 'parado'), true);   // o skinwalker usa outras folhas
+    // cada folha (Lobo Gigante, fúria, quimera) diz o quadro de cada fase do ataque: src/dados/arteMonstros.json, poses
+    const tex = s.texture.key, A = ARTE_MONSTROS[tex] || {}, quadroFixo = (A.poses || {})[f];
+    if (f === 'investindo' && this.anims.exists(`${tex}_corre`)) s.play(`${tex}_corre`, true);   // fúria e quimera correm na investida
+    else if (quadroFixo !== undefined) { s.anims.stop(); s.setFrame(quadroFixo); }
+    else s.play(`${tex}_${mov && f === 'cacando' ? 'anda' : 'parado'}`, true);
     s.y -= e.alt || 0;
     e.sb.setScale((e.r/14)*(1 - Math.min(.5, (e.alt || 0)/240)));
     s.setScale(ESCALA, ESCALA*(f === 'dormindo' ? 1 + Math.sin(this.agora*1.5)*.03 : 1));

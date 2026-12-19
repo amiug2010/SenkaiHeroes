@@ -265,10 +265,11 @@ export const sistemaInimigos = {
   // em volta e machuca quem estiver dentro. Dá para fugir no aviso. Devolve true enquanto está parado no golpe.
   pisaoGolem(e, dt, d){
     const P = e.M.pisao; e.tPisao = (e.tPisao ?? 1) - dt;
+    if (e.tPose > 0) { e.tPose -= dt; return true; }   // logo depois do pisão: fica um instante agachado
     if (e.fase === 'preparandoSoco') {
       e.tFase -= dt;
       e.s.setTint(Math.floor(e.tFase*10) % 2 ? 0xff3030 : 0xffffff);
-      if (e.tFase <= 0) { e.fase = null; e.tPisao = P.espera; e.s.clearTint(); this.baterNoChao(e, P); }
+      if (e.tFase <= 0) { e.fase = null; e.tPisao = P.espera; e.tPose = .7; e.s.clearTint(); this.baterNoChao(e, P); }
       return true;
     }
     if (d < P.raio*.85 && e.tPisao <= 0 && !(e.tStun > 0) && this.visao(e.x, e.y, this.p.x, this.p.y, null)) {
@@ -327,6 +328,9 @@ export const sistemaInimigos = {
     if (e.heroi || t === 'macaco') { this.animarSW(e, vx, vy); return; }                                 // cópias de heróis (e do próprio jogador)
     // arte nova (ferramentas/arte/monstros_hd.py): anda e parado são animações de verdade
     const tex = e.s.texture.key;
+    if (this.anims.exists(`${tex}_pisaoPrep`) && (e.fase === 'preparandoSoco' || e.tPose > 0)) {   // pisão com quadros próprios (Golem Ancião)
+      e.s.play(e.fase === 'preparandoSoco' ? `${tex}_pisaoPrep` : e.tPose > .45 ? `${tex}_pisaoBate` : `${tex}_pisaoDepois`, true); return;
+    }
     if (t === 'cobra' && (e.fase === 'bote' || e.fase === 'preparandoBote')) { e.s.play(e.fase === 'bote' ? 'cobra_bote' : 'cobra_preparo', true); return; }
     if (this.anims.exists(`${tex}_anda`)) e.s.play(mov ? `${tex}_anda` : `${tex}_parado`, true);
   }

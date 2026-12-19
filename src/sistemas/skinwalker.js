@@ -323,7 +323,7 @@ export const sistemaSkinwalker = {
     const s = e.s, heroi = forma === 'copia' ? this.heroiId : HEROIS[forma] ? forma : null;
     if (e.forma === 'lobisomem' || e.forma === 'quimera') { this.marcaPulo.clear(); this.estrelas.clear(); e.alt = 0; }
     e.forma = forma; e.heroi = heroi; e.fase = null; e.tFase = 0; e.tStun = 0; e.kx = e.ky = 0; e.tBote = 1.2; e.tBanana = 1; e.tRolar = 2;
-    e.furia = false; e.animPrefixo = null;
+    e.furia = false;
     e.refletir = e.corteRapido = e.berserk = 0; e.tDashSW = 2; e.tTecSW = 2.5; this.desfazerBarreiraSW(e);   // técnicas das cópias de heróis
     if (heroi) {                        // cópia de um herói: dano 1,5x o dele, mesma velocidade
       const H = HEROIS[heroi];
@@ -349,7 +349,7 @@ export const sistemaSkinwalker = {
     else if (forma === 'lobisomem' || forma === 'quimera') {
       // forma de lobisomem já vem descontrolada (ataques mais rápidos); a quimera também
       const tex = forma === 'quimera' ? 'quimera' : 'loboGiganteFuria';
-      s.setTexture(tex, 0).setOrigin(.5, .88); e.animPrefixo = forma === 'quimera' ? 'quimera_' : 'chefeF_';
+      s.setTexture(tex, 0).setOrigin(.5, .88);
       e.fase = 'cacando'; e.tAtaque = 1.2; e.uivou = true; e.furia = true; e.alt = 0;
     }
     else if (forma === 'macaco') s.setTexture('macaco', 0).setOrigin(.5, .8);

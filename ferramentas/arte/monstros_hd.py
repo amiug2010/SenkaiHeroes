@@ -22,31 +22,46 @@ SAIDA = os.path.join(AQUI, '..', '..', 'public', 'assets', 'monstros')
 LISTA = os.path.join(AQUI, '..', '..', 'src', 'dados', 'arteMonstros.json')
 F = 3   # pixels da imagem por pixel do mundo (o bastante para ficar nítido com a câmera de perto, sem gastar memória)
 
-# alvo: ('h', n) altura do maior quadro no mundo, ou ('w', n) largura do 1º quadro. pe: onde ficam os pés (fração da
-# altura do quadro; o jogo usa a mesma origem). quadros: quantos a ficha tem. animacoes: nome -> lista de quadros.
+# alvo: ('h', n) altura do maior quadro no mundo, ou ('w', n) largura do 1º quadro; ('h', n, i): altura do quadro i
+# (use quando há um quadro mais alto que o normal, como braços erguidos). pe: onde ficam os pés (fração da altura do
+# quadro; o jogo usa a mesma origem). quadros: quantos a ficha tem. partes: mais fichas cujos quadros entram em seguida
+# na mesma folha, cada uma com a sua escala (arquivo, quadros, alvo). animacoes: nome -> lista de quadros.
+# poses (chefes): fase do ataque -> quadro parado (src/sistemas/chefe.js, animarChefe).
+POSES_LOBO = {'enfurecendo': 6, 'atordoado': 6, 'preparando': 6, 'preparandoGarra': 6, 'mirandoPulo': 6, 'aterrissando': 6,
+              'uivando': 7, 'pulando': 7, 'investindo': 8, 'garra': 8}
+POSES_GRADE = {'preparando': 18, 'preparandoGarra': 19, 'mirandoPulo': 18, 'aterrissando': 19, 'pulando': 20,
+               'uivando': 21, 'enfurecendo': 21, 'atordoado': 22, 'garra': 23}   # fichas 6x5 (fúria e quimera)
+GRADE = {'parado': [0, 1, 2, 3, 4, 5], 'anda': [6, 7, 8, 9, 10, 11], 'corre': [12, 13, 14, 15, 16, 17]}
 MONSTROS = {
     'lobo':     dict(alvo=('h', 34), pe=.88, quadros=6, animacoes={'parado': [0, 1], 'anda': [2, 3, 4, 5]}),
     'loboAlfa': dict(alvo=('h', 39), pe=.88, quadros=6, animacoes={'parado': [0, 1], 'anda': [2, 3, 4, 5]}),
     'cobra':    dict(alvo=('w', 50), pe=.88, quadros=6, animacoes={'parado': [0], 'anda': [0, 1, 4, 5], 'preparo': [2], 'bote': [3]}),
-    'rato':     dict(alvo=('h', 20), pe=.88, quadros=6, animacoes={'parado': [0, 1], 'anda': [2, 3, 4, 5]}),
+    'rato':     dict(alvo=('h', 20), pe=.88, quadros=6, furos=True, animacoes={'parado': [0, 1], 'anda': [2, 3, 4, 5]}),
     'aranha':   dict(alvo=('h', 26), pe=.88, quadros=6, animacoes={'parado': [0], 'anda': [0, 1, 2, 3, 4, 5]}),
     'golem':    dict(alvo=('h', 60), pe=.88, quadros=6, animacoes={'parado': [0, 1], 'anda': [2, 3, 4, 5]}),
+    'golemAnciao': dict(alvo=('h', 108, 0), pe=.88, quadros=6, partes=[('golemAnciao_pisao', 3, ('h', 142, 0))],
+                        animacoes={'parado': [0, 1], 'anda': [2, 3, 4, 5], 'pisaoPrep': [6], 'pisaoBate': [7], 'pisaoDepois': [8]}),
     'macaco':   dict(alvo=('h', 30), pe=.8, quadros=2, animacoes={'parado': [0], 'joga': [1]}),
     'banana':   dict(alvo=('w', 15), pe=.5, quadros=1, animacoes={}),
+    # chefes (o jogo ainda aumenta 1,35x: ESCALA em src/sistemas/chefe.js)
+    'loboGigante':      dict(alvo=('h', 80, 0), pe=.88, quadros=9, animacoes={'parado': [0, 1], 'anda': [2, 3, 4, 5]}, poses=POSES_LOBO),
+    'loboGiganteFuria': dict(alvo=('h', 82, 0), pe=.88, quadros=30, grade=(6, 5), animacoes=GRADE, poses=POSES_GRADE),
+    'quimera':          dict(alvo=('h', 80, 0), pe=.88, quadros=30, grade=(6, 5), animacoes=GRADE, poses=POSES_GRADE),
 }
 
 
-def sem_fundo(rgb):
+def sem_fundo(rgb, furos=False, limiar=40):
     """Fundo preto ligado à borda vira transparente. As fichas em JPG têm ruído no preto: limite um pouco maior."""
-    escuro = (rgb.astype(int).sum(2) <= 40).astype(np.uint8)
+    escuro = (rgb.astype(int).sum(2) <= limiar).astype(np.uint8)   # (fichas em PNG, com contorno preto: limiar baixo)
     n, rot = cv2.connectedComponents(escuro, connectivity=4)
     borda = set(np.unique(np.concatenate([rot[0], rot[-1], rot[:, 0], rot[:, -1]]))) - {0}
     fundo = np.isin(rot, list(borda)) & (escuro > 0)
     # buracos fechados (ex.: dentro do rabo enrolado do rato): preto bem puro e não tão pequeno também é fundo
-    puro = (rgb.astype(int).sum(2) <= 14).astype(np.uint8)
-    k, rp, est, _ = cv2.connectedComponentsWithStats(puro, connectivity=4)
-    furos = [i for i in range(1, k) if est[i, cv2.CC_STAT_AREA] >= 40]
-    fundo |= np.isin(rp, furos)
+    # (só nas fichas que pedem: em pixel art com contorno preto isso abriria buracos no desenho)
+    if furos:
+        puro = (rgb.astype(int).sum(2) <= 14).astype(np.uint8)
+        k, rp, est, _ = cv2.connectedComponentsWithStats(puro, connectivity=4)
+        fundo |= np.isin(rp, [i for i in range(1, k) if est[i, cv2.CC_STAT_AREA] >= 40])
     a = np.where(fundo, 0, 255).astype(np.uint8)
     a = cv2.morphologyEx(a, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     a = cv2.erode(a, np.ones((2, 2), np.uint8))   # tira a franja escura da borda
@@ -66,11 +81,27 @@ def faixas(v, gap=4, minimo=12):
     return r
 
 
-def achar_quadros(rgba, n):
-    """Separa os quadros pelas linhas e colunas vazias entre eles (as fichas têm os quadros em grade)."""
+def cortes(ocup, partes):
+    """Onde cortar um eixo em `partes` pedaços: perto de cada divisão por igual, no ponto com menos desenho."""
+    L = len(ocup); r = [0]
+    for i in range(1, partes):
+        c = L*i/partes; a, b = int(c - L/partes*.2), int(c + L/partes*.2)
+        r.append(a + int(np.argmin(ocup[a:b])))
+    return r + [L]
+
+
+def achar_quadros(rgba, n, grade=None):
+    """Separa os quadros pelas linhas e colunas vazias entre eles. grade=(colunas, linhas): ficha em grade cujas
+    figuras quase se encostam (rabos e garras): corta perto das divisões por igual, onde há menos desenho."""
     a = (rgba[..., 3] > 0)
-    linhas = faixas(a.any(1), gap=8, minimo=30)
     pedacos = []
+    if grade:
+        cols, lins = grade
+        ys = cortes(a.sum(1), lins)
+        for y0, y1 in zip(ys, ys[1:]):
+            xs = cortes(a[y0:y1].sum(0), cols)
+            pedacos += [(x0, y0, x1, y1) for x0, x1 in zip(xs, xs[1:])]
+    linhas = [] if grade else faixas(a.any(1), gap=8, minimo=30)
     for (y0, y1) in linhas:
         col = a[y0:y1].sum(0)
         segs = faixas(col > 0, gap=3, minimo=30)
@@ -108,15 +139,22 @@ def reduzir(rgba, k):
     return np.clip(np.rint(r), 0, 255).astype(np.uint8)
 
 
+def ler_quadros(arquivo, n, alvo, grade=None, furos=False, limiar=40):
+    arq = next(os.path.join(FICHAS, arquivo + ext) for ext in ('.png', '.jpg') if os.path.exists(os.path.join(FICHAS, arquivo + ext)))
+    rgb = np.array(Image.open(arq).convert('RGB'))
+    if arq.endswith('.png') and limiar == 40: limiar = 10   # PNG: quase sem ruído no preto, e o contorno preto do desenho fica
+    quadros = achar_quadros(sem_fundo(rgb, furos, limiar), n, grade)
+    eixo, alto = alvo[0], alvo[1]
+    if len(alvo) > 2: ref = quadros[alvo[2]].shape[0]
+    else: ref = max(q.shape[0] for q in quadros) if eixo == 'h' else quadros[0].shape[1]
+    k = alto*F / ref
+    return [reduzir(q, k) for q in quadros]
+
+
 def gerar(nome):
     spec = MONSTROS[nome]
-    arq = next(os.path.join(FICHAS, nome + ext) for ext in ('.png', '.jpg') if os.path.exists(os.path.join(FICHAS, nome + ext)))
-    rgb = np.array(Image.open(arq).convert('RGB'))
-    quadros = achar_quadros(sem_fundo(rgb), spec['quadros'])
-    eixo, n = spec['alvo']
-    ref = max(q.shape[0] for q in quadros) if eixo == 'h' else quadros[0].shape[1]
-    k = n*F / ref
-    quadros = [reduzir(q, k) for q in quadros]
+    quadros = ler_quadros(nome, spec['quadros'], spec['alvo'], spec.get('grade'), spec.get('furos', False), spec.get('limiar', 40))
+    for (arquivo, n, alvo) in spec.get('partes', []): quadros += ler_quadros(arquivo, n, alvo, None, spec.get('furos', False), spec.get('limiar', 40))
     # molde: pés na mesma linha, centro de massa no meio
     cx = []
     for q in quadros:
@@ -133,7 +171,9 @@ def gerar(nome):
         y0 = base - q.shape[0] if base is not None else (fh - q.shape[0]) // 2
         folha[y0:y0 + q.shape[0], x0:x0 + q.shape[1]] = q
     Image.fromarray(folha).save(os.path.join(SAIDA, nome + '.png'))
-    return {'fw': fw, 'fh': fh, 'n': len(quadros), 'F': F, 'animacoes': spec['animacoes']}
+    r = {'fw': fw, 'fh': fh, 'n': len(quadros), 'F': F, 'animacoes': spec['animacoes']}
+    if spec.get('poses'): r['poses'] = spec['poses']
+    return r
 
 
 if __name__ == '__main__':
