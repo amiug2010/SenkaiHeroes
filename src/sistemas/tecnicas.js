@@ -164,7 +164,7 @@ export const sistemaTecnicas = {
       if (!b.presos.has(e)) { b.presos.add(e); this.texto(e.x, e.y - e.r*2 - 14, 'Preso!', hex(this.corSenkai)); }
       e.kx = e.ky = 0;
       if (e.tipo === 'chefe' || e.forma === 'lobisomem' || e.forma === 'quimera') { e.fase = 'atordoado'; e.tFase = Math.max(e.tFase || 0, b.t); }
-      else { e.tStun = Math.max(e.tStun || 0, b.t); if (e.fase === 'bote' || e.fase === 'rolando' || e.fase === 'preparandoBote' || e.fase === 'preparandoRolar') e.fase = null; }
+      else { e.tStun = Math.max(e.tStun || 0, b.t); if (e.fase === 'bote' || e.fase === 'rolando' || e.fase === 'preparandoBote' || e.fase === 'preparandoRolar' || e.fase === 'preparandoSoco') e.fase = null; }
     }
     // PvP (presencial): o outro jogador que encostar na barreira também fica preso
     if (this.modoPvp && this.jogadores) for (let i = 0; i < this.jogadores.length; i++) {

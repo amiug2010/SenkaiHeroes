@@ -213,6 +213,7 @@ export const sistemaInimigos = {
     else if (e.tipo === 'miniCogumelo' && this.movimentoMini(e, dt)) [vx, vy] = e.vMini;   // src/sistemas/reinoCogumelos.js   // festival (src/sistemas/festival.js)
     else if (e.M.foge && d < e.M.alcance) { vx = -dx/d*e.M.vel; vy = -dy/d*e.M.vel; }   // lobo dourado: corre do herói (src/sistemas/eventos.js)
     else if (e.M.alcanceBote && this.boteCobra(e, dt, dx, dy, d)) [vx, vy] = e.vBote;   // cobra e aranha dão bote
+    else if (e.M.pisao && this.pisaoGolem(e, dt, d)) vx = vy = 0;   // golem: pisa no chão (cratera)
     else if (d < e.M.alcance * (p.agachado ? REGRA.alcanceAgachado : 1)) { const v = e.M.vel*(e.berserk > 0 ? COPIA_SW.berserkVel : 1); vx = dx/d*v; vy = dy/d*v; }   // berserk (cópia do Yone): mais rápido
     else { e.tAlvo -= dt; if (e.tAlvo <= 0 || !e.alvo) { e.alvo = { x: e.x + (Math.random() - .5)*160, y: e.y + (Math.random() - .5)*160 }; e.tAlvo = 2 + Math.random()*2; }
       const ax = e.alvo.x - e.x, ay = e.alvo.y - e.y, ad = Math.hypot(ax, ay); if (ad > 4) { vx = ax/ad*30; vy = ay/ad*30; } }
@@ -248,7 +249,7 @@ export const sistemaInimigos = {
     if (e.flash > 0) { e.s.setTintFill(0xffffff); e.piscando = true; }
     else if (e.tipo === 'skinwalker') { if (e.piscando) { e.piscando = false; e.s.clearTint(); } }
     else if (e.tipo !== 'chefe' && forma !== 'lobisomem') { if (e.fase !== 'preparandoBote' && e.fase !== 'preparandoSoco') e.s.clearTint(); } else if (!['preparando', 'preparandoGarra', 'dormindo', 'atordoado'].includes(e.fase)) e.s.clearTint();
-    if (e.tint && e.flash <= 0 && !(e.veneno > 0) && !(e.tStun > 0) && e.fase !== 'preparandoBote') e.s.setTint(e.tint);   // cor dos monstros de evento
+    if (e.tint && e.flash <= 0 && !(e.veneno > 0) && !(e.tStun > 0) && e.fase !== 'preparandoBote' && e.fase !== 'preparandoSoco') e.s.setTint(e.tint);   // cor dos monstros de evento
     if (e.veneno > 0 && e.flash <= 0) e.s.setTint(0xa6ff8a);   // envenenado (adaga do Xeno): esverdeado
     if (e.tStun > 0 && e.flash <= 0) {
       e.s.setTint(0xa8b4d0);
@@ -258,6 +259,44 @@ export const sistemaInimigos = {
     this.animarInimigo(e, vx, vy);
     if (e.flutuar) { e.s.y -= e.flutuar; if (e.maos) e.maos.y -= e.flutuar; e.sb.setScale((e.r/14)*(1 - e.flutuar/60)); }
     if (e.vida < e.max && e.tipo !== 'chefe' && e.tipo !== 'skinwalker') { const by = e.y - e.r*2 - 10; this.barras.fillStyle(0x0b141a, .85).fillRect(e.x - 15, by, 30, 5); this.barras.fillStyle(0xff6b6b, 1).fillRect(e.x - 14, by + 1, 28*e.vida/e.max, 3); }
+  },
+
+  // Golem: com o herói a menos de ~2 golens, para, pisca em vermelho e, depois de 1 s, bate no chão: abre uma cratera
+  // em volta e machuca quem estiver dentro. Dá para fugir no aviso. Devolve true enquanto está parado no golpe.
+  pisaoGolem(e, dt, d){
+    const P = e.M.pisao; e.tPisao = (e.tPisao ?? 1) - dt;
+    if (e.fase === 'preparandoSoco') {
+      e.tFase -= dt;
+      e.s.setTint(Math.floor(e.tFase*10) % 2 ? 0xff3030 : 0xffffff);
+      if (e.tFase <= 0) { e.fase = null; e.tPisao = P.espera; e.s.clearTint(); this.baterNoChao(e, P); }
+      return true;
+    }
+    if (d < P.raio*.85 && e.tPisao <= 0 && !(e.tStun > 0) && this.visao(e.x, e.y, this.p.x, this.p.y, null)) {
+      e.fase = 'preparandoSoco'; e.tFase = P.aviso; som('aviso');
+      return true;
+    }
+    return false;
+  },
+  baterNoChao(e, P){
+    this.cameras.main.shake(260, .008); som('impacto');
+    this.particulas.setParticleTint(0x8a7356); this.particulas.explode(22, e.x, e.y);
+    // cratera: some sozinha depois de uns segundos
+    if (!this.textures.exists('cratera')) {
+      const g = this.make.graphics({ add: false }), R = 64;
+      g.fillStyle(0x3e2f22, .5).fillEllipse(R, R*.5, R*2, R);
+      g.fillStyle(0x2a1f16, .55).fillEllipse(R, R*.5, R*1.1, R*.55);
+      g.lineStyle(3, 0x2a1f16, .8);
+      for (let i = 0; i < 9; i++) { const a = i/9*Math.PI*2 + .3*Math.sin(i*7), r1 = R*.45, r2 = R*(.8 + .18*Math.sin(i*3));
+        g.lineBetween(R + Math.cos(a)*r1, R*.5 + Math.sin(a)*r1*.5, R + Math.cos(a)*r2, R*.5 + Math.sin(a)*r2*.5); }
+      g.generateTexture('cratera', R*2, R); g.destroy();
+    }
+    const c = this.add.image(e.x, e.y, 'cratera').setDepth(-8500).setScale(P.raio/64);
+    this.tweens.add({ targets: c, alpha: 0, delay: 2800, duration: 1200, onComplete: () => c.destroy() });
+    const anel = this.add.circle(e.x, e.y, 10, 0xd9c29a, 0).setStrokeStyle(4, 0xd9c29a, .8).setDepth(-8400).setScale(1, .5);
+    this.tweens.add({ targets: anel, radius: P.raio, alpha: 0, duration: 380, onComplete: () => anel.destroy() });
+    // machuca todos os heróis dentro do círculo
+    const atingir = () => { const p = this.p; if (!p.morto && Math.hypot(p.x - e.x, (p.y - e.y)*1.3) < P.raio) this.tomarDano(Math.round(P.dano*(e.multGrupo || 1)), e); };
+    if (this.jogadores) this.jogadores.forEach((_, i) => this.comJogador(i, atingir)); else atingir();
   },
 
   // Cobra: anda devagar como os lobos, mas quando chega perto se enrola (pisca) e dá um bote rápido.

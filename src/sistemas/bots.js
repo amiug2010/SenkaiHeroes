@@ -140,7 +140,7 @@ export const sistemaBots = {
     const p = this.p;
     for (const e of this.inimigos) {
       if (!e.s.visible || e.morto) continue;
-      const prep = { preparando: 1, preparandoGarra: 1, mirandoPulo: 1, preparandoDash: 1, preparandoBote: 1 }[e.fase];
+      const prep = { preparando: 1, preparandoGarra: 1, mirandoPulo: 1, preparandoDash: 1, preparandoBote: 1, preparandoSoco: 1 }[e.fase];
       if (!prep) continue;
       const d = Math.hypot(e.x - p.x, e.y - p.y);
       const alvoPulo = e.fase === 'mirandoPulo' && e.pulo && Math.hypot(e.pulo.ax - p.x, e.pulo.ay - p.y) < 120;
