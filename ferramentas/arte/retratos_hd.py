@@ -54,18 +54,29 @@ class Deformacao:
         return cv2.remap(img, xx + self.dx, yy + self.dy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 
 
-def sem_fundo(rgb):
-    escuro = (rgb.astype(int).sum(2) < 24).astype(np.uint8)
+def sem_fundo(rgb, limiar=24):
+    """Fundo preto ligado à borda vira transparente. Nos retratos dos NPCs o limiar é bem baixo (só o preto puro do
+    fundo): capuzes e mantos escuros encostam na borda de baixo e o fundo "vazaria" para dentro deles."""
+    escuro = (rgb.astype(int).sum(2) < limiar).astype(np.uint8)
     n, rot = cv2.connectedComponents(escuro, connectivity=4)
-    borda = set(np.unique(np.concatenate([rot[0], rot[-1], rot[:, 0], rot[:, -1]]))) - {0}
+    if limiar < 24:   # o busto encosta na borda de baixo (e nos lados, embaixo): o fundo começa só por cima e pelos lados no alto
+        alto = int(rot.shape[0]*.45)
+        borda = set(np.unique(np.concatenate([rot[0], rot[:alto, 0], rot[:alto, -1]]))) - {0}
+    else:
+        borda = set(np.unique(np.concatenate([rot[0], rot[-1], rot[:, 0], rot[:, -1]]))) - {0}
     fundo = np.isin(rot, list(borda)) & (escuro > 0)
+    if limiar < 24:   # sujeirinhas soltas no fundo (ruído do JPG): tira as manchas pequenas
+        k, r2, est, _ = cv2.connectedComponentsWithStats((~fundo).astype(np.uint8), connectivity=8)
+        if k > 2:
+            maior = est[1:, cv2.CC_STAT_AREA].max()
+            fundo |= np.isin(r2, [i for i in range(1, k) if est[i, cv2.CC_STAT_AREA] < .01*maior])
     return np.dstack([rgb, np.where(fundo, 0, 255).astype(np.uint8)])
 
 
-def para_jogo(bgr):
+def para_jogo(bgr, limiar=24):
     rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
     rgb = rgb[:round(W * 240 / 200)]                        # 200x240 (corta um pouco embaixo)
-    rgba = sem_fundo(rgb)
+    rgba = sem_fundo(rgb, limiar)
     p = cv2.resize(rgba, (200, 240), interpolation=cv2.INTER_AREA)
     a = np.where(p[..., 3] > 120, 255, 0).astype(np.uint8)
     im = Image.fromarray(p[..., :3]).quantize(64, method=Image.Quantize.MEDIANCUT).convert('RGB')
@@ -141,6 +152,6 @@ def gerar(h, origem, pasta):
     img = cv2.imread(origem)
     if h not in RETOQUES:   # (só os heróis têm retoques: vieram todos do mesmo molde de rosto)
         if img.shape[:2] != (H, W): img = cv2.resize(img, (W, H), interpolation=cv2.INTER_AREA)
-        para_jogo(img).save(f'{pasta}/{h}.png'); return
+        para_jogo(img, 9).save(f'{pasta}/{h}.png'); return
     d = Deformacao(); RETOQUES[h](d)
     para_jogo(nova_boca(d.aplicar(img), h)).save(f'{pasta}/{h}.png')

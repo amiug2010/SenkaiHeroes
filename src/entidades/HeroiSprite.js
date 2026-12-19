@@ -44,7 +44,8 @@ export function carregarHerois(cena, ids){
     const [fw, fh] = ehHD(id) ? quadroHD(id) : [QUADRO_L, QUADRO_A];
     cena.load.spritesheet(id, `assets/personagens/${id}.png`, { frameWidth: fw, frameHeight: fh });
     cena.load.spritesheet(id + '_maos', `assets/personagens/${id}_maos.png`, { frameWidth: fw, frameHeight: fh });
-    if (ehHD(id)) { if (RETRATOS_HD.includes(id)) cena.load.image('retrato_' + id, `assets/retratos/${id}.png`); continue; }   // retrato grande da caixa de diálogo
+    if (RETRATOS_HD.includes(id)) cena.load.image('retrato_' + id, `assets/retratos/${id}.png`);   // retrato grande da caixa de diálogo (também de quem não tem a arte nova, como o cientista)
+    if (ehHD(id)) continue;
     if (HEROIS_ARMADURA.includes(id)) for (const k of chavesArmadura(id))
       cena.load.spritesheet(k, `assets/personagens/${k}.png`, { frameWidth: QUADRO_L, frameHeight: QUADRO_A });
   }
