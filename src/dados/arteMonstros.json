@@ -80,6 +80,13 @@
    ]
   }
  },
+ "criancaChifreDeitada": {
+  "fw": 156,
+  "fh": 62,
+  "n": 1,
+  "F": 3,
+  "animacoes": {}
+ },
  "golem": {
   "fw": 181,
   "fh": 207,

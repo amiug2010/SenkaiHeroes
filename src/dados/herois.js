@@ -61,6 +61,7 @@ export const VISUAL = {
   contrabandista1: { pele:0xa8724a, cabelo:0x1e1612, roupa:0x3a4a7a, roupa2:0xe8e4dc, calca:0x4a3020, sapato:0x1e1612, cab:'careca', largo:true },
   contrabandista2: { pele:0xe8be96, cabelo:0x6a2a1a, roupa:0x1e1a1e, roupa2:0xe8dcc8, calca:0x4a4448, sapato:0x4a2e1a, cab:'curto' },
   guardaPorto:     { pele:0xe8be96, cabelo:0x9a9aa0, roupa:0x26305a, roupa2:0xd8b040, calca:0x5a5a62, sapato:0x1e1a1e, cab:'curto' },
+  criancaChifre:   { pele:0xf0c8a8, cabelo:0x1e1418, roupa:0x9a8a78, roupa2:0x6a2a20, calca:0x3a2a20, sapato:0xf0c8a8, cab:'curto' },
   medico:          { pele:0xe0b48c, cabelo:0x4a3020, roupa:0xf0f0ec, roupa2:0x2a4a2a, calca:0x3a2a20, sapato:0x1e1612, cab:'curto' },
   litch:     { pele:0x78181f, cabelo:0x220c10, roupa:0x1a1016, roupa2:0xd22828, calca:0x160c10, sapato:0x0e080a, cab:'litch', largo:true, escala:1.3 },
   curandeira:{ pele:0xe0b088, cabelo:0xc8c8ce, roupa:0xf0f0e8, roupa2:0x46a06e, calca:0x5a966e, sapato:0x3c322c, cab:'coque' },

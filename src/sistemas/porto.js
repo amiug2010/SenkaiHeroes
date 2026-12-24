@@ -283,7 +283,12 @@ export const sistemaPorto = {
   deitarCrianca(){
     const tp = this.tp; if (tp.crianca) return;
     const [x, y] = px(PORTO.crianca.x, PORTO.crianca.y);
-    tp.crianca = this.bonecoLinus(x, y); tp.crianca.posar('cansado'); tp.crianca.c.setAngle(90);
+    tp.crianca = this.criancaDeitada(x, y);
+  },
+  // A criança desacordada (deitada, de lado). Mesmo jeito de usar dos bonecos (c, destruir).
+  criancaDeitada(x, y){
+    const spr = this.add.image(x, y, 'criancaChifreDeitada').setOrigin(.5, .85).setDepth(y);
+    return { c: spr, corpo: spr, pose: null, destruir: () => spr.destroy(), posar: () => {}, atualizar: () => {} };
   },
   // A criança de chifre (a folha do Linus: src/dados/arteMonstros.json), com o mesmo jeito de usar dos bonecos de herói.
   // posar(k): fica numa pose da folha (carrega, ergue, aponta, dor, cansado, ri, some, aparece) até posar(null).
@@ -591,7 +596,7 @@ export const sistemaPorto = {
     await andar(L, bx + 10, by + 34); await andar(Y, bx + 46, by + 30);
     som('bau'); dec.bauPorao.setFrame(1);
     await c.fala(NOME('lucas'), 'Uma corda... e... GENTE! TEM UMA CRIANÇA AQUI DENTRO!');
-    const cri = this.bonecoLinus(bx, by - 6); cri.posar('cansado'); cri.c.setAngle(90).setDepth(by + 2); figs.push(cri);
+    const cri = this.criancaDeitada(bx, by - 2); cri.c.setDepth(by + 2); figs.push(cri);
     await c.fala(NOME('yone'), 'Tá respirando. Desacordada.');
     await c.fala(NOME('lucas'), 'Ela tem... um chifre na cabeça.');
     await c.fala(NOME('yone'), '...Descendente de demônio.');
@@ -814,9 +819,12 @@ export const sistemaPorto = {
       luz.setFlipX(cri.c.x < luz.x);
       await new Promise(ok => this.tweens.add({ targets: luz, x: cri.c.x, y: cri.c.y - 10, scale: .5, duration: 1000, ease: 'Sine.easeIn', onComplete: ok }));
       cam.flash(300, 255, 250, 150); som('barreira'); luz.setVisible(false); fais.stop();
-      this.tweens.add({ targets: cri.c, angle: 0, duration: 600 });
+      // possuída: a criança se levanta, com os olhos amarelos (a folha do Linus)
+      const lx = cri.c.x, ly = cri.c.y; cri.destruir();
+      const pos = tp.crianca = this.bonecoLinus(lx, ly); pos.c.setAngle(90);
+      this.tweens.add({ targets: pos.c, angle: 0, duration: 600 });
       await c.espera(650);
-      cri.posar(null); cri.atualizar(0, { anda: false, ang: Math.PI, golpe: -1 });
+      pos.posar(null); pos.atualizar(0, { anda: false, ang: Math.PI, golpe: -1 });
       // vida e Senkai cheios para todos
       this.curarGrupoPorto();
       this.faixa('Todos estão com a vida e o Senkai cheios.', 3000);
@@ -1136,7 +1144,8 @@ export const sistemaPorto = {
       // a criança fica (desacordada) e o Linus sai da luta
       const i = this.inimigos.indexOf(e); if (i >= 0) this.inimigos.splice(i, 1);
       e.aura.destroy(); e.brilho.destroy(); e.s.destroy(); e.sb.destroy();
-      tp.crianca = e.boneco; e.boneco = null; tp.linus = null;
+      { const x = e.boneco.c.x, y = e.boneco.c.y; e.boneco.destruir(); tp.crianca = this.criancaDeitada(x, y); }   // (volta a ser só uma criança, desacordada)
+      e.boneco = null; tp.linus = null;
       if (tp.dominio) { tp.dominio.forEach(o => o.destroy ? o.destroy() : o.remove && o.remove()); tp.dominio = null; }
       this.musicaForcada = null; cam.flash(400, 255, 255, 255);
       await c.espera(500);

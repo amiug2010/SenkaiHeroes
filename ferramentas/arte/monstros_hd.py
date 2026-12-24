@@ -52,6 +52,7 @@ MONSTROS = {
                           animacoes={'parado': [0, 1, 2, 3, 4, 5], 'voa': [6, 7, 8, 9, 10, 11], 'some': [12, 13, 14], 'aparece': [15, 16, 17],
                                      'carrega': [18, 19], 'ergue': [20], 'aponta': [21], 'dor': [22], 'cansado': [23], 'ri': [24, 25, 26, 27, 28, 29]}),
     'linusEspirito': dict(alvo=('w', 46, 0), pe=.6, quadros=6, grade=(6, 1), animacoes={'voa': [0, 1, 2, 3, 4, 5]}),
+    'criancaChifreDeitada': dict(alvo=('h', 17, 0), pe=.85, quadros=1, animacoes={}),   # a criança desacordada (no baú e do lado do navio)
     'boi':           dict(alvo=('w', 100, 0), pe=.9, quadros=18, grade=(6, 3),
                           animacoes={'cinza': [0, 1, 2, 3, 4, 5], 'marrom': [6, 7, 8, 9, 10, 11], 'malhado': [12, 13, 14, 15, 16, 17]}),
 }
