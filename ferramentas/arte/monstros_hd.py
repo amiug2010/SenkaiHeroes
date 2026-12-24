@@ -58,6 +58,9 @@ MONSTROS = {
 }
 
 
+LARGURA_MAX = 4096
+
+
 def sem_fundo(rgb, furos=False, limiar=40):
     """Fundo preto ligado à borda vira transparente. As fichas em JPG têm ruído no preto: limite um pouco maior."""
     escuro = (rgb.astype(int).sum(2) <= limiar).astype(np.uint8)   # (fichas em PNG, com contorno preto: limiar baixo)
@@ -173,10 +176,13 @@ def gerar(nome):
     pe = spec['pe']
     fh = int(math.ceil(max(alt / pe, (alt - alt*.5) / (1 - pe) if pe < .6 else 0))) + 2
     base = round(fh*pe) if pe >= .6 else None
-    folha = np.zeros((fh, fw*len(quadros), 4), np.uint8)
+    # em grade, com no máximo 4096 px de largura: celulares não carregam textura mais larga (aparece um retângulo preto).
+    # O Phaser lê os quadros linha por linha, então os números dos quadros não mudam.
+    cols = max(1, min(len(quadros), LARGURA_MAX // fw)); linhas = math.ceil(len(quadros)/cols)
+    folha = np.zeros((fh*linhas, fw*cols, 4), np.uint8)
     for i, (q, c) in enumerate(zip(quadros, cx)):
-        x0 = i*fw + int(round(fw/2 - c))
-        y0 = base - q.shape[0] if base is not None else (fh - q.shape[0]) // 2
+        x0 = (i % cols)*fw + int(round(fw/2 - c))
+        y0 = (i // cols)*fh + (base - q.shape[0] if base is not None else (fh - q.shape[0]) // 2)
         folha[y0:y0 + q.shape[0], x0:x0 + q.shape[1]] = q
     Image.fromarray(folha).save(os.path.join(SAIDA, nome + '.png'))
     r = {'fw': fw, 'fh': fh, 'n': len(quadros), 'F': F, 'animacoes': spec['animacoes']}

@@ -368,7 +368,7 @@ export const sistemaPorto = {
     await c.fala(this.falaDePorto(['lucas', 'xeno']), 'São selvagens. Ninguém vai conseguir chegar perto deles.');
     // o Kaiser vai devagar e faz carinho
     const kaiser = desceu.kaiser, alvo = bois[1];
-    if (kaiser) await this.andarAte(kaiser, { x: kaiser.c.x, y: kaiser.c.y }, alvo.x - 60, alvo.y + 4, 35);
+    if (kaiser) await this.andarAte(kaiser, { x: kaiser.c.x, y: kaiser.c.y }, alvo.x - 60, alvo.y + 4, 110);
     await c.fala(NOME('kaiser'), '(devagar) Calma... ninguém aqui vai te machucar.');
     this.tweens.add({ targets: alvo, y: alvo.y + 3, duration: 400, yoyo: true, repeat: 1 });
     this.particulas.setParticleTint(0xff8fb8); this.particulas.explode(10, alvo.x, alvo.y - 50); som('cura');
