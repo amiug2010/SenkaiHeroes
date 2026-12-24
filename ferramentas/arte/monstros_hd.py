@@ -47,6 +47,13 @@ MONSTROS = {
     'loboGigante':      dict(alvo=('h', 80, 0), pe=.88, quadros=9, animacoes={'parado': [0, 1], 'anda': [2, 3, 4, 5]}, poses=POSES_LOBO),
     'loboGiganteFuria': dict(alvo=('h', 82, 0), pe=.88, quadros=30, grade=(6, 5), animacoes=GRADE, poses=POSES_GRADE),
     'quimera':          dict(alvo=('h', 80, 0), pe=.88, quadros=30, grade=(6, 5), animacoes=GRADE, poses=POSES_GRADE),
+    # 2ª temporada, o porto de Kaisen (src/sistemas/porto.js): o Linus no corpo da criança, o espírito dele e os bois
+    'linus':         dict(alvo=('h', 44, 0), pe=.9, quadros=30, grade=(6, 5),
+                          animacoes={'parado': [0, 1, 2, 3, 4, 5], 'voa': [6, 7, 8, 9, 10, 11], 'some': [12, 13, 14], 'aparece': [15, 16, 17],
+                                     'carrega': [18, 19], 'ergue': [20], 'aponta': [21], 'dor': [22], 'cansado': [23], 'ri': [24, 25, 26, 27, 28, 29]}),
+    'linusEspirito': dict(alvo=('w', 46, 0), pe=.6, quadros=6, grade=(6, 1), animacoes={'voa': [0, 1, 2, 3, 4, 5]}),
+    'boi':           dict(alvo=('w', 100, 0), pe=.9, quadros=18, grade=(6, 3),
+                          animacoes={'cinza': [0, 1, 2, 3, 4, 5], 'marrom': [6, 7, 8, 9, 10, 11], 'malhado': [12, 13, 14, 15, 16, 17]}),
 }
 
 

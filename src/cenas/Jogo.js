@@ -19,6 +19,7 @@ import { sistemaOnline } from '../sistemas/online.js';
 import { ZONAS } from '../dados/monstros.js';
 import { REGRA } from '../regras.js';
 import { $, hd, reduzirTexturaHD, tela } from '../util.js';
+import ARTE_LISTA from '../dados/arteHD.json';
 import { HeroiSprite, carregarHerois, criarAnimacoesHerois, carregarChifre, ARTE_HD } from '../entidades/HeroiSprite.js';
 import { sistemaTexturas } from '../sistemas/texturas.js';
 import { sistemaMapa } from '../sistemas/mapa.js';
@@ -43,7 +44,8 @@ import { sistemaDesafios } from '../sistemas/desafios.js';
 import ARTE_MONSTROS from '../dados/arteMonstros.json';
 // quadros por segundo das animações dos monstros (o padrão: 3 parado, 10 andando)
 const VELOCIDADE_ANIM = { loboGigante: { parado: 2, anda: 8 }, loboGiganteFuria: { parado: 5, anda: 10, corre: 14 }, quimera: { parado: 5, anda: 10, corre: 14 },
-  golemAnciao: { anda: 5, parado: 2 }, golem: { anda: 6, parado: 2 }, rato: { anda: 13 }, aranha: { anda: 12 }, cobra: { anda: 6 }, loboAlfa: { anda: 9 } };
+  golemAnciao: { anda: 5, parado: 2 }, golem: { anda: 6, parado: 2 }, rato: { anda: 13 }, aranha: { anda: 12 }, cobra: { anda: 6 }, loboAlfa: { anda: 9 },
+  linus: { parado: 7, voa: 10, carrega: 8, ri: 8 }, linusEspirito: { voa: 12 }, boi: { cinza: 11, marrom: 11, malhado: 11 } };
 import { atualizarCartasSave } from '../ui/cartas.js';
 import { sistemaHud } from '../ui/hud.js';
 import { sistemaEquipamentos } from '../sistemas/equipamentos.js';
@@ -69,7 +71,7 @@ import { ARMADURAS, MOCHILAS } from '../sistemas/equipamentos.js';
 
 // todos os bonecos (heróis, moradores, festival e lutadores de boxe)
 const OBJ_VILA = ['casaA', 'casaB', 'casaC', 'estalagem', 'lampiao', 'canteiro', 'cerca', 'caixote', 'praca', 'bandeirolas', 'mesaBebidas', 'alvoTiro', 'marteloForca', 'placaFestival', 'setaJogador'];
-const PERSONAGENS = [...ORDEM, ...NPCS.map(n => n.id), ...NPCS_FESTIVAL.map(n => n.id), 'boxeador1', 'boxeador2', 'boxeador3', 'encapuzado', 'cientista', ...PERSONAGENS_COGUMELO, 'erikSemCapuz', 'canibal', 'cacique', 'litch'];
+const PERSONAGENS = [...ORDEM, ...NPCS.map(n => n.id), ...NPCS_FESTIVAL.map(n => n.id), 'boxeador1', 'boxeador2', 'boxeador3', 'encapuzado', 'cientista', ...PERSONAGENS_COGUMELO, 'erikSemCapuz', 'canibal', 'cacique', 'litch', 'contrabandista1', 'contrabandista2', 'guardaPorto', 'medico'];
 
 // Cena principal do jogo. Aqui fica só a ordem das coisas (criar e atualizar).
 // Cada sistema (mapa, herói, Senkai, combate, monstros, chefe, diálogo, interface) mora no seu arquivo.
@@ -144,6 +146,7 @@ export class Jogo extends Phaser.Scene {
 
   carregarArquivos(){
     carregarHerois(this, PERSONAGENS); carregarChifre(this);
+    for (const id of ARTE_LISTA.retratos) if (!PERSONAGENS.includes(id)) this.load.image('retrato_' + id, `assets/retratos/${id}.png`);   // retratos de quem não é boneco de herói (o Linus e o espírito dele)
     this.load.spritesheet('chao', 'assets/mapas/chao.png', { frameWidth: hd(32), frameHeight: hd(32) });
     for (const k of ['floresChao', 'bordaGrama']) this.load.spritesheet(k, `assets/mapas/${k}.png`, { frameWidth: hd(32), frameHeight: hd(32) });   // flores e beira da grama (src/sistemas/mapa.js)
     this.load.spritesheet('cavalo', 'assets/objetos/cavalo.png', { frameWidth: hd(72), frameHeight: hd(56) });   // cavalos das carroças (src/sistemas/reinoCogumelos.js)

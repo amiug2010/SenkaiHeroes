@@ -14,7 +14,8 @@ import { NPCS_COGUMELO } from './reinoCogumelos.js';
 export const RETRATO = { Encapuzado: 'encapuzado', Cientista: 'cientista', 'Homem ferido': 'cientista', 'Vendedor': 'vendedor' };
 for (const n of NPCS) RETRATO[n.nome] = n.id;
 for (const n of NPCS_COGUMELO) RETRATO[n.nome] = n.sprite || n.id;
-Object.assign(RETRATO, { 'Gordão': 'boxeador1', 'Vovó Cogumelo': 'cogumeloIdosa', 'Mestre dos Punhos': 'invasorPunho', 'Espadachim da Katana': 'invasorKatana', 'Arqueiro Encapuzado': 'invasorArqueiro', 'Mago Encapuzado': 'encapuzado', 'Aquele Cara Lá': 'encapuzado', 'Homem encapuzado': 'encapuzado', Erik: 'erikSemCapuz', Cacique: 'cacique', Canibal: 'canibal', Litch: 'litch' });
+Object.assign(RETRATO, { 'Gordão': 'boxeador1', 'Vovó Cogumelo': 'cogumeloIdosa', 'Mestre dos Punhos': 'invasorPunho', 'Espadachim da Katana': 'invasorKatana', 'Arqueiro Encapuzado': 'invasorArqueiro', 'Mago Encapuzado': 'encapuzado', 'Aquele Cara Lá': 'encapuzado', 'Homem encapuzado': 'encapuzado', Erik: 'erikSemCapuz', Cacique: 'cacique', Canibal: 'canibal', Litch: 'litch',
+  Contrabandista: 'contrabandista1', 'Guarda do porto': 'guardaPorto', 'Médico': 'medico', Linus: 'linus', 'Criança': 'linus' });
 for (const [id, h] of Object.entries(HEROIS)) RETRATO[h.nome] = id;
 
 export const sistemaDialogo = {

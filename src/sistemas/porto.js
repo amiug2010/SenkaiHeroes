@@ -19,7 +19,6 @@ import { ITENS } from './missoes.js';
 // this.t2.porto (vai no save): { fase: 'inicio' | 'cais' | 'guarda' | 'golem' | 'linus' | 'medico', feridos: [heróis] }
 //   (cada fase é um ponto de volta: morrer ou fechar o jogo recomeça dela)
 // this.tp: o que está montado agora (não vai no save).
-// Os personagens novos (contrabandistas, guarda, médico, criança, Linus e os bois) usam bonecos provisórios até a arte chegar.
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
 
 const C = PORTO.cais;
@@ -35,6 +34,7 @@ const LINUS = {
   raio: { vel: 380, dano: 10 }, xadrez: { lado: 2*T, dano: 18, golpes: 3 }, ampulheta: { comp: 260, larg: 130, dano: 20, aviso: .75 },
 };
 const BOLA_ENERGIA = { custo: 2, vel: 470, alcance: 430, mult: 1.6 };
+const BOI_ESCALA = .8, SELA = 44;   // bois da viagem: tamanho e altura das costas (onde o herói senta)
 const GORDAO = { dano: 10, intervalo: 1.05, alcance: 48, vel: 150 };
 const PRECO_MEDICO = { base: 10, porFerido: 15 };
 
@@ -283,13 +283,23 @@ export const sistemaPorto = {
   deitarCrianca(){
     const tp = this.tp; if (tp.crianca) return;
     const [x, y] = px(PORTO.crianca.x, PORTO.crianca.y);
-    tp.crianca = this.figurante('crianca', x, y); this.porChifreCrianca(tp.crianca); tp.crianca.c.setAngle(90);
+    tp.crianca = this.bonecoLinus(x, y); tp.crianca.posar('cansado'); tp.crianca.c.setAngle(90);
   },
-  porChifreCrianca(s){
-    if (s.chifreT2) return;
-    const h = s.corpo.displayHeight || 40;
-    s.chifreT2 = this.add.image(3, -h*.86, 'chifreCriancaT2').setOrigin(.5, 1).setScale(1.1);
-    s.c.add(s.chifreT2);
+  // A criança de chifre (a folha do Linus: src/dados/arteMonstros.json), com o mesmo jeito de usar dos bonecos de herói.
+  // posar(k): fica numa pose da folha (carrega, ergue, aponta, dor, cansado, ri, some, aparece) até posar(null).
+  bonecoLinus(x, y){
+    const spr = this.add.sprite(x, y, 'linus', 0).setOrigin(.5, .9).setDepth(y);
+    const b = { c: spr, corpo: spr, pose: null,
+      destruir: () => spr.destroy(),
+      posar: k => { b.pose = k; if (k && spr.active) spr.play('linus_' + k, true); },
+      atualizar: (dt, o) => {
+        if (b.pose || !spr.active) return;
+        const anda = o && o.anda, anim = anda ? 'linus_voa' : 'linus_parado';
+        if (!spr.anims.currentAnim || spr.anims.currentAnim.key !== anim) spr.play(anim);
+        spr.setFlipX(!!anda && Math.cos(o.ang || 0) > 0);   // (na folha, o voo é para a esquerda)
+      } };
+    spr.play('linus_parado');
+    return b;
   },
 
   // ---------- a viagem: a carroça, os bois e a muralha ----------
@@ -340,8 +350,11 @@ export const sistemaPorto = {
     if (desceu.yone && this.t2.chifre) desceu.yone.porChifre(true);
     await c.fala(this.falaDePorto(['lucas', 'gatovei']), 'E agora? A pé até Astrya vai levar semanas.');
     // os bois na estrada
-    const bois = ['boiT2', 'boiPretoT2', 'boiClaroT2', 'boiT2', 'boiClaroT2', 'boiPretoT2'].map((k, i) => { const b = this.add.image(CX + 260 + i*70, CY - 10 + (i % 3)*30, k).setOrigin(.5, .9).setFlipX(true).setDepth(CY + (i % 3)*30); objs.push(b); return b; });
-    bois.forEach((b, i) => this.tweens.add({ targets: b, x: CX + 160 + i*62, duration: 1800, ease: 'Sine.easeOut' }));
+    // (a folha dos bois: 3 cores, 6 quadros andando cada; src/dados/arteMonstros.json)
+    const CORES = ['marrom', 'malhado', 'cinza', 'marrom', 'cinza', 'malhado'], BASE = { cinza: 0, marrom: 6, malhado: 12 };
+    const bois = CORES.map((cor, i) => { const b = this.add.sprite(CX + 300 + i*80, CY - 10 + (i % 3)*30, 'boi', BASE[cor]).setOrigin(.5, .9).setScale(BOI_ESCALA).setFlipX(true).setDepth(CY + (i % 3)*30); b.cor = cor; objs.push(b); return b; });
+    const andarBoi = (b, sim) => { if (sim) b.play('boi_' + b.cor, true); else { b.stop(); b.setFrame(BASE[b.cor]); } };
+    bois.forEach((b, i) => { andarBoi(b, true); this.tweens.add({ targets: b, x: CX + 170 + i*74, duration: 1800, ease: 'Sine.easeOut', onComplete: () => andarBoi(b, false) }); });
     cam.pan(CX + 80, CY + 20, 1500, 'Sine.easeInOut'); await c.espera(1600);
     await c.fala(this.falaDePorto(['gatovei', 'lucas']), 'OLHA! BOIS! Ei, boizinho! Vem cá, vem!');
     som('rugido'); this.tweens.add({ targets: bois[0], x: bois[0].x + 60, duration: 300, yoyo: true });
@@ -356,7 +369,7 @@ export const sistemaPorto = {
     this.particulas.setParticleTint(0xff8fb8); this.particulas.explode(10, alvo.x, alvo.y - 50); som('cura');
     await c.espera(600);
     await c.fala(this.falaDePorto(['xeno', 'lucas']), '...Ele deixou o Kaiser fazer carinho?!');
-    if (kaiser) { kaiser.c.setPosition(alvo.x - 4, alvo.y - 30).setDepth(alvo.depth + 1); }
+    if (kaiser) { kaiser.c.setPosition(alvo.x + 4, alvo.y - SELA).setDepth(alvo.depth + 1); }
     await c.fala(NOME('kaiser'), 'Vamos, pessoal. Cada um no seu boi.');
     // todo mundo monta
     cam.fadeOut(500, 0, 0, 0); await c.espera(550);
@@ -364,16 +377,16 @@ export const sistemaPorto = {
     const montaria = ['kaiser', 'xeno', 'gatovei', 'yone', 'lucas', 'boxeador1'];
     const filas = montaria.map((id, i) => {
       const b = bois[i], x = CX - 220 + (i % 3)*170, y = CY - 30 + Math.floor(i/3)*70;
-      b.setFlipX(false).setPosition(x, y).setDepth(y); const s = desceu[id]; if (s) s.c.setPosition(x - 4, y - 30).setDepth(y + 1);
+      b.setFlipX(false).setPosition(x, y).setDepth(y); const s = desceu[id]; if (s) s.c.setPosition(x - 4, y - SELA).setDepth(y + 1);
       return { b, s, y };
     });
-    if (desceu.cogumelo1) desceu.cogumelo1.c.setPosition(filas[5].b.x - 26, filas[5].y - 26).setDepth(filas[5].y + 2);   // os dois homens cogumelo vão na garupa do Gordão
-    if (desceu.cogumelo2) desceu.cogumelo2.c.setPosition(filas[5].b.x - 44, filas[5].y - 22).setDepth(filas[5].y + 2);
+    if (desceu.cogumelo1) desceu.cogumelo1.c.setPosition(filas[5].b.x - 24, filas[5].y - SELA + 2).setDepth(filas[5].y + 2);   // os dois homens cogumelo vão na garupa do Gordão
+    if (desceu.cogumelo2) desceu.cogumelo2.c.setPosition(filas[5].b.x - 40, filas[5].y - SELA + 4).setDepth(filas[5].y + 2);
     const garupa = ['cogumelo1', 'cogumelo2'].map(id => desceu[id]).filter(Boolean);
     const balanco = this.time.addEvent({ delay: 16, loop: true, callback: () => {
       const t = this.time.now/90;
-      filas.forEach((f, i) => { const dy = P.vel > 20 ? Math.sin(t + i)*3 : 0; f.b.y = f.y + dy; if (f.s) f.s.c.y = f.y - 30 + dy; });
-      garupa.forEach((s, k) => { s.c.y = filas[5].y - 26 + (k ? 4 : 0) + (P.vel > 20 ? Math.sin(t + 5)*3 : 0); });
+      filas.forEach((f, i) => { const anda = P.vel > 20, dy = anda ? Math.sin(t + i)*2 : 0; f.b.y = f.y + dy; if (f.s) f.s.c.y = f.y - SELA + dy; if (anda !== f.andando) { f.andando = anda; andarBoi(f.b, anda); if (f.b.anims) f.b.anims.timeScale = .7 + P.vel/400; } });
+      garupa.forEach((s, k) => { s.c.y = filas[5].y - SELA + 2 + (k ? 2 : 0) + (P.vel > 20 ? Math.sin(t + 5)*2 : 0); });
     } });
     cam.centerOn(CX, CY); cam.fadeIn(600, 0, 0, 0);
     await acelera(250, 900);
@@ -443,8 +456,7 @@ export const sistemaPorto = {
       this.esconderGrupo(true); cam.stopFollow(); cam.centerOn(qx + 120, qy);
       const ids = ['yone', 'kaiser', 'xeno', 'gatovei', 'lucas', 'boxeador1'];
       const filas = ids.map((id, k) => {
-        const leva = this.figurante(k % 2 ? 'invasorKatana' : 'invasorPunho', sx + k*70, sy + (k % 2 ? 22 : -14));
-        leva.corpo.setTint(0xe0c8a0);
+        const leva = this.figurante(k % 2 ? 'contrabandista2' : 'contrabandista1', sx + k*70, sy + (k % 2 ? 22 : -14));
         const corpo = this.figurante(id, leva.c.x, leva.c.y - 26); corpo.c.setAngle(90).setScale(.9); if (id === 'yone' && this.t2.chifre) corpo.porChifre(true);
         tp.figs.push(leva, corpo); return { id, leva, corpo };
       });
@@ -502,7 +514,7 @@ export const sistemaPorto = {
     const e = this.adicionarInimigo('contrabandista', 'porto', x, y);
     e.vida = e.max = Math.round(CONTRA.vida*(e.multGrupo || 1)); e.semContato = true; e.semRespawn = true; e.tAtk = 1 + Math.random();
     e.s.setAlpha(0); e.sb.setVisible(false); this.tweens.killTweensOf(e.s);
-    e.boneco = new HeroiSprite(this, tipo ? 'invasorKatana' : 'invasorPunho', x, y, 0xffffff); e.boneco.corpo.setTint(0xe0c8a0);
+    e.boneco = new HeroiSprite(this, tipo ? 'contrabandista2' : 'contrabandista1', x, y, 0xffffff);
     e.arma = tipo ? ITENS.espadaEnferrujada : null; e.ang = Math.PI; e.dano = tipo ? CONTRA.dano + 3 : CONTRA.dano;
     e.mover = (q, dt, dx, dy, d) => this.moverContrabandista(q, dt, dx, dy, d);
     e.aoMorrer = q => this.caiuContrabandista(q);
@@ -515,9 +527,9 @@ export const sistemaPorto = {
     const p = this.p, ang = Math.atan2(dy, dx);
     e.ang = ang; e.tAtk -= dt; e.golpeT = Math.max(0, (e.golpeT || 0) - dt);
     if (e.fase === 'preparando') {
-      e.tFase -= dt; e.boneco.corpo.setTint(Math.floor(e.tFase*16) % 2 ? 0xffd34d : 0xe0c8a0);
+      e.tFase -= dt; if (Math.floor(e.tFase*16) % 2) e.boneco.corpo.setTint(0xffd34d); else e.boneco.corpo.clearTint();
       if (e.tFase <= 0) {
-        e.fase = null; e.boneco.corpo.setTint(0xe0c8a0); e.golpeT = .2;
+        e.fase = null; e.boneco.corpo.clearTint(); e.golpeT = .2;
         if (d < CONTRA.alcance + 8) { if (this.tomarDano(e.dano, e)) som('acerto'); } else this.texto(e.x, e.y - 60, 'Errou!', '#c9d4d8');
       }
       return true;
@@ -579,7 +591,7 @@ export const sistemaPorto = {
     await andar(L, bx + 10, by + 34); await andar(Y, bx + 46, by + 30);
     som('bau'); dec.bauPorao.setFrame(1);
     await c.fala(NOME('lucas'), 'Uma corda... e... GENTE! TEM UMA CRIANÇA AQUI DENTRO!');
-    const cri = this.figurante('crianca', bx, by - 6); cri.c.setAngle(90); this.porChifreCrianca(cri); figs.push(cri);
+    const cri = this.bonecoLinus(bx, by - 6); cri.posar('cansado'); cri.c.setAngle(90).setDepth(by + 2); figs.push(cri);
     await c.fala(NOME('yone'), 'Tá respirando. Desacordada.');
     await c.fala(NOME('lucas'), 'Ela tem... um chifre na cabeça.');
     await c.fala(NOME('yone'), '...Descendente de demônio.');
@@ -630,7 +642,7 @@ export const sistemaPorto = {
     if (this.tp.gordao) this.tp.gordao.b.c.setVisible(true);
     this.deitarCrianca(); tp.crianca.c.setVisible(false);   // (ainda com o trio, perto do navio)
     const [gx, gy] = px(PORTO.guarita.x, PORTO.guarita.y + .9);
-    tp.guarda = this.figurante('guardaLobo', gx + 30, gy + 4); tp.figs.push(tp.guarda);
+    tp.guarda = this.figurante('guardaPorto', gx + 30, gy + 4); tp.figs.push(tp.guarda);
     this.interativos.push({ doPorto: true, tipo: 'guardaPorto', x: gx, y: gy + 10, raio: 70,
       ativo: () => this.ehPorto() && this.tp.fase === 'guarda', rotulo: 'falar com o guarda do porto', acao: () => this.cenaGuarda() });
     const cam = this.cameras.main; cam.startFollow(this.boneco.c, true, .12, .12); cam.fadeIn(500, 0, 0, 0);
@@ -792,18 +804,19 @@ export const sistemaPorto = {
       e.s.destroy(); e.sb.destroy(); tp.golem = null;
       await c.fala(this.falaDePorto(['gatovei', 'xeno']), 'ELE SE DESPEDAÇOU! A gente conseguiu!');
       // a luz amarela sai dos pedaços e entra na criança
-      const luz = this.add.image(e.x, e.y - 20, 'luz').setTint(0xfff04a).setBlendMode(Phaser.BlendModes.ADD).setScale(.3).setDepth(90010); tp.objs.push(luz);
+      const luz = this.add.sprite(e.x, e.y - 20, 'linusEspirito', 0).setBlendMode(Phaser.BlendModes.ADD).setScale(.3).setDepth(90010).play('linusEspirito_voa'); tp.objs.push(luz);
       const fais = this.add.particles(0, 0, 'faisca', { speed: { min: 20, max: 80 }, lifespan: 400, frequency: 30, scale: { start: 1, end: 0 }, tint: [0xfff04a, 0xffffff] }).setDepth(90009); fais.startFollow(luz); tp.objs.push(fais);
-      som('magia'); this.tweens.add({ targets: luz, scale: 1.2, y: e.y - 90, duration: 900 });
+      som('magia'); this.tweens.add({ targets: luz, scale: 1, y: e.y - 90, duration: 900 });
       await c.espera(950);
       await c.fala(this.falaDePorto(['xeno', 'kaiser']), 'Uma luz... amarela? Tá soltando faíscas!');
       const cri = tp.crianca;
       cam.pan(cri.c.x, cri.c.y - 20, 900);
+      luz.setFlipX(cri.c.x < luz.x);
       await new Promise(ok => this.tweens.add({ targets: luz, x: cri.c.x, y: cri.c.y - 10, scale: .5, duration: 1000, ease: 'Sine.easeIn', onComplete: ok }));
       cam.flash(300, 255, 250, 150); som('barreira'); luz.setVisible(false); fais.stop();
       this.tweens.add({ targets: cri.c, angle: 0, duration: 600 });
       await c.espera(650);
-      cri.atualizar(0, { anda: false, ang: Math.PI, golpe: -1 });
+      cri.posar(null); cri.atualizar(0, { anda: false, ang: Math.PI, golpe: -1 });
       // vida e Senkai cheios para todos
       this.curarGrupoPorto();
       this.faixa('Todos estão com a vida e o Senkai cheios.', 3000);
@@ -834,7 +847,7 @@ export const sistemaPorto = {
     const e = this.adicionarInimigo('linus', 'porto', x - 20, y);
     e.vida = e.max = Math.round(LINUS.vida*(e.multGrupo || 1)); e.semContato = true; e.semRespawn = true;
     e.s.setAlpha(0); e.sb.setVisible(false); this.tweens.killTweensOf(e.s);
-    e.boneco = new HeroiSprite(this, 'crianca', e.x, e.y, 0xffffff); this.porChifreCrianca(e.boneco); e.ang = Math.PI;
+    e.boneco = this.bonecoLinus(e.x, e.y); e.ang = Math.PI;
     e.aura = this.add.particles(0, 0, 'faisca', { speed: { min: 10, max: 50 }, lifespan: 380, frequency: 40, scale: { start: .9, end: 0 }, tint: [0xfff04a, 0xffffff, 0xffd02a] }).setDepth(90000);
     e.brilho = this.add.image(e.x, e.y - 20, 'luz').setTint(0xfff04a).setBlendMode(Phaser.BlendModes.ADD).setScale(.9).setAlpha(.45).setDepth(e.y - 2);
     e.L = { acao: null, t: 2, hits: [], fase2: false };
@@ -910,6 +923,9 @@ export const sistemaPorto = {
       if (Math.hypot(x - x0, y - y0) > 160 && !this.bloqueado(x, y, 14) && this.heroisVivos().every(i => { const q = this.dadosJogador(i).p; return Math.hypot(q.x - x, q.y - y) > 90; })) break;
     }
     this.particulas.setParticleTint(0xfff04a); this.particulas.explode(18, x0, y0 - 20);
+    const fant = this.add.sprite(x0, y0, 'linus', 12).setOrigin(.5, .9).setDepth(y0).play('linus_some');   // (o corpo se desfaz onde estava)
+    this.time.delayedCall(300, () => fant.destroy());
+    if (e.boneco && e.boneco.pose === null) { e.boneco.posar('aparece'); this.time.delayedCall(300, () => { if (e.boneco && e.boneco.pose === 'aparece') e.boneco.posar(null); }); }
     e.x = x; e.y = y; e.kx = e.ky = 0;
     this.particulas.explode(18, x, y - 20); som('portal');
     this.raioNoChao(x0, y0, .25); this.raioNoChao(x, y, .25);
@@ -996,7 +1012,9 @@ export const sistemaPorto = {
     this.rodarCena(async c => {
       const cam = this.cameras.main;
       cam.stopFollow(); cam.pan(e.x, e.y - 20, 600); await c.espera(650);
+      e.boneco.posar('ri');
       await c.fala('Linus', 'Hahaha... vocês são mais fortes do que eu esperava. Vou ter que apelar.');
+      e.boneco.posar('ergue');
       await c.fala('Linus', 'ABRIR BARREIRA!');
       cam.flash(500, 20, 0, 40); cam.shake(800, .02); som('barreira');
       this.abrirDominio();
@@ -1014,6 +1032,7 @@ export const sistemaPorto = {
       const nucleo = this.add.image(yx, yy - 130, 'bolaSenkai').setTint(0xffffff).setBlendMode(Phaser.BlendModes.ADD).setScale(.6).setDepth(90021);
       this.tweens.add({ targets: bola, scale: 1.6, duration: 1200 }); this.tweens.add({ targets: nucleo, scale: 1.4, duration: 1200 });
       cam.pan(yx, yy - 60, 600);
+      e.boneco.posar('aponta');
       await c.fala('Linus', 'RAIO MESTRE!');
       // o Xeno empurra o Yone e fica no lugar dele
       await c.fala(NOME('xeno'), 'YONEEE!');
@@ -1033,7 +1052,7 @@ export const sistemaPorto = {
       raio.lineStyle(10, 0xfff04a, .9).lineBetween(yx + 4, yy - 34, e.x, e.y - 20); raio.lineStyle(4, 0xffffff, 1).lineBetween(yx + 4, yy - 34, e.x, e.y - 20);
       bola.destroy(); nucleo.destroy(); som('explosao'); cam.shake(500, .03); cam.flash(200, 255, 255, 200);
       this.particulas.setParticleTint(0xfff04a); this.particulas.explode(40, e.x, e.y - 20);
-      e.vida -= Math.round(e.max*LINUS.reflexao); e.flash = .3; this.texto(e.x, e.y - 60, 'REFLETIDO!', '#8fd0ff');
+      e.vida -= Math.round(e.max*LINUS.reflexao); e.flash = .3; e.boneco.posar('dor'); this.texto(e.x, e.y - 60, 'REFLETIDO!', '#8fd0ff');
       this.tweens.add({ targets: raio, alpha: 0, duration: 500, onComplete: () => raio.destroy() });
       cam.pan(e.x - 80, e.y, 400); await c.espera(600);
       await c.fala(NOME('xeno'), '...O que foi que eu acabei de fazer?');
@@ -1051,6 +1070,7 @@ export const sistemaPorto = {
       e.vida -= Math.round(e.max*LINUS.superball); e.flash = .3; this.texto(e.x, e.y - 60, 'No braço!', '#ff8f6a');
       await c.fala('Linus', 'Argh! Meu braço... quer dizer, o braço DELA!');
       this.aprenderBolaEnergia();
+      e.boneco.posar(null);
       this.soltarAtor(Y); this.soltarAtor(X); this.soltarAtor(G);
       cam.pan(this.p.x, this.p.y, 400); await c.espera(420);
       cam.startFollow(this.boneco.c, true, .12, .12);
@@ -1106,10 +1126,10 @@ export const sistemaPorto = {
       await c.fala('Linus', '...Agora eu entendo.');
       await c.fala('Linus', 'Vocês têm uma alma boa. A ponto de tentar se sacrificar pelos companheiros.');
       // o espírito sai do corpo da criança e se desfaz no ar
-      const luz = this.add.image(e.x, e.y - 24, 'luz').setTint(0xfff04a).setBlendMode(Phaser.BlendModes.ADD).setScale(.6).setDepth(90010);
+      const luz = this.add.sprite(e.x, e.y - 24, 'linusEspirito', 0).setBlendMode(Phaser.BlendModes.ADD).setScale(.5).setDepth(90010).play('linusEspirito_voa');
       e.aura.stop(); e.brilho.setVisible(false);
-      som('magia'); this.tweens.add({ targets: luz, y: e.y - 140, scale: 1.4, duration: 1200 });
-      e.boneco.c.setAngle(90); await c.espera(1200);
+      som('magia'); this.tweens.add({ targets: luz, y: e.y - 140, scale: 1.1, duration: 1200 });
+      e.boneco.posar('cansado'); e.boneco.c.setAngle(90); await c.espera(1200);
       this.particulas.setParticleTint(0xfff04a); for (let k = 0; k < 3; k++) this.time.delayedCall(k*200, () => this.particulas.explode(24, luz.x + (Math.random() - .5)*40, luz.y));
       this.tweens.add({ targets: luz, alpha: 0, scale: 2.4, duration: 900, onComplete: () => luz.destroy() });
       await c.espera(1000);
@@ -1161,7 +1181,7 @@ export const sistemaPorto = {
     const [x, y] = px(PORTO.terra - 1, PORTO.entrada.y);
     this.grupoEm(x, y, 50); this.esconderGrupo(false); this.chamarGordao(x + 30, y + 46);
     const [mx, my] = px(PORTO.medico.x, PORTO.medico.y);
-    tp.medico = this.figurante('cientista', mx, my); tp.medico.atualizar(0, { anda: false, ang: 0, golpe: -1 });
+    tp.medico = this.figurante('medico', mx, my); tp.medico.atualizar(0, { anda: false, ang: 0, golpe: -1 });
     this.interativos.push({ doPorto: true, tipo: 'medicoPorto', x: mx, y: my, raio: 64,
       ativo: () => this.ehPorto() && this.tp.fase === 'medico', rotulo: 'falar com o médico', acao: () => this.cenaMedico() });
     const cam = this.cameras.main; cam.startFollow(this.boneco.c, true, .12, .12); cam.fadeIn(600, 0, 0, 0);
@@ -1221,7 +1241,8 @@ export const sistemaPorto = {
     for (const e of this.inimigos) if (e.zona === 'porto' && e.boneco) {
       e.boneco.c.setPosition(e.x, e.y).setDepth(e.y);
       e.boneco.atualizar(dt, { anda: Math.hypot(...(e.vMov || [0, 0])) > 5, vel: e.M.vel, ang: e.ang ?? Math.PI, golpe: e.golpeT > 0 ? 1 - e.golpeT/.2 : -1, arma: e.arma });
-      if (e.flash > 0) e.boneco.corpo.setTintFill(0xffffff); else if (e.fase !== 'preparando') { if (e.tipo === 'linus') e.boneco.corpo.clearTint(); else e.boneco.corpo.setTint(0xe0c8a0); }
+      if (e.flash > 0) e.boneco.corpo.setTintFill(0xffffff); else if (e.fase !== 'preparando') e.boneco.corpo.clearTint();
+      if (e.tipo === 'linus' && e.L && !e.L.poseCena && this.estado === 'jogando') { const k = { xadrez: 'ergue', ampulheta: 'carrega', raios: 'aponta' }[e.L.acao] || null; if (e.boneco.pose !== 'aparece' && e.boneco.pose !== k) e.boneco.posar(k); }
       if (e.aura) { e.aura.setPosition(e.x, e.y - 22); e.brilho.setPosition(e.x, e.y - 20).setDepth(e.y - 2); }
     }
     for (const i of tp.ocultos) { const d = this.dadosJogador(i); if (d) d.boneco.c.setVisible(false); }
