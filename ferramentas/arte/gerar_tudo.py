@@ -71,6 +71,8 @@ subprocess.run([sys.executable, os.path.join(AQUI, 'armaduras.py')], check=True)
 subprocess.run([sys.executable, os.path.join(AQUI, 'foto_robson.py')], check=True)
 # ---- chão (grama e piso do laboratório) e muros do laboratório, mais limpos ----
 subprocess.run([sys.executable, os.path.join(AQUI, 'minimalista.py')], check=True)
+# ---- vila mais bonita: casas, árvores, praça, flores e a beira da grama (inspiradas num jogo 8-bit) ----
+subprocess.run([sys.executable, os.path.join(AQUI, 'vila_bonita.py')], check=True)
 # ---- os 5 heróis em alta definição (das fichas da IA) e os retratos ----
 subprocess.run([sys.executable, os.path.join(AQUI, 'herois_hd.py')], check=True)
 print('ok')

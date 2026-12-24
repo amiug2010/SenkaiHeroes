@@ -376,14 +376,32 @@ export const sistemaMapa = {
     for (let y = ch.yIni; y < yDes; y++) for (let x = ch.xIni; x < xDes; x++) {
       const t = this.mapa[y][x], px = x*T - ch.ox, py = y*T - ch.oy;
       rt.batchDrawFrame('chao', VAR[y][x]*12 + t, px, py);
+      const fl = this.florChao(x, y, t); if (fl >= 0) rt.batchDrawFrame('floresChao', fl, px, py);
+      if (t === 7) {   // a grama invade a beira do chão de terra com uma franja dentada (ferramentas/arte/vila_bonita.py)
+        const v = (x*7 + y*13) % 2*4, G = (a, b) => { const k = M(a, b); return k === 2 || k === 3; };
+        if (G(x, y - 1)) rt.batchDrawFrame('bordaGrama', v, px, py);
+        if (G(x, y + 1)) rt.batchDrawFrame('bordaGrama', v + 1, px, py);
+        if (G(x - 1, y)) rt.batchDrawFrame('bordaGrama', v + 2, px, py);
+        if (G(x + 1, y)) rt.batchDrawFrame('bordaGrama', v + 3, px, py);
+      }
       if (t === 4 && M(x, y + 1) !== 4) { g.fillStyle(0x4e4034, 1); g.fillRect(px, py + T - 10, T, 10); g.fillStyle(0x3b3027, 1); g.fillRect(px, py + T - 3, T, 3); g.fillStyle(0x5d4d3f, 1); g.fillRect(px, py + T - 10, T, 1.6); }
       if ((t === 5 || t === 6) && M(x, y - 1) === 4) { g.fillStyle(0x15110e, 1); g.fillRect(px, py, T, 9); g.fillStyle(0x2a211b, 1); g.fillRect(px, py + 9, T, 1.6); }
       if (t === 1 && M(x - 1, y) === 0) { g.fillStyle(0xf4f1e6, .9); g.fillRect(px, py, 3, T); g.fillStyle(0x78c4e4, .9); g.fillRect(px + 3, py, 2, T); g.fillStyle(0xffffff, .55); for (let k = 0; k < 4; k++) g.fillRect(px + 4.8, py + ((x*13 + y*7 + k*9) % 30), 1.6, 1.6); }
       if ((t === 2 || t === 3) && M(x - 1, y) === 1) { g.fillStyle(0x9fb860, 1); g.fillRect(px, py, 3, T); g.fillStyle(0x7f9a48, 1); for (let k = 0; k < 3; k++) g.fillRect(px + 3, py + ((x*5 + y*11 + k*11) % 30), 1.6, 2.4); }
-      if (t === 7 && (M(x, y - 1) === 2 || M(x, y - 1) === 3)) { g.fillStyle(0x7a9a4a, 1); g.fillRect(px, py, T, 2); }
     }
     rt.endDraw();
     rt.draw(g, 0, 0); g.destroy();
+  },
+
+  // Tufo de flores por cima da grama (quadro de floresChao, ou -1). Um bloco sorteado em cada quadrado de 3x3,
+  // em pouco mais da metade deles: as flores ficam bem espalhadas, sem amontoar. Grama roxa: flores mortas, roxas, pretas...
+  florChao(x, y, t){
+    const verde = t === 2 || t === 3, roxa = t === 8 || t === 9;
+    if (!verde && !roxa) return -1;
+    const cx = Math.floor(x/3), cy = Math.floor(y/3);
+    let h = Math.imul(cx, 73856093) ^ Math.imul(cy, 19349663) ^ 0x5bd1e995; h = Math.imul(h ^ (h >>> 13), 0x5bd1e995); h = (h ^ (h >>> 15)) >>> 0;
+    if (x !== cx*3 + h % 3 || y !== cy*3 + (h >>> 4) % 3 || (h >>> 8) % 100 >= (roxa ? 75 : 55)) return -1;
+    return (roxa ? 6 : 0) + (h >>> 16) % 6;
   },
 
   // Joga fora os pedaços do chão já desenhados e desenha de novo os que estão perto da câmera.

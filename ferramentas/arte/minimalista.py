@@ -60,7 +60,7 @@ def chao():
     }
     for t, (base, fio, claro, ns) in tipos.items():
         for var in range(3):
-            flor = (2 if t in (2, 8) else 1) if var == 2 else 0   # a variação 2 é rara no mapa: uma florzinha de vez em quando
+            flor = 0   # as flores agora vêm por cima, em tufos bem espalhados (floresChao: vila_bonita.py)
             folha.paste(grama(base, fio, claro, ns[var], t*31 + var*7, flor, (250, 236, 140) if t in (2, 3) else (220, 200, 255)), (t*B, var*B))
     for var in range(3):
         folha.paste(piso_lab(var), (11*B, var*B))
