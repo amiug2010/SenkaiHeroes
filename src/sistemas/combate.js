@@ -21,6 +21,10 @@ export const sistemaCombate = {
       if (!(this.agora - (this._avisoSeguro || -9) < 1.5)) { this._avisoSeguro = this.agora; this.texto(p.x, p.y - 60, 'Área segura: daqui não dá para atacar', '#9fb8bf'); }
       return;
     }
+    if (e.imune) {   // não leva dano agora (a carapaça do Golem Ancião no porto: src/sistemas/porto.js)
+      if (!(this.agora - (e.tAvisoImune || -9) < .8)) { e.tAvisoImune = this.agora; this.texto(e.x, e.y - e.r*2 - 8, e.imune, '#c9d4d8'); som('block'); }
+      return;
+    }
     if (e.tipo === 'chefe') this.acordarChefe(e);
     if (e.refletir > 0) {   // cópia do Xeno com a reflexão pronta: o golpe volta para o herói
       e.refletir = 0; this.texto(e.x, e.y - e.r*2 - 8, 'Refletido!', '#8fd0ff');
@@ -39,6 +43,7 @@ export const sistemaCombate = {
     if (empurra) { e.kx = dx/d*260*e.M.peso; e.ky = dy/d*260*e.M.peso; }
     this.texto(e.x, e.y - e.r*2 - 8, txt, cor);
     if (!semImpacto && (!this.ehBot || !this.ehBot())) this.impactoGolpe(e, dano, e.vida <= 0);   // congela um instante, treme e amassa (src/sistemas/impacto.js)
+    if (e.aoFerir && e.aoFerir(e, dano)) return;   // o monstro decide o que acontece com a vida baixa (src/sistemas/porto.js)
     if (e.tipo === 'skinwalker') { this.feridaSW(e); return; }   // o skinwalker não morre (veja skinwalker.js)
     if (e.tipo === 'chefe' && !e.furia && e.vida <= e.max*.1) this.enfurecer(e);   // não morre antes do modo descontrolado
     else if (e.vida <= 0) this.matar(e);
@@ -82,6 +87,8 @@ export const sistemaCombate = {
     if (this.agora - (p.tInicioDash ?? -9) <= (toque ? REGRA.janelaDashToque : REGRA.janelaDashPrimeiro) && this.tentarDashCortante()) return;
     p.tAtaqueInput = this.agora;   // se o dash vier até 0,3 s depois deste ataque, vira uma tentativa de dash cortante
     if (p.recarga > 0 || (p.atkPendente !== null && p.atkPendente !== undefined)) return;
+    // Gatovei (depois da luta do Linus): Espaço e logo depois o ataque lança uma superball de energia, com ou sem a bola na mão (src/sistemas/porto.js)
+    if (this.podeBolaEnergia() && this.agora - (p.tEspaco ?? -9) <= (toque ? REGRA.janelaSocoSenkaiToque : REGRA.janelaSocoSenkai)) { p.tEspaco = -9; this.lancarBolaEnergia(); return; }
     // soco de Senkai (aprendido no treino com o Robson): Espaço + ataque com até 0,1 s de diferença, de mãos vazias
     if (this.senkai && !(item && (item.arma || item.bola)) && !this.noBoxe() && !p.ferida) {
       if (this.agora - (p.tEspaco ?? -9) <= (toque ? REGRA.janelaSocoSenkaiToque : REGRA.janelaSocoSenkai)) { p.tEspaco = -9; this.golpear('senkai'); return; }
@@ -95,6 +102,7 @@ export const sistemaCombate = {
   golpear(modo){
     const p = this.p, item = this.itemEquipado();
     if (p.recarga > 0 || this.estado !== 'jogando' || p.morto) return;
+    if (modo === 'senkai' && this.podeBolaEnergia()) { this.lancarBolaEnergia(); return; }   // (o ataque veio antes do Espaço)
     const bolaPvp = this.modoPvp && item && item.bola;   // no PvP, a superball vai para onde o herói está virado (sem mira automática)
     const remoto = this.jogadorRemoto && this.jogadorRemoto();
     const mirou = this.agora - (p.miraFixa ?? -9) < .3 || (remoto && this.entradaRemota('mf'));   // celular: o jogador mirou com o joystick de ataque

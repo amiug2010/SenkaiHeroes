@@ -36,10 +36,11 @@ export const sistemaMapa = {
     // Por cima, um pincel desenha as bordas: espuma do mar, beira da grama, paredão da montanha e teto do túnel.
     // variação de cada bloco (sorteada antes, na mesma ordem de sempre, para o mapa não mudar)
     const VAR = Array.from({ length: MH }, () => new Array(MW));
-    for (let c = 0; c*CH < MW; c++) for (let y = 0; y < MH; y++) for (let x = c*CH; x < Math.min(MW, (c + 1)*CH); x++) {
-      const t = this.mapa[y][x], raro = t === 2 || t >= 8, r = x >= ALDEIA.x0 ? rnd3 : x >= ROXA_X1 ? rnd2 : rnd;   // a variação 2 tem detalhes (flores, brilhos): fica rara
-      VAR[y][x] = raro ? (r() < (t === 2 && x <= 64 ? 0 : .08) ? 2 : Math.floor(r()*2)) : Math.floor(r()*3);   // flores só depois da montanha
-    }
+    const MW_ANTIGO = 594, rnd4 = semente(20261224);   // (as colunas do porto, depois da 594, sorteiam à parte: o resto do mapa não muda)
+    const sortearVar = (x, y, r) => { const t = this.mapa[y][x], raro = t === 2 || t >= 8; VAR[y][x] = raro ? (r() < (t === 2 && x <= 64 ? 0 : .08) ? 2 : Math.floor(r()*2)) : Math.floor(r()*3); };   // a variação 2 tem detalhes (flores, brilhos): fica rara
+    for (let c = 0; c*CH < MW_ANTIGO; c++) for (let y = 0; y < MH; y++) for (let x = c*CH; x < Math.min(MW_ANTIGO, (c + 1)*CH); x++)
+      sortearVar(x, y, x >= ALDEIA.x0 ? rnd3 : x >= ROXA_X1 ? rnd2 : rnd);
+    for (let y = 0; y < MH; y++) for (let x = MW_ANTIGO; x < MW; x++) sortearVar(x, y, rnd4);
     this.varChao = VAR;
     // O chão é desenhado em pedaços de 25x25 blocos, só perto da câmera (desenharPedacoChao / atualizarChao):
     // com a arte em alta definição, o mapa inteiro de uma vez gastaria memória de vídeo demais.
@@ -100,6 +101,7 @@ export const sistemaMapa = {
     this.montarMundoRoxo(rnd);
     this.montarArcoCogumelo(rnd2);   // Reino dos Cogumelos, museu e estrada (src/sistemas/reinoCogumelos.js)
     this.montarMapaAldeia(semente(20261205));   // a aldeia dos canibais (2ª temporada, src/sistemas/aldeia.js)
+    this.montarMapaPorto();   // o porto de Kaisen (2ª temporada, src/sistemas/porto.js)
     this.montarLago();
     for (let i = 0; i < 50; i++) {
       const x = rnd()*16*T, y = rnd()*MH*T;

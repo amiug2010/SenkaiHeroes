@@ -1,6 +1,6 @@
 import { MONSTROS, ZONAS } from '../dados/monstros.js';
 import { REGRA } from '../regras.js';
-import { BA, T, MH, MH_ARCO, VC, praia, m0, m1, MUNDO_W, ROXA, ROXA_X0, ESTRADA, MUSEU, ARENA_COGUMELO, ALDEIA } from '../mundo/constantes.js';
+import { BA, T, MH, MH_ARCO, VC, praia, m0, m1, MUNDO_W, ROXA, ROXA_X0, ESTRADA, MUSEU, ARENA_COGUMELO, ALDEIA, PORTO } from '../mundo/constantes.js';
 import { $ } from '../util.js';
 import { danoChefe } from './chefe.js';
 import { COPIA_SW } from './skinwalker.js';
@@ -17,6 +17,7 @@ export const sistemaInimigos = {
     if (zona === 'museu') return x > MUSEU.x0*T && x < (MUSEU.x1 + 1)*T && y > MUSEU.y0*T && y < (MUSEU.y1 + 1)*T;
     if (zona === 'arena') return Math.hypot(x/T - BA.x - .5, y/T - BA.y - .5) < 8.3; // dentro da parede da arena (centro no meio do bloco, igual ao arenaC)
     const L = ROXA.lab;
+    if (zona === 'porto') { const C = PORTO.cais; return x > (C.x0 + .4)*T && x < (C.x1 + .6)*T && y > (C.y0 + .6)*T && y < (C.y1 + .6)*T; }   // o cais do porto (src/sistemas/porto.js)
     if (zona === 'aldeia') return x > (ALDEIA.x0 + 12)*T && x < (ALDEIA.x1 - .5)*T && y > (ALDEIA.y0 + 1)*T && y < (ALDEIA.y1 - 1)*T;   // a aldeia dos canibais (2ª temporada)
     if (zona === 'laboratorio') return x > (L.x0 + .5)*T && x < (ROXA.paredeB - .6)*T && y > (L.y0 + .5)*T && y < (L.y1 + .5)*T;   // pátio e salão central
     if (zona === 'sw') return x > (ROXA.paredeB + .6)*T && x < (L.x1 + .5)*T && y > (L.y0 + .5)*T && y < (L.y1 + .5)*T;            // salão leste
@@ -71,6 +72,7 @@ export const sistemaInimigos = {
   },
 
   matar(e){
+    if (e.aoMorrer) { e.aoMorrer(e); return; }   // quem cuida da própria queda (src/sistemas/porto.js)
     if (e.tipo === 'boxeador') { e.vida = 1; this.fimRodadaBoxe(true); return; }   // nocaute no festival
     if (e.tipo === 'skinwalker') { this.derrotarSW(e); return; }
     if (e.tipo === 'invasor') { this.invasorCaiu(e); return; }   // museu do Reino dos Cogumelos
@@ -204,7 +206,8 @@ export const sistemaInimigos = {
     const p = this.p;
     const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
     let vx = 0, vy = 0;
-    if (e.tipo === 'chefe') [vx, vy] = this.movimentoChefe(e, dt, dx, dy, d);
+    if (e.mover && e.mover(e, dt, dx, dy, d)) [vx, vy] = e.vMov;   // monstro com o movimento próprio (contrabandistas e o Linus: src/sistemas/porto.js)
+    else if (e.tipo === 'chefe') [vx, vy] = this.movimentoChefe(e, dt, dx, dy, d);
     else if (e.tipo === 'skinwalker' && this.movimentoSW(e, dt, dx, dy, d)) [vx, vy] = e.vSW;
     else if (e.tipo === 'boxeador' && this.movimentoBoxe(e, dt, dx, dy, d)) [vx, vy] = e.vBox;
     else if (e.tipo === 'invasor' && this.movimentoInvasor(e, dt, dx, dy, d)) [vx, vy] = e.vInv;

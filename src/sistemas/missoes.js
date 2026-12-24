@@ -99,7 +99,7 @@ export const sistemaMissoes = {
     const premio = this.jogadores && this.humanos().length > 1 ? 'Tomem essas moedas. E um cookie pra cada um, que a Lavradora assou hoje.' : 'Tome essas moedas. E leve um cookie, que a Lavradora assou hoje.';
     const temGatovei = (this.jogadores ? this.humanos().map(i => this.dadosJogador(i).heroiId) : [this.heroiId]).includes('gatovei');
     const arco = temGatovei ? ['E pro Gatovei, esse arco velho meu. Tenho a impressão de que você leva jeito pra isso. Mas flecha você compra no Armeiro, hein!'] : [];
-    const tecnica = this.tecnica ? [] : ['E agora que você provou do que é capaz, eu posso te ensinar a sua técnica especial. Fale comigo quando quiser treinar.'];
+    const tecnica = [];   // (as técnicas não se aprendem mais com o Robson: src/sistemas/porto.js)
     if (this.temPata) return {
       falas: this.missaoLobo === 'aceita'
         ? ['Você voltou! E então, e o lobisomem?', 'Palavra não basta, viu? Me mostre uma prova.', entrega, 'Por todos os... é a pata dele mesmo! Você conseguiu!', 'Promessa é promessa. ' + premio, ...arco, ...tecnica]

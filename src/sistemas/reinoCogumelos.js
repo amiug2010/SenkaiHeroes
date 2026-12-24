@@ -102,6 +102,7 @@ export const sistemaReinoCogumelos = {
       if (Math.abs(y - ESTRADA.y) <= 1) return 7;
       return Math.sin(x*.4) + Math.cos(y*.3 + x*.15) > 1.1 ? 3 : 2;
     }
+    if (x > ALDEIA.x1) return this.tilePorto(x, y);   // o porto de Kaisen e o porão do navio (src/sistemas/porto.js)
     if (x >= ALDEIA.x0) return this.tileAldeia(x, y);   // estrada e aldeia dos canibais (2ª temporada, src/sistemas/aldeia.js)
     if (x >= CASA_INT.x0 - 1) return x <= CASA_INT.x1 && y >= CASA_INT.y0 && y <= CASA_INT.y1 ? 11 : 10;   // interior das casas (2ª temporada)
     const A = ARENA_COGUMELO;   // arena redonda do Cogumelo Raivoso; fora do círculo, vazio

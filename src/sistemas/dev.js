@@ -80,13 +80,19 @@ export const sistemaDev = {
         }
       });
       return;
-    } else if (['t2Inicio', 't2Viagem', 't2Aldeia'].includes(acao)) {   // 2ª temporada (src/sistemas/temporada2.js e aldeia.js)
+    } else if (['t2Inicio', 't2Viagem', 't2Aldeia', 't2Porto', 't2Cais', 't2Guarda', 't2Golem', 't2Linus', 't2Medico'].includes(acao)) {   // 2ª temporada (src/sistemas/temporada2.js e aldeia.js)
       this.chefeDerrotado = true; this.recompensaDada = true; this.drConcluida = true; this.armasDadas = true; this.grupoFormado = true; this.festival = 'fim'; this.festivalRes = 1;
       this.missaoLobo = 'concluida'; this.removerChefeDormindo(); this.desabou = true; this.grupoSegue = true; this.arcoCogumelo = 4; this.fimTemporada1 = true;
       for (const k of ['ratos', 'aranhas', 'golens', 'alfas']) this.missoesVila[k] = { estado: 'concluida', n: 0 };
       ir(VC.x, VC.y + 4); this.botsDev();
       this.time.delayedCall(400, () => {
         if (acao === 't2Inicio') { this.comecarTemporada2(); return; }
+        const fasePorto = { t2Porto: 'inicio', t2Cais: 'cais', t2Guarda: 'guarda', t2Golem: 'golem', t2Linus: 'linus', t2Medico: 'medico' }[acao];
+        if (fasePorto) {   // arco do porto (src/sistemas/porto.js)
+          this.t2 = { rev: 2, etapa: 'porto', resgatados: [], casas: {}, extras: 0, aguas: 3, baldes: true, carta: true, foto: true, chifre: true, porto: { fase: fasePorto, feridos: fasePorto === 'medico' ? ['lucas'] : [] } };
+          const qy = this.quemE('yone'); if (qy) qy.boneco.porChifre(true);
+          this.retomarPorto(); return;
+        }
         this.t2 = { rev: 2, etapa: acao === 't2Aldeia' ? 'aldeia' : 'robson', resgatados: [], casas: {}, extras: 0, aguas: 3, baldes: true, carta: true, foto: true };
         this.vilaQueimada && this.destruirVila && this.destruirVila(true);
         if (acao === 't2Aldeia') { this.iniciarAldeia(true); this.cameras.main.startFollow(this.boneco.c, true, .12, .12); }

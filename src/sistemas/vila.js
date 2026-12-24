@@ -429,6 +429,7 @@ export const sistemaVila = {
     L.push({ titulo: 'O Lobo Gigante (último do capítulo)', quem: 'Robson', estado: lobo,
              progresso: lobo === 'bloqueada' ? `Ajude a vila primeiro (${this.missoesVilaFeitas()}/3)` : lobo === 'disponivel' ? 'Fale com o Robson' : '' });
     if (this.listaMissoesCogumelo && this.arcoCogumelo >= 1) L.push(...this.listaMissoesCogumelo());
+    if (this.t2 && this.t2.carta) L.push({ titulo: 'Ir até o Reino de Astrya', quem: 'Carta do Robson', estado: 'aceita', progresso: 'Fica longe daqui. Siga viagem' });   // (só no diário: a viagem é longa)
     if (this.festival && this.festival !== 'nenhum') {
       const res = this.festivalRes;
       L.push({ titulo: 'Festival da vila', quem: 'Vila de Robson', estado: res ? 'concluida' : this.festival === 'ativo' ? 'aceita' : 'bloqueada',

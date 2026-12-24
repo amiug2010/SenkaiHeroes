@@ -2,7 +2,7 @@
 export const BA = { x: 132, y: 24 }; // clareira do chefe
 // MH: altura do mapa. O mundo normal usa tudo (a floresta vai até o fim); as outras áreas usam só as 50 primeiras linhas (MH_ARCO).
 export const MH_ARCO = 50;
-export const T = 32, MW = 594, MH = 66, TUN = [23, 24, 25], VC = { x: 84, y: 24 };
+export const T = 32, MW = 708, MH = 66, TUN = [23, 24, 25], VC = { x: 84, y: 24 };
 // O mapa tem duas áreas separadas por uma faixa de vazio (só se passa pelo portal):
 // o mundo normal (colunas 0 a 149) e o mundo roxo (colunas 153 a 239).
 export const MUNDO_W = 150, VAZIO = [150, 152], ROXA_X0 = 153, ROXA_X1 = 240;
@@ -18,6 +18,13 @@ export const CASA_INT = { x0: 494, x1: 524, y0: 12, y1: 38 };
 export const ALDEIA = { x0: 530, x1: 590, y0: 3, y1: 47, estrada: 25, carroca: { x: 537, y: 25 }, entrada: { x: 556, y: 25 }, centro: { x: 572, y: 25 },
   arvoreYone: { x: 561, y: 18.6 }, caldeirao: { x: 585, y: 25 }, escada: { x: 581.6, y: 25.4 }, ritual: { x: 571, y: 28.4 },
   ocas: [[564, 13], [576, 12], [586, 16], [563, 37.6], [575, 38.6], [586, 34.4]] };
+// 2ª temporada, arco do porto (src/sistemas/porto.js): o porto de Kaisen. De oeste para leste: a entrada da cidade e a terra firme,
+// o cais de madeira (a arena das lutas), a prancha e o navio dos contrabandistas, ancorado na água.
+export const PORTO = { x0: 596, x1: 676, terra: 609, cais: { x0: 610, x1: 641, y0: 12, y1: 38 }, prancha: { x1: 646, y: 25 }, navio: { x: 661, y: 24 },
+  guarita: { x: 602.5, y: 16 }, entrada: { x: 598, y: 25 }, medico: { x: 600.5, y: 28 }, cabeco: { x: 611.4, y: 13.2 },
+  cogumelos: { x: 638, y: 36.4 }, crianca: { x: 640, y: 30.4 } };
+// o porão do navio (só aparece nas cutscenes): fica fora do porto, numa faixa separada
+export const PORAO = { x0: 684, x1: 704, y0: 16, y1: 34 };
 export const LAGO = { x: 74, y: 41.5, rx: 5.6, ry: 3.6, pier: { x: 74, y0: 37, y1: 40 } };   // laguinho ao sul da vila (pescaria)
 export const PORTAL_SUL = { x: 85, y: 45 };                     // portal negro na floresta ao sul da vila
 export const PORTAL_NORTE = { x: 84, y: 10 };                   // portal permanente para o mundo roxo (aberto pelo Robson depois do skinwalker)

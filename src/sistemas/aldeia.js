@@ -630,10 +630,10 @@ export const sistemaAldeia = {
       await c.fala('Gordão', 'Todo mundo pra dentro. O Robson tá esperando.');
       cam.fadeOut(1200, 0, 0, 0); await c.espera(1300);
       this.limparAldeia();
-      this.t2.etapa = 'fim'; this.musicaForcada = null; $('missao').textContent = '';
-      this.irParaArea('mundo', VC.x*T, (VC.y + 5)*T); this.esconderGrupo(false);
+      this.musicaForcada = null; $('missao').textContent = '';
+      this.t2.etapa = 'porto'; this.t2.porto = { fase: 'inicio' };   // a viagem continua: os bois, a muralha e o porto (src/sistemas/porto.js)
       this.salvar('vila');
-      this.time.delayedCall(30, () => this.mostrarFimT2());
+      this.time.delayedCall(30, () => this.comecarArcoPorto());
     });
   },
 

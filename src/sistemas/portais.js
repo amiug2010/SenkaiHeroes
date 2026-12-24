@@ -181,11 +181,11 @@ export const sistemaPortais = {
   },
 
   // ---------- conversa com o Robson: tutorial, treinos, missões, grupo e festival ----------
-  // Treinos: o dash cortante (depois do dash) e a técnica especial do herói (depois de derrotar o Lobo Gigante).
+  // Treinos: o dash cortante (depois do dash).
   treinosDisponiveis(){
-    const T = TECNICAS[this.heroiId], lista = [];
+    const lista = [];
     if (this.dash && !this.dashCortante) lista.push({ tipo: 'dash', nome: 'Treinar o dash cortante' });
-    if (this.chefeDerrotado && !this.temPata && !this.tecnica) lista.push({ tipo: T.id, nome: `Aprender: ${T.nome} (${PRECO_TECNICA} moedas${this.nivel < NIVEL_TECNICA ? `, nível ${NIVEL_TECNICA}` : ''})` });
+    // (as técnicas especiais não se aprendem mais com o Robson: cada herói descobre a sua na história. O Xeno e o Gatovei, na luta do Linus: src/sistemas/porto.js)
     return lista;
   },
 

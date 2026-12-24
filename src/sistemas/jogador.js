@@ -404,7 +404,8 @@ export const sistemaJogador = {
     if (this.invasao && this.kaiserCaiuNaInvasao && this.kaiserCaiuNaInvasao()) return;   // museu: o Kaiser caiu e o Yone (jogador) assume
     // 2 jogadores: se o outro ainda está de pé, este vira um túmulo (src/sistemas/coop.js)
     if (this.jogadores && (!this.invasao || this.ehBot()) && this.heroisVivos().filter(i => i !== this.jogAtivo).length) { this.cairJogador(motivo); return; }   // na invasão do museu, qualquer jogador que cair faz a invasão recomeçar
-    if (this.lutaRaivoso && !this.lutaRaivoso.fim) { this.raivosoPerdeu(); return; }   // arena do Cogumelo Raivoso: todos voltam para o reino
+    if (this.lutaRaivoso && !this.lutaRaivoso.fim) { this.raivosoPerdeu(); return; }
+    if (this.ultimoDePePorto && this.ultimoDePePorto()) return;   // luta do Linus, depois da barreira: o último a cair continua vivo (src/sistemas/porto.js)   // arena do Cogumelo Raivoso: todos voltam para o reino
     if (this.jogadores) this.usar(0);
     $('fimTitulo').textContent = 'Game over'; $('bDeNovo').textContent = 'Tentar de novo (R)'; $('bTrocar').textContent = 'Trocar herói (Enter)'; $('bDeNovo').disabled = false;
     this.estado = 'fim'; $('fimMotivo').textContent = motivo; $('fimDica').textContent = this.dicaDerrota(); $('fim').classList.add('on'); som('morte'); this.conquistar('morrer');

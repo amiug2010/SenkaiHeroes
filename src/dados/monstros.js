@@ -15,6 +15,9 @@ export const MONSTROS = {
   // a oca é uma "construção" que apanha e cai, e de onde saem mais canibais
   canibal: { xp:6, moeda:{ chance:.2, qtd:1 }, nome:'Canibal', tex:'lobo', vida:60, dano:9, vel:112, raio:12, alcance:9999, peso:.7 },
   oca: { xp:8, nome:'Oca', tex:'ocaT2', vida:260, dano:0, vel:0, raio:34, alcance:0, peso:.02 },
+  // 2ª temporada, o porto de Kaisen (src/sistemas/porto.js): os contrabandistas (bonecos de herói) e o Linus no corpo da criança
+  contrabandista: { xp:7, moeda:{ chance:.4, qtd:2 }, nome:'Contrabandista', tex:'lobo', vida:70, dano:9, vel:108, raio:12, alcance:9999, peso:.7 },
+  linus: { xp:80, moeda:{ chance:1, qtd:30 }, nome:'Linus', tex:'lobo', vida:900, dano:0, vel:120, raio:13, alcance:9999, peso:.3 },
   pvpAlvo: { xp:0, nome:'Jogador', tex:'lobo', vida:9999, dano:0, vel:0, raio:11, alcance:0, peso:.5 },   // alvo invisível de cada herói no PvP (src/sistemas/pvp.js)
   // eventos do mundo (src/sistemas/eventos.js). tint: cor por cima da arte; foge: não ataca, corre do herói
   loboSombrio: { xp:7, moeda:{ chance:.5, qtd:2 }, nome:'Lobo sombrio', tex:'lobo', tint:0x6670ff, vida:34, dano:11, vel:122, raio:12, alcance:330, peso:.9 },

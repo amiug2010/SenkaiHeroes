@@ -11,6 +11,7 @@ import { sistemaTemporada2 } from '../sistemas/temporada2.js';
 import { sistemaInteracoes } from '../sistemas/interacoes.js';
 import { sistemaHudTransparente } from '../sistemas/hudTransparente.js';
 import { sistemaAldeia } from '../sistemas/aldeia.js';
+import { sistemaPorto } from '../sistemas/porto.js';
 import { sistemaPvp } from '../sistemas/pvp.js';
 import { progressoCarregamento, carregou } from '../ui/carregando.js';
 import { som } from '../audio/efeitos.js';
@@ -315,6 +316,7 @@ export class Jogo extends Phaser.Scene {
     this.atualizarSetaMissao();   // seta verde para quem pediu a missão pronta (src/sistemas/vila.js)
     this.hudTranslucido();   // herói embaixo de uma parte da HUD: ela fica translúcida (src/sistemas/hudTransparente.js)
     this.visualTemporada2();   // baldes, morador nas costas e névoa das casas (src/sistemas/temporada2.js)
+    this.visualPorto(dt);   // bonecos dos contrabandistas e do Linus, a corda, o Gordão (src/sistemas/porto.js)
     if (this.estado === 'cena') {
       // na cutscene não sobra nada da luta: barras de vida dos monstros e o último golpe de cada herói
       this.barras.clear();
@@ -330,7 +332,7 @@ export class Jogo extends Phaser.Scene {
     this.atualizarSuperball(dt); this.atualizarFlechas(dt);
     this.atualizarInimigos(dt);
     this.atualizarProjCogumelo(dt); this.atualizarInvasao(dt); this.setasInvasao(); this.regenCogumelo1(dt); this.atualizarRaivoso(dt); this.atualizarPvp(); this.atualizarOnline(dt);   // invasão do museu (src/sistemas/reinoCogumelos.js)
-    if (this.estado === 'jogando') { this.atualizarTemporada2(dt); this.atualizarAldeia(dt); }   // (a aldeia dos canibais: src/sistemas/aldeia.js)   // fogo dentro das casas
+    if (this.estado === 'jogando') { this.atualizarTemporada2(dt); this.atualizarAldeia(dt); this.atualizarPorto(dt); }   // (o porto de Kaisen: src/sistemas/porto.js)   // (a aldeia dos canibais: src/sistemas/aldeia.js)   // fogo dentro das casas
     if (this.estado === 'jogando') { this.atualizarMacacos(dt); this.atualizarGuia(dt); this.atualizarMundoRoxo(); this.atualizarMoedas(); this.verificarCheckpoints(); }
     if (this.estado !== 'jogando') { this.fimQuadroCoop(); return; }
     if (!this.p.morto) this.desenharJogador(dt);
@@ -390,4 +392,4 @@ export class Jogo extends Phaser.Scene {
 
 Object.assign(Jogo.prototype,
   sistemaTexturas, sistemaMapa, sistemaJogador, sistemaSenkai, sistemaCombate, sistemaInimigos, sistemaChefe, sistemaTutorial, sistemaDialogo, sistemaHud, sistemaMissoes, sistemaPausa, sistemaMacacos, sistemaCenas, sistemaSkinwalker, sistemaProgresso, sistemaSave, sistemaTumulo, sistemaSegredos, sistemaEventos, sistemaDesafios,
-  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaArco, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoCogumelos, sistemaCogumeloRaivoso, sistemaTemporada2, sistemaInteracoes, sistemaHudTransparente, sistemaAldeia, sistemaPvp, sistemaOnline, sistemaOnlineNormal, sistemaImpacto, sistemaAmbiente);
+  sistemaEquipamentos, sistemaTecnicas, sistemaMinigames, sistemaPortais, sistemaDev, sistemaToque, sistemaLojas, sistemaVila, sistemaConquistas, sistemaMundo, sistemaDiario, sistemaSuperball, sistemaArco, sistemaVilaMapa, sistemaFestival, sistemaCoop, sistemaBots, sistemaReinoCogumelos, sistemaCogumeloRaivoso, sistemaTemporada2, sistemaInteracoes, sistemaHudTransparente, sistemaAldeia, sistemaPorto, sistemaPvp, sistemaOnline, sistemaOnlineNormal, sistemaImpacto, sistemaAmbiente);

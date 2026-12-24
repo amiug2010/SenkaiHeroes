@@ -865,8 +865,9 @@ export const sistemaTemporada2 = {
 
   // ---------- seta verde ----------
   alvosSetaT2(){
-    const t2 = this.t2; if (!t2 || t2.etapa === 'fim') return null;
-    if (t2.etapa === 'aldeia') return this.alvosAldeia();   // a aldeia dos canibais (src/sistemas/aldeia.js)
+    const t2 = this.t2; if (!t2 || t2.etapa === 'fim' || t2.etapa === 'fimPorto') return null;
+    if (t2.etapa === 'aldeia') return this.alvosAldeia();
+    if (t2.etapa === 'porto') return this.alvosPorto();   // src/sistemas/porto.js   // a aldeia dos canibais (src/sistemas/aldeia.js)
     if (this.area !== 'mundo') return [];
     const l = [];
     if (t2.etapa === 'resgate') {
@@ -887,7 +888,9 @@ export const sistemaTemporada2 = {
     if (!this.t2 || (this.t2.rev || 0) < T2_REV) { this.t2 = undefined; this.time.delayedCall(60, () => this.comecarTemporada2()); return; }
     { const qy = this.quemE && this.quemE('yone'); if (qy) qy.boneco.porChifre(!!this.t2.chifre); }   // o chifre do Yone (depois do Litch)
     if (this.t2.etapa === 'aldeia') { this.time.delayedCall(60, () => this.iniciarAldeia(true)); return; }   // morreu (ou saiu) na aldeia: recomeça a invasão
-    if (this.t2.etapa === 'fim') { this.time.delayedCall(60, () => this.mostrarFimT2()); return; }
+    // 'fim': saves que pararam no fim da aldeia (antes do arco do porto existir) continuam a viagem; 'porto': volta ao último ponto do arco
+    if (this.t2.etapa === 'fim' || this.t2.etapa === 'porto') { this.time.delayedCall(60, () => this.retomarPorto()); return; }
+    if (this.t2.etapa === 'fimPorto') { this.time.delayedCall(60, () => this.mostrarFimT2()); return; }
     this.musicaForcada = this.t2.etapa === 'resgate' ? 'desastre' : null;
     if (this.t2.etapa === 'resgate') this.destruirVila(true);
     this.montarTemporada2();
