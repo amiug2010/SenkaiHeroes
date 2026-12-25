@@ -17,7 +17,7 @@ export const sistemaInimigos = {
     if (zona === 'museu') return x > MUSEU.x0*T && x < (MUSEU.x1 + 1)*T && y > MUSEU.y0*T && y < (MUSEU.y1 + 1)*T;
     if (zona === 'arena') return Math.hypot(x/T - BA.x - .5, y/T - BA.y - .5) < 8.3; // dentro da parede da arena (centro no meio do bloco, igual ao arenaC)
     const L = ROXA.lab;
-    if (zona === 'porto') { const C = PORTO.cais; return x > (C.x0 + .4)*T && x < (C.x1 + .6)*T && y > (C.y0 + .6)*T && y < (C.y1 + .6)*T; }   // o cais do porto (src/sistemas/porto.js)
+    if (zona === 'porto') { const C = this.arenaPorto ? this.arenaPorto() : PORTO.cais; return x > (C.x0 + .4)*T && x < (C.x1 + .6)*T && y > (C.y0 + .6)*T && y < (C.y1 + .6)*T; }   // o cais do porto (src/sistemas/porto.js)
     if (zona === 'aldeia') return x > (ALDEIA.x0 + 12)*T && x < (ALDEIA.x1 - .5)*T && y > (ALDEIA.y0 + 1)*T && y < (ALDEIA.y1 - 1)*T;   // a aldeia dos canibais (2ª temporada)
     if (zona === 'laboratorio') return x > (L.x0 + .5)*T && x < (ROXA.paredeB - .6)*T && y > (L.y0 + .5)*T && y < (L.y1 + .5)*T;   // pátio e salão central
     if (zona === 'sw') return x > (ROXA.paredeB + .6)*T && x < (L.x1 + .5)*T && y > (L.y0 + .5)*T && y < (L.y1 + .5)*T;            // salão leste
@@ -38,6 +38,7 @@ export const sistemaInimigos = {
   // Tira um monstro do jogo de vez (os de evento e os chefes escondidos não renascem).
   // sumir: em ms, some devagar (ele não foi derrotado: o dia chegou); sem isso, espera a explosão de partículas e apaga.
   removerInimigo(e, sumir){
+    if (e.avisoPisao) { e.avisoPisao.destroy(); e.avisoPisao = null; }
     const i = this.inimigos.indexOf(e); if (i >= 0) this.inimigos.splice(i, 1);
     if (sumir) this.tweens.add({ targets: [e.s, e.sb], alpha: 0, duration: sumir, onComplete: () => { e.s.destroy(); e.sb.destroy(); } });
     else this.time.delayedCall(500, () => { e.s.destroy(); e.sb.destroy(); });
@@ -72,6 +73,7 @@ export const sistemaInimigos = {
   },
 
   matar(e){
+    if (e.avisoPisao) { e.avisoPisao.destroy(); e.avisoPisao = null; }
     if (e.aoMorrer) { e.aoMorrer(e); return; }   // quem cuida da própria queda (src/sistemas/porto.js)
     if (e.tipo === 'boxeador') { e.vida = 1; this.fimRodadaBoxe(true); return; }   // nocaute no festival
     if (e.tipo === 'skinwalker') { this.derrotarSW(e); return; }
@@ -272,34 +274,39 @@ export const sistemaInimigos = {
     if (e.fase === 'preparandoSoco') {
       e.tFase -= dt;
       e.s.setTint(Math.floor(e.tFase*10) % 2 ? 0xff3030 : 0xffffff);
+      if (e.avisoPisao) e.avisoPisao.setPosition(e.x, e.y).setAlpha(.5 + .5*Math.sin(e.tFase*20));
       if (e.tFase <= 0) { e.fase = null; e.tPisao = P.espera; e.tPose = .7; e.s.clearTint(); this.baterNoChao(e, P); }
       return true;
     }
     if (d < P.raio*.85 && e.tPisao <= 0 && !(e.tStun > 0) && this.visao(e.x, e.y, this.p.x, this.p.y, null)) {
       e.fase = 'preparandoSoco'; e.tFase = P.aviso; som('aviso');
+      // o círculo vermelho no chão: mostra até onde o pisão vai pegar
+      if (e.avisoPisao) e.avisoPisao.destroy();
+      e.avisoPisao = this.add.circle(e.x, e.y, P.raio, 0xff2020, .16).setStrokeStyle(3, 0xff3030, .9).setDepth(-8300);
       return true;
     }
     return false;
   },
   baterNoChao(e, P){
     this.cameras.main.shake(260, .008); som('impacto');
+    if (e.avisoPisao) { e.avisoPisao.destroy(); e.avisoPisao = null; }
     this.particulas.setParticleTint(0x8a7356); this.particulas.explode(22, e.x, e.y);
     // cratera: some sozinha depois de uns segundos
-    if (!this.textures.exists('cratera')) {
+    if (!this.textures.exists('crateraRedonda')) {   // (redonda, do mesmo tamanho do círculo do aviso)
       const g = this.make.graphics({ add: false }), R = 64;
-      g.fillStyle(0x3e2f22, .5).fillEllipse(R, R*.5, R*2, R);
-      g.fillStyle(0x2a1f16, .55).fillEllipse(R, R*.5, R*1.1, R*.55);
+      g.fillStyle(0x3e2f22, .5).fillCircle(R, R, R);
+      g.fillStyle(0x2a1f16, .55).fillCircle(R, R, R*.55);
       g.lineStyle(3, 0x2a1f16, .8);
       for (let i = 0; i < 9; i++) { const a = i/9*Math.PI*2 + .3*Math.sin(i*7), r1 = R*.45, r2 = R*(.8 + .18*Math.sin(i*3));
-        g.lineBetween(R + Math.cos(a)*r1, R*.5 + Math.sin(a)*r1*.5, R + Math.cos(a)*r2, R*.5 + Math.sin(a)*r2*.5); }
-      g.generateTexture('cratera', R*2, R); g.destroy();
+        g.lineBetween(R + Math.cos(a)*r1, R + Math.sin(a)*r1, R + Math.cos(a)*r2, R + Math.sin(a)*r2); }
+      g.generateTexture('crateraRedonda', R*2, R*2); g.destroy();
     }
-    const c = this.add.image(e.x, e.y, 'cratera').setDepth(-8500).setScale(P.raio/64);
+    const c = this.add.image(e.x, e.y, 'crateraRedonda').setDepth(-8500).setScale(P.raio/64);
     this.tweens.add({ targets: c, alpha: 0, delay: 2800, duration: 1200, onComplete: () => c.destroy() });
-    const anel = this.add.circle(e.x, e.y, 10, 0xd9c29a, 0).setStrokeStyle(4, 0xd9c29a, .8).setDepth(-8400).setScale(1, .5);
+    const anel = this.add.circle(e.x, e.y, 10, 0xd9c29a, 0).setStrokeStyle(4, 0xd9c29a, .8).setDepth(-8400);
     this.tweens.add({ targets: anel, radius: P.raio, alpha: 0, duration: 380, onComplete: () => anel.destroy() });
     // machuca todos os heróis dentro do círculo
-    const atingir = () => { const p = this.p; if (!p.morto && Math.hypot(p.x - e.x, (p.y - e.y)*1.3) < P.raio) this.tomarDano(Math.round(P.dano*(e.multGrupo || 1)), e); };
+    const atingir = () => { const p = this.p; if (!p.morto && Math.hypot(p.x - e.x, p.y - e.y) < P.raio) this.tomarDano(Math.round(P.dano*(e.multGrupo || 1)), e); };
     if (this.jogadores) this.jogadores.forEach((_, i) => this.comJogador(i, atingir)); else atingir();
   },
 

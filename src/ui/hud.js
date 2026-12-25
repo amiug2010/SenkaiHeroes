@@ -27,6 +27,7 @@ export const sistemaHud = {
 
   // Os cantos da tela piscam: vermelho = dano, branco rápido = concentração falhou, verde = Senkai concentrado.
   piscarTela(cor, tipo = 'unico'){
+    if (this.ehBot && this.ehBot()) return;   // a tela só pisca pelo que acontece com quem joga (não com os aliados do computador)
     if (this.eventoDoRemoto && this.eventoDoRemoto(['fl', cor, tipo])) return;   // Normal online: pisca na tela do convidado
     const fl = $('flashTela'); fl.style.setProperty('--cor', cor);
     fl.className = ''; void fl.offsetWidth; fl.className = tipo;   // reinicia a animação

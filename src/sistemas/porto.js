@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { $ } from '../util.js';
 import { som } from '../audio/efeitos.js';
-import { T, ESTRADA, PORTO, PORAO, MH_ARCO } from '../mundo/constantes.js';
+import { T, ESTRADA, PORTO, PORAO, BARREIRA, MH_ARCO } from '../mundo/constantes.js';
 import { HEROIS } from '../dados/herois.js';
 import { HeroiSprite } from '../entidades/HeroiSprite.js';
 import { ITENS } from './missoes.js';
@@ -25,23 +25,26 @@ const C = PORTO.cais;
 const NOME = id => HEROIS[id].nome;
 const px = (x, y) => [x*T, y*T];
 const TRIO = ['lucas', 'yone', 'kaiser'];   // quem volta para explorar o navio
-const CONTRA = { vida: 70, dano: 9, vel: 108, alcance: 52, preparo: .42, intervalo: [1, 1.6] };
+const CONTRA = { vida: 320, dano: 9, vel: 108, alcance: 52, preparo: .42, intervalo: [1, 1.6] };
 const ONDAS = [6, 3];                       // contrabandistas no cais: a primeira leva e os que descem do navio depois
-const GOLEM = { carapaca: .1, lentidao: .7, puxoes: 8 };   // com 10% de vida, a carapaça; puxões na corda para derrubar
+const GOLEM = { vida: 4000, carapaca: .1, lentidao: .7, puxoes: 8 };   // com 10% de vida, a carapaça; puxões na corda para derrubar
 const LINUS = {
-  vida: 900, barreira: .05, voltaBarreira: .4, reflexao: .1, superball: .05,
+  vida: 3000, barreira: .05, voltaBarreira: .4, reflexao: .1, superball: .05,
   dist: [130, 230], vel: 120, espera: [1.3, 2.1], esperaBarreira: [.8, 1.4],
   raio: { vel: 380, dano: 10 }, xadrez: { lado: 2*T, dano: 18, golpes: 3 }, ampulheta: { comp: 260, larg: 130, dano: 20, aviso: .75 },
 };
 const BOLA_ENERGIA = { custo: 2, vel: 470, alcance: 430, mult: 1.6 };
 const BOI_ESCALA = .8, SELA = 44;   // bois da viagem: tamanho e altura das costas (onde o herói senta)
 const GORDAO = { dano: 10, intervalo: 1.05, alcance: 48, vel: 150 };
+const ERIK = { dano: 8, intervalo: 1.6, alcance: 320 };   // o Erik luta junto, com o arco
+const TELEPORTE = .5;   // o Linus some e aparece em meio segundo (com o aviso no lugar para onde vai)
 const PRECO_MEDICO = { base: 10, porFerido: 15 };
 
 export const sistemaPorto = {
   // ---------- mapa (fixo: feito junto com o resto do mapa) ----------
   tilePorto(x, y){
     const P = PORTO;
+    if (x >= BARREIRA.x0 - 2) return x >= BARREIRA.x0 && x <= BARREIRA.x1 && y >= BARREIRA.y0 && y <= BARREIRA.y1 ? 11 : 10;   // a barreira do Linus (a tempestade)
     if (x >= PORAO.x0 - 2) return x >= PORAO.x0 && x <= PORAO.x1 && y >= PORAO.y0 && y <= PORAO.y1 ? 11 : 10;   // o porão (só nas cutscenes)
     if (x < P.x0 || x > P.x1 || y < 1 || y > MH_ARCO - 2) return 10;
     if (x <= P.terra) {   // terra firme: a estrada até a entrada da cidade e o calçamento da beira do cais
@@ -92,22 +95,33 @@ export const sistemaPorto = {
       const [lx, ly] = px(x, y); this.add.image(lx, ly, 'lampiao').setOrigin(.5, 1).setDepth(ly); this.obstaculos.push({ x: lx, y: ly - 2, r: 5 });
     }
     const [mx] = px(P.x0, 0);
-    this.add.tileSprite(mx, 0, 2*T + 6, MH_ARCO*T, 'muroLaranjaT2').setOrigin(0).setDepth(-89980);
+    this.add.tileSprite(mx, 0, 2*T + 6, MH_ARCO*T, 'muroKaisenT2').setOrigin(0).setDepth(-89980);
     const [ex, ey] = px(P.x0 + 1, P.entrada.y + .5);
     this.add.image(ex, ey + 44, 'portaoKaisenT2').setOrigin(.5, 1).setDepth(ey + 44);
     this.add.text(ex + 46, ey - 68, 'KAISEN', { fontFamily: 'Georgia, serif', fontSize: '15px', fontStyle: 'bold', color: '#3a2410', backgroundColor: '#d8b27a', padding: { x: 6, y: 3 } }).setOrigin(0, .5).setDepth(ey + 45);
     // o porão do navio (só aparece nas cutscenes)
     const [hx0, hy0] = px(PORAO.x0, PORAO.y0), [hx1, hy1] = px(PORAO.x1 + 1, PORAO.y1 + 1);
     this.add.tileSprite(hx0, hy0, hx1 - hx0, hy1 - hy0, 'tabuaPoraoT2').setOrigin(0).setDepth(-99970);
-    const paredes = this.add.graphics().setDepth(-99969);
-    paredes.fillStyle(0x2a1a0e, 1).fillRect(hx0 - 20, hy0 - 90, hx1 - hx0 + 40, 90).fillRect(hx0 - 20, hy0, 20, hy1 - hy0).fillRect(hx1, hy0, 20, hy1 - hy0).fillRect(hx0 - 20, hy1, hx1 - hx0 + 40, 16);
-    paredes.fillStyle(0x3e2814, 1); for (let x = hx0; x < hx1; x += 60) paredes.fillRect(x, hy0 - 90, 10, 90);
     const H = (x, y) => px(PORAO.x0 + x, PORAO.y0 + y);
-    { const [x, y] = H(5, 0); dec.portaPorao = this.add.image(x, y + 2, 'portaPoraoT2').setOrigin(.5, 1).setDepth(y); }
-    { const [x, y] = H(4, 5); dec.bauPorao = this.add.sprite(x, y, 'bau', 0).setScale(1.5).setDepth(y); }
-    { const [x, y] = H(14, 7); dec.ouroPorao = this.add.image(x, y - 6, 'ouroT2').setDepth(y - 8); dec.gradePorao = this.add.image(x, y + 14, 'gradeT2').setOrigin(.5, 1).setDepth(y + 14); }
-    for (const [x, y] of [[1, 14], [2, 15], [18, 2], [19, 3], [18, 15]]) { const [bx, by] = H(x, y); this.add.image(bx, by, 'caixote').setOrigin(.5, .9).setDepth(by); }
-    { const [x, y] = H(10, 1); dec.lanternaPorao = this.add.image(x, y, 'luz').setTint(0xffb050).setBlendMode(Phaser.BlendModes.ADD).setScale(2.2).setAlpha(.35).setDepth(-99960); }
+    // salas pequenas: em cima, a sala da porta emperrada (o baú) e a sala das grades (o ouro); no meio, o corredor; embaixo, a carga
+    const parede = (x0, y0, x1, y1) => {   // parede de madeira vista de frente (face + topo), com a profundidade do pé dela
+      const [a, b] = H(x0, y0), [c2, d] = H(x1, y1), g = this.add.graphics().setDepth(d);
+      if (y1 === y0) { g.fillStyle(0x2a1a0e, 1).fillRect(a, b - 34, c2 - a, 34); g.fillStyle(0x4a2e16, 1).fillRect(a, b - 34, c2 - a, 6); g.fillStyle(0x3a2412, 1); for (let x = a + 14; x < c2; x += 40) g.fillRect(x, b - 28, 3, 28); }
+      else { g.fillStyle(0x2a1a0e, 1).fillRect(a - 6, b - 34, 12, d - b + 34); g.fillStyle(0x4a2e16, 1).fillRect(a - 6, b - 34, 12, 5); }
+      return g;
+    };
+    parede(0, 0, 21, 0);                                     // fundo
+    parede(10.5, 0, 10.5, 8);                                // entre as duas salas
+    parede(0, 8, 3.6, 8); parede(5.4, 8, 14.6, 8); parede(16.4, 8, 21, 8);   // salas / corredor (as portas ficam nos vãos)
+    parede(0, 11.5, 9, 11.5); parede(12, 11.5, 21, 11.5);   // corredor / carga
+    { const [x, y] = H(4.5, 8); dec.portaPorao = this.add.image(x, y, 'portaPoraoT2').setOrigin(.5, 1).setDepth(y + 1); dec.portaPoraoXY = [x, y]; }
+    { const [x, y] = H(4.5, 4.2); dec.bauPorao = this.add.sprite(x, y, 'bau', 0).setScale(1.5).setDepth(y); }
+    { const [x, y] = H(15.5, 3.6); dec.ouroPorao = this.add.image(x, y, 'ouroT2').setDepth(y); const [, gy] = H(0, 5.8); dec.gradePorao = this.add.image(x, gy, 'gradeT2').setOrigin(.5, 1).setDepth(gy); }
+    for (const [x, y] of [[1, 14], [2.2, 15.4], [19, 13.4], [19.6, 15], [18.4, 17.6], [1, 2], [20, 2.2]]) { const [bx, by] = H(x, y); this.add.image(bx, by, 'caixote').setOrigin(.5, .9).setDepth(by); }
+    { const [x, y] = H(10.5, 9.5); dec.lanternaPorao = this.add.image(x, y, 'luz').setTint(0xffb050).setBlendMode(Phaser.BlendModes.ADD).setScale(2.6).setAlpha(.35).setDepth(-99960); }
+    for (const [x, y] of [[4.5, 3], [15.5, 3], [10.5, 15]]) { const [lx, ly] = H(x, y); this.add.image(lx, ly, 'luz').setTint(0xffb050).setBlendMode(Phaser.BlendModes.ADD).setScale(1.6).setAlpha(.25).setDepth(-99960); }
+    { const [bx0, by0] = px(BARREIRA.x0, BARREIRA.y0), [bx1, by1] = px(BARREIRA.x1 + 1, BARREIRA.y1 + 1);
+      this.add.tileSprite(bx0, by0, bx1 - bx0, by1 - by0, 'chaoTempestadeT2').setOrigin(0).setDepth(-99970); }
     dec.escuroPorao = this.add.rectangle((hx0 + hx1)/2, (hy0 + hy1)/2, hx1 - hx0 + 200, hy1 - hy0 + 300, 0x05030a, .5).setDepth(89000);
   },
 
@@ -157,16 +171,21 @@ export const sistemaPorto = {
       g2.fillStyle(0x24343e, 1).fillPoints([{ x: 0, y: 38 }, { x: 18, y: 6 }, { x: 86, y: 6 }, { x: 104, y: 38 }], true); g2.fillStyle(0x3a5a6e, 1).fillPoints([{ x: 6, y: 34 }, { x: 21, y: 10 }, { x: 83, y: 10 }, { x: 98, y: 34 }], true);
       g2.fillStyle(0xd8b27a, 1).fillRect(32, 22, 40, 10); g2.fillStyle(0x3a2410, 1).fillRect(36, 26, 32, 2);
     });
-    tex('muroLaranjaT2', 70, 64, g2 => {   // pedra alaranjada (a muralha de Kaisen)
+    tex('muroKaisenT2', 70, 64, g2 => {   // a muralha de Kaisen: pedra cinza (a muralha alaranjada da estrada é de outra cidade)
+      g2.fillStyle(0x3a3e44, 1).fillRect(0, 0, 70, 64);
+      for (let r = 0; r < 4; r++) for (let k = -1; k < 3; k++) { const x = k*32 + (r % 2)*16; g2.fillStyle([0x8a9098, 0x7a8088, 0x969ca4][(r + k + 3) % 3], 1).fillRoundedRect(x + 1, r*16 + 1, 30, 14, 3); g2.fillStyle(0xb8bec6, .5).fillRect(x + 4, r*16 + 3, 12, 2); }
+      g2.fillStyle(0x1e2024, .5).fillRect(62, 0, 8, 64);
+    });
+    tex('muroLaranjaT2', 70, 64, g2 => {   // pedra alaranjada (da muralha da estrada)
       g2.fillStyle(0x8a4a1a, 1).fillRect(0, 0, 70, 64);
       for (let r = 0; r < 4; r++) for (let k = -1; k < 3; k++) { const x = k*32 + (r % 2)*16; g2.fillStyle([0xd8823a, 0xc87430, 0xe0904a][(r + k + 3) % 3], 1).fillRoundedRect(x + 1, r*16 + 1, 30, 14, 3); g2.fillStyle(0xf0a860, .6).fillRect(x + 4, r*16 + 3, 12, 2); }
       g2.fillStyle(0x5a2a0a, .5).fillRect(62, 0, 8, 64);
     });
-    tex('portaoKaisenT2', 130, 150, g2 => {   // portão na muralha alaranjada
-      g2.fillStyle(0x7a3e12, 1).fillRect(0, 10, 130, 140); g2.fillStyle(0xd8823a, 1).fillRect(4, 14, 122, 132);
-      g2.fillStyle(0xc06a28, 1); for (let y = 14; y < 146; y += 16) g2.fillRect(4, y, 122, 2);
-      g2.fillStyle(0x1a0e06, 1).fillRoundedRect(30, 50, 70, 100, { tl: 35, tr: 35, bl: 0, br: 0 });
-      g2.fillStyle(0x5a2a0a, 1).fillRect(0, 0, 130, 14); for (let x = 0; x < 130; x += 26) g2.fillRect(x, -6, 14, 10);
+    tex('portaoKaisenT2', 130, 150, g2 => {   // o portão de Kaisen (pedra cinza)
+      g2.fillStyle(0x2e3238, 1).fillRect(0, 10, 130, 140); g2.fillStyle(0x8a9098, 1).fillRect(4, 14, 122, 132);
+      g2.fillStyle(0x6a7078, 1); for (let y = 14; y < 146; y += 16) g2.fillRect(4, y, 122, 2);
+      g2.fillStyle(0x0e1014, 1).fillRoundedRect(30, 50, 70, 100, { tl: 35, tr: 35, bl: 0, br: 0 });
+      g2.fillStyle(0x4a4e56, 1).fillRect(0, 0, 130, 14); for (let x = 0; x < 130; x += 26) g2.fillRect(x, -6, 14, 10);
     });
     tex('portaPoraoT2', 44, 70, g2 => { g2.fillStyle(0x1a0e06, 1).fillRect(0, 0, 44, 70); g2.fillStyle(0x5a3a1e, 1).fillRect(3, 3, 38, 67); g2.fillStyle(0x3a2410, 1).fillRect(3, 20, 38, 3).fillRect(3, 48, 38, 3); g2.fillStyle(0xb8b8c0, 1).fillCircle(34, 38, 2.5); });
     tex('gradeT2', 150, 96, g2 => { g2.fillStyle(0x2a2a30, 1).fillRect(0, 0, 150, 8).fillRect(0, 88, 150, 8); for (let x = 4; x < 150; x += 16) { g2.fillStyle(0x3a3a44, 1).fillRect(x, 0, 6, 96); g2.fillStyle(0x7a7a86, 1).fillRect(x + 1, 0, 2, 96); } });
@@ -185,12 +204,29 @@ export const sistemaPorto = {
       for (let r = 0; r < 760/20; r++) for (let k = -1; k < 5; k++) { const x = k*40 + (r % 2)*20; g2.fillStyle([0xd8823a, 0xc87430, 0xe0904a, 0xb8682a][(r*3 + k + 8) % 4], 1).fillRoundedRect(x + 2, r*20 + 2, 36, 16, 3); }
       g2.fillStyle(0x3a1a06, .45).fillRect(0, 0, 18, 760);
     });
+    tex('chaoTempestadeT2', 64, 64, g2 => {   // o chão da barreira: nuvem escura e pesada, com rachaduras de luz
+      g2.fillStyle(0x16101e, 1).fillRect(0, 0, 64, 64);
+      for (const [x, y, r, c] of [[12, 14, 16, 0x221a2e], [44, 10, 14, 0x1e1628], [30, 40, 20, 0x241c30], [56, 52, 12, 0x1c1426], [6, 54, 12, 0x201828]]) g2.fillStyle(c, 1).fillCircle(x, y, r);
+      g2.lineStyle(1, 0x6a5a20, .5).lineBetween(8, 30, 20, 34).lineBetween(20, 34, 26, 46).lineBetween(40, 20, 52, 28);
+    });
     tex('nuvemNegraT2', 96, 64, g2 => { for (let r = 30; r > 0; r -= 3) { g2.fillStyle(0x140a1e, (1 - r/30)*.25 + .05); g2.fillEllipse(48, 32, r*3, r*2); } });
     g.destroy();
   },
 
   // ---------- estado ----------
-  ehPorto(){ return this.area === 'porto' && this.t2 && this.t2.etapa === 'porto' && this.tp; },
+  ehPorto(){ return (this.area === 'porto' || this.area === 'barreira') && this.t2 && this.t2.etapa === 'porto' && this.tp; },
+  // onde a luta acontece agora: o cais ou, depois que o Linus abre a barreira, a área da tempestade
+  arenaPorto(){ return this.tp && this.tp.naBarreira ? BARREIRA : C; },
+
+  // Modo dev: a parte escolhida acabou. O teste termina e volta para o lobby.
+  devConcluido(){
+    if (this.devFeito) return; this.devFeito = true;
+    this.estado = 'cena'; $('missao').textContent = '';
+    this.faixa('Teste concluído! Voltando para o lobby...', 2500);
+    this.time.delayedCall(2600, () => this.scene.restart({ tela: 'lobby' }));
+  },
+  // (modo dev) true quando a fase do porto vai passar da que foi escolhida para testar
+  devAcabou(fase){ return !!(this.modoDev && this.devFasePorto && fase !== this.devFasePorto && (this.devConcluido(), true)); },
 
   // Começa (ou recomeça) o arco do ponto guardado no save.
   retomarPorto(){
@@ -207,7 +243,7 @@ export const sistemaPorto = {
     else this.iniciarMedico(true);
   },
 
-  salvarPorto(fase){ this.t2.porto.fase = fase; this.salvar('vila'); },
+  salvarPorto(fase){ if (this.devAcabou(fase)) return true; this.t2.porto.fase = fase; this.salvar('vila'); return false; },
 
   // Monta o porto do zero (cada fase chama isto e depois põe o que é dela).
   montarPorto(fase){
@@ -234,7 +270,7 @@ export const sistemaPorto = {
     for (const e of [...this.inimigos]) if (e.zona === 'porto') { if (e.boneco) e.boneco.destruir(); this.removerInimigo(e); }
     tp.figs.forEach(f => f && f.destruir && f.destruir()); tp.cogus.forEach(f => f.destruir());
     tp.objs.forEach(o => o && o.destroy && o.destroy());
-    if (tp.gordao) tp.gordao.b.destruir();
+    for (const A of this.aliadosPorto()) A.b.destruir();
     if (tp.crianca) tp.crianca.destruir();
     if (tp.medico) tp.medico.destruir();
     if (tp.dominio) tp.dominio.forEach(o => o.destroy());
@@ -275,11 +311,16 @@ export const sistemaPorto = {
     this.posicionarGrupo(x, y, raio);
     for (const i of this.tp ? this.tp.ocultos : []) this.dadosJogador(i).boneco.c.setVisible(false);
   },
+  // O Gordão (soco) e o Erik (arco) lutam junto com o grupo.
   chamarGordao(x, y){
-    const tp = this.tp; if (tp.gordao) { tp.gordao.x = x; tp.gordao.y = y; return; }
+    const tp = this.tp;
+    if (tp.gordao) { tp.gordao.x = x; tp.gordao.y = y; tp.erik.x = x + 40; tp.erik.y = y; return; }
     tp.gordao = { x, y, r: 12, tSoco: 1, ang: 0, b: new HeroiSprite(this, 'boxeador1', x, y, 0xffffff) };
-    tp.gordao.b.atualizar(0, { anda: false, ang: 0, golpe: -1 });
+    tp.erik = { x: x + 40, y, r: 12, tSoco: 1.5, ang: 0, arco: true, b: new HeroiSprite(this, 'erikSemCapuz', x + 40, y, 0xffffff) };
+    for (const A of this.aliadosPorto()) A.b.atualizar(0, { anda: false, ang: 0, golpe: -1 });
   },
+  aliadosPorto(){ const tp = this.tp; return tp ? [tp.gordao, tp.erik].filter(Boolean) : []; },
+  mostrarAliadosPorto(sim){ for (const A of this.aliadosPorto()) A.b.c.setVisible(sim); },
   deitarCrianca(){
     const tp = this.tp; if (tp.crianca) return;
     const [x, y] = px(PORTO.crianca.x, PORTO.crianca.y);
@@ -311,7 +352,7 @@ export const sistemaPorto = {
   comecarArcoPorto(){
     this.rodarCena(async c => {
       await this.cenaCarrocaQuebra(c);
-      this.salvarPorto('cais');   // daqui em diante, perder a briga do cais volta para a parte em que eles são carregados para fora
+      if (this.salvarPorto('cais')) return;   // daqui em diante, perder a briga do cais volta para a parte em que eles são carregados para fora
       await this.cenaAcordarNavio(c);
     }).then(() => this.iniciarCais(false));
   },
@@ -344,19 +385,17 @@ export const sistemaPorto = {
     await acelera(0, 500);
     await c.fala(this.falaDePorto(['lucas', 'xeno']), '...A carroça quebrou. DE NOVO.');
     await c.fala(this.falaDePorto(['kaiser', 'xeno']), 'Ela já tava fraca desde a queda de antes. Era questão de tempo.');
-    await c.fala('Erik', 'Daqui a carroça não passa. Eu conheço um atalho pelo mato até as terras do Reino Yoru.');
-    await c.fala('Erik', 'Vou na frente procurar a minha filha. A gente se encontra em Astrya. Se cuidem.');
-    await c.fala(this.falaDePorto(['xeno', 'kaiser']), '...Boa sorte, Erik.');
+    await c.fala('Erik', 'Daqui a carroça não passa. Vamos ter que achar outro jeito.');
     // todo mundo desce
     piloto.destruir(); figs.length = 0; segue.remove(); cavalo.anims.pause();
-    const quem = ['kaiser', 'xeno', 'gatovei', 'yone', 'lucas', 'boxeador1', 'cogumelo1', 'cogumelo2'];
+    const quem = ['kaiser', 'erikSemCapuz', 'xeno', 'gatovei', 'yone', 'lucas', 'boxeador1', 'cogumelo1', 'cogumelo2'];
     const desceu = {};
-    quem.forEach((id, k) => { const s = this.figurante(id, CX - 200 + k*36, CY + 74 + (k % 2)*14); s.atualizar(0, { anda: false, ang: 0, golpe: -1 }); desceu[id] = s; figs.push(s); });
+    quem.forEach((id, k) => { const s = this.figurante(id, CX - 230 + k*34, CY + 74 + (k % 2)*14); s.atualizar(0, { anda: false, ang: 0, golpe: -1 }); desceu[id] = s; figs.push(s); });
     if (desceu.yone && this.t2.chifre) desceu.yone.porChifre(true);
     await c.fala(this.falaDePorto(['lucas', 'gatovei']), 'E agora? A pé até Astrya vai levar semanas.');
     // os bois na estrada
     // (a folha dos bois: 3 cores, 6 quadros andando cada; src/dados/arteMonstros.json)
-    const CORES = ['marrom', 'malhado', 'cinza', 'marrom', 'cinza', 'malhado'], BASE = { cinza: 0, marrom: 6, malhado: 12 };
+    const CORES = ['marrom', 'malhado', 'cinza', 'malhado', 'cinza'], BASE = { cinza: 0, marrom: 6, malhado: 12 };
     const bois = CORES.map((cor, i) => { const b = this.add.sprite(CX + 300 + i*80, CY - 10 + (i % 3)*30, 'boi', BASE[cor]).setOrigin(.5, .9).setScale(BOI_ESCALA).setFlipX(true).setDepth(CY + (i % 3)*30); b.cor = cor; objs.push(b); return b; });
     const andarBoi = (b, sim) => { if (sim) b.play('boi_' + b.cor, true); else { b.stop(); b.setFrame(BASE[b.cor]); } };
     bois.forEach((b, i) => { andarBoi(b, true); this.tweens.add({ targets: b, x: CX + 170 + i*74, duration: 1800, ease: 'Sine.easeOut', onComplete: () => andarBoi(b, false) }); });
@@ -379,19 +418,19 @@ export const sistemaPorto = {
     // todo mundo monta
     cam.fadeOut(500, 0, 0, 0); await c.espera(550);
     car.setVisible(false); cavalo.setVisible(false); roda.setVisible(false);
-    const montaria = ['kaiser', 'xeno', 'gatovei', 'yone', 'lucas', 'boxeador1'];
-    const filas = montaria.map((id, i) => {
-      const b = bois[i], x = CX - 220 + (i % 3)*170, y = CY - 30 + Math.floor(i/3)*70;
-      b.setFlipX(false).setPosition(x, y).setDepth(y); const s = desceu[id]; if (s) s.c.setPosition(x - 4, y - SELA).setDepth(y + 1);
-      return { b, s, y };
+    // cinco bois: Yone e Xeno, Kaiser e Erik (no boi que ele amansou), o Gordão, os dois homens cogumelo, Lucas e Gatovei
+    const montaria = [['yone', 'xeno'], ['kaiser', 'erikSemCapuz'], ['boxeador1'], ['cogumelo1', 'cogumelo2'], ['lucas', 'gatovei']];
+    const filas = [];
+    montaria.forEach((ids, i) => {
+      const b = bois[i], x = CX - 260 + (i % 3)*190, y = CY - 40 + Math.floor(i/3)*80;
+      b.setFlipX(false).setPosition(x, y).setDepth(y);
+      ids.forEach((id, k) => { const s = desceu[id]; if (s) s.c.setPosition(x + 10 - k*22, y - SELA + k*2).setDepth(y + 2 - k); filas.push({ b, s, y, dy: k*2 }); });
     });
-    if (desceu.cogumelo1) desceu.cogumelo1.c.setPosition(filas[5].b.x - 24, filas[5].y - SELA + 2).setDepth(filas[5].y + 2);   // os dois homens cogumelo vão na garupa do Gordão
-    if (desceu.cogumelo2) desceu.cogumelo2.c.setPosition(filas[5].b.x - 40, filas[5].y - SELA + 4).setDepth(filas[5].y + 2);
-    const garupa = ['cogumelo1', 'cogumelo2'].map(id => desceu[id]).filter(Boolean);
     const balanco = this.time.addEvent({ delay: 16, loop: true, callback: () => {
       const t = this.time.now/90;
-      filas.forEach((f, i) => { const anda = P.vel > 20, dy = anda ? Math.sin(t + i)*2 : 0; f.b.y = f.y + dy; if (f.s) f.s.c.y = f.y - SELA + dy; if (anda !== f.andando) { f.andando = anda; andarBoi(f.b, anda); if (f.b.anims) f.b.anims.timeScale = .7 + P.vel/400; } });
-      garupa.forEach((s, k) => { s.c.y = filas[5].y - SELA + 2 + (k ? 2 : 0) + (P.vel > 20 ? Math.sin(t + 5)*2 : 0); });
+      const anda = P.vel > 20;
+      bois.forEach((b, i) => { const dy = anda ? Math.sin(t + i)*2 : 0; b.y = (b.y0 ?? (b.y0 = b.y)) + dy; if (anda !== b.andando) { b.andando = anda; andarBoi(b, anda); } if (b.anims) b.anims.timeScale = .7 + P.vel/400; });
+      filas.forEach(f => { if (f.s) f.s.c.y = f.b.y - SELA + f.dy; });
     } });
     cam.centerOn(CX, CY); cam.fadeIn(600, 0, 0, 0);
     await acelera(250, 900);
@@ -417,7 +456,6 @@ export const sistemaPorto = {
     await c.fala(this.falaDePorto(['yone', 'kaiser']), '...Ouviram isso?');
     som('vento'); cam.flash(300, 255, 255, 255); await c.espera(200);
     filas.forEach((f, i) => { if (f.s) this.time.delayedCall(i*120, () => { f.s.c.setAngle(90); som('passo'); }); });
-    garupa.forEach(s => s.c.setAngle(90));
     await c.espera(900);
     cam.fadeOut(900, 0, 0, 0); await c.espera(1000);
     balanco.remove(); galope.remove();
@@ -430,16 +468,17 @@ export const sistemaPorto = {
     const cam = this.cameras.main;
     const H = (x, y) => px(PORAO.x0 + x, PORAO.y0 + y);
     this.area = 'porao'; this.ajustarCamera(); this.desenharNoite();
-    const dec = this.decorPorto; dec.escuroPorao.setAlpha(.82); dec.portaPorao.setAngle(0).setPosition(...H(5, 0)).y += 2;
-    const ids = ['kaiser', 'xeno', 'gatovei', 'yone', 'lucas', 'boxeador1', 'cogumelo1', 'cogumelo2'];
-    const figs = ids.map((id, k) => { const [x, y] = H(5 + (k % 4)*3.2, 9 + Math.floor(k/4)*3); const s = this.figurante(id, x, y); s.c.setAngle(90); if (id === 'yone' && this.t2.chifre) s.porChifre(true); return s; });
+    const dec = this.decorPorto; dec.escuroPorao.setAlpha(.82); this.fecharPortaPorao();
+    const ids = ['kaiser', 'xeno', 'gatovei', 'yone', 'lucas', 'erikSemCapuz', 'boxeador1', 'cogumelo1', 'cogumelo2'];
+    const figs = ids.map((id, k) => { const [x, y] = H(5 + (k % 5)*2.8, 13.6 + Math.floor(k/5)*2.6); const s = this.figurante(id, x, y); s.c.setAngle(90); if (id === 'yone' && this.t2.chifre) s.porChifre(true); return s; });
     const cordas = this.add.graphics().setDepth(89001); cordas.lineStyle(3, 0xc8a060, 1);
     for (const s of figs) { cordas.lineBetween(s.c.x - 16, s.c.y - 8, s.c.x - 16, s.c.y + 8); cordas.lineBetween(s.c.x + 4, s.c.y - 8, s.c.x + 4, s.c.y + 8); }
-    const [cx, cy] = H(10, 9); cam.stopFollow(); cam.centerOn(cx, cy);
+    const [cx, cy] = H(10.5, 14.5); cam.stopFollow(); cam.centerOn(cx, cy);
     this.esconderGrupo(true);
     cam.fadeIn(1400, 0, 0, 0); await c.espera(1400);
     await c.fala(this.falaDePorto(['gatovei', 'lucas']), '...Onde a gente tá, gente?');
-    await c.fala(this.falaDePorto(['xeno', 'kaiser']), 'Não sei... mas isso aqui parece madeira. E tá tudo balançando.');
+    await c.fala(this.falaDePorto(['xeno', 'kaiser']), 'Não sei... mas isso aqui parece madeira. E tá tudo balançando. A gente tá num BARCO.');
+    await c.fala('Erik', 'Quem pegou a gente na muralha trouxe a gente pelo mar. Sabe-se lá pra onde.');
     await c.fala('Gordão', 'Que cheiro de peixe...');
     await c.fala(this.falaDePorto(['lucas', 'xeno']), 'Tão todos amarrados? A gente precisa se desamarrar.');
     som('passo'); await c.espera(400); som('passo');
@@ -451,6 +490,7 @@ export const sistemaPorto = {
 
   // ---------- a briga no cais ----------
   iniciarCais(recomeco){
+    if (this.devFeito) return;
     const tp = this.montarPorto('cais');
     this.rodarCena(async c => {
       const cam = this.cameras.main;
@@ -459,7 +499,7 @@ export const sistemaPorto = {
       const [qx, qy] = px(C.x1 - 6, PORTO.prancha.y);
       const [sx, sy] = px(PORTO.prancha.x1 + 2, PORTO.prancha.y);
       this.esconderGrupo(true); cam.stopFollow(); cam.centerOn(qx + 120, qy);
-      const ids = ['yone', 'kaiser', 'xeno', 'gatovei', 'lucas', 'boxeador1'];
+      const ids = ['yone', 'kaiser', 'xeno', 'gatovei', 'lucas', 'erikSemCapuz', 'boxeador1'];
       const filas = ids.map((id, k) => {
         const leva = this.figurante(k % 2 ? 'contrabandista2' : 'contrabandista1', sx + k*70, sy + (k % 2 ? 22 : -14));
         const corpo = this.figurante(id, leva.c.x, leva.c.y - 26); corpo.c.setAngle(90).setScale(.9); if (id === 'yone' && this.t2.chifre) corpo.porChifre(true);
@@ -470,7 +510,7 @@ export const sistemaPorto = {
         const alvoX = qx - 40 - k*50, alvoY = qy + (k % 3 - 1)*40, o = { x: f.leva.c.x, y: f.leva.c.y }, ang = Math.PI;
         this.tweens.add({ targets: o, x: alvoX, y: alvoY, duration: 2600 + k*120, onUpdate: () => { f.leva.c.setPosition(o.x, o.y).setDepth(o.y); f.leva.atualizar(1/60, { anda: true, vel: 70, ang, golpe: -1 }); f.corpo.c.setPosition(o.x, o.y - 26).setDepth(o.y + 1); }, onComplete: () => { f.leva.atualizar(0, { anda: false, ang, golpe: -1 }); ok(); } });
       })));
-      await c.fala('Contrabandista', 'Esses aí vão render um bom dinheiro. Larga eles ali no cais.');
+      await c.fala('Contrabandista', 'Pronto, chegamos em Kaisen. Esses aí vão render um bom dinheiro. Larga eles ali no cais.');
       // o Yone estoura as cordas
       const fy = filas[0];
       cam.shake(300, .012); som('soco'); this.particulas.setParticleTint(0xc8a060); this.particulas.explode(14, fy.corpo.c.x, fy.corpo.c.y);
@@ -491,6 +531,7 @@ export const sistemaPorto = {
       this.esconderGrupo(false); this.grupoEm(qx - 120, qy, 60);
       for (const o of pos) { const q = this.quemE(o.id); if (q) { q.p.x = o.x; q.p.y = o.y; q.boneco.c.setPosition(o.x, o.y); } }
       const g = pos.find(o => o.id === 'boxeador1'); this.chamarGordao(g.x, g.y);
+      const er = pos.find(o => o.id === 'erikSemCapuz'); if (er) { this.tp.erik.x = er.x; this.tp.erik.y = er.y; }
       cam.startFollow(this.boneco.c, true, .12, .12);
     }).then(() => this.comecarLutaCais(recomeco));
   },
@@ -561,7 +602,8 @@ export const sistemaPorto = {
       const cam = this.cameras.main;
       await c.espera(600);
       await c.fala(this.falaDePorto(['kaiser', 'xeno']), 'Fiquem quietos, pra não chamar mais deles.');
-      await c.fala(this.falaDePorto(['xeno', 'gatovei']), 'Onde é que a gente tá? Isso é um porto...');
+      await c.fala(this.falaDePorto(['xeno', 'gatovei']), 'Onde é que a gente tá? Isso é um porto... Eles trouxeram a gente de navio enquanto a gente tava desmaiado.');
+      await c.fala(this.falaDePorto(['gatovei', 'lucas']), 'Aquela muralha alaranjada ficou lá pra trás, então.');
       await c.fala(this.falaDePorto(['lucas', 'kaiser']), 'Eu quero ver o que tem naquele navio. Yone, Kaiser, vocês vêm comigo.');
       await c.fala(this.falaDePorto(['xeno', 'gatovei']), 'Então eu, o Gatovei e o Gordão vamos descobrir onde a gente tá. Cuidado lá dentro.');
       await this.cenaNavio(c);
@@ -573,48 +615,55 @@ export const sistemaPorto = {
     const cam = this.cameras.main, dec = this.decorPorto;
     const H = (x, y) => px(PORAO.x0 + x, PORAO.y0 + y);
     cam.fadeOut(600, 0, 0, 0); await c.espera(650);
-    this.esconderGrupo(true); if (this.tp.gordao) this.tp.gordao.b.c.setVisible(false);
+    this.esconderGrupo(true); this.mostrarAliadosPorto(false);
     this.area = 'porao'; this.ajustarCamera(); this.desenharNoite();
-    dec.escuroPorao.setAlpha(.38); dec.bauPorao.setFrame(0); dec.portaPorao.setAngle(0).setPosition(...H(5, 0)).y += 2; dec.gradePorao.clearTint();
-    const [ex, ey] = H(10, 14);
-    const L = this.figurante('lucas', ex - 40, ey), Y = this.figurante('yone', ex, ey + 10), K = this.figurante('kaiser', ex + 40, ey);
+    dec.escuroPorao.setAlpha(.38); dec.bauPorao.setFrame(0); this.fecharPortaPorao(); dec.gradePorao.clearTint();
+    // entram pela carga e sobem para o corredor
+    const [ex, ey] = H(10.5, 12.6);
+    const L = this.figurante('lucas', ex - 30, ey), Y = this.figurante('yone', ex, ey + 14), K = this.figurante('kaiser', ex + 30, ey);
     if (this.t2.chifre) Y.porChifre(true);
-    const figs = [L, Y, K], andar = (s, x, y, vel = 80) => this.andarAte(s, { x: s.c.x, y: s.c.y }, x, y, vel);
-    cam.stopFollow(); cam.centerOn(...H(10, 8)); cam.fadeIn(600, 0, 0, 0); await c.espera(600);
-    // a porta emperrada
-    const [dx, dy] = H(5, 1.2);
-    await andar(L, dx, dy + 30);
+    const figs = [L, Y, K], andar = (s, x, y, vel = 90) => this.andarAte(s, { x: s.c.x, y: s.c.y }, x, y, vel);
+    cam.stopFollow(); cam.centerOn(...H(10.5, 7.5)); cam.fadeIn(600, 0, 0, 0); await c.espera(600);
+    await Promise.all([andar(L, ...H(8, 9.6)), andar(Y, ...H(9.5, 10)), andar(K, ...H(11.5, 9.8))]);
+    await c.fala(NOME('kaiser'), 'Um corredor... e duas salas. Cada um olha uma?');
+    // a sala da esquerda: a porta emperrada
+    const [dx, dy] = H(4.5, 9.1);
+    await andar(L, dx, dy);
     await c.fala(NOME('lucas'), 'Essa porta tá emperrada... não abre de jeito nenhum.');
-    await andar(Y, dx + 36, dy + 40, 100);
+    await andar(L, dx - 34, dy + 6); await andar(Y, dx, dy + 4, 110);
     await c.fala(NOME('yone'), 'Sai da frente.');
     som('soco'); cam.shake(350, .02);
-    this.tweens.add({ targets: dec.portaPorao, angle: -80, x: dec.portaPorao.x - 40, y: dec.portaPorao.y + 30, duration: 300 });
+    this.tweens.add({ targets: dec.portaPorao, angle: -70, y: dec.portaPorao.y - 46, alpha: .7, duration: 300 });
     await c.espera(400);
     await c.fala(NOME('lucas'), '...Ou isso.');
-    // o baú: a corda e a criança
-    const [bx, by] = H(4, 5);
-    await andar(L, bx + 10, by + 34); await andar(Y, bx + 46, by + 30);
+    // dentro da sala arrombada: o baú, a corda e a criança
+    const [bx, by] = H(4.5, 4.2);
+    await andar(Y, ...H(4.5, 7)); await andar(Y, bx + 30, by + 22);
+    await andar(L, ...H(4.5, 7)); await andar(L, bx - 6, by + 30);
     som('bau'); dec.bauPorao.setFrame(1);
     await c.fala(NOME('lucas'), 'Uma corda... e... GENTE! TEM UMA CRIANÇA AQUI DENTRO!');
     const cri = this.criancaDeitada(bx, by - 2); cri.c.setDepth(by + 2); figs.push(cri);
     await c.fala(NOME('yone'), 'Tá respirando. Desacordada.');
     await c.fala(NOME('lucas'), 'Ela tem... um chifre na cabeça.');
     await c.fala(NOME('yone'), '...Descendente de demônio.');
-    // as grades com ouro
-    const [gx, gy] = H(14, 7);
-    await andar(K, gx, gy + 60);
+    // a outra sala: as grades com o ouro (o Kaiser foi sozinho)
+    const [gx, gy] = H(15.5, 5.8);
+    cam.pan(...H(13, 6), 600);
+    await andar(K, ...H(15.5, 9.2)); await andar(K, gx, gy + 26);
     await c.fala(NOME('kaiser'), 'Ei... olhem isso. Atrás das grades. É OURO. Muito ouro.');
     await c.fala(NOME('kaiser'), 'Se eu esticar o braço... quase... quase...');
     som('alarme'); dec.gradePorao.setTint(0xff6a6a); cam.shake(600, .015);
     await c.fala(NOME('lucas'), 'KAISER, O QUE VOCÊ FEZ?!');
     // o chão se parte e sai um mini golem
-    const rach = this.add.graphics().setDepth(gy + 30); rach.lineStyle(3, 0x0a0604, 1);
-    for (let k = 0; k < 7; k++) { const a = k*.9; rach.lineBetween(gx, gy + 70, gx + Math.cos(a)*60, gy + 70 + Math.sin(a)*24); }
+    const [rx, ry] = H(13.2, 7);
+    const rach = this.add.graphics().setDepth(ry - 20); rach.lineStyle(3, 0x0a0604, 1);
+    for (let k = 0; k < 7; k++) { const a = k*.9; rach.lineBetween(rx, ry, rx + Math.cos(a)*44, ry + Math.sin(a)*18); }
     som('explosao'); await c.espera(500);
-    const mini = this.add.sprite(gx, gy + 76, 'golemAnciao', 0).setOrigin(.5, .9).setScale(.16).setDepth(gy + 80);
+    await andar(K, gx + 44, gy + 40, 140);
+    const mini = this.add.sprite(rx, ry + 4, 'golemAnciao', 0).setOrigin(.5, .9).setScale(.16).setDepth(ry + 4);
     if (this.anims.exists('golemAnciao_parado')) mini.play('golemAnciao_parado');
     await c.fala(NOME('kaiser'), '...Ah. Que fofinho.');
-    this.tweens.add({ targets: mini, scale: .55, duration: 1600, ease: 'Quad.easeIn' }); som('rugido'); cam.shake(1600, .01);
+    this.tweens.add({ targets: mini, scale: .42, duration: 1600, ease: 'Quad.easeIn' }); som('rugido'); cam.shake(1600, .01);
     await c.espera(1100);
     await c.fala(NOME('kaiser'), 'Ele tá... crescendo... CORRE!');
     await c.fala(NOME('lucas'), 'Pega a criança e a corda! VAI, VAI, VAI!');
@@ -636,15 +685,18 @@ export const sistemaPorto = {
     cam.fadeOut(500, 0, 0, 0); await c.espera(550);
   },
 
+  fecharPortaPorao(){ const d = this.decorPorto; d.portaPorao.setAngle(0).setAlpha(1).setPosition(...d.portaPoraoXY); },
+
   // ---------- o guarda do porto ----------
   iniciarGuarda(recomeco){
+    if (this.devFeito) return;
+    if (this.salvarPorto('guarda')) return;
     const tp = this.montarPorto('guarda');
-    this.salvarPorto('guarda');
     tp.fase = 'guarda';
     this.esconderTrio();
     const [x, y] = px(C.x0 + 4, PORTO.prancha.y);
     this.grupoEm(x, y, 50); this.esconderGrupo(false); this.esconderTrio(); this.chamarGordao(x - 40, y + 40);
-    if (this.tp.gordao) this.tp.gordao.b.c.setVisible(true);
+    this.mostrarAliadosPorto(true);
     this.deitarCrianca(); tp.crianca.c.setVisible(false);   // (ainda com o trio, perto do navio)
     const [gx, gy] = px(PORTO.guarita.x, PORTO.guarita.y + .9);
     tp.guarda = this.figurante('guardaPorto', gx + 30, gy + 4); tp.figs.push(tp.guarda);
@@ -663,8 +715,9 @@ export const sistemaPorto = {
       await c.fala(this.falaDePorto(['xeno', 'gatovei']), 'A gente foi sequestrado! Uns contrabandistas pegaram a gente na estrada e trouxeram pra cá num navio!');
       await c.fala(this.falaDePorto(['gatovei', 'xeno']), 'A gente acabou de dar uma surra neles lá no cais!');
       await c.fala('Guarda do porto', 'CONTRABANDISTAS?! No MEU porto?! Debaixo do meu nariz?!');
-      await c.fala('Guarda do porto', 'Eu... eu preciso avisar a cidade. Vocês estão em Kaisen, a cidade da muralha alaranjada.');
-      await c.fala('Gordão', 'Então a muralha era daqui...');
+      await c.fala('Guarda do porto', 'Eu... eu preciso avisar a cidade. Vocês estão em Kaisen, a cidade do porto.');
+      await c.fala('Erik', 'Kaisen? Então eles trouxeram a gente pelo mar, pra longe daquela muralha alaranjada.');
+      await c.fala('Guarda do porto', 'Muralha alaranjada? Isso fica a dias de viagem daqui, do outro lado da baía. Esses contrabandistas vão pagar caro.');
       await c.fala('Guarda do porto', 'Esperem os seus colegas no porto. Eu vou chamar reforço!');
     }).then(() => {
       tp.fase = 'esperar'; tp.tEspera = 8;
@@ -710,6 +763,7 @@ export const sistemaPorto = {
   },
 
   iniciarGolem(recomeco, semMontar){
+    if (this.devFeito) return;
     const tp = semMontar ? this.tp : this.montarPorto('golem');
     tp.fase = 'golem';
     if (!semMontar) {
@@ -719,6 +773,7 @@ export const sistemaPorto = {
     const [gx0, gy0] = [this.p.x - 60, this.p.y + 40]; this.chamarGordao(gx0, gy0);
     const [ax, ay] = px(C.x1 - 7, PORTO.prancha.y);
     const e = this.adicionarInimigo('golemAnciao', 'porto', ax, ay);
+    e.vida = e.max = Math.round(GOLEM.vida*(e.multGrupo || 1));
     e.semRespawn = true; e.M = { ...e.M, alcance: 9999, pisao: { ...e.M.pisao } };
     e.aoFerir = q => this.feridaGolem(q);
     e.aoMorrer = () => {};   // (só cai com a corda)
@@ -793,6 +848,7 @@ export const sistemaPorto = {
     this.rodarCena(async c => {
       const cam = this.cameras.main;
       const i = this.inimigos.indexOf(e); if (i >= 0) this.inimigos.splice(i, 1);
+      if (e.avisoPisao) { e.avisoPisao.destroy(); e.avisoPisao = null; }
       // a corda aperta as pernas e ele cai
       const laco = this.add.graphics().setDepth(e.y + 5); tp.objs.push(laco);
       laco.lineStyle(4, 0xc8a060, 1).strokeEllipse(e.x, e.y - 8, 70, 22);
@@ -843,6 +899,7 @@ export const sistemaPorto = {
 
   // ---------- o Linus ----------
   iniciarLinus(recomeco, semMontar){
+    if (this.devFeito) return;
     const tp = semMontar ? this.tp : this.montarPorto('linus');
     tp.fase = 'linus';
     if (!semMontar) {
@@ -900,9 +957,14 @@ export const sistemaPorto = {
       return true;
     }
     if (L.acao === 'teleporte') {
-      if (L.t > 0) return true;
-      this.teleportarLinus(e);
-      L.n--; L.t = .38;
+      if (L.tele) {   // sumindo: o aviso brilha onde ele vai aparecer
+        L.tele.t -= dt; const k = 1 - L.tele.t/TELEPORTE;
+        L.tele.aviso.setScale(.4 + k*.8).setAlpha(.4 + .5*Math.sin(k*20));
+        if (e.boneco) e.boneco.c.setAlpha(1 - k);
+        if (L.tele.t > 0) return true;
+        this.chegarTeleporte(e); L.n--; L.t = .3;
+      } else if (L.t > 0) return true;
+      else { this.teleportarLinus(e); return true; }
       if (L.n <= 0) { L.acao = Math.random() < .5 ? 'raios' : null; L.nRaios = 2; L.t = L.acao ? .3 : esp[0] + Math.random()*(esp[1] - esp[0]); }
       return true;
     }
@@ -923,20 +985,29 @@ export const sistemaPorto = {
     else this.ampulhetaLinus(e);
   },
 
+  // O teleporte dura meio segundo: o Linus se desfaz onde está e um círculo de raios brilha onde ele vai aparecer.
   teleportarLinus(e){
-    const [x0, y0] = [e.x, e.y];
+    const A = this.arenaPorto(), [x0, y0] = [e.x, e.y];
     let x = e.x, y = e.y;
     for (let k = 0; k < 30; k++) {
-      x = (C.x0 + 1.5 + Math.random()*(C.x1 - C.x0 - 2))*T; y = (C.y0 + 1.5 + Math.random()*(C.y1 - C.y0 - 2))*T;
+      x = (A.x0 + 1.5 + Math.random()*(A.x1 - A.x0 - 2))*T; y = (A.y0 + 1.5 + Math.random()*(A.y1 - A.y0 - 2))*T;
       if (Math.hypot(x - x0, y - y0) > 160 && !this.bloqueado(x, y, 14) && this.heroisVivos().every(i => { const q = this.dadosJogador(i).p; return Math.hypot(q.x - x, q.y - y) > 90; })) break;
     }
-    this.particulas.setParticleTint(0xfff04a); this.particulas.explode(18, x0, y0 - 20);
-    const fant = this.add.sprite(x0, y0, 'linus', 12).setOrigin(.5, .9).setDepth(y0).play('linus_some');   // (o corpo se desfaz onde estava)
-    this.time.delayedCall(300, () => fant.destroy());
-    if (e.boneco && e.boneco.pose === null) { e.boneco.posar('aparece'); this.time.delayedCall(300, () => { if (e.boneco && e.boneco.pose === 'aparece') e.boneco.posar(null); }); }
-    e.x = x; e.y = y; e.kx = e.ky = 0;
-    this.particulas.explode(18, x, y - 20); som('portal');
-    this.raioNoChao(x0, y0, .25); this.raioNoChao(x, y, .25);
+    this.particulas.setParticleTint(0xfff04a); this.particulas.explode(14, x0, y0 - 20);
+    if (e.boneco) e.boneco.posar('some');
+    const aviso = this.add.image(x, y - 4, 'luz').setTint(0xfff04a).setBlendMode(Phaser.BlendModes.ADD).setScale(.4).setDepth(-89000);
+    const anel = this.add.circle(x, y, 26, 0xfff04a, .12).setStrokeStyle(3, 0xfff04a, .9).setDepth(-88990);
+    this.tweens.add({ targets: anel, radius: 10, duration: TELEPORTE*1000 });
+    e.L.tele = { x, y, t: TELEPORTE, aviso, anel };
+    som('portal');
+  },
+  chegarTeleporte(e){
+    const L = e.L, t = L.tele; if (!t) return;
+    this.raioNoChao(e.x, e.y, .25);
+    e.x = t.x; e.y = t.y; e.kx = e.ky = 0;
+    t.aviso.destroy(); t.anel.destroy(); L.tele = null;
+    this.particulas.setParticleTint(0xfff04a); this.particulas.explode(18, e.x, e.y - 20); this.raioNoChao(e.x, e.y, .25); som('magia');
+    if (e.boneco) { e.boneco.c.setAlpha(1); e.boneco.posar('aparece'); this.time.delayedCall(300, () => { if (e.boneco && e.boneco.pose === 'aparece') e.boneco.posar(null); }); }
   },
 
   // raio pequeno, de longe, na direção do herói mais perto
@@ -953,7 +1024,7 @@ export const sistemaPorto = {
     const L = e.L, X = LINUS.xadrez, tp = this.tp;
     L.acao = 'xadrez'; L.parado = true;
     let par = Math.random() < .5 ? 0 : 1, golpes = L.fase2 ? X.golpes + 1 : X.golpes;
-    const [x0, y0] = px(C.x0, C.y0), [x1, y1] = px(C.x1 + 1, C.y1 + 1), lado = L.fase2 ? X.lado*.75 : X.lado;
+    const A = this.arenaPorto(), [x0, y0] = px(A.x0, A.y0), [x1, y1] = px(A.x1 + 1, A.y1 + 1), lado = L.fase2 ? X.lado*.75 : X.lado;
     const desenhar = (alpha) => {
       const g = tp.gXadrez; g.clear();
       for (let y = y0, r = 0; y < y1; y += lado, r++) for (let x = x0, k = 0; x < x1; x += lado, k++) if ((r + k) % 2 === par) g.fillStyle(0xff2020, alpha).fillRect(x, y, Math.min(lado, x1 - x), Math.min(lado, y1 - y));
@@ -1025,11 +1096,13 @@ export const sistemaPorto = {
       e.boneco.posar('ergue');
       await c.fala('Linus', 'ABRIR BARREIRA!');
       cam.flash(500, 20, 0, 40); cam.shake(800, .02); som('barreira');
-      this.abrirDominio();
+      cam.fadeOut(500, 10, 0, 20); await c.espera(550);
+      this.irParaBarreira(e);
       e.vida = Math.round(e.max*LINUS.voltaBarreira); L.fase2 = true;
       $('chefe').classList.add('furia');
-      await c.espera(700);
-      await c.fala(this.falaDePorto(['gatovei', 'lucas']), 'Que lugar é esse?! O cais sumiu... é tudo nuvem preta!');
+      cam.centerOn(e.x, e.y); cam.fadeIn(700, 10, 0, 20);
+      await c.espera(800);
+      await c.fala(this.falaDePorto(['gatovei', 'lucas']), 'Que lugar é esse?! O cais sumiu... é tudo nuvem preta e tempestade!');
       await c.fala('Linus', 'Se vocês não sabem, toda barreira tem um acerto garantido. Ou seja: vocês não podem desviar do meu ataque mais forte.');
       // o raio mestre mira no Yone
       const [mx, my] = [e.x - 200, e.y + 20];
@@ -1097,12 +1170,32 @@ export const sistemaPorto = {
     this.faixa(`${NOME('gatovei')} aprendeu a superball de energia: Senkai e logo depois o ataque lançam uma bola de energia (${BOLA_ENERGIA.custo} sk), com ou sem a bola na mão.`, 7000);
   },
 
-  // a barreira: o cais vira um lugar feito de nuvens negras
+  // A barreira: todo mundo vai para a área da tempestade (fora do porto), um lugar feito de nuvens negras.
+  irParaBarreira(e){
+    const tp = this.tp; tp.naBarreira = true;
+    const B = BARREIRA, [cx, cy] = px((B.x0 + B.x1)/2, (B.y0 + B.y1)/2);
+    this.area = 'barreira'; this.ajustarCamera(); this.desenharNoite();
+    for (const b of this.projPorto) b.spr.destroy(); this.projPorto = [];
+    if (e.L.tele) { e.L.tele.aviso.destroy(); e.L.tele.anel.destroy(); e.L.tele = null; if (e.boneco) e.boneco.c.setAlpha(1); }
+    e.x = cx + 180; e.y = cy; e.kx = e.ky = 0;
+    this.grupoEm(cx - 180, cy, 60);
+    this.chamarGordao(cx - 230, cy + 60);
+    this.abrirDominio();
+  },
+  // e volta para o cais no fim da luta
+  voltarDaBarreira(){
+    const tp = this.tp; tp.naBarreira = false;
+    if (tp.dominio) { tp.dominio.forEach(o => o.destroy ? o.destroy() : o.remove && o.remove()); tp.dominio = null; }
+    this.area = 'porto'; this.ajustarCamera(); this.desenharNoite();
+  },
+
   abrirDominio(){
     const tp = this.tp; if (tp.dominio) return;
-    const [x0, y0] = px(C.x0, C.y0), [x1, y1] = px(C.x1 + 1, C.y1 + 1), W = x1 - x0, H = y1 - y0;
+    const A = this.arenaPorto(), [x0, y0] = px(A.x0, A.y0), [x1, y1] = px(A.x1 + 1, A.y1 + 1), W = x1 - x0, H = y1 - y0;
     const L = tp.dominio = [];
-    L.push(this.add.rectangle(x0 + W/2, y0 + H/2, W + 1400, H + 1000, 0x0c0616, .62).setDepth(-89500));
+    L.push(this.add.rectangle(x0 + W/2, y0 + H/2, W + 1400, H + 1000, 0x0c0616, .3).setDepth(-89500));
+    // chuva caindo em toda a área
+    L.push(this.add.particles(0, 0, 'faisca', { x: { min: x0 - 200, max: x1 + 200 }, y: y0 - 300, lifespan: 900, speedY: { min: 700, max: 900 }, speedX: -120, scaleX: .25, scaleY: 1.6, alpha: { start: .5, end: .2 }, tint: 0x8aa0c8, frequency: 8, quantity: 3 }).setDepth(89400));
     for (let k = 0; k < 46; k++) {
       const borda = k < 30, a = k/30*Math.PI*2;
       const x = borda ? x0 + W/2 + Math.cos(a)*(W/2 + 40) : x0 + Math.random()*W, y = borda ? y0 + H/2 + Math.sin(a)*(H/2 + 40) : y0 + Math.random()*H;
@@ -1110,7 +1203,7 @@ export const sistemaPorto = {
       this.tweens.add({ targets: n, x: x + (Math.random() - .5)*60, y: y + (Math.random() - .5)*30, duration: 3000 + Math.random()*3000, yoyo: true, repeat: -1 });
       L.push(n);
     }
-    L.push(this.time.addEvent({ delay: 2400, loop: true, callback: () => { if (Math.random() < .6) this.raioNoChao(x0 + Math.random()*W, y0 + Math.random()*H, .2); } }));
+    L.push(this.time.addEvent({ delay: 1600, loop: true, callback: () => { if (Math.random() < .7) { this.raioNoChao(x0 + Math.random()*W, y0 + Math.random()*H, .2); if (Math.random() < .4) this.cameras.main.flash(80, 60, 50, 90); som('explosao'); } } }));
     this.musicaForcada = 'aquele';
   },
 
@@ -1138,7 +1231,7 @@ export const sistemaPorto = {
       e.aura.stop(); e.brilho.setVisible(false);
       som('magia'); this.tweens.add({ targets: luz, y: e.y - 140, scale: 1.1, duration: 1200 });
       e.boneco.posar('cansado'); e.boneco.c.setAngle(90); await c.espera(1200);
-      this.particulas.setParticleTint(0xfff04a); for (let k = 0; k < 3; k++) this.time.delayedCall(k*200, () => this.particulas.explode(24, luz.x + (Math.random() - .5)*40, luz.y));
+      this.particulas.setParticleTint(0xfff04a); for (let k = 0; k < 3; k++) this.time.delayedCall(k*200, () => { if (luz.active) this.particulas.explode(24, luz.x + (Math.random() - .5)*40, luz.y); });
       this.tweens.add({ targets: luz, alpha: 0, scale: 2.4, duration: 900, onComplete: () => luz.destroy() });
       await c.espera(1000);
       // a criança fica (desacordada) e o Linus sai da luta
@@ -1146,8 +1239,15 @@ export const sistemaPorto = {
       e.aura.destroy(); e.brilho.destroy(); e.s.destroy(); e.sb.destroy();
       { const x = e.boneco.c.x, y = e.boneco.c.y; e.boneco.destruir(); tp.crianca = this.criancaDeitada(x, y); }   // (volta a ser só uma criança, desacordada)
       e.boneco = null; tp.linus = null;
-      if (tp.dominio) { tp.dominio.forEach(o => o.destroy ? o.destroy() : o.remove && o.remove()); tp.dominio = null; }
-      this.musicaForcada = null; cam.flash(400, 255, 255, 255);
+      // a barreira se desfaz: todos voltam para o cais (a criança fica deitada perto do grupo)
+      cam.flash(400, 255, 255, 255); cam.fadeOut(400, 255, 255, 255); await c.espera(420);
+      tp.crianca.destruir();
+      this.voltarDaBarreira();
+      const [qx, qy] = px(C.x0 + 10, PORTO.prancha.y);
+      this.grupoEm(qx, qy, 70); this.chamarGordao(qx - 60, qy + 50);
+      tp.crianca = this.criancaDeitada(qx + 70, qy + 10);
+      cam.centerOn(qx + 30, qy); cam.fadeIn(600, 255, 255, 255);
+      this.musicaForcada = null;
       await c.espera(500);
       // quem caiu volta, mas com ferimentos graves; todos sobem 5 níveis (até o máximo da área)
       const feridos = this.levantarCaidosPorto();
@@ -1182,6 +1282,7 @@ export const sistemaPorto = {
 
   // ---------- o médico na entrada de Kaisen ----------
   iniciarMedico(recomeco){
+    if (this.devFeito) return;
     const tp = this.montarPorto('medico');
     tp.fase = 'medico';
     // quem estava ferido continua ferido (só o médico trata)
@@ -1225,6 +1326,7 @@ export const sistemaPorto = {
       await c.fala('Médico', 'Bem-vindos a Kaisen. Descansem. Vocês merecem.');
     }).then(() => {
       this.t2.etapa = 'fimPorto'; $('missao').textContent = '';
+      if (this.modoDev && this.devFasePorto) { this.devConcluido(); return; }
       this.salvar('vila');
       this.time.delayedCall(600, () => this.mostrarFimT2());
     });
@@ -1251,11 +1353,11 @@ export const sistemaPorto = {
       e.boneco.c.setPosition(e.x, e.y).setDepth(e.y);
       e.boneco.atualizar(dt, { anda: Math.hypot(...(e.vMov || [0, 0])) > 5, vel: e.M.vel, ang: e.ang ?? Math.PI, golpe: e.golpeT > 0 ? 1 - e.golpeT/.2 : -1, arma: e.arma });
       if (e.flash > 0) e.boneco.corpo.setTintFill(0xffffff); else if (e.fase !== 'preparando') e.boneco.corpo.clearTint();
-      if (e.tipo === 'linus' && e.L && !e.L.poseCena && this.estado === 'jogando') { const k = { xadrez: 'ergue', ampulheta: 'carrega', raios: 'aponta' }[e.L.acao] || null; if (e.boneco.pose !== 'aparece' && e.boneco.pose !== k) e.boneco.posar(k); }
+      if (e.tipo === 'linus' && e.L && !e.L.poseCena && this.estado === 'jogando') { const k = { xadrez: 'ergue', ampulheta: 'carrega', raios: 'aponta' }[e.L.acao] || null; if (e.boneco.pose !== 'aparece' && e.boneco.pose !== 'some' && e.boneco.pose !== k) e.boneco.posar(k); }
       if (e.aura) { e.aura.setPosition(e.x, e.y - 22); e.brilho.setPosition(e.x, e.y - 20).setDepth(e.y - 2); }
     }
     for (const i of tp.ocultos) { const d = this.dadosJogador(i); if (d) d.boneco.c.setVisible(false); }
-    const G = tp.gordao; if (G) { G.b.c.setPosition(G.x, G.y).setDepth(G.y); }
+    for (const A of this.aliadosPorto()) A.b.c.setPosition(A.x, A.y).setDepth(A.y);
     // a corda: do cabeço, pelo caminho de quem segura, até a mão dele
     const k = tp.corda;
     if (k) {
@@ -1288,8 +1390,18 @@ export const sistemaPorto = {
   },
 
   // O Gordão luta junto: segue o grupo e soca o inimigo mais perto.
-  atualizarGordao(dt){
-    const G = this.tp.gordao; if (!G) return;
+  atualizarGordao(dt){ for (const A of this.aliadosPorto()) this.atualizarAliado(A, dt); },
+
+  // O golpe de um aliado (soco do Gordão ou flecha do Erik): respeita a carapaça e quem cuida da própria vida baixa.
+  golpeAliado(alvo, dano){
+    if (!this.inimigos.includes(alvo) || alvo.caido || alvo.morto) return;
+    if (alvo.imune) { this.texto(alvo.x, alvo.y - alvo.r*2 - 8, alvo.imune, '#c9d4d8'); return; }
+    alvo.vida -= dano; alvo.flash = .12; this.texto(alvo.x, alvo.y - alvo.r*2 - 8, String(dano), '#ffd0a0'); som('acerto');
+    if (alvo.aoFerir && alvo.aoFerir(alvo, dano)) return;
+    if (alvo.vida <= 0) this.matar(alvo);
+  },
+
+  atualizarAliado(G, dt){
     const lider = this.humanos().map(i => this.dadosJogador(i).p).find(q => !q.morto) || this.dadosJogador(0).p;
     const alvo = this.inimigos.filter(e => e.zona === 'porto' && !e.caido && !e.morto && e.s.visible && Math.hypot(e.x - G.x, e.y - G.y) < 300).sort((a, b) => Math.hypot(a.x - G.x, a.y - G.y) - Math.hypot(b.x - G.x, b.y - G.y))[0];
     let anda = false, ang = G.ang;
@@ -1298,14 +1410,16 @@ export const sistemaPorto = {
     if (alvo) {
       const d = Math.hypot(alvo.x - G.x, alvo.y - G.y);
       ang = Math.atan2(alvo.y - G.y, alvo.x - G.x);
-      if (d > GORDAO.alcance + alvo.r - 8) ir(alvo.x, alvo.y);
-      else if (G.tSoco <= 0) {
-        G.tSoco = GORDAO.intervalo; G.golpeT = .2;
-        if (alvo.imune) { this.texto(alvo.x, alvo.y - alvo.r*2 - 8, alvo.imune, '#c9d4d8'); }
-        else { alvo.vida -= GORDAO.dano; alvo.flash = .12; this.texto(alvo.x, alvo.y - alvo.r*2 - 8, String(GORDAO.dano), '#ffd0a0'); som('soco');
-          if (alvo.aoFerir && alvo.aoFerir(alvo, GORDAO.dano)) {} else if (alvo.vida <= 0) this.matar(alvo); }
-      }
-    } else if (Math.hypot(lider.x - G.x, lider.y - G.y) > 110) ir(lider.x, lider.y);
+      if (G.arco) {   // o Erik atira de longe (e chega mais perto se o alvo estiver longe demais)
+        if (d > ERIK.alcance*.8) ir(alvo.x, alvo.y);
+        else if (G.tSoco <= 0) {
+          G.tSoco = ERIK.intervalo; const a = Math.atan2(alvo.y - G.y, alvo.x - G.x);
+          const fl = this.add.image(G.x, G.y - 20, 'flechaHeroi').setRotation(a).setDepth(90001); som('flecha'); this.tp.objs.push(fl);
+          this.tweens.add({ targets: fl, x: alvo.x, y: alvo.y - 20, duration: d/.6, onComplete: () => { fl.destroy(); this.golpeAliado(alvo, ERIK.dano); } });
+        }
+      } else if (d > GORDAO.alcance + alvo.r - 8) ir(alvo.x, alvo.y);
+      else if (G.tSoco <= 0) { G.tSoco = GORDAO.intervalo; G.golpeT = .2; som('soco'); this.golpeAliado(alvo, GORDAO.dano); }
+    } else if (Math.hypot(lider.x - G.x, lider.y - G.y) > (G.arco ? 90 : 110)) ir(lider.x + (G.arco ? 30 : 0), lider.y);
     if (Math.hypot(lider.x - G.x, lider.y - G.y) > 900) { G.x = lider.x - 60; G.y = lider.y + 30; }
     G.ang = ang; G.b.atualizar(dt, { anda, vel: GORDAO.vel, ang, golpe: G.golpeT > 0 ? 1 - G.golpeT/.2 : -1 });
   },

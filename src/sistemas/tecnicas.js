@@ -60,7 +60,7 @@ export const sistemaTecnicas = {
     else if (T.id === 'barreira') this.erguerBarreira();
     else if (T.id === 'arremessoPreciso') this.ativarArremessoPreciso(T);
     else if (T.id === 'corteRapido') { p.corteRapido = T.dur; this.texto(p.x, p.y - 60, 'Corte rápido!', cor); }
-    else if (T.id === 'berserk') { p.berserk = T.dur; this.texto(p.x, p.y - 60, 'BERSERK!', cor); this.cameras.main.shake(300, .01); this.piscarTela(cor); }
+    else if (T.id === 'berserk') { p.berserk = T.dur; this.texto(p.x, p.y - 60, 'BERSERK!', cor); if (!this.ehBot()) this.cameras.main.shake(300, .01); this.piscarTela(cor); }
   },
 
   atualizarTecnicas(dt){
@@ -117,7 +117,7 @@ export const sistemaTecnicas = {
     this.particulas.setParticleTint(this.corSenkai); this.particulas.explode(18, hx, hy);
     const anel = this.add.circle(hx, hy, 8).setStrokeStyle(3, this.corSenkai).setDepth(90001);
     this.tweens.add({ targets: anel, scale: 4, alpha: 0, duration: 300, onComplete: () => anel.destroy() });
-    this.cameras.main.shake(120, .006);
+    if (!this.ehBot()) this.cameras.main.shake(120, .006);
   },
 
   // ---------- Kaiser: barreira ----------
@@ -150,7 +150,7 @@ export const sistemaTecnicas = {
       b.tijolos.push(t);
     }
     this.texto(p.x, p.y - 70, 'Barreira!', hex(this.corSenkai)); som('barreira');
-    this.cameras.main.shake(150, .005);
+    if (!this.ehBot()) this.cameras.main.shake(150, .005);
   },
 
   atualizarBarreira(dt){

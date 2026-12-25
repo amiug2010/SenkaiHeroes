@@ -21,7 +21,7 @@ export const sistemaDev = {
     }
     const ir = (tx, ty) => { p.x = tx*T + 16; p.y = ty*T + 16; this.boneco.c.setPosition(p.x, p.y); this.cameras.main.centerOn(p.x, p.y); };
     const roxa = () => { this.area = 'roxa'; this.ajustarCamera(); this.biomas = 2; };
-    const acao = dev.acao;
+    const acao = dev.acao; this.devAcao = acao; this.devFeito = false;   // (o teste termina sozinho quando a parte escolhida acaba: devConcluido)
     if (acao === 'lobo') ir(BA.x, BA.y + 6);   // perto o bastante para o Lobo Gigante acordar
     else if (acao === 'sw') {
       roxa(); this.temGrimorio = true; this.moribundoVisto = true; this.bauAberto = true; this.receberItem('grimorio', true); this.abrirPortaLab(true);
@@ -89,6 +89,7 @@ export const sistemaDev = {
         if (acao === 't2Inicio') { this.comecarTemporada2(); return; }
         const fasePorto = { t2Porto: 'inicio', t2Cais: 'cais', t2Guarda: 'guarda', t2Golem: 'golem', t2Linus: 'linus', t2Medico: 'medico' }[acao];
         if (fasePorto) {   // arco do porto (src/sistemas/porto.js)
+          this.devFasePorto = fasePorto;
           this.t2 = { rev: 2, etapa: 'porto', resgatados: [], casas: {}, extras: 0, aguas: 3, baldes: true, carta: true, foto: true, chifre: true, porto: { fase: fasePorto, feridos: fasePorto === 'medico' ? ['lucas'] : [] } };
           const qy = this.quemE('yone'); if (qy) qy.boneco.porChifre(true);
           this.retomarPorto(); return;

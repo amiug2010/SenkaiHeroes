@@ -163,7 +163,7 @@ export const sistemaCombate = {
     const base = Math.round(this.danoGolpe(res === 'senkai')*(p.mascara ? 1.3 : 1));   // máscara do cacique: 1,3x de dano
     const critico = Math.random() < REGRA.chanceCritico + (p.mascara ? .1 : 0), dano = critico ? Math.round(base*REGRA.multCritico) : base;
     const cor = critico ? '#ffd34d' : res === 'senkai' ? hex(this.corSenkai) : '#ffffff', txt = (critico ? 'CRÍTICO! ' : '') + dano;
-    if (critico) this.cameras.main.shake(150, .008);
+    if (critico && !this.ehBot()) this.cameras.main.shake(150, .008);
     if (res === 'senkai') { this.particulas.setParticleTint(this.corSenkai); this.particulas.explode(14, p.x + Math.cos(p.ang)*40, p.y - 18 + Math.sin(p.ang)*30); }
     this._golpeSenkai = res === 'senkai';   // (desafio Punho de Senkai)
     for (const e of inimigos) { this.ferirInimigo(e, dano, txt, cor, true); if (armado && arma.veneno && e.vida > 0 && e.s.visible) this.envenenarInimigo(e, arma.veneno.s, arma.veneno.dps); }

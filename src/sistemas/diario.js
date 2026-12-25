@@ -2,7 +2,7 @@ import { som } from '../audio/efeitos.js';
 import { $, recorteReal } from '../util.js';
 // primeiro quadro da textura, na resolução real da arte (o getBase64 do Phaser usa o tamanho reduzido)
 const imagemDoQuadro = f => { if (!f) return ''; const R = recorteReal(f), c = document.createElement('canvas'); c.width = R.w; c.height = R.h; c.getContext('2d').drawImage(f.source.image, R.x, R.y, R.w, R.h, 0, 0, R.w, R.h); return c.toDataURL(); };
-import { T, MW, MH, MUNDO_W, ROXA_X0, ROXA_X1, REINO, MUSEU, ESTRADA, ARENA_COGUMELO , MH_ARCO, CASA_INT, ALDEIA, PORTO } from '../mundo/constantes.js';
+import { T, MW, MH, MUNDO_W, ROXA_X0, ROXA_X1, REINO, MUSEU, ESTRADA, ARENA_COGUMELO , MH_ARCO, CASA_INT, ALDEIA, PORTO, BARREIRA } from '../mundo/constantes.js';
 import { MONSTROS } from '../dados/monstros.js';
 import { LOJAS } from './lojas.js';
 import { TROFEUS } from './desafios.js';
@@ -62,7 +62,7 @@ export const sistemaDiario = {
 
   // limites (em blocos) da área onde o herói está: o mundo normal ou o mundo roxo
   // (no mundo normal, só da montanha para leste: a praia do começo fica de fora)
-  limitesArea(){ return { roxa: [ROXA_X0, ROXA_X1], reino: [REINO.x0, REINO.x1 + 1], museu: [MUSEU.x0, MUSEU.x1 + 1], estrada: [ESTRADA.x0, ESTRADA.x1 + 1], arenaCogumelo: [ARENA_COGUMELO.x0, ARENA_COGUMELO.x1 + 1], casa: [CASA_INT.x0, CASA_INT.x1 + 1], aldeia: [ALDEIA.x0, ALDEIA.x1 + 1], porto: [PORTO.x0, PORTO.x1 + 1] }[this.area] || [this.mapaEncolhido ? this.bordaEsquerda : MONTANHA_X, MUNDO_W]; },
+  limitesArea(){ return { roxa: [ROXA_X0, ROXA_X1], reino: [REINO.x0, REINO.x1 + 1], museu: [MUSEU.x0, MUSEU.x1 + 1], estrada: [ESTRADA.x0, ESTRADA.x1 + 1], arenaCogumelo: [ARENA_COGUMELO.x0, ARENA_COGUMELO.x1 + 1], casa: [CASA_INT.x0, CASA_INT.x1 + 1], aldeia: [ALDEIA.x0, ALDEIA.x1 + 1], porto: [PORTO.x0, PORTO.x1 + 1], barreira: [BARREIRA.x0, BARREIRA.x1 + 1] }[this.area] || [this.mapaEncolhido ? this.bordaEsquerda : MONTANHA_X, MUNDO_W]; },
   alturaArea(){ return this.area === 'mundo' ? MH : MH_ARCO; },   // só o mundo normal desce até o fim do mapa
 
   // pontos de interesse: { x, y (em pixels do mundo), cor, forma }

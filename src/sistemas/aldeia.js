@@ -633,6 +633,7 @@ export const sistemaAldeia = {
       this.musicaForcada = null; $('missao').textContent = '';
       this.t2.etapa = 'porto'; this.t2.porto = { fase: 'inicio' };   // a viagem continua: os bois, a muralha e o porto (src/sistemas/porto.js)
       this.salvar('vila');
+      if (this.modoDev && this.devAcao === 't2Aldeia') { this.devConcluido(); return; }   // (modo dev: o teste da aldeia acaba aqui)
       this.time.delayedCall(30, () => this.comecarArcoPorto());
     });
   },

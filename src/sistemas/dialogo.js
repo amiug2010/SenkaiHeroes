@@ -139,10 +139,20 @@ export const sistemaDialogo = {
 
   // o texto da fala na caixa (no celular, com os nomes dos botões de toque). data-pc guarda o original:
   // no Normal online, cada convidado vê a versão do aparelho dele (src/sistemas/onlineNormal.js)
-  textoFala(txt){ const el = $('dFala'); el.dataset.pc = txt; el.textContent = this.modoCelular ? paraToque(txt) : txt; },
+  // As letras aparecem uma a uma, rápido (como em Hollow Knight). Só dá para passar a fala depois que ela termina.
+  textoFala(txt){
+    const el = $('dFala'), dica = $('dDica'); el.dataset.pc = txt;
+    const final = this.modoCelular ? paraToque(txt) : txt;
+    clearInterval(this._digita); el.textContent = ''; this.falaDigitando = true; dica.style.visibility = 'hidden';
+    let n = 0; const passo = Math.max(1, Math.round(final.length/90));   // (falas longas andam um pouco mais rápido)
+    this._digita = setInterval(() => {
+      n = Math.min(final.length, n + passo); el.textContent = final.slice(0, n);
+      if (n >= final.length) { clearInterval(this._digita); this.falaDigitando = false; dica.style.visibility = ''; }
+    }, 16);
+  },
 
   avancarDialogo(){
-    const c = this.conversa; if (!c) return; c.i++; som('fala');
+    const c = this.conversa; if (!c || this.falaDigitando) return; c.i++; som('fala');
     if (c.i >= c.falas.length) {
       $('dialogo').classList.remove('on'); this.conversa = null;
       if (c.particular) { if (this.jogadores) this.dadosJogador(0).p.conversando = false; } else this.estado = 'jogando';

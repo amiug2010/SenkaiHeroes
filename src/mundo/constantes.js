@@ -2,7 +2,7 @@
 export const BA = { x: 132, y: 24 }; // clareira do chefe
 // MH: altura do mapa. O mundo normal usa tudo (a floresta vai até o fim); as outras áreas usam só as 50 primeiras linhas (MH_ARCO).
 export const MH_ARCO = 50;
-export const T = 32, MW = 708, MH = 66, TUN = [23, 24, 25], VC = { x: 84, y: 24 };
+export const T = 32, MW = 744, MH = 66, TUN = [23, 24, 25], VC = { x: 84, y: 24 };
 // O mapa tem duas áreas separadas por uma faixa de vazio (só se passa pelo portal):
 // o mundo normal (colunas 0 a 149) e o mundo roxo (colunas 153 a 239).
 export const MUNDO_W = 150, VAZIO = [150, 152], ROXA_X0 = 153, ROXA_X1 = 240;
@@ -25,6 +25,8 @@ export const PORTO = { x0: 596, x1: 676, terra: 609, cais: { x0: 610, x1: 641, y
   cogumelos: { x: 638, y: 36.4 }, crianca: { x: 640, y: 30.4 } };
 // o porão do navio (só aparece nas cutscenes): fica fora do porto, numa faixa separada
 export const PORAO = { x0: 684, x1: 704, y0: 16, y1: 34 };
+// a barreira do Linus: a área da tempestade, para onde ele leva todo mundo quando abre a barreira
+export const BARREIRA = { x0: 712, x1: 740, y0: 14, y1: 36 };
 export const LAGO = { x: 74, y: 41.5, rx: 5.6, ry: 3.6, pier: { x: 74, y0: 37, y1: 40 } };   // laguinho ao sul da vila (pescaria)
 export const PORTAL_SUL = { x: 85, y: 45 };                     // portal negro na floresta ao sul da vila
 export const PORTAL_NORTE = { x: 84, y: 10 };                   // portal permanente para o mundo roxo (aberto pelo Robson depois do skinwalker)

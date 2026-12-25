@@ -38,7 +38,7 @@ export const sistemaJogador = {
       const e = p.empurrao, ax0 = p.x, ay0 = p.y;
       this.mover(p, e.vx*dt, e.vy*dt); e.t -= dt;
       const bateu = Math.hypot(p.x - ax0, p.y - ay0) < Math.hypot(e.vx, e.vy)*dt*.3;
-      if (bateu) { som('impacto'); this.cameras.main.shake(250, .012); this.particulas.setParticleTint(0xb8a890); this.particulas.explode(14, p.x, p.y - 10); }
+      if (bateu) { som('impacto'); if (!this.ehBot()) this.cameras.main.shake(250, .012); this.particulas.setParticleTint(0xb8a890); this.particulas.explode(14, p.x, p.y - 10); }
       if (bateu || e.t <= 0) { p.empurrao = null; this.atordoarHeroi(REGRA.atordoaHeroi, bateu); }
     } else if (p.tAtordoado > 0) {
       p.tAtordoado -= dt;
@@ -318,7 +318,7 @@ export const sistemaJogador = {
     if (dano > 0) this.desafioDano();   // desafio Intocável (src/sistemas/desafios.js)
     som('dano'); p.vida -= dano; p.invul = .8; p.ultimoCombate = this.agora; p.ultimoDano = this.agora; p.acumulo = 0;
     const dx = p.x - de.x, dy = p.y - de.y, d = Math.hypot(dx, dy) || 1; p.kx = dx/d*280; p.ky = dy/d*280;
-    this.texto(p.x, p.y - 44, '-' + dano + (mult > 1 ? ' (x2)' : ''), mult > 1 ? '#ff2a3a' : '#ff6b6b'); this.cameras.main.shake(120, .006); this.piscarTela('#ff2a3a');
+    this.texto(p.x, p.y - 44, '-' + dano + (mult > 1 ? ' (x2)' : ''), mult > 1 ? '#ff2a3a' : '#ff6b6b'); if (!this.ehBot()) this.cameras.main.shake(120, .006); this.piscarTela('#ff2a3a');
     if (this.noBoxe() && p.vida <= 1) this.fimRodadaBoxe(false);
     if (p.vida <= 0 && this.salvarYoneAldeia && this.salvarYoneAldeia(p)) return true;   // (a aldeia: o Yone cai e o Erik toma conta)
     if (p.vida <= 0) { p.vida = 0; this.fimDeJogo('Você desmaiou: a vida chegou a zero.'); }
