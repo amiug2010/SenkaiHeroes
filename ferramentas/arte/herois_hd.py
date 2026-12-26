@@ -390,7 +390,7 @@ def gerar(nome, ficha_png, pasta):
             sl = (slice(r * FH, (r + 1) * FH), slice(c * FW, (c + 1) * FW))
             corpo[sl] = q; maos[sl] = mp   # o corpo fica inteiro; as mãos separadas servem só para o brilho do Senkai
             if nome == 'yone': chif[sl] = chifre(q, DIRS[r])
-    if nome not in HEROIS:   # NPCs: folha com metade da resolução (veja reduzir_metade)
+    if nome not in HEROIS + YONE_CHIFRE:   # NPCs: folha com metade da resolução (veja reduzir_metade)
         corpo, maos = reduzir_metade(corpo), reduzir_metade(maos)
     Image.fromarray(corpo).save(f'{pasta}/{nome}.png')
     Image.fromarray(maos).save(f'{pasta}/{nome}_maos.png')
@@ -404,6 +404,9 @@ _PASTA_NPCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fichas_i
 NPCS_HD = sorted(f[:-4] for f in os.listdir(_PASTA_NPCS)
                  if f.endswith('.png') and not f.startswith('retrato_') and f[:-4] not in FICHAS_FORA)
 HEROIS = ['xeno', 'gatovei', 'kaiser', 'lucas', 'yone']
+# o Yone com o chifre (2ª temporada), folhas inteiras como as dos heróis. O chifre não é simétrico: yoneChifre olhando
+# para a direita e yoneChifreB para quando o jogo espelha o boneco (src/entidades/HeroiSprite.js, porChifre)
+YONE_CHIFRE = ['yoneChifre', 'yoneChifreB']
 
 
 def cientista_deitado(origem, destino):
@@ -445,13 +448,13 @@ if __name__ == '__main__':
     AQUI = os.path.dirname(os.path.abspath(__file__))
     sys.path.insert(0, AQUI)
     import retratos_hd
-    for h in (sys.argv[1:] or HEROIS + NPCS_HD + ['cientistaDeitado']):
+    for h in (sys.argv[1:] or HEROIS + YONE_CHIFRE + NPCS_HD + ['cientistaDeitado']):
         if h == 'cientistaDeitado':
             print('cientista deitado:', cientista_deitado(f'{AQUI}/fichas_ia/npcs/cientista_deitado.png', 'public/assets/personagens/cientistaDeitado.png'))
             continue
-        ficha = f'{AQUI}/fichas_ia/{h}.png' if h in HEROIS else f'{AQUI}/fichas_ia/npcs/{h}.png'
+        ficha = f'{AQUI}/fichas_ia/{h}.png' if h in HEROIS + YONE_CHIFRE else f'{AQUI}/fichas_ia/npcs/{h}.png'
         gerar(h, ficha, 'public/assets/personagens')
-        ret = f'{AQUI}/fichas_ia/retrato_{h}.png' if h in HEROIS else f'{AQUI}/fichas_ia/npcs/retrato_{h}.png'
+        ret = f'{AQUI}/fichas_ia/retrato_{h}.png' if h in HEROIS + YONE_CHIFRE else f'{AQUI}/fichas_ia/npcs/retrato_{h}.png'
         if os.path.exists(ret): retratos_hd.gerar(h, ret, 'public/assets/retratos')
         print('ok:', h)
     escrever_lista()

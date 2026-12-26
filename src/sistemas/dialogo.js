@@ -25,10 +25,11 @@ export const sistemaDialogo = {
     if (!cv) return;
     if (!id || !this.textures.exists(id)) { cv.style.display = 'none'; return; }
     cv.style.display = '';
-    if (cv.dataset.id === id) return;
-    cv.dataset.id = id;
+    const rid = id === 'yone' && this.t2 && this.t2.chifre && this.textures.exists('retrato_yoneChifre') ? 'yoneChifre' : id;   // o Yone com o chifre (2ª temporada)
+    if (cv.dataset.id === rid) return;
+    cv.dataset.id = rid;
     // heróis com arte nova: retrato grande próprio (public/assets/retratos), desenhado na caixa maior
-    const ret = this.textures.exists('retrato_' + id) && this.textures.get('retrato_' + id).getSourceImage();
+    const ret = this.textures.exists('retrato_' + rid) && this.textures.get('retrato_' + rid).getSourceImage();
     cv.classList.toggle('hd', !!ret);
     if (ret) {
       cv.width = ret.width; cv.height = ret.height;

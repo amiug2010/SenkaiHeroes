@@ -35,7 +35,9 @@ const LINUS = {
 };
 const BOLA_ENERGIA = { custo: 2, vel: 470, alcance: 430, mult: 1.6 };
 const BOI_ESCALA = .8, SELA = 44;   // bois da viagem: tamanho e altura das costas (onde o herói senta)
-const GORDAO = { dano: 10, intervalo: 1.05, alcance: 48, vel: 150 };
+const GORDAO = { dano: 10, intervalo: 1.05, alcance: 48, vel: 150, vida: 280 };
+// os aliados (Gordão e Erik) também levam golpe dos chefes: com a vida zerada, caem um tempo e levantam com metade
+const ALIADO_CAIDO = 9, VIDA_ERIK = 170;
 const ERIK = { dano: 8, intervalo: 1.6, alcance: 320 };   // o Erik luta junto, com o arco
 const TELEPORTE = .5;   // o Linus some e aparece em meio segundo (com o aviso no lugar para onde vai)
 const PRECO_MEDICO = { base: 10, porFerido: 15 };
@@ -236,6 +238,7 @@ export const sistemaPorto = {
     this.biomas = Math.max(this.biomas || 1, 3);   // novo lugar: libera mais 5 níveis
     const f = t2.porto.fase;
     if (f === 'inicio') this.comecarArcoPorto();
+    else if (f === 'cais' && this.modoDev && this.devFasePorto === 'cais') this.rodarCena(async c => { await this.cenaAcordarNavio(c); }).then(() => this.iniciarCais(false));   // (o teste do cais começa acordando no navio)
     else if (f === 'cais') this.iniciarCais(true);
     else if (f === 'guarda') this.iniciarGuarda(true);
     else if (f === 'golem') this.iniciarGolem(true);
@@ -315,11 +318,33 @@ export const sistemaPorto = {
   chamarGordao(x, y){
     const tp = this.tp;
     if (tp.gordao) { tp.gordao.x = x; tp.gordao.y = y; tp.erik.x = x + 40; tp.erik.y = y; return; }
-    tp.gordao = { x, y, r: 12, tSoco: 1, ang: 0, b: new HeroiSprite(this, 'boxeador1', x, y, 0xffffff) };
-    tp.erik = { x: x + 40, y, r: 12, tSoco: 1.5, ang: 0, arco: true, b: new HeroiSprite(this, 'erikSemCapuz', x + 40, y, 0xffffff) };
+    tp.gordao = { nome: 'Gordão', x, y, r: 12, tSoco: 1, ang: 0, vida: GORDAO.vida, max: GORDAO.vida, b: new HeroiSprite(this, 'boxeador1', x, y, 0xffffff) };
+    tp.erik = { nome: 'Erik', x: x + 40, y, r: 12, tSoco: 1.5, ang: 0, arco: true, vida: VIDA_ERIK, max: VIDA_ERIK, b: new HeroiSprite(this, 'erikSemCapuz', x + 40, y, 0xffffff) };
+    if (!tp.gVidaAliados) { tp.gVidaAliados = this.add.graphics().setDepth(90010); tp.objs.push(tp.gVidaAliados); }
     for (const A of this.aliadosPorto()) A.b.atualizar(0, { anda: false, ang: 0, golpe: -1 });
   },
   aliadosPorto(){ const tp = this.tp; return tp ? [tp.gordao, tp.erik].filter(Boolean) : []; },
+  // aliados de pé (os chefes podem mirar neles)
+  aliadosDePe(){ return this.aliadosPorto().filter(A => !A.caido && A.b.c.visible); },
+  // Golpe de chefe nos aliados: quem estiver em `dentro({x, y})` leva `dano`.
+  danoAliadosPorto(dentro, dano, de){
+    if (!this.ehPorto() || !this.lutaNoPorto()) return;
+    for (const A of this.aliadosDePe()) {
+      if (!dentro(A)) continue;
+      const d = Math.round(dano*((de && de.multGrupo) || 1)*.8);
+      A.vida -= d; A.flash = .15; this.texto(A.x, A.y - 60, '-' + d, '#ff8a8a');
+      if (A.vida <= 0) {   // caiu: fica um tempo no chão e levanta com metade da vida
+        A.vida = 0; A.caido = ALIADO_CAIDO; A.b.c.setAngle(90); som('queda');
+        this.texto(A.x, A.y - 74, `${A.nome} caiu!`, '#ffb0a0');
+      }
+    }
+  },
+  // o aliado mais perto de (x, y), entre os de pé: { A, d }
+  aliadoMaisPerto(x, y){
+    let melhor = null;
+    for (const A of this.aliadosDePe()) { const d = Math.hypot(A.x - x, A.y - y); if (!melhor || d < melhor.d) melhor = { A, d }; }
+    return melhor;
+  },
   mostrarAliadosPorto(sim){ for (const A of this.aliadosPorto()) A.b.c.setVisible(sim); },
   deitarCrianca(){
     const tp = this.tp; if (tp.crianca) return;
@@ -396,13 +421,19 @@ export const sistemaPorto = {
     // os bois na estrada
     // (a folha dos bois: 3 cores, 6 quadros andando cada; src/dados/arteMonstros.json)
     const CORES = ['marrom', 'malhado', 'cinza', 'malhado', 'cinza'], BASE = { cinza: 0, marrom: 6, malhado: 12 };
-    const bois = CORES.map((cor, i) => { const b = this.add.sprite(CX + 300 + i*80, CY - 10 + (i % 3)*30, 'boi', BASE[cor]).setOrigin(.5, .9).setScale(BOI_ESCALA).setFlipX(true).setDepth(CY + (i % 3)*30); b.cor = cor; objs.push(b); return b; });
+    const bois = CORES.map((cor, i) => { const b = this.add.sprite(CX + 1100 + i*90, CY - 10 + (i % 3)*30, 'boi', BASE[cor]).setOrigin(.5, .9).setScale(BOI_ESCALA).setFlipX(true).setDepth(CY + (i % 3)*30); b.cor = cor; objs.push(b); return b; });
     const andarBoi = (b, sim) => { if (sim) b.play('boi_' + b.cor, true); else { b.stop(); b.setFrame(BASE[b.cor]); } };
-    bois.forEach((b, i) => { andarBoi(b, true); this.tweens.add({ targets: b, x: CX + 170 + i*74, duration: 1800, ease: 'Sine.easeOut', onComplete: () => andarBoi(b, false) }); });
-    cam.pan(CX + 80, CY + 20, 1500, 'Sine.easeInOut'); await c.espera(1600);
+    // (eles vêm andando de fora da tela, pela direita)
+    cam.pan(CX + 80, CY + 20, 1500, 'Sine.easeInOut');
+    bois.forEach((b, i) => { andarBoi(b, true); this.tweens.add({ targets: b, x: CX + 170 + i*74, duration: 4200 + i*250, ease: 'Sine.easeOut', onComplete: () => andarBoi(b, false) }); });
+    await c.espera(2600);
     await c.fala(this.falaDePorto(['gatovei', 'lucas']), 'OLHA! BOIS! Ei, boizinho! Vem cá, vem!');
-    som('rugido'); this.tweens.add({ targets: bois[0], x: bois[0].x + 60, duration: 300, yoyo: true });
-    if (desceu.gatovei) this.tweens.add({ targets: desceu.gatovei.c, x: desceu.gatovei.c.x - 40, duration: 220 });
+    await c.espera(Math.max(0, 1500));
+    // o Gatovei chega perto do primeiro boi... e o boi dá uma chifrada no ar, bem na frente dele
+    const gv = desceu.gatovei, b0 = bois[0];
+    if (gv) await this.andarAte(gv, { x: gv.c.x, y: gv.c.y }, b0.x - 56, b0.y + 40, 170);   // (na frente do boi, fora da carroça)
+    som('rugido'); this.tweens.add({ targets: b0, x: b0.x - 30, y: b0.y + 14, duration: 160, yoyo: true, ease: 'Quad.easeOut' });
+    if (gv) { await c.espera(120); gv.c.setDepth(b0.depth + 40); this.tweens.add({ targets: gv.c, x: gv.c.x - 70, y: gv.c.y + 18, duration: 240, ease: 'Quad.easeOut' }); }
     await c.fala(this.falaDePorto(['gatovei', 'lucas']), 'AI! Ele quase me deu uma chifrada!');
     await c.fala(this.falaDePorto(['lucas', 'xeno']), 'São selvagens. Ninguém vai conseguir chegar perto deles.');
     // o Kaiser vai devagar e faz carinho
@@ -518,9 +549,19 @@ export const sistemaPorto = {
       this.tweens.add({ targets: fy.leva.c, x: fy.leva.c.x + 70, angle: 90, duration: 300 });
       await c.fala(NOME('yone'), '...Ninguém me carrega.');
       await c.fala('Contrabandista', 'O de chifre se soltou! PEGUEM ELE!');
-      // todos largam quem estavam carregando
+      // todos largam quem estavam carregando e partem para cima do Yone
       filas.slice(1).forEach(f => { f.corpo.c.setPosition(f.leva.c.x - 10, f.leva.c.y + 10).setScale(1); som('passo'); });
-      await c.espera(500);
+      const yx = fy.corpo.c.x, yy = fy.corpo.c.y;
+      cam.pan(yx, yy, 500);
+      tp.posOnda1 = [];
+      await Promise.all(filas.slice(1).map((f, k) => new Promise(ok => {
+        const a = Math.PI*.25 + k*(Math.PI*1.5/5), ax = yx + Math.cos(a)*78, ay = yy + Math.sin(a)*58, o = { x: f.leva.c.x, y: f.leva.c.y }, ang = Math.atan2(ay - o.y, ax - o.x);
+        tp.posOnda1.push([ax, ay]);
+        this.tweens.add({ targets: o, x: ax, y: ay, duration: 700 + k*60, onUpdate: () => { f.leva.c.setPosition(o.x, o.y).setDepth(o.y); f.leva.atualizar(1/60, { anda: true, vel: 160, ang, golpe: -1 }); },
+          onComplete: () => { f.leva.atualizar(0, { anda: false, ang: Math.atan2(yy - ay, yx - ax), golpe: -1 }); ok(); } });
+      })));
+      await c.fala(NOME('yone'), 'Podem vir. Todos de uma vez.');
+      cam.pan(qx - 120, qy, 600); await c.espera(650);
       await c.fala(this.falaDePorto(['lucas']), 'Pera, eu me solto sozinho! Urrgh... AI! AI! ACHO QUE QUEBREI O PULSO!');
       await c.fala(this.falaDePorto(['xeno']), 'Deixa comigo. (O Xeno se desamarra e solta os outros.)');
       await c.fala(this.falaDePorto(['xeno', 'kaiser']), 'Depois eu volto pra soltar os cogumelos. Primeiro esses caras!');
@@ -547,7 +588,7 @@ export const sistemaPorto = {
   ondaContrabandistas(){
     const tp = this.tp, n = ONDAS[tp.onda] || 0; tp.onda++;
     for (let i = 0; i < n; i++) {
-      const [x, y] = tp.onda === 1 ? px(C.x0 + 12 + (i % 3)*5, C.y0 + 6 + Math.floor(i/3)*12) : px(C.x1 - .5, PORTO.prancha.y - 1 + i);
+      const [x, y] = tp.onda === 1 ? (tp.posOnda1 && tp.posOnda1[i]) || px(C.x0 + 12 + (i % 3)*5, C.y0 + 6 + Math.floor(i/3)*12) : px(C.x1 - .5, PORTO.prancha.y - 1 + i);   // (a 1ª onda começa em volta do Yone)
       const e = this.novoContrabandista(x, y, i % 2);
       if (tp.onda > 1) { this.particulas.setParticleTint(0x8a6a3a); this.particulas.explode(8, x, y); }
       e.tAtk = 1 + i*.3;
@@ -1013,7 +1054,8 @@ export const sistemaPorto = {
 
   // raio pequeno, de longe, na direção do herói mais perto
   raioLinus(e){
-    const alvo = this.heroisVivos().map(i => this.dadosJogador(i).p).sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0]; if (!alvo) return;
+    const alvos = this.heroisVivos().map(i => this.dadosJogador(i).p).concat(this.aliadosDePe());   // (o Gordão e o Erik também são alvo)
+    const alvo = alvos.sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0]; if (!alvo) return;
     const a = Math.atan2(alvo.y - e.y, alvo.x - e.x), R = LINUS.raio;
     const spr = this.add.image(e.x, e.y - 22, 'bolaSenkai').setTint(0xfff04a).setBlendMode(Phaser.BlendModes.ADD).setScale(.8).setDepth(90005);
     this.projPorto.push({ x: e.x, y: e.y - 22, vx: Math.cos(a)*R.vel, vy: Math.sin(a)*R.vel, vida: 1.6, dano: R.dano, de: e, spr });
@@ -1052,7 +1094,8 @@ export const sistemaPorto = {
   ampulhetaLinus(e){
     const L = e.L, A = LINUS.ampulheta, tp = this.tp;
     L.acao = 'ampulheta'; L.parado = true;
-    const alvo = this.p, a = Math.atan2(alvo.y - e.y, alvo.x - e.x), ox = e.x, oy = e.y - 16;
+    const al = this.aliadosDePe(), alvo = al.length && Math.random() < .3 ? al[Math.floor(Math.random()*al.length)] : this.p;   // às vezes mira no Gordão ou no Erik
+    const a = Math.atan2(alvo.y - e.y, alvo.x - e.x), ox = e.x, oy = e.y - 16;
     const tri = s => { const ca = Math.cos(a)*s, sa = Math.sin(a)*s, px2 = -Math.sin(a), py2 = Math.cos(a);
       return [{ x: ox, y: oy }, { x: ox + ca*A.comp + px2*A.larg/2, y: oy + sa*A.comp + py2*A.larg/2 }, { x: ox + ca*A.comp - px2*A.larg/2, y: oy + sa*A.comp - py2*A.larg/2 }]; };
     const t1 = tri(1), t2 = tri(-1);
@@ -1083,6 +1126,7 @@ export const sistemaPorto = {
   atingirHerois(dentro, dano, de){
     const lista = this.jogadores ? this.heroisVivos() : (this.p.morto ? [] : [0]);
     for (const i of lista) this.comJogadorSeguro(i, () => { const q = this.p; if (!q.morto && dentro(q)) this.tomarDano(Math.round(dano*((de && de.multGrupo) || 1)), de); });
+    this.danoAliadosPorto(dentro, dano, de);   // o Gordão e o Erik também
   },
 
   // Com 5% de vida: "ABRIR BARREIRA". A vida volta a 40%, o raio mestre no Yone, a reflexão do Xeno e a superball do Gatovei.
@@ -1417,7 +1461,18 @@ export const sistemaPorto = {
   },
 
   // O Gordão luta junto: segue o grupo e soca o inimigo mais perto.
-  atualizarGordao(dt){ for (const A of this.aliadosPorto()) this.atualizarAliado(A, dt); },
+  atualizarGordao(dt){
+    for (const A of this.aliadosPorto()) this.atualizarAliado(A, dt);
+    // a barrinha de vida dos aliados (só nas lutas, quando já levaram golpe)
+    const g = this.tp.gVidaAliados; if (!g) return; g.clear();
+    if (!this.lutaNoPorto()) return;
+    for (const A of this.aliadosPorto()) {
+      if (!A.b.c.visible || A.vida >= A.max) continue;
+      const x = A.x - 20, y = A.y - 68;
+      g.fillStyle(0x000000, .6).fillRect(x - 1, y - 1, 42, 6);
+      g.fillStyle(A.caido ? 0x777777 : 0x6be36b, 1).fillRect(x, y, 40*(A.vida/A.max), 4);
+    }
+  },
 
   // O golpe de um aliado (soco do Gordão ou flecha do Erik): respeita a carapaça e quem cuida da própria vida baixa.
   golpeAliado(alvo, dano){
@@ -1429,6 +1484,12 @@ export const sistemaPorto = {
   },
 
   atualizarAliado(G, dt){
+    if (G.flash > 0) { G.flash -= dt; G.b.corpo.setTint(0xff6060); if (G.flash <= 0) G.b.corpo.clearTint(); }
+    if (G.caido > 0) {   // no chão
+      G.caido -= dt; G.b.c.setPosition(G.x, G.y).setDepth(G.y);
+      if (G.caido <= 0) { G.caido = 0; G.vida = Math.round(G.max*.5); G.b.c.setAngle(0); this.texto(G.x, G.y - 70, `${G.nome} levantou!`, '#a8ffb0'); }
+      return;
+    }
     const lider = this.humanos().map(i => this.dadosJogador(i).p).find(q => !q.morto) || this.dadosJogador(0).p;
     const alvo = this.inimigos.filter(e => e.zona === 'porto' && !e.caido && !e.morto && e.s.visible && Math.hypot(e.x - G.x, e.y - G.y) < 300).sort((a, b) => Math.hypot(a.x - G.x, a.y - G.y) - Math.hypot(b.x - G.x, b.y - G.y))[0];
     let anda = false, ang = G.ang;
@@ -1461,6 +1522,7 @@ export const sistemaPorto = {
         const q = this.dadosJogador(i).p; if (q.morto || Math.hypot(q.x - b.x, q.y - 14 - b.y) > 18) continue;
         this.comJogadorSeguro(i, () => this.tomarDano(Math.round(b.dano*((b.de && b.de.multGrupo) || 1)), b.de)); acabou = true; break;
       }
+      if (!acabou) for (const A of this.aliadosDePe()) if (Math.hypot(A.x - b.x, A.y - 14 - b.y) < 20) { this.danoAliadosPorto(q => q === A, b.dano, b.de); acabou = true; break; }
       if (acabou) { this.particulas.setParticleTint(0xfff04a); this.particulas.explode(8, b.x, b.y); b.spr.destroy(); L.splice(k, 1); }
     }
   },

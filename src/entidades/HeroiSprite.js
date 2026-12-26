@@ -51,17 +51,21 @@ export function carregarHerois(cena, ids){
   }
 }
 
+// O Yone com o chifre (2ª temporada): folhas inteiras desenhadas com o chifre. Ele não é simétrico: a primeira folha
+// é para quando o boneco olha para a direita; a segunda, para quando o jogo espelha o boneco (olhando para a esquerda).
+const YONE_CHIFRE = ['yoneChifre', 'yoneChifreB'];
 // carrega o chifre do Yone (2ª temporada) no molde da arte nova, e o homem ferido do laboratório caído (3 quadros)
 export function carregarChifre(cena){
   cena.load.spritesheet('chifreYone', 'assets/personagens/chifreYone.png', { frameWidth: QUADRO_HD[0], frameHeight: QUADRO_HD[1] });
+  for (const k of YONE_CHIFRE) for (const s of [k, k + '_maos']) cena.load.spritesheet(s, `assets/personagens/${s}.png`, { frameWidth: QUADRO_HD[0], frameHeight: QUADRO_HD[1] });
   cena.load.spritesheet('cientistaDeitado', 'assets/personagens/cientistaDeitado.png', { frameWidth: 320, frameHeight: 157 });
 }
 
 export function criarAnimacoesHerois(cena, ids){
   // arte HD: as texturas "encolhem" 5x (um quadro de 160x240 ocupa 32x48 no mundo) e são suavizadas ao reduzir
-  for (const id of ids) if (ehHD(id)) for (const k of [id, id + '_maos', ...(id === 'yone' ? ['chifreYone'] : []), ...(id === 'xeno' ? ['cientistaDeitado'] : [])]) {
+  for (const id of ids) if (ehHD(id)) for (const k of [id, id + '_maos', ...(id === 'yone' ? ['chifreYone', ...YONE_CHIFRE, ...YONE_CHIFRE.map(c => c + '_maos')] : []), ...(id === 'xeno' ? ['cientistaDeitado'] : [])]) {
     const t = cena.textures.exists(k) && cena.textures.get(k);
-    if (t) { reduzirTexturaHD(t, k === 'cientistaDeitado' || k === 'chifreYone' ? 5 : escalaHD(id)); t.setFilter(Phaser.Textures.FilterMode.LINEAR); }
+    if (t) { reduzirTexturaHD(t, k === 'cientistaDeitado' || k === 'chifreYone' || k.startsWith('yoneChifre') ? 5 : escalaHD(id)); t.setFilter(Phaser.Textures.FilterMode.LINEAR); }
   }
   for (const id of ids) {
     const hdArte = ehHD(id), cols = hdArte ? COLUNAS_HD : COLUNAS, nParado = hdArte ? 4 : 2;
@@ -143,6 +147,12 @@ export class HeroiSprite {
   }
 
   porChifre(sim){
+    const cena = this.corpo.scene;
+    if (cena && this.id === 'yone' && YONE_CHIFRE.every(k => cena.textures.exists(k))) {   // folhas próprias do Yone com chifre
+      this.chifreCorpo = !!sim; this.chifre.ligada = false; this.chifre.setVisible(false);
+      if (!sim) { this.corpo.setTexture(this.texCorpo, this.corpo.frame.name); this.maos.setTexture(this.id + '_maos', this.maos.frame.name); this.brilho.setTexture(this.id + '_maos', this.brilho.frame.name); }
+      this.sincronizarPecas(); return;
+    }
     const ok = sim && this.chifre.scene && this.chifre.scene.textures.exists('chifreYone');
     this.chifre.ligada = !!ok; this.chifre.setVisible(!!ok); if (ok) this.sincronizarPecas();
   }
@@ -151,7 +161,9 @@ export class HeroiSprite {
   sincronizarPecas(){
     const f = this.corpo.frame && this.corpo.frame.name;
     if (f === undefined || f === null || !this.corpo.scene) return;
-    if (this.corpo.texture.key !== this.texCorpo) this.corpo.setTexture(this.texCorpo, f);
+    const tex = this.chifreCorpo ? YONE_CHIFRE[this.corpo.flipX ? 1 : 0] : this.texCorpo;   // (Yone com chifre: a folha do lado certo)
+    if (this.corpo.texture.key !== tex) this.corpo.setTexture(tex, f);
+    if (this.chifreCorpo) for (const s of [this.maos, this.brilho]) { const fm = s.frame && s.frame.name; if (fm !== undefined && s.texture.key !== tex + '_maos') s.setTexture(tex + '_maos', fm); }
     for (const s of [...Object.values(this.pecas), this.chifre]) {
       if (!s.ligada) continue;
       s.setFrame(f).setFlipX(this.corpo.flipX).setAngle(this.corpo.angle);

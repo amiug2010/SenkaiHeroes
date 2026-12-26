@@ -288,8 +288,10 @@ export const sistemaInimigos = {
         if (e.tFase <= 0) { e.fase = null; e.tLinha = L.espera; e.tPisao = Math.max(e.tPisao, 1); e.tPose = .8; e.s.clearTint(); this.linhaDestruicao(e, L); }
         return true;
       }
-      if (d >= P.raio*.85 && d <= L.alcance && e.tLinha <= 0 && !(e.tStun > 0) && this.visao(e.x, e.y, this.p.x, this.p.y, null)) {
-        e.fase = 'preparandoLinha'; e.tFase = L.aviso; e.angLinha = Math.atan2(this.p.y - e.y, this.p.x - e.x); som('aviso');
+      const al = this.aliadoMaisPerto ? this.aliadoMaisPerto(e.x, e.y) : null, miraAliado = al && al.d >= P.raio*.85 && al.d <= L.alcance && (al.d < d || d > L.alcance);
+      if ((miraAliado || (d >= P.raio*.85 && d <= L.alcance && this.visao(e.x, e.y, this.p.x, this.p.y, null))) && e.tLinha <= 0 && !(e.tStun > 0)) {
+        const q = miraAliado ? al.A : this.p;   // às vezes ele mira no Gordão ou no Erik
+        e.fase = 'preparandoLinha'; e.tFase = L.aviso; e.angLinha = Math.atan2(q.y - e.y, q.x - e.x); som('aviso');
         // o retângulo vermelho no chão: a linha que vai rachar (do golem para a frente)
         if (e.avisoPisao) e.avisoPisao.destroy();
         e.avisoPisao = this.add.rectangle(e.x + Math.cos(e.angLinha)*L.alcance/2, e.y + Math.sin(e.angLinha)*L.alcance/2, L.alcance, L.largura, 0xff2020, .16)
@@ -297,7 +299,8 @@ export const sistemaInimigos = {
         return true;
       }
     }
-    if (d < P.raio*.85 && e.tPisao <= 0 && !(e.tStun > 0) && this.visao(e.x, e.y, this.p.x, this.p.y, null)) {
+    const alP = this.aliadoMaisPerto ? this.aliadoMaisPerto(e.x, e.y) : null;   // (o Gordão ou o Erik perto também fazem ele pisar)
+    if (((d < P.raio*.85 && this.visao(e.x, e.y, this.p.x, this.p.y, null)) || (alP && alP.d < P.raio*.8)) && e.tPisao <= 0 && !(e.tStun > 0)) {
       e.fase = 'preparandoSoco'; e.tFase = P.aviso; som('aviso');
       // o círculo vermelho no chão: mostra até onde o pisão vai pegar
       if (e.avisoPisao) e.avisoPisao.destroy();
@@ -329,6 +332,7 @@ export const sistemaInimigos = {
       if (ao > -20 && ao < L.alcance && lado < L.largura/2 + 10) this.tomarDano(Math.round(L.dano*(e.multGrupo || 1)), e);
     };
     if (this.jogadores) this.jogadores.forEach((_, i) => this.comJogador(i, atingir)); else atingir();
+    if (this.danoAliadosPorto) this.danoAliadosPorto(q => { const dx = q.x - e.x, dy = q.y - e.y, ao = dx*ca + dy*sa; return ao > -20 && ao < L.alcance && Math.abs(-dx*sa + dy*ca) < L.largura/2 + 10; }, L.dano, e);
   },
   baterNoChao(e, P){
     this.cameras.main.shake(260, .008); som('impacto');
@@ -351,6 +355,7 @@ export const sistemaInimigos = {
     // machuca todos os heróis dentro do círculo
     const atingir = () => { const p = this.p; if (!p.morto && Math.hypot(p.x - e.x, p.y - e.y) < P.raio) this.tomarDano(Math.round(P.dano*(e.multGrupo || 1)), e); };
     if (this.jogadores) this.jogadores.forEach((_, i) => this.comJogador(i, atingir)); else atingir();
+    if (this.danoAliadosPorto) this.danoAliadosPorto(q => Math.hypot(q.x - e.x, q.y - e.y) < P.raio, P.dano, e);   // o Gordão e o Erik também
   },
 
   // Cobra: anda devagar como os lobos, mas quando chega perto se enrola (pisca) e dá um bote rápido.
