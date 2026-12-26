@@ -284,6 +284,10 @@ export class Jogo extends Phaser.Scene {
     if (this.invasao && !this.invasao.fim) return 'invasao';
     if (this.lutaEstrada) return 'chefe';
     if (this.area === 'estrada') return 'viagem';
+    if (this.area === 'porao') return 'porao';   // 2ª temporada: o navio, Kaisen e a barreira do Linus (src/sistemas/porto.js)
+    if (this.area === 'barreira') return 'tempestade';
+    if (this.area === 'porto') return 'kaisen';
+    if (this.area === 'aldeia') return 'aldeia';
     if (this.area === 'reino') return 'reinoCogumelos';
     if (this.area === 'museu') return 'museu';
     if (this.area === 'arenaCogumelo') return 'raivoso';

@@ -19,6 +19,7 @@ export const sistemaPausa = {
     $('bDesistir').disabled = !!(this.onlineDados && this.onlineDados.morto) || !!(this.pvpDados && this.pvpDados.fim);
     $('bLobbyPausa').textContent = this.onlineDados ? 'Sair da sala (conta como desistência)' : this.ehAnfitriaoOnline() ? 'Encerrar a sessão (salva e volta ao lobby)' : this.ehConvidado() ? 'Sair da sala' : 'Voltar ao lobby';
     $('pausa').classList.toggle('online', !!this.onlineNormal);
+    const er = window.__ultimoErro; $('erroPausa').style.display = er ? '' : 'none'; if (er) $('erroPausa').textContent = 'Aconteceu um erro (o jogo continuou). Se puder, manda print disto: ' + er.slice(0, 300);
     $('pausa').classList.add('on');
   },
 

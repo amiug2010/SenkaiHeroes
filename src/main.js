@@ -53,6 +53,17 @@ Phaser.GameObjects.Graphics.prototype.generateTexture = function(key, w, h){
 const _texto = Phaser.GameObjects.GameObjectFactory.prototype.text;
 Phaser.GameObjects.GameObjectFactory.prototype.text = function(x, y, t, estilo){ return _texto.call(this, x, y, t, { resolution: tela.escala, ...(estilo || {}) }); };
 
+// Rede de segurança: quando um quadro dá erro, o Phaser para o laço do jogo e a tela congela (só a música continua).
+// Aqui o erro é anotado e o jogo segue no quadro seguinte. O último erro aparece no menu de pausa (para dar para avisar).
+const _passo = Phaser.Game.prototype.step;
+let _nErros = 0;
+Phaser.Game.prototype.step = function(t, d){
+  try { _passo.call(this, t, d); }
+  catch (e) {
+    _nErros++; console.error(e);
+    if (_nErros <= 3 || _nErros % 300 === 0) window.__ultimoErro = `${e && e.message} @ ${((e && e.stack) || '').split('\n').slice(1, 3).map(s => s.trim().replace(/\(?https?:\/\/[^/]+\//, '(')).join(' | ')}`;
+  }
+};
 export const jogo = new Phaser.Game({
   type: Phaser.WEBGL, parent: 'jogo', backgroundColor: '#0a141a',
   scale: { mode: Phaser.Scale.NONE, width: Math.round(innerWidth*tela.escala), height: Math.round(innerHeight*tela.escala), zoom: 1/tela.escala },

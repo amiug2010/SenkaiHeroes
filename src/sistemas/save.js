@@ -161,7 +161,8 @@ export const sistemaSave = {
     if (this.checkpoint === 'museu') this.time.delayedCall(80, () => this.iniciarInvasao(true));   // morreu na invasão: ela recomeça
     this.cameras.main.centerOn(p.x, p.y);
     this.faixa(`Jogo carregado: ${cp.nome}`, 2500);
-    if (this.drConcluida && !this.armasDadas && this.area === 'mundo') this.depoisDoSW();   // saves de antes dos presentes do Robson
+    if (this.drConcluida && !this.armasDadas && this.area === 'mundo') this.depoisDoSW();
+    this.perderArmasMuseu();   // (saves de antes: a superball e a marreta ficaram no museu)   // saves de antes dos presentes do Robson
   },
 
   // Entrar perto da vila (depois do túnel) marca o checkpoint da vila.

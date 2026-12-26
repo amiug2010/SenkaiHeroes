@@ -253,8 +253,8 @@ export const sistemaInimigos = {
     e.flash -= dt;
     if (e.flash > 0) { e.s.setTintFill(0xffffff); e.piscando = true; }
     else if (e.tipo === 'skinwalker') { if (e.piscando) { e.piscando = false; e.s.clearTint(); } }
-    else if (e.tipo !== 'chefe' && forma !== 'lobisomem') { if (e.fase !== 'preparandoBote' && e.fase !== 'preparandoSoco') e.s.clearTint(); } else if (!['preparando', 'preparandoGarra', 'dormindo', 'atordoado'].includes(e.fase)) e.s.clearTint();
-    if (e.tint && e.flash <= 0 && !(e.veneno > 0) && !(e.tStun > 0) && e.fase !== 'preparandoBote' && e.fase !== 'preparandoSoco') e.s.setTint(e.tint);   // cor dos monstros de evento
+    else if (e.tipo !== 'chefe' && forma !== 'lobisomem') { if (e.fase !== 'preparandoBote' && e.fase !== 'preparandoSoco' && e.fase !== 'preparandoLinha') e.s.clearTint(); } else if (!['preparando', 'preparandoGarra', 'dormindo', 'atordoado'].includes(e.fase)) e.s.clearTint();
+    if (e.tint && e.flash <= 0 && !(e.veneno > 0) && !(e.tStun > 0) && e.fase !== 'preparandoBote' && e.fase !== 'preparandoSoco' && e.fase !== 'preparandoLinha') e.s.setTint(e.tint);   // cor dos monstros de evento
     if (e.veneno > 0 && e.flash <= 0) e.s.setTint(0xa6ff8a);   // envenenado (adaga do Xeno): esverdeado
     if (e.tStun > 0 && e.flash <= 0) {
       e.s.setTint(0xa8b4d0);
@@ -278,6 +278,25 @@ export const sistemaInimigos = {
       if (e.tFase <= 0) { e.fase = null; e.tPisao = P.espera; e.tPose = .7; e.s.clearTint(); this.baterNoChao(e, P); }
       return true;
     }
+    const L = e.M.linha;
+    if (L) {
+      e.tLinha = (e.tLinha ?? 2) - dt;
+      if (e.fase === 'preparandoLinha') {
+        e.tFase -= dt;
+        e.s.setTint(Math.floor(e.tFase*10) % 2 ? 0xff3030 : 0xffffff);
+        if (e.avisoPisao) e.avisoPisao.setAlpha(.5 + .5*Math.sin(e.tFase*20));
+        if (e.tFase <= 0) { e.fase = null; e.tLinha = L.espera; e.tPisao = Math.max(e.tPisao, 1); e.tPose = .8; e.s.clearTint(); this.linhaDestruicao(e, L); }
+        return true;
+      }
+      if (d >= P.raio*.85 && d <= L.alcance && e.tLinha <= 0 && !(e.tStun > 0) && this.visao(e.x, e.y, this.p.x, this.p.y, null)) {
+        e.fase = 'preparandoLinha'; e.tFase = L.aviso; e.angLinha = Math.atan2(this.p.y - e.y, this.p.x - e.x); som('aviso');
+        // o retângulo vermelho no chão: a linha que vai rachar (do golem para a frente)
+        if (e.avisoPisao) e.avisoPisao.destroy();
+        e.avisoPisao = this.add.rectangle(e.x + Math.cos(e.angLinha)*L.alcance/2, e.y + Math.sin(e.angLinha)*L.alcance/2, L.alcance, L.largura, 0xff2020, .16)
+          .setStrokeStyle(3, 0xff3030, .9).setRotation(e.angLinha).setDepth(-8300);
+        return true;
+      }
+    }
     if (d < P.raio*.85 && e.tPisao <= 0 && !(e.tStun > 0) && this.visao(e.x, e.y, this.p.x, this.p.y, null)) {
       e.fase = 'preparandoSoco'; e.tFase = P.aviso; som('aviso');
       // o círculo vermelho no chão: mostra até onde o pisão vai pegar
@@ -286,6 +305,30 @@ export const sistemaInimigos = {
       return true;
     }
     return false;
+  },
+  // A linha de destruição do golem: o chão racha numa faixa reta (que some como a cratera) e machuca quem estiver nela.
+  linhaDestruicao(e, L){
+    this.cameras.main.shake(300, .01); som('impacto');
+    if (e.avisoPisao) { e.avisoPisao.destroy(); e.avisoPisao = null; }
+    const a = e.angLinha, ca = Math.cos(a), sa = Math.sin(a);
+    if (!this.textures.exists('rachaduraLinha')) {
+      const g = this.make.graphics({ add: false }), W = 256, H = 64;
+      g.fillStyle(0x3e2f22, .45).fillRoundedRect(0, 8, W, H - 16, 20);
+      g.fillStyle(0x2a1f16, .6).fillRoundedRect(6, 22, W - 12, H - 44, 10);
+      g.lineStyle(3, 0x1e150e, .85); let y = H/2;
+      for (let x = 4; x < W - 4; x += 14) { const ny = H/2 + (Math.sin(x*.37)*10); g.lineBetween(x, y, x + 14, ny); if (x % 42 === 4) g.lineBetween(x + 7, (y + ny)/2, x + 12, (y + ny)/2 + (x % 84 === 4 ? 16 : -16)); y = ny; }
+      g.generateTexture('rachaduraLinha', W, H); g.destroy();
+    }
+    const c = this.add.image(e.x + ca*L.alcance/2, e.y + sa*L.alcance/2, 'rachaduraLinha').setDepth(-8500).setRotation(a).setDisplaySize(L.alcance, L.largura*1.3);
+    this.tweens.add({ targets: c, alpha: 0, delay: 2800, duration: 1200, onComplete: () => c.destroy() });
+    // a poeira vai correndo pela linha
+    for (let k = 1; k <= 8; k++) this.time.delayedCall(k*45, () => { this.particulas.setParticleTint(0x8a7356); this.particulas.explode(6, e.x + ca*L.alcance*k/8, e.y + sa*L.alcance*k/8); });
+    const atingir = () => {
+      const p = this.p; if (p.morto) return;
+      const dx = p.x - e.x, dy = p.y - e.y, ao = dx*ca + dy*sa, lado = Math.abs(-dx*sa + dy*ca);
+      if (ao > -20 && ao < L.alcance && lado < L.largura/2 + 10) this.tomarDano(Math.round(L.dano*(e.multGrupo || 1)), e);
+    };
+    if (this.jogadores) this.jogadores.forEach((_, i) => this.comJogador(i, atingir)); else atingir();
   },
   baterNoChao(e, P){
     this.cameras.main.shake(260, .008); som('impacto');
@@ -338,8 +381,8 @@ export const sistemaInimigos = {
     if (e.heroi || t === 'macaco') { this.animarSW(e, vx, vy); return; }                                 // cópias de heróis (e do próprio jogador)
     // arte nova (ferramentas/arte/monstros_hd.py): anda e parado são animações de verdade
     const tex = e.s.texture.key;
-    if (this.anims.exists(`${tex}_pisaoPrep`) && (e.fase === 'preparandoSoco' || e.tPose > 0)) {   // pisão com quadros próprios (Golem Ancião)
-      e.s.play(e.fase === 'preparandoSoco' ? `${tex}_pisaoPrep` : e.tPose > .45 ? `${tex}_pisaoBate` : `${tex}_pisaoDepois`, true); return;
+    if (this.anims.exists(`${tex}_pisaoPrep`) && (e.fase === 'preparandoSoco' || e.fase === 'preparandoLinha' || e.tPose > 0)) {   // pisão com quadros próprios (Golem Ancião)
+      e.s.play(e.fase === 'preparandoSoco' || e.fase === 'preparandoLinha' ? `${tex}_pisaoPrep` : e.tPose > .45 ? `${tex}_pisaoBate` : `${tex}_pisaoDepois`, true); return;
     }
     if (t === 'cobra' && (e.fase === 'bote' || e.fase === 'preparandoBote')) { e.s.play(e.fase === 'bote' ? 'cobra_bote' : 'cobra_preparo', true); return; }
     if (this.anims.exists(`${tex}_anda`)) e.s.play(mov ? `${tex}_anda` : `${tex}_parado`, true);

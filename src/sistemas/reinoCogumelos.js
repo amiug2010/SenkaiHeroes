@@ -19,6 +19,8 @@ import { LIMITE_MISSOES } from './vila.js';
 // Juntado à cena principal (src/cenas/Jogo.js), por isso usa `this` como a cena.
 
 const NOME = id => HEROIS[id].nome;
+// as armas que se perderam no museu (perderArmasMuseu)
+export const ARMAS_DO_MUSEU = { gatovei: ['superball', 'superballReal'], yone: ['marretaYone'] };
 export const OBJ_COGUMELO = ['casaCogumeloV', 'casaCogumeloA', 'casaCogumeloZ', 'casaCogumeloR', 'arvoreCogumeloV', 'arvoreCogumeloA', 'posteCogumelo',
   'barracaCogumelo1', 'barracaCogumelo2', 'barracaCogumelo3', 'barracaCogumelo4', 'banco', 'fonteCogumelo', 'carroca', 'carrocaCogumelo', 'carrocaQuebrada',
   'portaoMuseu', 'muroMuseu', 'pedestal', 'pedestalEspada', 'pedestalBola', 'coluna', 'chamaGrande',
@@ -950,6 +952,20 @@ export const sistemaReinoCogumelos = {
 
   comJogadorSeguro(i, fn){ if (this.jogadores) this.comJogador(i, fn); else fn(); },
 
+  // Depois do museu, a superball do Gatovei explodiu e a marreta do Yone virou pó (Aquele Cara Lá):
+  // elas somem da barra e da mochila de quem é cada um (também nos saves antigos e nos testes).
+  perderArmasMuseu(){
+    if (!this.fimTemporada1) return;
+    const tira = () => {
+      const ids = ARMAS_DO_MUSEU[this.heroiId]; if (!ids) return;
+      this.itens = this.itens.map(it => it && ids.includes(it.id) ? null : it);
+      this.mochila = this.mochila.filter(id => !ids.includes(id));
+      if (this.slot !== null && this.slot !== undefined && !this.itens[this.slot]) this.slot = null;
+    };
+    if (this.jogadores) this.jogadores.forEach((_, i) => this.comJogador(i, tira)); else tira();
+    this.desenharItens(); if (this.desenharItensJ2) this.desenharItensJ2();
+  },
+
   invocarRatos(e){
     for (let i = 0; i < 2; i++) {
       const r = this.adicionarInimigo('rato', 'museu', e.x + (i ? 30 : -30), e.y + 20);
@@ -1230,7 +1246,7 @@ export const sistemaReinoCogumelos = {
     await c.fala(NOME('yone'), '...Robson.');
     await c.fala(NOME('xeno'), 'Não... não pode ser.');
     await c.espera(800);
-    this.arcoCogumelo = 4; this.fimTemporada1 = true; this.salvar('vila'); $('missao').textContent = '';
+    this.arcoCogumelo = 4; this.fimTemporada1 = true; this.perderArmasMuseu(); this.salvar('vila'); $('missao').textContent = '';
     this.time.delayedCall(30, () => { this.estado = 'cena'; this.mostrarFimTemporada(); });   // depois que a cutscene acaba
   },
 

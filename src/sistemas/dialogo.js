@@ -143,16 +143,18 @@ export const sistemaDialogo = {
   textoFala(txt){
     const el = $('dFala'), dica = $('dDica'); el.dataset.pc = txt;
     const final = this.modoCelular ? paraToque(txt) : txt;
-    clearInterval(this._digita); el.textContent = ''; this.falaDigitando = true; dica.style.visibility = 'hidden';
+    clearInterval(this._digita); el.textContent = ''; this.falaDigitando = true; this.falaRapida = false; dica.style.visibility = 'hidden';
     let n = 0; const passo = Math.max(1, Math.round(final.length/90));   // (falas longas andam um pouco mais rápido)
     this._digita = setInterval(() => {
-      n = Math.min(final.length, n + passo); el.textContent = final.slice(0, n);
+      n = Math.min(final.length, n + passo*(this.falaRapida ? 6 : 1)); el.textContent = final.slice(0, n);   // (apertar para passar: as letras correm 6x mais rápido)
       if (n >= final.length) { clearInterval(this._digita); this.falaDigitando = false; dica.style.visibility = ''; }
     }, 16);
   },
 
   avancarDialogo(){
-    const c = this.conversa; if (!c || this.falaDigitando) return; c.i++; som('fala');
+    const c = this.conversa; if (!c) return;
+    if (this.falaDigitando) { this.falaRapida = true; return; }   // ainda aparecendo: acelera (só passa depois que a fala acabar)
+    c.i++; som('fala');
     if (c.i >= c.falas.length) {
       $('dialogo').classList.remove('on'); this.conversa = null;
       if (c.particular) { if (this.jogadores) this.dadosJogador(0).p.conversando = false; } else this.estado = 'jogando';

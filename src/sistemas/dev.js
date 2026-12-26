@@ -85,6 +85,10 @@ export const sistemaDev = {
       this.missaoLobo = 'concluida'; this.removerChefeDormindo(); this.desabou = true; this.grupoSegue = true; this.arcoCogumelo = 4; this.fimTemporada1 = true;
       for (const k of ['ratos', 'aranhas', 'golens', 'alfas']) this.missoesVila[k] = { estado: 'concluida', n: 0 };
       ir(VC.x, VC.y + 4); this.botsDev();
+      this.perderArmasMuseu();   // a superball e a marreta ficaram no museu
+      const darArco = () => { if (this.heroiId === 'gatovei' && !this.temItem('arco')) { this.receberItem('arco', true); this.flechas = Math.max(this.flechas || 0, 40); } };
+      if (this.jogadores) this.humanos().forEach(i => this.comJogador(i, darArco)); else darArco();
+      this.desenharItens();
       this.time.delayedCall(400, () => {
         if (acao === 't2Inicio') { this.comecarTemporada2(); return; }
         const fasePorto = { t2Porto: 'inicio', t2Cais: 'cais', t2Guarda: 'guarda', t2Golem: 'golem', t2Linus: 'linus', t2Medico: 'medico' }[acao];

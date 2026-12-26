@@ -1,4 +1,5 @@
 import { REGRA } from '../regras.js';
+import { ARMAS_DO_MUSEU } from './reinoCogumelos.js';
 import { HEROIS, ORDEM, COR_SENKAI, SENKAI_DE } from '../dados/herois.js';
 import { HeroiSprite } from '../entidades/HeroiSprite.js';
 import { ITENS } from './missoes.js';
@@ -70,7 +71,8 @@ export const sistemaBots = {
     const p = { ...lider.p, x, y, vida: h.vida, sk: h.sk, reserva: 0, reservaAtiva: false, st: REGRA.staminaMax, descanso: null, morto: false, invul: 0,
       empurrao: null, tAtordoado: 0, cortante: null, energizado: false, carga: 0, curaT: 0, veneno: 0, refletir: 0, corteRapido: 0, berserk: 0, preciso: 0,
       dashT: 0, kx: 0, ky: 0, golpe: 0, recarga: 0, revivendo: null, idx: this.jogadores.length, ehJogador: true };
-    const arma = PRESENTE_DO_ROBSON[heroi] || (this.festivalPremio ? PREMIO_FESTIVAL[heroi] : null);   // a do festival só depois da premiação
+    let arma = PRESENTE_DO_ROBSON[heroi] || (this.festivalPremio ? PREMIO_FESTIVAL[heroi] : null);   // a do festival só depois da premiação
+    if (this.fimTemporada1 && (ARMAS_DO_MUSEU[heroi] || []).includes(arma)) arma = null;   // (a superball e a marreta ficaram no museu)
     this.jogadores.push({ bot: true,
       p, h, heroiId: heroi, corSenkai: cor, boneco: new HeroiSprite(this, heroi, x, y, cor), seta: this.add.image(0, 0, 'seta').setVisible(false),
       itens: [ITENS[arma] || null, heroi === 'gatovei' && this.fimTemporada1 ? ITENS.arco : null, null], slot: ITENS[arma] ? 0 : null, /* o arco só depois da 1ª temporada */ mochila: [], tipoMochila: 'bolsa', armaduras: [], vestido: {},
@@ -140,7 +142,7 @@ export const sistemaBots = {
     const p = this.p;
     for (const e of this.inimigos) {
       if (!e.s.visible || e.morto) continue;
-      const prep = { preparando: 1, preparandoGarra: 1, mirandoPulo: 1, preparandoDash: 1, preparandoBote: 1, preparandoSoco: 1 }[e.fase];
+      const prep = { preparando: 1, preparandoGarra: 1, mirandoPulo: 1, preparandoDash: 1, preparandoBote: 1, preparandoSoco: 1, preparandoLinha: 1 }[e.fase];
       if (!prep) continue;
       const d = Math.hypot(e.x - p.x, e.y - p.y);
       const alvoPulo = e.fase === 'mirandoPulo' && e.pulo && Math.hypot(e.pulo.ax - p.x, e.pulo.ay - p.y) < 120;

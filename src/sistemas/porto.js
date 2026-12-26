@@ -255,11 +255,11 @@ export const sistemaPorto = {
     dec.navio.setTexture(['golem', 'linus', 'medico'].includes(fase) ? 'navioQuebradoT2' : 'navioT2').setAngle(0).setAlpha(1).setPosition(...px(PORTO.navio.x, PORTO.navio.y)).setCrop();
     if (['golem', 'linus', 'medico'].includes(fase)) { dec.navio.setAngle(-4).y += 30; dec.navio.setCrop(0, 0, 900, 220); }   // afundou pela metade
     dec.rolo.setVisible(false);
-    // os homens cogumelo, ainda amarrados na beira do cais (ninguém lembrou deles)
+    // os homens cogumelo, ainda amarrados e amordaçados na beira do cais (o Xeno disse que ia soltar... e todo mundo esqueceu)
     const [gx, gy] = px(PORTO.cogumelos.x, PORTO.cogumelos.y);
     tp.cogus = [this.figurante('cogumelo1', gx - 16, gy), this.figurante('cogumelo2', gx + 16, gy + 4)];
     const cordas = this.add.graphics().setDepth(gy + 10); tp.objs.push(cordas);
-    cordas.lineStyle(3, 0xc8a060, 1); for (const s of tp.cogus) { cordas.lineBetween(s.c.x - 10, s.c.y - 22, s.c.x + 10, s.c.y - 18); cordas.lineBetween(s.c.x - 10, s.c.y - 12, s.c.x + 10, s.c.y - 10); }
+    cordas.lineStyle(3, 0xc8a060, 1); for (const s of tp.cogus) { cordas.lineBetween(s.c.x - 10, s.c.y - 10, s.c.x + 10, s.c.y - 8); cordas.lineBetween(s.c.x - 10, s.c.y - 5, s.c.x + 10, s.c.y - 4); cordas.lineBetween(s.c.x - 5, s.c.y - 16, s.c.x + 5, s.c.y - 16); }   // (a última é a mordaça: eles não conseguem gritar)
     tp.tCogus = 12;
     $('missao').textContent = '';
     return tp;
@@ -371,7 +371,7 @@ export const sistemaPorto = {
     let sacode = this.tweens.add({ targets: [car], y: CY + 18, duration: 180, yoyo: true, repeat: -1 });
     const galope = this.time.addEvent({ delay: 380, loop: true, callback: () => { if (P.vel > 60) som('galope'); } });
     const segue = this.time.addEvent({ delay: 16, loop: true, callback: () => { if (piloto.c.active) piloto.c.setPosition(car.x + 50, car.y - 32); if (cavalo.active) { cavalo.anims.timeScale = Math.max(.3, P.vel/260); if (P.vel < 8) cavalo.anims.pause(); else cavalo.anims.resume(); } } });
-    cam.stopFollow(); cam.centerOn(CX, CY); this.musicaForcada = 'viagem';
+    cam.stopFollow(); cam.centerOn(CX, CY); this.musicaForcada = 'cavalgada';
     const acelera = (vv, ms = 800) => new Promise(ok => this.tweens.add({ targets: P, vel: vv, duration: ms, onComplete: ok }));
     cam.fadeIn(800, 0, 0, 0); await acelera(230);
     await c.espera(1200);
@@ -414,7 +414,7 @@ export const sistemaPorto = {
     await c.espera(600);
     await c.fala(this.falaDePorto(['xeno', 'lucas']), '...Ele deixou o Kaiser fazer carinho?!');
     if (kaiser) { kaiser.c.setPosition(alvo.x + 4, alvo.y - SELA).setDepth(alvo.depth + 1); }
-    await c.fala(NOME('kaiser'), 'Vamos, pessoal. Cada um no seu boi.');
+    await c.fala(NOME('kaiser'), 'Vamos, pessoal. Dois em cada boi... menos o Gordão, que ocupa um inteiro.');
     // todo mundo monta
     cam.fadeOut(500, 0, 0, 0); await c.espera(550);
     car.setVisible(false); cavalo.setVisible(false); roda.setVisible(false);
@@ -436,8 +436,8 @@ export const sistemaPorto = {
     await acelera(250, 900);
     await c.espera(1500);
     await c.fala(this.falaDePorto(['gatovei']), 'IIIIHAAAA! Bem melhor que aquela carroça velha!');
-    await c.fala('Gordão', 'Meu boi tá reclamando. Acho que ele não gostou dos cogumelos na garupa.');
-    await c.fala('Cogumelo 2', 'Ei! A gente é levinho!');
+    await c.fala('Gordão', 'Esse boi aguenta até eu! Bicho forte, hein?');
+    await c.fala('Cogumelo 2', 'Segura firme, Cogumelo 1! Esse boi não para quieto!');
     await c.espera(1200);
     // a noite chega e aparece a muralha
     this.noiteForcada = true; this._noiteChave = null; this.desenharNoite();
@@ -523,8 +523,7 @@ export const sistemaPorto = {
       await c.espera(500);
       await c.fala(this.falaDePorto(['lucas']), 'Pera, eu me solto sozinho! Urrgh... AI! AI! ACHO QUE QUEBREI O PULSO!');
       await c.fala(this.falaDePorto(['xeno']), 'Deixa comigo. (O Xeno se desamarra e solta os outros.)');
-      await c.fala('Cogumelo 1', 'E a gente?!');
-      await c.fala(this.falaDePorto(['xeno', 'kaiser']), 'Depois! Primeiro esses caras!');
+      await c.fala(this.falaDePorto(['xeno', 'kaiser']), 'Depois eu volto pra soltar os cogumelos. Primeiro esses caras!');
       // os figurantes viram o grupo de verdade
       const pos = filas.map(f => ({ id: f.id, x: f.corpo.c.x, y: f.corpo.c.y }));
       tp.figs.forEach(f => f.destruir()); tp.figs = [];
@@ -539,8 +538,8 @@ export const sistemaPorto = {
   comecarLutaCais(recomeco){
     const tp = this.tp; if (!tp || tp.fase !== 'cais') return;
     tp.onda = 0; tp.ondaFeita = false;
-    this.ondaContrabandistas();
-    this.musicaForcada = 'chefe';
+    this.ondaContrabandistas(); this.prenderNaArena(true);
+    this.musicaForcada = 'contrabandistas';
     $('missao').textContent = 'Derrote os contrabandistas no cais';
     this.faixa(recomeco ? 'A briga no cais recomeçou!' : 'Derrote os contrabandistas! Não deixe eles levarem vocês de volta para o navio.', 4500);
   },
@@ -779,12 +778,13 @@ export const sistemaPorto = {
     e.aoMorrer = () => {};   // (só cai com a corda)
     tp.golem = e;
     $('nomeChefe').textContent = 'Golem Ancião'; $('chefe').classList.remove('furia'); $('chefe').classList.add('on'); this.chefeHud = e;
-    this.musicaForcada = 'chefe';
+    this.musicaForcada = 'golem';
     this.interativos.push({ doPorto: true, tipo: 'cabeco', x: PORTO.cabeco.x*T, y: PORTO.cabeco.y*T + 8, raio: 52,
       ativo: () => this.ehPorto() && tp.golem && tp.golem.carapaca && !tp.golemCaiu && (!tp.corda || tp.corda.volta),
       rotulo: () => !tp.corda ? 'pegar a corda do cabeço' : 'puxar a corda (aperte várias vezes!)', acao: () => this.usarCabeco() });
     const cam = this.cameras.main; cam.startFollow(this.boneco.c, true, .12, .12); cam.fadeIn(400, 0, 0, 0);
     $('missao').textContent = 'Derrote o Golem Ancião';
+    this.prenderNaArena(true);
     this.faixa(recomeco ? 'A luta contra o Golem Ancião recomeçou!' : 'Derrote o Golem Ancião! Cuidado com o pisão.', 4000);
     this.estado = 'jogando';
   },
@@ -921,10 +921,11 @@ export const sistemaPorto = {
     e.aoMorrer = q => { q.vida = 1; this.feridaLinus(q); };
     tp.linus = e;
     $('nomeChefe').textContent = 'Linus'; $('chefe').classList.remove('furia'); $('chefe').classList.add('on'); this.chefeHud = e;
-    this.musicaForcada = 'skinwalker';
+    this.musicaForcada = 'linus';
     tp.gXadrez = this.add.graphics().setDepth(-89000);
     const cam = this.cameras.main; cam.startFollow(this.boneco.c, true, .12, .12); cam.fadeIn(400, 0, 0, 0);
     $('missao').textContent = 'Derrote o Linus (sem machucar a criança... se der)';
+    this.prenderNaArena(true);
     this.faixa(recomeco ? 'A luta contra o Linus recomeçou!' : 'O Linus se teleporta pelo cais! Fuja do chão vermelho e do raio em ampulheta.', 5000);
     this.estado = 'jogando';
   },
@@ -1005,7 +1006,7 @@ export const sistemaPorto = {
     const L = e.L, t = L.tele; if (!t) return;
     this.raioNoChao(e.x, e.y, .25);
     e.x = t.x; e.y = t.y; e.kx = e.ky = 0;
-    t.aviso.destroy(); t.anel.destroy(); L.tele = null;
+    this.tweens.killTweensOf(t.anel); t.aviso.destroy(); t.anel.destroy(); L.tele = null;   // (o tween do anel não pode continuar num círculo destruído: isso travava o jogo)
     this.particulas.setParticleTint(0xfff04a); this.particulas.explode(18, e.x, e.y - 20); this.raioNoChao(e.x, e.y, .25); som('magia');
     if (e.boneco) { e.boneco.c.setAlpha(1); e.boneco.posar('aparece'); this.time.delayedCall(300, () => { if (e.boneco && e.boneco.pose === 'aparece') e.boneco.posar(null); }); }
   },
@@ -1176,7 +1177,7 @@ export const sistemaPorto = {
     const B = BARREIRA, [cx, cy] = px((B.x0 + B.x1)/2, (B.y0 + B.y1)/2);
     this.area = 'barreira'; this.ajustarCamera(); this.desenharNoite();
     for (const b of this.projPorto) b.spr.destroy(); this.projPorto = [];
-    if (e.L.tele) { e.L.tele.aviso.destroy(); e.L.tele.anel.destroy(); e.L.tele = null; if (e.boneco) e.boneco.c.setAlpha(1); }
+    if (e.L.tele) { this.tweens.killTweensOf(e.L.tele.anel); e.L.tele.aviso.destroy(); e.L.tele.anel.destroy(); e.L.tele = null; if (e.boneco) e.boneco.c.setAlpha(1); }
     e.x = cx + 180; e.y = cy; e.kx = e.ky = 0;
     this.grupoEm(cx - 180, cy, 60);
     this.chamarGordao(cx - 230, cy + 60);
@@ -1204,7 +1205,7 @@ export const sistemaPorto = {
       L.push(n);
     }
     L.push(this.time.addEvent({ delay: 1600, loop: true, callback: () => { if (Math.random() < .7) { this.raioNoChao(x0 + Math.random()*W, y0 + Math.random()*H, .2); if (Math.random() < .4) this.cameras.main.flash(80, 60, 50, 90); som('explosao'); } } }));
-    this.musicaForcada = 'aquele';
+    this.musicaForcada = 'tempestade';
   },
 
   // Depois da barreira: o último herói de pé não cai (o Linus para). Chamado por fimDeJogo (src/sistemas/jogador.js).
@@ -1218,6 +1219,7 @@ export const sistemaPorto = {
   // O fim do Linus: ele entende, sai do corpo da criança e se desfaz.
   fimLinus(porQueda){
     const tp = this.tp, e = tp.linus; if (tp.fimLinus) return; tp.fimLinus = true;
+    if (e.L.tele) { this.tweens.killTweensOf(e.L.tele.anel); e.L.tele.aviso.destroy(); e.L.tele.anel.destroy(); e.L.tele = null; if (e.boneco) e.boneco.c.setAlpha(1); }
     e.L.parado = true; if (tp.gXadrez) tp.gXadrez.clear();
     $('chefe').classList.remove('on', 'furia'); this.chefeHud = null;
     this.rodarCena(async c => {
@@ -1257,7 +1259,7 @@ export const sistemaPorto = {
       await c.fala(this.falaDePorto(['kaiser', 'xeno']), 'Se foi. E a criança tá respirando.');
       if (feridos.length) await c.fala(this.falaDePorto(['xeno', 'kaiser']), `${feridos.map(NOME).join(', ')} ${feridos.length > 1 ? 'estão' : 'está'} muito machucado${feridos.length > 1 ? 's' : ''}. A gente precisa de um médico, agora.`);
       else await c.fala(this.falaDePorto(['xeno', 'kaiser']), 'Todo mundo tá um caco. A gente precisa de um médico.');
-      await c.fala('Gordão', 'A cidade é logo ali, depois daquela muralha. Eu levo a criança.');
+      await c.fala('Gordão', 'A cidade é logo ali, depois daquele portão de pedra. Eu levo a criança.');
       cam.fadeOut(700, 0, 0, 0); await c.espera(750);
     }).then(() => { this.salvarPorto('medico'); this.iniciarMedico(false); });
   },
@@ -1368,16 +1370,41 @@ export const sistemaPorto = {
     } else if (tp.gCorda) tp.gCorda.clear();
   },
 
+  // Nas lutas do porto (cais, golem, Linus) ninguém sai da arena: quem estiver fora quando a luta começa vai para dentro.
+  lutaNoPorto(){
+    const tp = this.tp; if (!tp) return false;
+    return (tp.fase === 'cais' && tp.onda > 0) || tp.fase === 'golem' || (tp.fase === 'linus' && !!tp.linus && !tp.fimLinus);
+  },
+  prenderNaArena(teleporta){
+    const A = this.arenaPorto(), x0 = (A.x0 + .7)*T, x1 = (A.x1 + .3)*T, y0 = (A.y0 + 1)*T, y1 = (A.y1 + .4)*T;
+    const [cx, cy] = [(x0 + x1)/2, (y0 + y1)/2];
+    const dentro = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+    const levar = (o, x, y) => {   // fora demais (ou a luta começou): vai para dentro, perto do meio
+      this.particulas.setParticleTint(0xffffff); this.particulas.explode(10, x, y - 20);
+      o.x = cx - 120 + Math.random()*120; o.y = cy - 80 + Math.random()*160;
+      this.particulas.explode(10, o.x, o.y - 20);
+    };
+    const lista = this.jogadores ? this.jogadores.map((_, i) => this.dadosJogador(i)) : [{ p: this.p, boneco: this.boneco }];
+    let bateu = false;
+    for (const d of lista) {
+      const p = d.p; if (!p || dentro(p.x, p.y)) continue;
+      const longe = Math.max(x0 - p.x, p.x - x1, y0 - p.y, p.y - y1) > 2*T;
+      if (teleporta || longe) levar(p, p.x, p.y);
+      else { p.x = Math.min(x1, Math.max(x0, p.x)); p.y = Math.min(y1, Math.max(y0, p.y)); if (!d.bot && !(this.ehBot && this.jogadores && this.jogadores.indexOf(d) > -1 && d.bot)) bateu = true; }
+      if (d.boneco) d.boneco.c.setPosition(p.x, p.y);
+    }
+    for (const G of this.aliadosPorto()) if (!dentro(G.x, G.y)) { if (teleporta) levar(G, G.x, G.y); else { G.x = Math.min(x1, Math.max(x0, G.x)); G.y = Math.min(y1, Math.max(y0, G.y)); } }
+    if (bateu && !(this.agora - (this.tAvisoArena ?? -9) < 4)) { this.tAvisoArena = this.agora; this.texto(this.p.x, this.p.y - 70, 'Não dá pra fugir no meio da briga!', '#ffd0a0'); }
+  },
+
   // (só jogando)
   atualizarPorto(dt){
     this.atualizarBolasEnergia(dt);   // (a superball de energia do Gatovei vale no jogo todo)
     if (!this.ehPorto()) return;
     const tp = this.tp;
+    if (this.lutaNoPorto()) this.prenderNaArena(false);
     this.atualizarGordao(dt);
     this.atualizarProjPorto(dt);
-    // os homens cogumelo, esquecidos, reclamam de vez em quando
-    tp.tCogus -= dt;
-    if (tp.tCogus <= 0) { tp.tCogus = 14 + Math.random()*8; const s = tp.cogus[Math.floor(Math.random()*tp.cogus.length)]; if (s) this.texto(s.c.x, s.c.y - 60, ['Ei! E a gente?!', 'Alguém lembra que a gente tá amarrado?', 'Ô! Aqui! Os cogumelos!'][Math.floor(Math.random()*3)], '#ffe0a0'); }
     if (tp.fase === 'cais') {
       const vivos = this.inimigos.filter(e => e.tipo === 'contrabandista' && !e.caido).length;
       if (tp.onda < ONDAS.length && vivos <= 2) this.ondaContrabandistas();

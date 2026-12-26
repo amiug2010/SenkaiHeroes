@@ -139,6 +139,71 @@ export const TEMAS = {
     melodia: { onda: 'sine', vol: .075, compassos: [
       'E5 - - - - - - - C5 - - - A4 - - -', 'F5 - - - - - E5 - D5 - - - C5 - - -',
       'D5 - - - - - F5 - A5 - - - G5 - F5 -', 'E5 - - - - - - - G#4 - - - - - - -'] } },
+  // ---------- 2ª temporada ----------
+  // a aldeia dos canibais: tambores tribais e uma flauta, em Lá menor
+  aldeia: { bpm: 118, acordes: ['Am', 'Am', 'G', 'Am'],
+    baixo: 'x..x..x.x..x..x.', pad: { onda: 'sawtooth', vol: .025, oitava: 2, filtro: 600 },
+    melodia: { onda: 'sine', vol: .075, compassos: [
+      'A4 - C5 - D5 - E5 - - - D5 - C5 - A4 -', 'E5 - - - G5 - E5 - D5 - C5 - D5 - - -',
+      'G4 - B4 - D5 - - - B4 - A4 - G4 - - -', 'A4 - - - - - - - E4 - - - A4 - - -'] },
+    bateria: { kick: 'x..x..x...x.x...', caixa: '......x.......x.', chimbal: '..x...x...x...x.' } },
+  // a cavalgada nos bois (e a carroça antes dela): galope animado, em Lá maior
+  cavalgada: { bpm: 138, acordes: ['A', 'D', 'E', 'A', 'F#m', 'D', 'E', 'E'],
+    baixo: 'x..x..x.x..x..x.', arpejo: { padrao: '0.1.2.1.0.1.2.1.', oitava: 4, onda: 'triangle', vol: .045 }, pad: { onda: 'triangle', vol: .03, oitava: 3 },
+    melodia: { onda: 'square', vol: .045, compassos: [
+      'E5 - A5 - C#6 - - - B5 - A5 - E5 - - -', 'F#5 - A5 - D6 - - - C#6 - B5 - A5 - - -',
+      'G#5 - B5 - E6 - - - D6 - B5 - G#5 - - -', 'A5 - - - E5 - C#5 - A4 - - - . . . .',
+      'C#6 - - - A5 - F#5 - A5 - C#6 - F#6 - - -', 'D6 - - - A5 - F#5 - A5 - D6 - F#6 - - -',
+      'E6 - D6 - B5 - G#5 - B5 - D6 - E6 - - -', 'E6 - - - - - - - . . . . . . . .'] },
+    bateria: { kick: 'x..x..x.x..x..x.', caixa: '....x.......x...', chimbal: '..x...x...x...x.' } },
+  // Kaisen, a cidade do porto: canção de marinheiro, em Ré menor
+  kaisen: { bpm: 96, acordes: ['Dm', 'C', 'F', 'C', 'Dm', 'Bb', 'A', 'Dm'],
+    baixo: 'x.....x.x.....x.', arpejo: { padrao: '0.1.2.1.0.1.2.1.', oitava: 4, onda: 'triangle', vol: .05 }, pad: { onda: 'triangle', vol: .035, oitava: 3 },
+    melodia: { onda: 'triangle', vol: .08, compassos: [
+      'A4 - D5 - D5 - E5 F5 E5 - D5 - C5 - A4 -', 'G4 - C5 - C5 - D5 E5 D5 - C5 - - - . .',
+      'A4 - C5 - F5 - - - E5 - F5 - G5 - A5 -', 'G5 - - - E5 - C5 - D5 - E5 - - - . .',
+      'F5 - E5 - D5 - A4 - D5 - F5 - A5 - - -', 'Bb5 - A5 - G5 - F5 - D5 - - - F5 - - -',
+      'E5 - - - C#5 - E5 - A5 - G5 - E5 - C#5 -', 'D5 - - - - - - - . . . . . . . .'] },
+    bateria: { kick: 'x.......x.......', chimbal: '..x...x...x...x.' } },
+  // o porão do navio: escuro, rangendo, em Mi menor
+  porao: { bpm: 58, acordes: ['Em', 'F', 'Em', 'D#dim'],
+    baixo: 'x...............', baixoOnda: 'sawtooth', arpejo: { padrao: '0.......1.......', oitava: 4, onda: 'sine', vol: .04 }, pad: { onda: 'sawtooth', vol: .04, oitava: 2, filtro: 420 },
+    sinos: { notas: ['E6', 'F6', 'B5', 'C6'], chance: .06, vol: .035 },
+    bateria: { kick: 'x..x............' } },
+  // a briga no cais contra os contrabandistas: rápida, de piratas, em Sol menor
+  contrabandistas: { bpm: 150, acordes: ['Gm', 'F', 'Eb', 'D', 'Gm', 'F', 'Eb', 'D'],
+    baixo: 'x.x.x.x.x.x.x.x.', baixoOnda: 'sawtooth', arpejo: { padrao: '0.1.2.1.0.1.2.1.', oitava: 4, onda: 'square', vol: .03 }, pad: { onda: 'sawtooth', vol: .028, oitava: 3 },
+    melodia: { onda: 'square', vol: .05, compassos: [
+      'G5 - D5 - G5 - A5 - Bb5 - A5 - G5 - D5 -', 'F5 - C5 - F5 - G5 - A5 - G5 - F5 - C5 -',
+      'Eb5 - G5 - Bb5 - G5 - Eb5 - F5 - G5 - - -', 'F#5 - - - A5 - - - D6 - C6 - A5 - F#5 -',
+      'G5 . G5 . Bb5 - A5 - G5 . G5 . D6 - - -', 'C6 - A5 - F5 - A5 - C6 - D6 - C6 - A5 -',
+      'Bb5 - G5 - Eb5 - G5 - Bb5 - C6 - Bb5 - G5 -', 'A5 - - - F#5 - - - D5 - - - . . . .'] },
+    bateria: { kick: 'x...x...x...x...', caixa: '....x.......x...', chimbal: 'x.x.x.x.x.x.x.x.' } },
+  // o Golem Ancião: pesada e lenta, cada batida um passo dele, em Dó menor
+  golem: { bpm: 92, acordes: ['Cm', 'Cm', 'Ab', 'Bb', 'Cm', 'Cm', 'Fm', 'G'],
+    baixo: 'x.....x.x.......', baixoOnda: 'sawtooth', pad: { onda: 'sawtooth', vol: .045, oitava: 2, filtro: 650 },
+    melodia: { onda: 'sawtooth', vol: .05, filtro: 1300, compassos: [
+      'C4 - - - - - - - Eb4 - - - D4 - C4 -', 'G4 - - - - - F4 - Eb4 - - - D4 - - -',
+      'Ab4 - - - C5 - - - Eb5 - - - C5 - - -', 'Bb4 - - - D5 - - - F5 - - - D5 - - -',
+      'C5 - - - - - - - G4 - - - Eb4 - - -', 'D4 - Eb4 - D4 - C4 - G3 - - - - - - -',
+      'F4 - - - Ab4 - - - C5 - - - Ab4 - - -', 'G4 - - - B4 - - - D5 - - - G5 - - -'] },
+    bateria: { kick: 'x.....x.x.......', caixa: '........x.......', chimbal: '..x...x...x...x.' } },
+  // o Linus: elétrica, com arpejos rápidos, em Fá sustenido menor
+  linus: { bpm: 160, acordes: ['F#m', 'D', 'E', 'C#'],
+    baixo: 'x.xx.xx.x.xx.xx.', baixoOnda: 'sawtooth', arpejo: { padrao: '0123012301230123', oitava: 5, onda: 'square', vol: .022 }, pad: { onda: 'sawtooth', vol: .028, oitava: 3, filtro: 1100 },
+    sinos: { notas: ['F#6', 'C#7', 'A6'], chance: .06, vol: .025 },
+    melodia: { onda: 'sawtooth', vol: .045, filtro: 2600, compassos: [
+      'F#5 - A5 - C#6 - A5 - F#5 - E5 - F#5 - - -', 'D5 - F#5 - A5 - D6 - C#6 - A5 - F#5 - A5 -',
+      'E5 - G#5 - B5 - E6 - D6 - B5 - G#5 - B5 -', 'C#6 - - - B5 - A5 - G#5 - - - F5 - - -'] },
+    bateria: { kick: 'x..x..x.x..x..x.', caixa: '....x.......x...', chimbal: 'xxxxxxxxxxxxxxxx' } },
+  // a barreira do Linus, na tempestade: escura e furiosa, em Mi bemol menor
+  tempestade: { bpm: 168, acordes: ['Ebm', 'B', 'Gb', 'Bb'],
+    baixo: 'x.x.x.x.x.x.x.x.', baixoOnda: 'sawtooth', arpejo: { padrao: '0.1.2.3.2.1.0.1.', oitava: 4, onda: 'square', vol: .028 }, pad: { onda: 'sawtooth', vol: .04, oitava: 2, filtro: 800 },
+    sinos: { notas: ['Eb4', 'Bb3', 'E4'], chance: .03, vol: .05 },
+    melodia: { onda: 'square', vol: .05, compassos: [
+      'Eb5 - Gb5 - Bb5 - - - Gb5 - Eb5 - Db5 - Eb5 -', 'F#5 - - - D#5 - F#5 - B5 - - - A#5 - F#5 -',
+      'Gb5 - Bb5 - Db6 - - - Bb5 - Gb5 - Eb5 - Db5 -', 'D5 - - - F5 - - - Bb5 - - - A5 - - -'] },
+    bateria: { kick: 'x.x.x.x.x.x.x.x.', caixa: '....x..x....x..x', chimbal: 'xxxxxxxxxxxxxxxx' } },
 };
 
 const CHAVE_VOLUME = 'senkaiHeroes.volume';

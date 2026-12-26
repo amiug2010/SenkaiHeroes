@@ -16,7 +16,10 @@ const A = ALDEIA;
 const NOME = id => HEROIS[id].nome;
 const TEMPO_TAREFA = 5;                  // segundos para desamarrar o Yone / tirar o Kaiser do caldeirão
 const CANIBAL = { vida: 60, dano: 9, vel: 112, alcance: 54, preparo: .38, intervalo: [1.1, 1.7], lanca: [130, 280], velLanca: 420 };
-const CACIQUE = { vida: 340, dano: 14, vel: 104, preparo: .32, intervalo: [.9, 1.3] };
+const CACIQUE = { vida: 1500, dano: 18, vel: 142, preparo: .3, intervalo: [.7, 1.1], alcance: 62,
+  // ataques de chefe (movimentoCacique): combo de lança, investida, chuva de lanças e grito de guerra (chama canibais e fica mais rápido)
+  combo: { golpes: 3, entre: .2 }, investida: { aviso: .6, vel: 620, dur: .5, dano: 24, largura: 46 },
+  chuva: { aviso: 1.1, raio: 52, dano: 20, n: 6 }, grito: { a: .5, canibais: 2, dur: 7, vel: 1.45, cada: 22 }, espera: [2.2, 3.4] };
 const NASCER = [7, 11];                  // segundos entre um canibal e outro saindo de cada oca
 const MAX_CANIBAIS = 7;                  // vivos ao mesmo tempo (fora o cacique)
 const px = (x, y) => [x*T + 16, y*T + 16];
@@ -146,7 +149,7 @@ export const sistemaAldeia = {
       v.ocas.push(e);
     }
     for (let i = 0; i < 5; i++) { const a = i*1.26; this.novoCanibal(px(A.centro.x + Math.cos(a)*7, A.centro.y + Math.sin(a)*6)); }
-    this.musicaForcada = 'chefe';
+    this.musicaForcada = 'aldeia';
     $('missao').textContent = 'Siga os canibais pela trilha até a aldeia';
     if (recomeco) this.faixa('A invasão da aldeia recomeçou!', 3000);
     this.estado = 'jogando';
@@ -154,7 +157,7 @@ export const sistemaAldeia = {
 
   limparAldeia(){
     const v = this.t2a; if (!v) return;
-    for (const e of [...this.inimigos]) if (e.zona === 'aldeia') this.removerInimigo(e);
+    for (const e of [...this.inimigos]) if (e.zona === 'aldeia') { if (e.kind === 'cacique') { this.limparAvisosCacique(e); if (e.aura) e.aura.destroy(); } this.removerInimigo(e); }
     v.figs.forEach(f => f.destruir()); v.objs.forEach(o => o.destroy && o.destroy());
     if (v.erik) v.erik.b.destruir();
     if (v.corpoErik) v.corpoErik.destruir();
@@ -209,6 +212,7 @@ export const sistemaAldeia = {
   movimentoCanibal(e, dt, dx, dy, d){
     e.vCan = [0, 0];
     if (e.tipo === 'oca' || e.caido || !this.t2a || this.t2a.fase === 'chegada') return true;
+    if (e.kind === 'cacique') return this.movimentoCacique(e, dt, dx, dy, d);
     const p = this.p, C = e.C, ang = Math.atan2(dy, dx);
     e.ang = ang; e.tAtk -= dt; e.tLanca -= dt; e.golpeT = Math.max(0, (e.golpeT || 0) - dt);
     e.hostil = this.agora;   // (os aliados do computador sempre revidam)
@@ -231,6 +235,111 @@ export const sistemaAldeia = {
     return true;
   },
 
+  // ---------- o cacique (chefe) ----------
+  // Todos os heróis (e os aliados do computador) que a função `dentro(p)` pegar levam `dano`.
+  acertarHeroisAldeia(e, dano, dentro){
+    const bate = () => { const p = this.p; if (!p.morto && dentro(p)) this.tomarDano(Math.round(dano*(e.multGrupo || 1)), e); };
+    if (this.jogadores) this.jogadores.forEach((_, i) => this.comJogador(i, bate)); else bate();
+  },
+  limparAvisosCacique(e){ (e.avisos || []).forEach(o => o.destroy()); e.avisos = []; },
+
+  movimentoCacique(e, dt, dx, dy, d){
+    const p = this.p, C = e.C, ang = Math.atan2(dy, dx);
+    e.golpeT = Math.max(0, (e.golpeT || 0) - dt); e.hostil = this.agora;
+    e.tAtk -= dt; e.tEspecial = (e.tEspecial ?? 2.5) - dt; e.tGrito = (e.tGrito ?? 0) - dt;
+    const rapido = e.tFuria > 0 ? C.grito.vel : 1; e.tFuria = Math.max(0, (e.tFuria || 0) - dt);
+    if (e.aura) e.aura.setPosition(e.x, e.y - 24).setVisible(e.tFuria > 0);
+    const pisca = (cor) => e.boneco.corpo.setTint(Math.floor(e.tFase*16) % 2 ? cor : 0xffffff);
+    // grito de guerra: na metade da vida (e depois de tempos em tempos), chama canibais e fica mais rápido
+    if (!e.fase && e.vida < e.max*C.grito.a && e.tGrito <= 0) {
+      e.tGrito = C.grito.cada; e.fase = 'grito'; e.tFase = .8; e.golpeT = .2;
+      if (!e.furiaVista) { e.furiaVista = true; $('chefe').classList.add('furia'); $('nomeChefe').textContent = 'Cacique (furioso)'; }
+      this.texto(e.x, e.y - 90, 'GRITO DE GUERRA!', '#ff4d4d'); som('rugido'); this.cameras.main.shake(500, .012);
+      return true;
+    }
+    switch (e.fase) {
+      case 'grito': {
+        e.tFase -= dt; pisca(0xff4d4d);
+        if (e.tFase <= 0) {
+          e.fase = null; e.boneco.corpo.clearTint(); e.tFuria = C.grito.dur;
+          if (!e.aura) e.aura = this.add.image(e.x, e.y - 24, 'luz').setTint(0xff3020).setBlendMode(Phaser.BlendModes.ADD).setScale(1.6).setDepth(-9000);
+          const ocas = (this.t2a.ocas || []).filter(o => !o.morto).sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y));
+          for (let k = 0; k < C.grito.canibais; k++) {
+            const o = ocas[k % Math.max(1, ocas.length)], [cx, cy] = o ? [o.x, o.y + 26] : [e.x + (k ? 60 : -60), e.y + 40];
+            const n = this.novoCanibal([cx, cy]); n.tAtk = 1.2; this.particulas.setParticleTint(0x8a6a3a); this.particulas.explode(8, cx, cy);
+          }
+        }
+        return true;
+      }
+      case 'preparando': {   // combo de lança: três estocadas seguidas
+        e.tFase -= dt; pisca(0xffd34d);
+        if (e.tFase <= 0) {
+          e.boneco.corpo.clearTint(); e.golpeT = .18; som('lancar');
+          if (d < C.alcance + 8) this.tomarDano(Math.round(C.dano*(e.multGrupo || 1)), e); else this.texto(e.x, e.y - 60, 'Errou!', '#c9d4d8');
+          e.nCombo = (e.nCombo || 1) - 1;
+          if (e.nCombo > 0) { e.tFase = C.combo.entre; e.vCan = [Math.cos(ang)*120, Math.sin(ang)*120]; }   // (avança um pouco a cada estocada)
+          else e.fase = null;
+        }
+        return true;
+      }
+      case 'preparandoDash': {   // investida: mira, a faixa vermelha mostra o caminho
+        e.tFase -= dt; pisca(0xff3030);
+        if (e.tFase <= 0) {
+          this.limparAvisosCacique(e); e.boneco.corpo.clearTint();
+          e.fase = 'investindo'; e.tFase = C.investida.dur; e.atingidos = new Set(); som('vento');
+        }
+        return true;
+      }
+      case 'investindo': {
+        e.tFase -= dt; const I = C.investida;
+        e.vCan = [Math.cos(e.angDash)*I.vel, Math.sin(e.angDash)*I.vel]; e.ang = e.angDash; e.golpeT = .2;
+        if (Math.random() < .5) { this.particulas.setParticleTint(0xb08a5a); this.particulas.explode(2, e.x, e.y); }
+        const bate = () => { const q = this.p, k = this.jogAtivo || 0; if (!q.morto && !e.atingidos.has(k) && Math.hypot(q.x - e.x, q.y - e.y) < I.largura) { e.atingidos.add(k); this.tomarDano(Math.round(I.dano*(e.multGrupo || 1)), e); } };
+        if (this.jogadores) this.jogadores.forEach((_, i) => this.comJogador(i, bate)); else bate();
+        if (e.tFase <= 0) { e.fase = null; e.tAtk = .6; }
+        return true;
+      }
+      case 'chuva': {   // chuva de lanças: círculos vermelhos no chão, depois as lanças caem
+        e.tFase -= dt; pisca(0xffa030);
+        if (e.tFase <= 0) {
+          e.fase = null; e.boneco.corpo.clearTint();
+          const R = C.chuva.raio, pts = e.alvosChuva || [];
+          this.limparAvisosCacique(e); this.cameras.main.shake(260, .008); som('impacto');
+          for (const [x, y] of pts) {
+            const l = this.add.image(x, y - 300, 'lancaFerro').setRotation(Math.PI/2 + Math.PI/4).setDepth(90003).setScale(1.4);
+            this.tweens.add({ targets: l, y: y - 10, duration: 160, onComplete: () => { l.destroy(); this.particulas.setParticleTint(0x8a6a3a); this.particulas.explode(8, x, y); } });
+          }
+          this.time.delayedCall(170, () => { if (e.boneco && !e.caido) this.acertarHeroisAldeia(e, C.chuva.dano, q => pts.some(([x, y]) => Math.hypot(q.x - x, q.y - y) < R)); });
+        }
+        return true;
+      }
+    }
+    // escolhe um ataque especial de tempos em tempos (de longe, a investida ou a chuva; de perto, às vezes a chuva também)
+    if (e.tEspecial <= 0 && this.visao(e.x, e.y, p.x, p.y, null)) {
+      e.tEspecial = (C.espera[0] + Math.random()*(C.espera[1] - C.espera[0]))/rapido;
+      if (d > 120 && Math.random() < .55) {
+        e.fase = 'preparandoDash'; e.tFase = C.investida.aviso/rapido; e.angDash = ang;
+        const L = C.investida.vel*C.investida.dur;
+        this.limparAvisosCacique(e);
+        e.avisos = [this.add.rectangle(e.x + Math.cos(ang)*L/2, e.y + Math.sin(ang)*L/2, L, C.investida.largura*2, 0xff2020, .16).setStrokeStyle(3, 0xff3030, .9).setRotation(ang).setDepth(-8300)];
+        this.texto(e.x, e.y - 80, '!', '#ff4d4d'); som('aviso');
+      } else {
+        e.fase = 'chuva'; e.tFase = C.chuva.aviso/rapido;
+        const heroes = (this.jogadores ? this.heroisVivos().map(i => this.dadosJogador(i).p) : [p]).filter(q => !q.morto);
+        const pts = heroes.map(q => [q.x, q.y]);
+        while (pts.length < C.chuva.n) { const q = heroes[Math.floor(Math.random()*heroes.length)] || p; pts.push([q.x + (Math.random() - .5)*220, q.y + (Math.random() - .5)*160]); }
+        e.alvosChuva = pts; this.limparAvisosCacique(e);
+        e.avisos = pts.map(([x, y]) => this.add.circle(x, y, C.chuva.raio, 0xff2020, .16).setStrokeStyle(3, 0xff3030, .9).setDepth(-8300));
+        this.texto(e.x, e.y - 80, 'CHUVA DE LANÇAS!', '#ffa030'); som('aviso'); e.golpeT = .3;
+      }
+      return true;
+    }
+    // senão: corre atrás do herói e ataca com o combo
+    if (d > 46) { const [ux, uy] = this.rumo(e, p.x, p.y, dt); e.vCan = [ux*e.M.vel*rapido, uy*e.M.vel*rapido]; }
+    if (e.tAtk <= 0 && d < C.alcance) { e.fase = 'preparando'; e.tFase = C.preparo/rapido; e.nCombo = C.combo.golpes; e.tAtk = (C.intervalo[0] + Math.random()*(C.intervalo[1] - C.intervalo[0]))/rapido + C.combo.golpes*C.combo.entre; }
+    return true;
+  },
+
   // Um canibal caiu (ou uma oca foi destruída). Chamado por matar (src/sistemas/inimigos.js), no contexto de quem bateu.
   caiuNaAldeia(e){
     const v = this.t2a;
@@ -244,6 +353,7 @@ export const sistemaAldeia = {
       return;
     }
     if (e.kind === 'cacique') {   // o cacique não morre: cai no chão (e a máscara dele sai voando para o Yone)
+      this.limparAvisosCacique(e); if (e.aura) { e.aura.destroy(); e.aura = null; } $('chefe').classList.remove('furia');
       e.caido = true; e.vida = 1; e.boneco.c.setAngle(90); e.boneco.corpo.setTint(0x8a8a9a);
       const i = this.inimigos.indexOf(e); if (i >= 0) this.inimigos.splice(i, 1);
       e.sb.destroy(); e.s.destroy();
@@ -456,7 +566,7 @@ export const sistemaAldeia = {
     const e = this.novoCanibal([x, y], true); e.tAtk = 2;
     this.particulas.setParticleTint(0xffffff); this.particulas.explode(20, x, y - 20); this.cameras.main.shake(400, .01); som('rugido');
     this.texto(x, y - 90, 'O CACIQUE!', '#ff4d4d');
-    $('nomeChefe').textContent = 'Cacique'; $('chefe').classList.add('on'); this.chefeHud = e;
+    $('nomeChefe').textContent = 'Cacique'; $('chefe').classList.remove('furia'); $('chefe').classList.add('on'); this.chefeHud = e;
     $('missao').textContent = 'Derrote o cacique';
     this.faixa('O Kaiser e o Yone estão livres! O cacique entrou na luta.', 4500);
   },

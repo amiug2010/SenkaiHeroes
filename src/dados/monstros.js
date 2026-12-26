@@ -22,7 +22,8 @@ export const MONSTROS = {
   // eventos do mundo (src/sistemas/eventos.js). tint: cor por cima da arte; foge: não ataca, corre do herói
   loboSombrio: { xp:7, moeda:{ chance:.5, qtd:2 }, nome:'Lobo sombrio', tex:'lobo', tint:0x6670ff, vida:34, dano:11, vel:122, raio:12, alcance:330, peso:.9 },
   loboDourado: { xp:12, moeda:{ chance:1, qtd:10 }, nome:'Lobo dourado', tex:'lobo', tint:0xffd34d, vida:40, dano:0, vel:150, raio:12, alcance:280, peso:.9, foge:true },
-  golemAnciao: { xp:40, moeda:{ chance:1, qtd:25 }, nome:'Golem Ancião', tex:'golemAnciao', vida:700, dano:26, vel:36, raio:30, alcance:300, peso:.12, pisao: { raio: 190, aviso: 1, dano: 34, espera: 2.6 } },   // chefe escondido (src/sistemas/desafios.js)
+  golemAnciao: { xp:40, moeda:{ chance:1, qtd:25 }, nome:'Golem Ancião', tex:'golemAnciao', vida:700, dano:26, vel:36, raio:30, alcance:300, peso:.12, pisao: { raio: 190, aviso: 1, dano: 34, espera: 2.6 }, linha: { alcance: 480, largura: 66, aviso: .9, dano: 30, espera: 3.4 } },   // chefe escondido (src/sistemas/desafios.js)
+  // linha: de média/longa distância, ele bate no chão e abre uma linha de destruição reta para a frente (o aviso é um retângulo vermelho)
   // pisao: perto (raio, em pixels do mundo; ~2 golens) ele pisca em vermelho e, depois de `aviso` s, bate no chão: cratera e dano em volta
   golem:  { xp:5, nome:'Golem',   tex:'golem', vida:80, dano:18, vel:38,  raio:18, alcance:200, peso:.35, pisao: { raio: 110, aviso: 1, dano: 22, espera: 3.5 } },
   chefe:  { xp:20, moeda:{ chance:1, qtd:2 }, nome:'Lobo Gigante', tex:'loboGigante', vida:350, dano:14, vel:76, raio:30, alcance:9999, peso:.08, danoInvestida:22, velInvestida:416 }   // velocidades já 20% menores

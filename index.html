@@ -214,6 +214,20 @@ button.saveEspaco{cursor:pointer;font:inherit}button.saveEspaco:hover{border-col
 #bChefe{background:linear-gradient(#ff8f8f,#c0182c)}
 #chefe.furia{border-color:#ff5a1f;box-shadow:0 0 18px #ff3b1f88}
 #chefe.furia #bChefe{background:linear-gradient(#ffd34d,#ff5a1f)}
+#chefe .moldura{display:none}
+/* barra decorada de cada chefe (molduras em public/assets/hud, feitas por ferramentas/arte/barras_chefe.py; o buraco da barra fica em x 34-185, y 31-38 de 220x56) */
+#chefe[data-tema]:not([data-tema=""]){background:none;border:none;box-shadow:none;border-radius:0;padding:0;width:min(560px,62%);aspect-ratio:220/56;top:4px}
+#chefe[data-tema]:not([data-tema=""]) .moldura{display:block;position:absolute;inset:0;padding:0;max-width:none;background-position:center;background-size:100% 100%;background-repeat:no-repeat;image-rendering:pixelated;pointer-events:none;z-index:2}
+#chefe[data-tema]:not([data-tema=""]) .trilho{position:absolute;left:15.4545%;top:55.357%;width:69.0909%;height:14.2857%;margin:0;border:none;border-radius:0;background:#14080c;z-index:1}
+#chefe[data-tema]:not([data-tema=""]) b{position:absolute;z-index:3;left:15.4545%;width:69.0909%;top:55.357%;height:14.2857%;display:flex;align-items:center;justify-content:center;font-size:clamp(9px,1.9vw,13px);color:#fff;text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000,0 -1px 0 #000;white-space:nowrap;overflow:hidden}
+#chefe[data-tema]:not([data-tema=""]).furia{filter:drop-shadow(0 0 8px #ff5a1f)}
+#chefe[data-tema="lobo"] .moldura{background-image:url(assets/hud/chefe_lobo.png)}#chefe[data-tema="lobo"] #bChefe{background:linear-gradient(#ff8f8f,#b01828)}
+#chefe[data-tema="skinwalker"] .moldura{background-image:url(assets/hud/chefe_skinwalker.png)}#chefe[data-tema="skinwalker"] #bChefe{background:linear-gradient(#d9a0ff,#6a2aa8)}
+#chefe[data-tema="raivoso"] .moldura{background-image:url(assets/hud/chefe_raivoso.png)}#chefe[data-tema="raivoso"] #bChefe{background:linear-gradient(#ffb070,#d03a1a)}
+#chefe[data-tema="cacique"] .moldura{background-image:url(assets/hud/chefe_cacique.png)}#chefe[data-tema="cacique"] #bChefe{background:linear-gradient(#ffd080,#c85a18)}
+#chefe[data-tema="golem"] .moldura{background-image:url(assets/hud/chefe_golem.png)}#chefe[data-tema="golem"] #bChefe{background:linear-gradient(#ffd27a,#c07818)}
+#chefe[data-tema="linus"] .moldura{background-image:url(assets/hud/chefe_linus.png)}#chefe[data-tema="linus"] #bChefe{background:linear-gradient(#fffaa0,#e0b010)}
+#chefe[data-tema][data-tema].furia #bChefe{background:linear-gradient(#ffd34d,#ff5a1f)}
 #dialogo{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(720px,94%);background:#0d1b23f2;border:3px solid var(--areia);border-radius:16px;padding:14px 18px 12px;display:none;cursor:pointer}
 #dialogo.on{display:block}
 #dQuem{font:700 19px "Chakra Petch",sans-serif;color:var(--areia)}
@@ -245,7 +259,7 @@ button.saveEspaco{cursor:pointer;font:inherit}button.saveEspaco:hover{border-col
 .controles{max-width:1180px;margin:0 auto;padding:12px max(3vw,14px) 26px;display:flex;flex-wrap:wrap;gap:8px 20px;color:var(--suave);font-size:15px}
 .nota{max-width:1180px;margin:0 auto;padding:0 max(3vw,14px) 24px;color:#7f9aa2;font-size:13px}
 @media(max-width:900px){#cartas{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:600px){#chefe{top:auto;bottom:100px;width:calc(100% - 28px)}#cartas{grid-template-columns:repeat(2,minmax(0,1fr))}#palco{aspect-ratio:3/4}#hud{width:160px}}
+@media(max-width:600px){#chefe{top:auto;bottom:100px;width:calc(100% - 28px)}#chefe[data-tema]:not([data-tema=""]){width:calc(100% - 20px);top:auto}#cartas{grid-template-columns:repeat(2,minmax(0,1fr))}#palco{aspect-ratio:3/4}#hud{width:160px}}
 @media(prefers-reduced-motion:reduce){#vinheta.on{animation:none}.carta{transition:none}}
 
 /* ---------- noite, minimapa, conquistas, lojas, diário ---------- */
@@ -439,7 +453,7 @@ button.saveEspaco{cursor:pointer;font:inherit}button.saveEspaco:hover{border-col
       <div class="slot"><small>2</small><img alt=""></div>
       <div class="slot"><small>3</small><img alt=""></div>
     </div>
-    <div id="chefe"><b id="nomeChefe">Lobo Gigante</b><div class="trilho"><i id="bChefe"></i></div></div>
+    <div id="chefe"><b id="nomeChefe">Lobo Gigante</b><div class="trilho"><i id="bChefe"></i></div><div class="moldura"></div></div>
     <div id="aviso"></div>
     <div id="faixa"></div>
     <div id="dialogo"><canvas id="dRetrato" width="64" height="60"></canvas><div id="dQuem"></div><div id="dFala"></div><div id="dEscolhas"></div><div id="dDica">E, Espaço ou clique para continuar</div></div>
@@ -581,6 +595,7 @@ button.saveEspaco{cursor:pointer;font:inherit}button.saveEspaco:hover{border-col
     <div class="camada" id="pausa">
       <button class="bTelaCheia bTelaCheiaIcone" aria-label="Tela cheia" title="Tela cheia"></button>
       <h2>Pausado</h2>
+      <p id="erroPausa" style="display:none;max-width:min(520px,90%);margin:0 0 10px;font-size:12px;color:#ffb0a0;text-align:center;word-break:break-word"></p>
       <div class="botoes coluna">
         <button class="btn" id="bContinuar">Continuar (Enter)</button>
         <button class="btn" id="bOpcoesPausa">Opções</button>

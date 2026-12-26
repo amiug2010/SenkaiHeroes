@@ -209,7 +209,8 @@ export const sistemaToque = {
 
   // Mira no chão enquanto o joystick de ataque está puxado: a área do golpe em branco; com a superball (ou o arco), a trajetória.
   desenharMiraToque(){
-    const g = this.gMira || (this.gMira = this.add.graphics().setDepth(5));
+    if (!this.gMira || !this.gMira.scene) this.gMira = this.add.graphics().setDepth(5);
+    const g = this.gMira;
     g.clear();
     const m = toque.mira, p = this.p;
     if (!m || !p || p.morto || this.estado !== 'jogando' || !this.modoCelular) { g.setVisible(false); return; }

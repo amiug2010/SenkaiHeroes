@@ -99,7 +99,7 @@ export const sistemaCenas = {
   },
 
   // Chamado pelo teclado (E, Espaço, J), pelo clique ou pelas teclas 1/2 nas escolhas.
-  avancarCena(){ if (this.cenaAvancar && !this.falaDigitando) this.cenaAvancar(); },   // (espera a fala terminar de aparecer)
+  avancarCena(){ if (this.falaDigitando) { this.falaRapida = true; return; } if (this.cenaAvancar) this.cenaAvancar(); },   // (fala ainda aparecendo: acelera; só passa depois que ela acabar)
 
   // Anda em linha reta até (x, y), animando o sprite. `alvo` é o objeto com x/y (o herói ou um NPC).
   andarAte(spr, alvo, x, y, vel){

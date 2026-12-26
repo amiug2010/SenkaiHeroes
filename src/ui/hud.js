@@ -14,6 +14,8 @@ const ROTULOS_J2 = { tec: 'N', sk: ',', atk: 'O', cura: 'Y', dash: 'P', soco: ',
 
 // Interface: textos flutuantes, faixas de aviso e o painel de vida, Senkai e stamina.
 // Estes métodos são juntados à cena principal (src/cenas/Jogo.js); por isso usam `this` como a cena.
+// nome do chefe (como aparece na barra) -> moldura decorada da barra de vida
+const TEMAS_CHEFE = [['Lobo Gigante', 'lobo'], ['Skinwalker', 'skinwalker'], ['Cogumelo Raivoso', 'raivoso'], ['Cacique', 'cacique'], ['Golem Ancião', 'golem'], ['Linus', 'linus']];
 export const sistemaHud = {
   texto(x, y, msg, cor){
     if (this.modoCelular) msg = paraToque(msg);
@@ -109,7 +111,7 @@ export const sistemaHud = {
     cache[k] = v;
     const el = (this._hudEl || (this._hudEl = {}))[id] || (this._hudEl[id] = $(id));
     if (tipo === 'w') el.style.width = v + '%'; else if (tipo === 't') el.textContent = v; else if (tipo === 'd') el.style.display = v;
-    else if (tipo === 'c') el.className = v; else if (tipo === 'h') el.innerHTML = v;
+    else if (tipo === 'c') el.className = v; else if (tipo === 'h') el.innerHTML = v; else if (tipo === 'tema') el.dataset.tema = v;
   },
 
   atualizarHud(){
@@ -128,7 +130,11 @@ export const sistemaHud = {
     this.hud('linhaSk', 'd', this.senkai ? '' : 'none');
     this.hud('linhaSt', 'd', this.dash ? '' : 'none');
     const ch = this.chefeHud || this.chefe;   // chefeHud: o Cogumelo Raivoso (src/sistemas/cogumeloRaivoso.js)
-    if (ch) this.hud('bChefe', 'w', pct(ch.vida/ch.max*100));
+    if (ch) {
+      this.hud('bChefe', 'w', pct(ch.vida/ch.max*100));
+      const nome = this.hudNomeChefe || (this.hudNomeChefe = $('nomeChefe')), tema = TEMAS_CHEFE.find(([n]) => nome.textContent.startsWith(n));
+      this.hud('chefe', 'tema', tema ? tema[1] : '');   // a moldura decorada de cada chefe (index.html: #chefe[data-tema])
+    }
     if (p.reservaAtiva) {
       const max = reservaMax(h);
       this.hud('bSk', 'c', 'reserva'); this.hud('lSk', 't', 'Reserva');
